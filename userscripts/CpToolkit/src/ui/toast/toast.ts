@@ -1,5 +1,6 @@
 import {h} from "@ui/element";
 import themeCss from "@ui/theme.css" with {type: "text"};
+import {playToastSound} from "./sound";
 import toastCss from "./toast.css" with {type: "text"};
 
 export type ToastPosition = "top-left" | "top-right" | "bottom-left" | "bottom-right";
@@ -12,6 +13,8 @@ export type Toast = {
 	readonly title: string;
 	readonly detail: string;
 	readonly tone: "success" | "warning";
+	/** 更新や Clar などのお知らせには音を付けない。 */
+	readonly silent?: boolean;
 	readonly href?: string;
 	readonly durationMs: number;
 	/** 閉じた状態で添える詳しい内容。開くと全文を読める。 */
@@ -23,21 +26,30 @@ export function showActionWarning(warning: Omit<Toast, "durationMs" | "tone">): 
 	showToast({...warning, tone: "warning", durationMs: 15_000});
 }
 
-export type ToastLabels = {
+type ToastConfiguration = {
 	/** 通知の領域の名前。支援技術が読み上げる。 */
 	readonly region: string;
 	/** 閉じるボタンの名前。ページの言語が決まってから求めるので、関数で受け取る。 */
 	readonly close: () => string;
-	/** 全体の設定の位置。設定の変更をすぐに反映するので、関数で受け取る。 */
-	readonly defaultPlace: () => ToastPlace;
+	/** サイトごとの設定の変更を、次の通知から反映する。 */
+	readonly settings: () => {
+		readonly place: ToastPlace;
+		readonly size: "small" | "normal" | "large";
+		readonly successSound: boolean;
+		readonly errorSound: boolean;
+	};
 };
 
 type Region = {readonly host: HTMLElement; readonly list: HTMLElement};
 type PlacedToast = Toast & {readonly place: ToastPosition};
 
-const DEFAULT_LABELS: ToastLabels = {region: "Notifications", close: () => "Close", defaultPlace: () => "top-left"};
+const DEFAULT_CONFIGURATION: ToastConfiguration = {
+	region: "Notifications",
+	close: () => "Close",
+	settings: () => ({place: "top-left", size: "normal", successSound: false, errorSound: false}),
+};
 
-let labels = DEFAULT_LABELS;
+let configuration = DEFAULT_CONFIGURATION;
 const regions = new Map<ToastPosition, Region>();
 const blockers = new Set<() => boolean>();
 const waiting: PlacedToast[] = [];
@@ -48,12 +60,12 @@ export function clearToasts(): void {
 	regions.clear();
 	blockers.clear();
 	waiting.length = 0;
-	labels = DEFAULT_LABELS;
+	configuration = DEFAULT_CONFIGURATION;
 }
 
-/** 支援技術に伝える名前を決める。文言はサイトの言語に合わせるので、起動の処理から渡す。 */
-export function configureToasts(next: ToastLabels): void {
-	labels = next;
+/** サイトごとの通知設定と、支援技術に伝える文言を受け取る。 */
+export function configureToasts(next: ToastConfiguration): void {
+	configuration = next;
 }
 
 function ensureRegion(position: ToastPosition): Region {
@@ -85,10 +97,11 @@ function moreElement({label, text}: NonNullable<Toast["more"]>): HTMLElement {
 	return h("details", {className: "toast-more"}, h("summary", {textContent: label}), h("pre", {textContent: text}));
 }
 
-function present({title, detail, tone, href, durationMs, more, place}: PlacedToast): void {
+function present({title, detail, tone, href, durationMs, more, place, silent}: PlacedToast): void {
+	const settings = configuration.settings();
 	const heading = href ? h("a", {href, target: "_blank", rel: "noopener", textContent: title}) : title;
 	const closeButton = h("button", {type: "button", className: "toast-close", textContent: "×"});
-	closeButton.setAttribute("aria-label", labels.close());
+	closeButton.setAttribute("aria-label", configuration.close());
 	const toast = h(
 		"div",
 		{className: "toast"},
@@ -142,10 +155,12 @@ function present({title, detail, tone, href, durationMs, more, place}: PlacedToa
 		dismiss();
 	});
 
-	region.list.setAttribute("aria-label", labels.region);
+	region.host.dataset.size = settings.size;
+	region.list.setAttribute("aria-label", configuration.region);
 	region.list.append(toast);
 	syncVisibility(region);
 	start();
+	if (!silent && (tone === "success" ? settings.successSound : settings.errorSound)) void playToastSound(tone);
 }
 
 /** 表示を止めている条件が残っているか。成り立たなくなった条件は、ここで外す。 */
@@ -177,7 +192,7 @@ export function holdToastsWhile(isBlocking: () => boolean): () => void {
 
 /** 画面の隅に通知を表示する。クリックするか時間が経つと消える。カーソルやフォーカスがある間は消えない。 */
 export function showToast(toast: Toast): void {
-	const place = toast.place === "inherit" ? labels.defaultPlace() : toast.place;
+	const place = toast.place === "inherit" ? configuration.settings().place : toast.place;
 	if (place === "off") return;
 	waiting.push({...toast, place});
 	flush();

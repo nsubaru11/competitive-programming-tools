@@ -1,4 +1,5 @@
 import {afterEach, beforeEach, describe, expect, test} from "bun:test";
+import {readToastSettings} from "@domain/settings/toast-place";
 import {createModal, type Modal} from "@ui/dialog/modal";
 import {configureToasts, showToast, type Toast} from "@ui/toast/toast";
 
@@ -9,7 +10,7 @@ function toasts(): HTMLElement[] {
 const base: Toast = {title: "AC: A - Problem", detail: "12 ms", tone: "success", durationMs: 10_000, place: "inherit"};
 
 beforeEach(() => {
-	configureToasts({region: "CP Toolkit", close: () => "閉じる", defaultPlace: () => "top-left"});
+	configureToasts({region: "CP Toolkit", close: () => "閉じる", settings: () => readToastSettings(undefined)});
 	// ほかのテストが残した通知と、待たされたままの通知を片付ける
 	showToast({...base, title: "leftover"});
 	for (const toast of toasts()) toast.click();

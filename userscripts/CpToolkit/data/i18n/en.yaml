@@ -53,6 +53,12 @@ toast.topRight: Show at top right
 toast.bottomLeft: Show at bottom left
 toast.bottomRight: Show at bottom right
 toast.off: Do not show
+toast.size: Notification size
+toast.small: Small
+toast.normal: Standard
+toast.large: Large
+toast.successSound: Play a notification sound on success
+toast.errorSound: Play a notification sound on error
 
 wideLayout.title: Wider page
 wideLayout.description: Set the width of the main content column.
@@ -79,20 +85,33 @@ statementCopy.copyAll: Copy All
 statementCopy.copied: 'Copied!'
 statementCopy.defaultTitle: Task
 
-stringCopy.title: Copy as string
-stringCopy.description: Show inline code in task statements with quotes or other wrappers, and copy it with a click.
-stringCopy.numberStyle: Wrapper for numbers
+stringCopy.title: Copy strings, numbers, and variables
+stringCopy.description: Show inline code with wrappers and click code, numbers, or variables in formulas to copy them.
+stringCopy.numberStyle: Wrapper for numbers in inline code
+stringCopy.mathNumbers: Copy numbers in formulas
+stringCopy.mathVariables: Copy variables in formulas
+stringCopy.mathNumberFormat: Format for numbers in formulas
+stringCopy.otherPowerFormat: Format for powers with a base other than 10
+stringCopy.mathOriginal: Formula notation (a^b)
+stringCopy.mathOperator: Exponentiation operator (a**b)
+stringCopy.mathDecimal: Decimal (1000000000)
+stringCopy.mathGrouped: Grouped digits (1_000_000_000)
+stringCopy.mathScientific: Scientific notation (1e9)
+stringCopy.mathPow: Power function (pow(a, b))
+stringCopy.mathQualifiedPow: Power function (Math.pow(a, b))
+stringCopy.mathStdPow: Power function (std::pow(a, b))
+stringCopy.largeIntegerSuffix: Suffix for integers outside the signed 32-bit range
 stringCopy.characterStyle: Wrapper for single characters
 stringCopy.stringStyle: Wrapper for other strings
 stringCopy.none: None
 stringCopy.single: Single quotes (')
 stringCopy.double: Double quotes (")
-stringCopy.mixed: "' for one digit, \" otherwise"
+stringCopy.mixed: One digit ('7'), otherwise ("42")
 stringCopy.custom: Custom
 stringCopy.customBefore: Prefix
 stringCopy.customAfter: Suffix
-stringCopy.clickToCopy: Copy on click
 stringCopy.hint: Click to copy
+stringCopy.copied: Copied to clipboard
 
 efficientLayout.title: Side-by-side samples
 efficientLayout.description: Show samples side by side, with each pair's width fitted to its contents automatically.
@@ -212,7 +231,7 @@ standingsLap.title: Lap times in standings
 standingsLap.description: Show the time since the previous AC next to each solve time in the standings.
 
 variableHover.title: Highlight hovered variables and numbers
-variableHover.description: Hover over a variable or number in a formula to highlight matching occurrences in the same task.
+variableHover.description: Hover over a variable or number in a formula to highlight matches in the same task. Shift-click to pin or unpin, or press Esc to clear.
 variableHover.variables: Highlight variables
 variableHover.numbers: Highlight numbers
 latestContests.title: Next contests

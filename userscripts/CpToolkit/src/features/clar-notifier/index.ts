@@ -51,7 +51,7 @@ export const clarNotifier = defineFeature({
 			const url = buildAtCoderClarificationsUrl(contestId);
 			const title = translate("clarNotifier.arrived").replace("{count}", String(added));
 			const text = document.querySelector(".contest-title")?.textContent?.trim() ?? contestId;
-			showToast({place: options.notification, title, detail: text, tone: "warning", href: url, durationMs: TOAST_DURATION_MS});
+			showToast({place: options.notification, title, detail: text, tone: "warning", silent: true, href: url, durationMs: TOAST_DURATION_MS});
 			if (options.desktop && !document.hasFocus()) notifier.notify({title, text, url, tag: `clar-notifier:${contestId}:${count}`});
 		};
 

@@ -139,6 +139,22 @@ dialog {
 	padding: 4px 0 8px;
 }
 
+.toast-fields {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+}
+
+.toast-fields > .field-select {
+	flex: 0 0 100%;
+	min-width: 0;
+}
+
+.toast-fields > .field-boolean {
+	flex: 1 1 215px;
+	min-width: 0;
+}
+
 .feature-fields > * {
 	flex: 0 0 100%;
 	min-width: 0;

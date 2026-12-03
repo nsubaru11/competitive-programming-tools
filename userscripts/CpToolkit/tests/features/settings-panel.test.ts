@@ -7,6 +7,7 @@ import {defineFeature, type Feature} from "@application/feature/definition";
 import {FeatureRuntime} from "@application/feature/runtime";
 import {SettingsService} from "@application/settings/settings-service";
 import {createSettingsPanel} from "@features/settings-panel/index";
+import {stringCopy} from "@features/string-copy/index";
 import {registerShortcut} from "@ui/shortcuts";
 import {addNavigationEntry} from "@features/settings-panel/navigation-entry";
 import {createFakeServices, createFakeUpdates, FakeHttpClient, immediateLifecycle, MemoryStore, RecordingLogger} from "../support/fakes";
@@ -55,7 +56,7 @@ describe("設定画面", () => {
 	let settings: SettingsService;
 	let runtime: FeatureRuntime;
 
-	test("画面内の通知の表示先を選ぶと、保存する", async () => {
+	test("画面内の通知の表示先とサイズ、成功音とエラー音を個別に保存する", async () => {
 		const root = await openPanel([liveFeature]);
 		const select = root.querySelector<HTMLSelectElement>(".toast-settings select")!;
 		expect(select.value).toBe("top-left");
@@ -63,6 +64,30 @@ describe("設定画面", () => {
 		select.value = "off";
 		select.dispatchEvent(new Event("change"));
 		expect(settings.storedOptions("toast")).toEqual({place: "off"});
+		const size = query<HTMLSelectElement>(root, ".toast-settings .field-select:nth-child(2) select");
+		expect(size.value).toBe("normal");
+		expect([...size.options].map(({value}) => value)).toEqual(["small", "normal", "large"]);
+		size.value = "large";
+		size.dispatchEvent(new Event("change"));
+
+		const sounds = [...root.querySelectorAll<HTMLInputElement>(".toast-settings input[type=checkbox]")];
+		expect(sounds.map((input) => input.checked)).toEqual([false, false]);
+		toggle(sounds[0]!);
+		expect(settings.storedOptions("toast")).toEqual({place: "off", size: "large", successSound: true});
+		toggle(sounds[1]!);
+		toggle(sounds[0]!);
+		expect(settings.storedOptions("toast")).toEqual({place: "off", size: "large", successSound: false, errorSound: true});
+	});
+
+	test("コピー機能の詳細設定の最後に、共通の通知先を非表示の既定値で出す", async () => {
+		const root = await openPanel([stringCopy]);
+		const field = root.querySelector(".feature-fields")?.lastElementChild;
+		const select = field?.querySelector("select");
+		expect(field?.querySelector(".field-label")?.textContent).toBe(translate("toast.place"));
+		expect(select?.value).toBe("off");
+		expect([...(select?.options ?? [])].map(({value}) => value)).toEqual([
+			"inherit", "top-left", "top-right", "bottom-left", "bottom-right", "off",
+		]);
 	});
 
 	async function openPanel(features: readonly Feature[]): Promise<ShadowRoot> {
@@ -257,8 +282,9 @@ describe("設定画面", () => {
 			id: "conditional",
 			title: "wideLayout.title",
 			options: {
-				custom: option.boolean(false, "stringCopy.clickToCopy"),
-				prefix: shownWhen(option.text("", "stringCopy.customBefore"), "custom", true),
+				custom: option.boolean(false, "stringCopy.mathNumbers"),
+				prefix: shownWhen(option.text("", "stringCopy.customBefore", {paired: true}), "custom", true),
+				suffix: shownWhen(option.text("", "stringCopy.largeIntegerSuffix"), "custom", true),
 			},
 			live: true,
 			start: () => () => {
@@ -266,12 +292,16 @@ describe("設定画面", () => {
 		})]);
 		const checkbox = query<HTMLInputElement>(root, ".field-boolean input");
 		const prefix = query<HTMLElement>(root, ".field-paired");
-		expect(checkbox.nextElementSibling?.textContent).toBe(translate("stringCopy.clickToCopy"));
+		const suffix = query<HTMLElement>(root, ".field-text:not(.field-paired)");
+		expect(suffix.querySelector(".field-label")?.textContent).toBe(translate("stringCopy.largeIntegerSuffix"));
+		expect(checkbox.nextElementSibling?.textContent).toBe(translate("stringCopy.mathNumbers"));
 		expect(prefix.hidden).toBe(true);
+		expect(suffix.hidden).toBe(true);
 
 		checkbox.checked = true;
 		checkbox.dispatchEvent(new Event("change", {bubbles: true}));
 		expect(prefix.hidden).toBe(false);
+		expect(suffix.hidden).toBe(false);
 	});
 
 	test("ボタンで選ぶ ON/OFF の項目は、押した方を保存し、項目名では切り替えない", async () => {

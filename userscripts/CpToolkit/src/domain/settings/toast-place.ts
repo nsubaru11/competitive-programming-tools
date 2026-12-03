@@ -14,7 +14,7 @@ const PLACES = [
 type ToastPlace = (typeof PLACES)[number]["value"];
 
 /** 全体の設定。 */
-export const toastPlaceOption = option.select<ToastPlace, (typeof PLACES)[number]["label"] | "toast.place">("top-left", "toast.place", PLACES);
+const toastPlaceOption = option.select<ToastPlace, (typeof PLACES)[number]["label"] | "toast.place">("top-left", "toast.place", PLACES);
 
 /** 通知を出す機能ごとの設定。既定では全体の設定に従う。 */
 export const featureToastPlaceOption = option.select<ToastPlace | "inherit", (typeof PLACES)[number]["label"] | "toast.place" | "toast.inherit">(
@@ -23,7 +23,18 @@ export const featureToastPlaceOption = option.select<ToastPlace | "inherit", (ty
 	[{value: "inherit", label: "toast.inherit"}, ...PLACES],
 );
 
+export const toastSettingsOptions = {
+	place: toastPlaceOption,
+	size: option.select("normal", "toast.size", [
+		{value: "small", label: "toast.small"},
+		{value: "normal", label: "toast.normal"},
+		{value: "large", label: "toast.large"},
+	]),
+	successSound: option.boolean(false, "toast.successSound"),
+	errorSound: option.boolean(false, "toast.errorSound"),
+};
+
 /** 保存した全体の設定を読む。未保存や不正な値は既定値にする。 */
-export function readToastPlace(stored: unknown): ToastPlace {
-	return normalizeOptions({place: toastPlaceOption}, stored).place;
+export function readToastSettings(stored: unknown) {
+	return normalizeOptions(toastSettingsOptions, stored);
 }

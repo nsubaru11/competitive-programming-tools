@@ -2,13 +2,28 @@
 :host {
 	position: fixed;
 	z-index: 2147483000;
-	width: min(360px, calc(100vw - 40px));
+	--toast-width: 400px;
+	--toast-title-size: 16px;
+	--toast-detail-size: 14px;
+	width: min(var(--toast-width), calc(100vw - 40px));
 	height: auto;
 	margin: 0;
 	padding: 0;
 	border: 0;
 	background: transparent;
 	overflow: visible;
+}
+
+:host([data-size="small"]) {
+	--toast-width: 360px;
+	--toast-title-size: 14px;
+	--toast-detail-size: 13px;
+}
+
+:host([data-size="large"]) {
+	--toast-width: 460px;
+	--toast-title-size: 18px;
+	--toast-detail-size: 16px;
 }
 
 :host([data-position="top-left"]) {
@@ -54,13 +69,16 @@
 }
 
 .toast-title {
+	font-size: var(--toast-title-size);
+	overflow-wrap: anywhere;
 	font-weight: 600;
 }
 
 .toast-detail {
 	color: var(--cp-text-muted);
-	font-size: 13px;
-	white-space: pre-line;
+	font-size: var(--toast-detail-size);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
 }
 
 .toast-more {

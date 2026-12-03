@@ -23,7 +23,9 @@ On the current site’s tab, each switch shows the feature’s status. “Not on
 
 Use “Back up settings to a file” to save feature switches and options, and “Restore settings from a file” to load them. Confirming “Reset to defaults” resets all sites. The settings are available in Japanese and English.
 
-Choose the position of on-page notifications under “Notifications”, or override it in a feature’s options. Click or middle-click a notification to dismiss it. Hiding notifications also hides errors that explain why a test or submission did not start.
+Under “Notifications” at the bottom of settings, choose the position and size of on-page notifications for each site. The default size is Standard. A feature’s options can override its position. Click or middle-click a notification to dismiss it. Hiding notifications also hides errors that explain why a test or submission did not start.
+
+“Play a notification sound on success” and “Play a notification sound on error” are both off by default and apply to notifications shown on the page. Depending on your browser’s autoplay settings, sounds may start working after you interact with the page.
 
 <p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/images/settings-backup.png" alt="Settings backup" width="640"><br><sub>Below the feature list: the notification position, and buttons to back up, restore and reset the settings.</sub></p>
 
@@ -109,8 +111,8 @@ All features are enabled from the start, except those marked <sub>off by default
 <td>Copy sections such as the statement and constraints individually or together.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/string-copy.en.md"><strong>Copy as string</strong></a>&emsp;</td>
-<td>Show inline code in task statements with quotes or other wrappers, and copy it with a click.</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/string-copy.en.md"><strong>Copy strings, numbers, and variables</strong></a>&emsp;</td>
+<td>Show inline code with quotes or other wrappers, and click code, numbers, or variables in formulas to copy them.</td>
 </tr>
 </tbody></table>
 

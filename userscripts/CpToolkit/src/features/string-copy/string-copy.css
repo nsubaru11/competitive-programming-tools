@@ -6,11 +6,11 @@
 	content: attr(data-cp-after);
 }
 
-.cp-string-clickable {
+.cp-string {
 	cursor: pointer;
 }
 
-.cp-string-clickable:hover {
+.cp-string:hover {
 	outline: 1px dashed rgba(0, 0, 0, .35);
 	outline-offset: 2px;
 }
@@ -19,4 +19,15 @@
 .cp-string-copied:hover {
 	outline: 2px solid #2e7d32;
 	outline-offset: 2px;
+}
+
+.cp-math-copied {
+	position: fixed;
+	pointer-events: none;
+	border-radius: 2px;
+}
+
+/* 根号の横線などの装飾が、下にある数字や変数へのクリックを遮らないようにする。 */
+.cp-math-copy .katex-html .sqrt :is(svg, .hide-tail, .vlist > span:has(> .hide-tail)) {
+	pointer-events: none;
 }

@@ -12,6 +12,7 @@ export function notifyUpdate(scriptName: string, status: UpdateStatus, translate
 		title: `${scriptName} v${status.latest}`,
 		detail: translate("update.notice"),
 		tone: "success",
+		silent: true,
 		href: status.downloadUrl,
 		durationMs: NOTICE_DURATION_MS,
 	});

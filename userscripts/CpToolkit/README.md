@@ -23,7 +23,9 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 
 「設定をファイルにバックアップ」で機能の ON/OFF と詳細設定を保存し、「ファイルから設定を復元」で読み込めます。「初期設定に戻す」を選んで確認すると、全サイトの設定が初期化されます。設定画面は日本語と英語に対応しています。
 
-「通知」で画面内の通知の位置を選べます。機能ごとに変えるには、その機能の「詳細設定」を開きます。通知はクリックまたは中クリックで閉じます。非表示にすると、実行や提出が始まらなかった理由を知らせるエラー通知も表示されません。
+設定画面下部の「通知」で、サイトごとに画面内の通知の位置とサイズを選べます。サイズの既定値は「標準」です。機能ごとの位置は、その機能の「詳細設定」で変えられます。通知はクリックまたは中クリックで閉じます。非表示にすると、実行や提出が始まらなかった理由を知らせるエラー通知も表示されません。
+
+「成功時に通知音を鳴らす」と「エラー時に通知音を鳴らす」は、どちらも既定ではオフです。音は画面に表示される通知に付きます。ブラウザの自動再生設定によっては、ページを操作した後に音が鳴るようになります。
 
 <p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/images/settings-backup.png" alt="設定のバックアップ" width="640"><br><sub>機能の一覧の下にある、通知の位置の指定と、設定のバックアップ、復元、初期化のボタン。</sub></p>
 
@@ -109,8 +111,8 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 <td>問題文や制約などを項目ごとに、またはまとめてコピーできます。</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/string-copy.md"><strong>文字列形式でコピー</strong></a>&emsp;</td>
-<td>問題文のコードを引用符などで囲んで表示し、クリックでコピーできます。</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/string-copy.md"><strong>文字列・数値・変数のコピー</strong></a>&emsp;</td>
+<td>問題文のインラインコードを囲んで表示し、コードや数式の数値・変数をクリックでコピーできます。</td>
 </tr>
 </tbody></table>
 

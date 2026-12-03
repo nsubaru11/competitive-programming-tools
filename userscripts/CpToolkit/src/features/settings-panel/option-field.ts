@@ -82,7 +82,6 @@ export function createOptionField({definition, value, translate, onChange}: Opti
 	// 並べ方は種類で変える。ボタンで選ぶ項目は、選択欄と同じく項目名の右に置く
 	const layout = definition.kind === "boolean" && definition.buttons ? "select" : definition.kind;
 	field.element.classList.add(`field-${layout}`);
-	// 条件付きで出す文字の項目は、前後の文字列のように組で使うので、横に並べる
-	if (definition.kind === "text" && definition.shownWhen) field.element.classList.add("field-paired");
+	if (definition.kind === "text" && definition.paired) field.element.classList.add("field-paired");
 	return field.element;
 }

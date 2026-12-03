@@ -1,4 +1,5 @@
 import {beforeEach, describe, expect, test} from "bun:test";
+import {readToastSettings} from "@domain/settings/toast-place";
 import {configureToasts, showToast, type Toast, type ToastPlace} from "@ui/toast/toast";
 import {wait} from "../support/dom";
 
@@ -25,7 +26,7 @@ let defaultPlace: ToastPlace = "top-left";
 
 beforeEach(() => {
 	defaultPlace = "top-left";
-	configureToasts({region: "CP Toolkit", close: () => "閉じる", defaultPlace: () => defaultPlace});
+	configureToasts({region: "CP Toolkit", close: () => "閉じる", settings: () => readToastSettings({place: defaultPlace})});
 });
 
 describe("通知", () => {
@@ -57,6 +58,17 @@ describe("通知", () => {
 		showToast({...base, title: "later"});
 		showToast({...base, title: "own", place: "top-right"});
 		expect(placed().sort()).toEqual(["bottom-right later", "top-left inherit", "top-right own"]);
+	});
+
+	test("保存済みの位置だけがある場合は標準のサイズを使い、設定を変えると次の通知に反映する", () => {
+		let stored: unknown = {place: "bottom-right"};
+		configureToasts({region: "CP Toolkit", close: () => "閉じる", settings: () => readToastSettings(stored)});
+		showToast(base);
+		const host = document.body.querySelector<HTMLElement>('[data-position="bottom-right"]');
+		expect(host?.dataset.size).toBe("normal");
+		stored = {place: "bottom-right", size: "large"};
+		showToast(base);
+		expect(host?.dataset.size).toBe("large");
 	});
 
 	test("表示しない指定は出さない。全体が表示しないでも、位置の指定があれば出す", () => {

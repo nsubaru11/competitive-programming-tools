@@ -9,7 +9,7 @@
 ## How it works
 
 - Matching variables or numbers stay highlighted while you hover. On printable task lists, matches are limited to the current task.
-- Click to pin the highlight. Click again or press <kbd>Esc</kbd> to clear it.
+- <kbd>Shift</kbd>-click to pin the highlight. <kbd>Shift</kbd>-click the same value again or press <kbd>Esc</kbd> to clear it.
 - Numbers such as "998244353" and "10<sup>9</sup>" are treated as single units. A number with an exponent matches only numbers with the same exponent.
 - Variables and numbers can be switched separately in the detailed settings.
 

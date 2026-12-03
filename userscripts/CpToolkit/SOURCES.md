@@ -10,7 +10,7 @@ CP Toolkit の機能の出典をまとめます。各機能は元のスクリプ
 | 参照 | 類似する公開スクリプト。動作や実装を読み比べました。                                                       |
 | 独自 | 手本がありません。                                                                                         |
 
-作者とライセンスの欄は Greasy Fork と GitHub の表記です(2026-11-01 に確認。文字列形式でコピー、解説のドロップダウン、タブのタイトルにコンテスト名、順位表のラップタイムは 2026-11-30)。「記載なし」は表記がないもの、「不明」は確認できなかったものです。模倣と参照ではコードを含めないので、配布物のライセンスには影響しません。
+作者とライセンスの欄は Greasy Fork と GitHub の表記です(2026-11-01 に確認。文字列・数値・変数のコピー、解説のドロップダウン、タブのタイトルにコンテスト名、順位表のラップタイムは 2026-11-30)。「記載なし」は表記がないもの、「不明」は確認できなかったものです。模倣と参照ではコードを含めないので、配布物のライセンスには影響しません。
 
 ## 機能ごとの出典
 
@@ -35,7 +35,7 @@ CP Toolkit の機能の出典をまとめます。各機能は元のスクリプ
 | 問題文のコピー             | 移植 | [AtCoder Markdown Copier](https://greasyfork.org/scripts/580283)                                                                                                                          | nsubaru                    | MIT        |
 |                            | 模倣 | [AtCoder Question Copier](https://greasyfork.org/scripts/597743)(テキスト形式)                                                                                                            | Yuki Takemura (Twil3akine) | MIT        |
 |                            | 模倣 | [AtCoderProblemCopier](https://greasyfork.org/scripts/565854)(別行立ての数式を `$$` で囲む)                                                                                               | LIama                      | MIT        |
-| 文字列形式でコピー         | 模倣 | [AtCoder Quote & Click Copy](https://greasyfork.org/scripts/564928)                                                                                                                       | Not_Leonian                | MIT        |
+| 文字列・数値・変数のコピー         | 模倣 | [AtCoder Quote & Click Copy](https://greasyfork.org/scripts/564928)                                                                                                                       | Not_Leonian                | MIT        |
 | サンプルの横並び           | 模倣 | [AtCoder Efficient Layout](https://greasyfork.org/scripts/453117)                                                                                                                         | magurofly                  | CC0-1.0    |
 
 ### 提出

@@ -18,8 +18,8 @@ beforeEach(() => {
 describe("variableHover", () => {
 	const symbol = (text: string) => `<span class="mord mathnormal">${text}</span>`;
 	const highlighted = () => [...document.querySelectorAll(".cp-variable")].map((element) => element.textContent);
-	const fire = (index: number, type: string) => {
-		document.querySelectorAll(".mathnormal")[index]?.dispatchEvent(new MouseEvent(type, {bubbles: true}));
+	const fire = (index: number, type: string, shiftKey = false) => {
+		document.querySelectorAll(".mathnormal")[index]?.dispatchEvent(new MouseEvent(type, {bubbles: true, shiftKey}));
 	};
 
 	beforeEach(() => {
@@ -37,9 +37,15 @@ describe("variableHover", () => {
 		expect(highlighted()).toEqual([]);
 	});
 
-	test("クリックで固定し、Esc で解除する", async () => {
+	test("通常クリックでは固定せず、Shift＋クリックと Esc で固定・解除する", async () => {
 		await run(variableHover);
+		fire(0, "mouseover");
 		fire(0, "click");
+		expect(document.querySelectorAll(".cp-variable-pinned")).toHaveLength(0);
+		const shiftDown = new MouseEvent("mousedown", {bubbles: true, cancelable: true, shiftKey: true});
+		document.querySelector(".mathnormal")?.dispatchEvent(shiftDown);
+		expect(shiftDown.defaultPrevented).toBe(true);
+		fire(0, "click", true);
 		fire(0, "mouseout");
 		fire(1, "mouseover");
 		expect(highlighted()).toEqual(["N", "N"]);
@@ -51,7 +57,7 @@ describe("variableHover", () => {
 
 	test("無効にすると強調を消す", async () => {
 		const dispose = await run(variableHover);
-		fire(0, "click");
+		fire(0, "click", true);
 		dispose?.();
 		expect(highlighted()).toEqual([]);
 		fire(0, "mouseover");
@@ -75,7 +81,7 @@ describe("variableHover", () => {
 		expect(inStatement(1)).toEqual(["N", "N"]);
 		fire(2, "mouseout");
 
-		fire(3, "click");
+		fire(3, "click", true);
 		fire(0, "mouseover");
 		expect(inStatement(0)).toEqual(["N"]);
 		expect(inStatement(1)).toEqual(["K"]);

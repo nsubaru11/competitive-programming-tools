@@ -54,6 +54,12 @@ toast.topRight: 右上に表示
 toast.bottomLeft: 左下に表示
 toast.bottomRight: 右下に表示
 toast.off: 表示しない
+toast.size: 通知のサイズ
+toast.small: 小
+toast.normal: 標準
+toast.large: 大
+toast.successSound: 成功時に通知音を鳴らす
+toast.errorSound: エラー時に通知音を鳴らす
 
 wideLayout.title: ページ幅の拡張
 wideLayout.description: ページ本文の表示幅を指定できます。
@@ -80,20 +86,33 @@ statementCopy.copyAll: Copy All
 statementCopy.copied: 'Copied!'
 statementCopy.defaultTitle: 問題
 
-stringCopy.title: 文字列形式でコピー
-stringCopy.description: 問題文のコードを引用符などで囲んで表示し、クリックでコピーできるようにします。
-stringCopy.numberStyle: 数値の囲み方
+stringCopy.title: 文字列・数値・変数のコピー
+stringCopy.description: 問題文のインラインコードを囲んで表示し、コードや数式の数値・変数をクリックでコピーできるようにします。
+stringCopy.numberStyle: インラインコードの数値の囲み方
+stringCopy.mathNumbers: 数式の数値をコピーする
+stringCopy.mathVariables: 数式の変数をコピーする
+stringCopy.mathNumberFormat: 数式内の数値のコピー形式
+stringCopy.otherPowerFormat: 底が10以外の累乗のコピー形式
+stringCopy.mathOriginal: 数式の表記（a^b）
+stringCopy.mathOperator: 累乗演算子（a**b）
+stringCopy.mathDecimal: 十進数（1000000000）
+stringCopy.mathGrouped: 3桁区切り（1_000_000_000）
+stringCopy.mathScientific: 指数表記（1e9）
+stringCopy.mathPow: 累乗関数（pow(a, b)）
+stringCopy.mathQualifiedPow: 累乗関数（Math.pow(a, b)）
+stringCopy.mathStdPow: 累乗関数（std::pow(a, b)）
+stringCopy.largeIntegerSuffix: 符号付き32ビットの範囲外の整数に付ける接尾辞
 stringCopy.characterStyle: 1文字の囲み方
 stringCopy.stringStyle: そのほかの文字列の囲み方
 stringCopy.none: そのまま
 stringCopy.single: シングルクォーテーション（'）
 stringCopy.double: ダブルクォーテーション（"）
-stringCopy.mixed: 1桁は '、ほかは "
+stringCopy.mixed: 1桁（'7'）、それ以外（"42"）
 stringCopy.custom: カスタム
 stringCopy.customBefore: 前に付ける文字列
 stringCopy.customAfter: 後ろに付ける文字列
-stringCopy.clickToCopy: クリックでコピーする
 stringCopy.hint: クリックでコピー
+stringCopy.copied: コピーしました
 
 efficientLayout.title: サンプルの横並び
 efficientLayout.description: 入出力例を横に並べ、幅は内容に合わせて自動で決めます。
@@ -213,7 +232,7 @@ standingsLap.title: 順位表のラップタイム
 standingsLap.description: 順位表の解いた時刻の横に、直前の AC からの時間を表示します。
 
 variableHover.title: ホバーした変数と数値の強調
-variableHover.description: 数式の変数や数値にマウスカーソルを重ねると、同じ問題内の同じ変数・数値を強調します。
+variableHover.description: 数式の変数や数値にマウスカーソルを重ねると、同じ問題内の同じ変数・数値を強調します。Shift＋クリックで固定・解除し、Esc でも解除できます。
 variableHover.variables: 変数を強調する
 variableHover.numbers: 数値を強調する
 latestContests.title: 次のコンテスト

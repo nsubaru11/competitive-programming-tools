@@ -2,7 +2,7 @@
 // @name           CP Toolkit
 // @name:en        CP Toolkit
 // @namespace      https://github.com/nsubaru11/atcoder-java-tools/tree/main/userscripts
-// @version        3.3.0
+// @version        3.4.0
 // @description    入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全32機能をまとめた UserScript です。機能ごとに ON/OFF できます。
 // @description:en 32 individually configurable features for competitive programming, primarily on AtCoder, including side-by-side samples, verdict notifications and a Tasks dropdown.
 // @description:ja 入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全32機能をまとめた UserScript です。機能ごとに ON/OFF できます。
@@ -2813,12 +2813,13 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 				normalize: (value) => (typeof value === "boolean" ? value : undefined),
 			};
 		},
-		text(defaultValue, label, {validate, invalidMessage} = {}) {
+		text(defaultValue, label, {validate, invalidMessage, paired} = {}) {
 			return {
 				kind: "text",
 				defaultValue,
 				label,
 				...(invalidMessage !== undefined && {invalidMessage}),
+				...(paired && {paired}),
 				normalize(value) {
 					if (typeof value !== "string") return;
 					const text = value.trim();
@@ -2907,9 +2908,19 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		{value: "inherit", label: "toast.inherit"},
 		...PLACES,
 	]);
+	var toastSettingsOptions = {
+		place: toastPlaceOption,
+		size: option.select("normal", "toast.size", [
+			{value: "small", label: "toast.small"},
+			{value: "normal", label: "toast.normal"},
+			{value: "large", label: "toast.large"},
+		]),
+		successSound: option.boolean(false, "toast.successSound"),
+		errorSound: option.boolean(false, "toast.errorSound"),
+	};
 
-	function readToastPlace(stored) {
-		return normalizeOptions({place: toastPlaceOption}, stored).place;
+	function readToastSettings(stored) {
+		return normalizeOptions(toastSettingsOptions, stored);
 	}
 
 	// CpToolkit/src/ui/element.ts
@@ -2990,18 +3001,73 @@ button:hover {
 }
 `;
 
+	// CpToolkit/src/ui/toast/sound.ts
+	var audio;
+
+	async function playToastSound(tone) {
+		if (typeof AudioContext === "undefined") return;
+		try {
+			if (navigator.userActivation?.hasBeenActive === false && audio?.state !== "running") return;
+			const context = (audio ??= new AudioContext());
+			if (context.state !== "running") {
+				const requestedAt = performance.now();
+				await context.resume();
+				if (performance.now() - requestedAt > 500) return;
+			}
+			const oscillator = context.createOscillator();
+			const volume = context.createGain();
+			const start = context.currentTime;
+			const frequencies = tone === "success" ? [620, 930] : [930, 620];
+			const noteDuration = 0.1;
+			for (const [index, frequency] of frequencies.entries()) {
+				const noteStart = start + index * noteDuration;
+				oscillator.frequency.setValueAtTime(frequency, noteStart);
+				volume.gain.setValueAtTime(0, noteStart);
+				volume.gain.linearRampToValueAtTime(0.14, noteStart + 0.02);
+				volume.gain.linearRampToValueAtTime(0, noteStart + noteDuration);
+			}
+			oscillator.connect(volume).connect(context.destination);
+			oscillator.addEventListener(
+				"ended",
+				() => {
+					oscillator.disconnect();
+					volume.disconnect();
+				},
+				{once: true},
+			);
+			oscillator.start(start);
+			oscillator.stop(start + frequencies.length * noteDuration);
+		} catch {
+		}
+	}
+
 	// CpToolkit/src/ui/toast/toast.css
 	var toast_default = `/* popover の既定の見た目(中央寄せ、枠、背景)を打ち消し、画面の隅に固定する */
 :host {
 	position: fixed;
 	z-index: 2147483000;
-	width: min(360px, calc(100vw - 40px));
+	--toast-width: 400px;
+	--toast-title-size: 16px;
+	--toast-detail-size: 14px;
+	width: min(var(--toast-width), calc(100vw - 40px));
 	height: auto;
 	margin: 0;
 	padding: 0;
 	border: 0;
 	background: transparent;
 	overflow: visible;
+}
+
+:host([data-size="small"]) {
+	--toast-width: 360px;
+	--toast-title-size: 14px;
+	--toast-detail-size: 13px;
+}
+
+:host([data-size="large"]) {
+	--toast-width: 460px;
+	--toast-title-size: 18px;
+	--toast-detail-size: 16px;
 }
 
 :host([data-position="top-left"]) {
@@ -3047,13 +3113,16 @@ button:hover {
 }
 
 .toast-title {
+	font-size: var(--toast-title-size);
+	overflow-wrap: anywhere;
 	font-weight: 600;
 }
 
 .toast-detail {
 	color: var(--cp-text-muted);
-	font-size: 13px;
-	white-space: pre-line;
+	font-size: var(--toast-detail-size);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
 }
 
 .toast-more {
@@ -3125,14 +3194,18 @@ button:hover {
 		showToast({...warning, tone: "warning", durationMs: 15000});
 	}
 
-	var DEFAULT_LABELS = {region: "Notifications", close: () => "Close", defaultPlace: () => "top-left"};
-	var labels = DEFAULT_LABELS;
+	var DEFAULT_CONFIGURATION = {
+		region: "Notifications",
+		close: () => "Close",
+		settings: () => ({place: "top-left", size: "normal", successSound: false, errorSound: false}),
+	};
+	var configuration = DEFAULT_CONFIGURATION;
 	var regions = new Map();
 	var blockers = new Set();
 	var waiting = [];
 
 	function configureToasts(next) {
-		labels = next;
+		configuration = next;
 	}
 
 	function ensureRegion(position) {
@@ -3173,10 +3246,11 @@ ${toast_default}`,
 		);
 	}
 
-	function present({title, detail, tone, href, durationMs, more, place}) {
+	function present({title, detail, tone, href, durationMs, more, place, silent}) {
+		const settings = configuration.settings();
 		const heading = href ? h("a", {href, target: "_blank", rel: "noopener", textContent: title}) : title;
 		const closeButton = h("button", {type: "button", className: "toast-close", textContent: "×"});
-		closeButton.setAttribute("aria-label", labels.close());
+		closeButton.setAttribute("aria-label", configuration.close());
 		const toast = h(
 			"div",
 			{className: "toast"},
@@ -3224,10 +3298,12 @@ ${toast_default}`,
 			event.preventDefault();
 			dismiss();
 		});
-		region.list.setAttribute("aria-label", labels.region);
+		region.host.dataset.size = settings.size;
+		region.list.setAttribute("aria-label", configuration.region);
 		region.list.append(toast);
 		syncVisibility(region);
 		start();
+		if (!silent && (tone === "success" ? settings.successSound : settings.errorSound)) playToastSound(tone);
 	}
 
 	function isHeld() {
@@ -3252,7 +3328,7 @@ ${toast_default}`,
 	}
 
 	function showToast(toast) {
-		const place = toast.place === "inherit" ? labels.defaultPlace() : toast.place;
+		const place = toast.place === "inherit" ? configuration.settings().place : toast.place;
 		if (place === "off") return;
 		waiting.push({...toast, place});
 		flush();
@@ -3583,7 +3659,7 @@ ${css}`,
 		const field = createField(translate(definition.label), control, invalidMessage);
 		const layout = definition.kind === "boolean" && definition.buttons ? "select" : definition.kind;
 		field.element.classList.add(`field-${layout}`);
-		if (definition.kind === "text" && definition.shownWhen) field.element.classList.add("field-paired");
+		if (definition.kind === "text" && definition.paired) field.element.classList.add("field-paired");
 		return field.element;
 	}
 
@@ -3915,6 +3991,22 @@ dialog {
 	flex-wrap: wrap;
 	gap: 8px 16px;
 	padding: 4px 0 8px;
+}
+
+.toast-fields {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+}
+
+.toast-fields > .field-select {
+	flex: 0 0 100%;
+	min-width: 0;
+}
+
+.toast-fields > .field-boolean {
+	flex: 1 1 215px;
+	min-width: 0;
 }
 
 .feature-fields > * {
@@ -4461,17 +4553,20 @@ dialog {
 			refresh();
 		};
 		const createToastSection = (store) => {
-			const field = createOptionField({
-				definition: toastPlaceOption,
-				value: readToastPlace(store.storedOptions(TOAST_SETTINGS_ID)),
-				translate,
-				onChange: (value) => store.setOption(TOAST_SETTINGS_ID, "place", value),
-			});
+			const values = readToastSettings(store.storedOptions(TOAST_SETTINGS_ID));
+			const fields = Object.entries(toastSettingsOptions).map(([key, definition]) =>
+				createOptionField({
+					definition,
+					value: values[key],
+					translate,
+					onChange: (value) => store.setOption(TOAST_SETTINGS_ID, key, value),
+				}),
+			);
 			return h(
 				"section",
 				{className: "category toast-settings"},
 				h("h3", {textContent: translate("category.notification")}),
-				field,
+				h("div", {className: "toast-fields"}, ...fields),
 			);
 		};
 		const importFile = async (file) => {
@@ -4646,6 +4741,7 @@ a:focus > .cp-settings-entry {
 			title: `${scriptName} v${status.latest}`,
 			detail: translate("update.notice"),
 			tone: "success",
+			silent: true,
 			href: status.downloadUrl,
 			durationMs: NOTICE_DURATION_MS,
 		});
@@ -4891,6 +4987,12 @@ a:focus > .cp-settings-entry {
 		"toast.bottomLeft": "Show at bottom left",
 		"toast.bottomRight": "Show at bottom right",
 		"toast.off": "Do not show",
+		"toast.size": "Notification size",
+		"toast.small": "Small",
+		"toast.normal": "Standard",
+		"toast.large": "Large",
+		"toast.successSound": "Play a notification sound on success",
+		"toast.errorSound": "Play a notification sound on error",
 		"wideLayout.title": "Wider page",
 		"wideLayout.description": "Set the width of the main content column.",
 		"wideLayout.width": "Content width (e.g. 75% or 1200px, blank for the default)",
@@ -4914,21 +5016,34 @@ a:focus > .cp-settings-entry {
 		"statementCopy.copyAll": "Copy All",
 		"statementCopy.copied": "Copied!",
 		"statementCopy.defaultTitle": "Task",
-		"stringCopy.title": "Copy as string",
+		"stringCopy.title": "Copy strings, numbers, and variables",
 		"stringCopy.description":
-			"Show inline code in task statements with quotes or other wrappers, and copy it with a click.",
-		"stringCopy.numberStyle": "Wrapper for numbers",
+			"Show inline code with wrappers and click code, numbers, or variables in formulas to copy them.",
+		"stringCopy.numberStyle": "Wrapper for numbers in inline code",
+		"stringCopy.mathNumbers": "Copy numbers in formulas",
+		"stringCopy.mathVariables": "Copy variables in formulas",
+		"stringCopy.mathNumberFormat": "Format for numbers in formulas",
+		"stringCopy.otherPowerFormat": "Format for powers with a base other than 10",
+		"stringCopy.mathOriginal": "Formula notation (a^b)",
+		"stringCopy.mathOperator": "Exponentiation operator (a**b)",
+		"stringCopy.mathDecimal": "Decimal (1000000000)",
+		"stringCopy.mathGrouped": "Grouped digits (1_000_000_000)",
+		"stringCopy.mathScientific": "Scientific notation (1e9)",
+		"stringCopy.mathPow": "Power function (pow(a, b))",
+		"stringCopy.mathQualifiedPow": "Power function (Math.pow(a, b))",
+		"stringCopy.mathStdPow": "Power function (std::pow(a, b))",
+		"stringCopy.largeIntegerSuffix": "Suffix for integers outside the signed 32-bit range",
 		"stringCopy.characterStyle": "Wrapper for single characters",
 		"stringCopy.stringStyle": "Wrapper for other strings",
 		"stringCopy.none": "None",
 		"stringCopy.single": "Single quotes (')",
 		"stringCopy.double": 'Double quotes (")',
-		"stringCopy.mixed": `' for one digit, " otherwise`,
+		"stringCopy.mixed": `One digit ('7'), otherwise ("42")`,
 		"stringCopy.custom": "Custom",
 		"stringCopy.customBefore": "Prefix",
 		"stringCopy.customAfter": "Suffix",
-		"stringCopy.clickToCopy": "Copy on click",
 		"stringCopy.hint": "Click to copy",
+		"stringCopy.copied": "Copied to clipboard",
 		"efficientLayout.title": "Side-by-side samples",
 		"efficientLayout.description":
 			"Show samples side by side, with each pair's width fitted to its contents automatically.",
@@ -5043,7 +5158,7 @@ a:focus > .cp-settings-entry {
 		"standingsLap.description": "Show the time since the previous AC next to each solve time in the standings.",
 		"variableHover.title": "Highlight hovered variables and numbers",
 		"variableHover.description":
-			"Hover over a variable or number in a formula to highlight matching occurrences in the same task.",
+			"Hover over a variable or number in a formula to highlight matches in the same task. Shift-click to pin or unpin, or press Esc to clear.",
 		"variableHover.variables": "Highlight variables",
 		"variableHover.numbers": "Highlight numbers",
 		"latestContests.title": "Next contests",
@@ -5223,6 +5338,12 @@ a:focus > .cp-settings-entry {
 		"toast.bottomLeft": "左下に表示",
 		"toast.bottomRight": "右下に表示",
 		"toast.off": "表示しない",
+		"toast.size": "通知のサイズ",
+		"toast.small": "小",
+		"toast.normal": "標準",
+		"toast.large": "大",
+		"toast.successSound": "成功時に通知音を鳴らす",
+		"toast.errorSound": "エラー時に通知音を鳴らす",
 		"wideLayout.title": "ページ幅の拡張",
 		"wideLayout.description": "ページ本文の表示幅を指定できます。",
 		"wideLayout.width": "表示幅（例：75%、1200px。空欄で標準の幅）",
@@ -5244,20 +5365,34 @@ a:focus > .cp-settings-entry {
 		"statementCopy.copyAll": "Copy All",
 		"statementCopy.copied": "Copied!",
 		"statementCopy.defaultTitle": "問題",
-		"stringCopy.title": "文字列形式でコピー",
-		"stringCopy.description": "問題文のコードを引用符などで囲んで表示し、クリックでコピーできるようにします。",
-		"stringCopy.numberStyle": "数値の囲み方",
+		"stringCopy.title": "文字列・数値・変数のコピー",
+		"stringCopy.description":
+			"問題文のインラインコードを囲んで表示し、コードや数式の数値・変数をクリックでコピーできるようにします。",
+		"stringCopy.numberStyle": "インラインコードの数値の囲み方",
+		"stringCopy.mathNumbers": "数式の数値をコピーする",
+		"stringCopy.mathVariables": "数式の変数をコピーする",
+		"stringCopy.mathNumberFormat": "数式内の数値のコピー形式",
+		"stringCopy.otherPowerFormat": "底が10以外の累乗のコピー形式",
+		"stringCopy.mathOriginal": "数式の表記（a^b）",
+		"stringCopy.mathOperator": "累乗演算子（a**b）",
+		"stringCopy.mathDecimal": "十進数（1000000000）",
+		"stringCopy.mathGrouped": "3桁区切り（1_000_000_000）",
+		"stringCopy.mathScientific": "指数表記（1e9）",
+		"stringCopy.mathPow": "累乗関数（pow(a, b)）",
+		"stringCopy.mathQualifiedPow": "累乗関数（Math.pow(a, b)）",
+		"stringCopy.mathStdPow": "累乗関数（std::pow(a, b)）",
+		"stringCopy.largeIntegerSuffix": "符号付き32ビットの範囲外の整数に付ける接尾辞",
 		"stringCopy.characterStyle": "1文字の囲み方",
 		"stringCopy.stringStyle": "そのほかの文字列の囲み方",
 		"stringCopy.none": "そのまま",
 		"stringCopy.single": "シングルクォーテーション（'）",
 		"stringCopy.double": 'ダブルクォーテーション（"）',
-		"stringCopy.mixed": `1桁は '、ほかは "`,
+		"stringCopy.mixed": `1桁（'7'）、それ以外（"42"）`,
 		"stringCopy.custom": "カスタム",
 		"stringCopy.customBefore": "前に付ける文字列",
 		"stringCopy.customAfter": "後ろに付ける文字列",
-		"stringCopy.clickToCopy": "クリックでコピーする",
 		"stringCopy.hint": "クリックでコピー",
+		"stringCopy.copied": "コピーしました",
 		"efficientLayout.title": "サンプルの横並び",
 		"efficientLayout.description": "入出力例を横に並べ、幅は内容に合わせて自動で決めます。",
 		"efficientLayout.widthMode": "サンプル1組の幅の決め方",
@@ -5366,7 +5501,7 @@ a:focus > .cp-settings-entry {
 		"standingsLap.description": "順位表の解いた時刻の横に、直前の AC からの時間を表示します。",
 		"variableHover.title": "ホバーした変数と数値の強調",
 		"variableHover.description":
-			"数式の変数や数値にマウスカーソルを重ねると、同じ問題内の同じ変数・数値を強調します。",
+			"数式の変数や数値にマウスカーソルを重ねると、同じ問題内の同じ変数・数値を強調します。Shift＋クリックで固定・解除し、Esc でも解除できます。",
 		"variableHover.variables": "変数を強調する",
 		"variableHover.numbers": "数値を強調する",
 		"latestContests.title": "次のコンテスト",
@@ -9741,6 +9876,7 @@ ${inner}
 					title,
 					detail: text,
 					tone: "warning",
+					silent: true,
 					href: url,
 					durationMs: TOAST_DURATION_MS,
 				});
@@ -13754,6 +13890,58 @@ ${statement_highlight_default}`);
 		},
 	});
 
+	// CpToolkit/src/domain/statement/numeric-copy.ts
+	var POWER_FUNCTIONS = {
+		pow: "pow",
+		mathPow: "Math.pow",
+		stdPow: "std::pow",
+	};
+
+	function scientificNotation(text) {
+		const sign = text.startsWith("-") ? "-" : "";
+		const [whole = "", fraction = ""] = text.replace(/^[+-]/, "").split(".");
+		const digits = whole + fraction;
+		const first = digits.search(/[1-9]/);
+		if (first < 0) return sign + "0e0";
+		const significant = digits.slice(first).replace(/0+$/, "");
+		const mantissa = significant.length === 1 ? significant : significant[0] + "." + significant.slice(1);
+		return sign + mantissa + "e" + (whole.length - first - 1);
+	}
+
+	function formatMathNumber(text, style, largeIntegerSuffix, otherPowerStyle = "math") {
+		let result = text;
+		if (text.includes("^")) {
+			const power = /^([+-]?)(\d+(?:\.\d+)?)\^([+-]?\d+)$/.exec(text);
+			if (!power) return text;
+			const sign = power[1];
+			const base = power[2];
+			const exponentText = power[3];
+			const powerStyle = base === "10" ? style : otherPowerStyle;
+			if (powerStyle === "math") return text;
+			if (powerStyle === "operator") {
+				const operation = `${base}**${exponentText}`;
+				return sign ? `${sign}(${operation})` : operation;
+			}
+			if (powerStyle === "pow" || powerStyle === "mathPow" || powerStyle === "stdPow") {
+				return `${sign}${POWER_FUNCTIONS[powerStyle]}(${base}, ${exponentText})`;
+			}
+			if (powerStyle === "scientific") return sign + "1e" + BigInt(exponentText);
+			const exponent = Number(exponentText);
+			if (Math.abs(exponent) > 100) return text;
+			result = exponent < 0 ? `${sign}0.${"0".repeat(-exponent - 1)}1` : `${sign}1${"0".repeat(exponent)}`;
+		}
+		if (style === "scientific" && /^[+-]?\d+(?:\.\d+)?$/.test(result)) return scientificNotation(result);
+		if (!/^[+-]?\d+$/.test(result)) return result;
+		const value = BigInt(result);
+		const suffix = value < -2147483648n || value > 2147483647n ? largeIntegerSuffix : "";
+		if (style === "grouped") {
+			const sign = /^[+-]/.test(result) ? result[0] : "";
+			const digits = sign ? result.slice(1) : result;
+			result = sign + digits.replace(/\B(?=(\d{3})+(?!\d))/g, "_");
+		}
+		return result + suffix;
+	}
+
 	// CpToolkit/src/domain/statement/quote.ts
 	var NUMBER_PATTERN3 = /^[+-]?\d+(\.\d+)?([eE][+-]?\d+)?$/;
 	var NONE = {before: "", after: ""};
@@ -13781,6 +13969,97 @@ ${statement_highlight_default}`);
 		}
 	}
 
+	// CpToolkit/src/ui/statement/math-tokens.ts
+	var VARIABLES = ".katex-html .mathnormal";
+	var LEAVES = ".katex-html .mord";
+	var NUMBER_PATTERN4 = /^\d+(\.\d+)?$/;
+
+	function isPlainLeaf(element) {
+		return (
+			element !== null &&
+			element.classList.contains("mord") &&
+			element.childElementCount === 0 &&
+			!element.classList.contains("mathnormal")
+		);
+	}
+
+	function isNumberLeaf(element) {
+		return isPlainLeaf(element) && NUMBER_PATTERN4.test(element.textContent ?? "");
+	}
+
+	function containerOf(leaf) {
+		const parent = leaf.parentElement;
+		const wrapped =
+			parent?.classList.contains("mord") &&
+			parent.firstElementChild === leaf &&
+			leaf.nextElementSibling?.classList.contains("msupsub");
+		return wrapped && parent ? parent : leaf;
+	}
+
+	function numberLeafAt(element) {
+		if (!element || isNumberLeaf(element)) return element;
+		const first = element.firstElementChild;
+		return first && isNumberLeaf(first) && containerOf(first) === element ? first : null;
+	}
+
+	function collectNumbers(statement) {
+		const tokens = [];
+		const consumed = new Set();
+		for (const leaf of statement.querySelectorAll(LEAVES)) {
+			if (consumed.has(leaf) || !isNumberLeaf(leaf)) continue;
+			let unit = containerOf(leaf);
+			const previous = unit.previousElementSibling;
+			const leadingPoint = isPlainLeaf(previous) && previous.textContent === "." ? previous : null;
+			const preceding = (leadingPoint ?? unit).previousElementSibling;
+			const sign = preceding?.textContent?.replaceAll("−", "-") ?? "";
+			const unary =
+				(sign === "-" || sign === "+") &&
+				preceding &&
+				(!preceding.previousElementSibling ||
+					preceding.previousElementSibling.matches(".strut, .mopen, .mrel, .mpunct, .mbin"));
+			const elements = [...(unary ? [preceding] : []), ...(leadingPoint ? [leadingPoint] : []), leaf];
+			let text = (unary ? sign : "") + (leadingPoint ? "0." : "") + (leaf.textContent ?? "");
+			while (unit === elements.at(-1)) {
+				let next = unit.nextElementSibling;
+				const point = isPlainLeaf(next) && next.textContent === "." ? next : null;
+				if (point) next = point.nextElementSibling;
+				const following = numberLeafAt(next);
+				if (!following) break;
+				if (point) {
+					elements.push(point);
+					text += ".";
+				}
+				elements.push(following);
+				consumed.add(following);
+				text += following.textContent ?? "";
+				unit = containerOf(following);
+			}
+			const scripts = unit === elements.at(-1) ? null : unit.querySelector(":scope > .msupsub");
+			if (scripts && !scripts.querySelector(":scope > .vlist-t2")) {
+				const exponent = (scripts.textContent ?? "").replace(/[\s​]/g, "").replaceAll("−", "-");
+				if (/^[-+]?\d+$/.test(exponent)) {
+					for (const inner of scripts.querySelectorAll(LEAVES)) consumed.add(inner);
+					text += `^${exponent}`;
+					elements[elements.length - 1] = unit;
+				}
+			}
+			tokens.push({kind: "number", text, key: `number:${text}`, elements});
+		}
+		return tokens;
+	}
+
+	function collectMathTokens(statement, targets) {
+		const tokens = [];
+		if (targets.variables) {
+			for (const element of statement.querySelectorAll(VARIABLES)) {
+				const text = element.textContent ?? "";
+				if (text) tokens.push({kind: "variable", text, key: `variable:${text}`, elements: [element]});
+			}
+		}
+		if (targets.numbers) tokens.push(...collectNumbers(statement));
+		return tokens;
+	}
+
 	// CpToolkit/src/features/string-copy/string-copy.css
 	var string_copy_default = `.cp-string::before {
 	content: attr(data-cp-before);
@@ -13790,11 +14069,11 @@ ${statement_highlight_default}`);
 	content: attr(data-cp-after);
 }
 
-.cp-string-clickable {
+.cp-string {
 	cursor: pointer;
 }
 
-.cp-string-clickable:hover {
+.cp-string:hover {
 	outline: 1px dashed rgba(0, 0, 0, .35);
 	outline-offset: 2px;
 }
@@ -13804,21 +14083,49 @@ ${statement_highlight_default}`);
 	outline: 2px solid #2e7d32;
 	outline-offset: 2px;
 }
+
+.cp-math-copied {
+	position: fixed;
+	pointer-events: none;
+	border-radius: 2px;
+}
+
+/* 根号の横線などの装飾が、下にある数字や変数へのクリックを遮らないようにする。 */
+.cp-math-copy .katex-html .sqrt :is(svg, .hide-tail, .vlist > span:has(> .hide-tail)) {
+	pointer-events: none;
+}
 `;
 
 	// CpToolkit/src/features/string-copy/index.ts
 	var CODES = "#task-statement code";
 	var CLASS = "cp-string";
-	var CLICKABLE_CLASS = "cp-string-clickable";
 	var COPIED_CLASS = "cp-string-copied";
 	var COPIED_MS = 500;
+	var NOTICE_DURATION_MS3 = 1500;
 	var CHOICES = [
 		{value: "none", label: "stringCopy.none"},
 		{value: "single", label: "stringCopy.single"},
 		{value: "double", label: "stringCopy.double"},
 		{value: "custom", label: "stringCopy.custom"},
 	];
+	var POWER_CHOICES = [
+		{value: "math", label: "stringCopy.mathOriginal"},
+		{value: "operator", label: "stringCopy.mathOperator"},
+		{value: "pow", label: "stringCopy.mathPow"},
+		{value: "mathPow", label: "stringCopy.mathQualifiedPow"},
+		{value: "stdPow", label: "stringCopy.mathStdPow"},
+	];
+	var MATH_NUMBER_CHOICES = [
+		{value: "decimal", label: "stringCopy.mathDecimal"},
+		{value: "grouped", label: "stringCopy.mathGrouped"},
+		{value: "scientific", label: "stringCopy.mathScientific"},
+		...POWER_CHOICES,
+	];
 	var NUMBER_CHOICES = [...CHOICES, {value: "mixed", label: "stringCopy.mixed"}];
+	var CUSTOM_WRAPPERS = {
+		before: option.text("", "stringCopy.customBefore", {paired: true}),
+		after: option.text("", "stringCopy.customAfter", {paired: true}),
+	};
 
 	function isInlineText(code) {
 		return !code.closest("pre") && !code.querySelector(".katex, var") && (code.textContent ?? "") !== "";
@@ -13834,20 +14141,43 @@ ${statement_highlight_default}`);
 		phase: "ready",
 		options: {
 			numberStyle: option.select("none", "stringCopy.numberStyle", NUMBER_CHOICES),
-			numberBefore: shownWhen(option.text("", "stringCopy.customBefore"), "numberStyle", "custom"),
-			numberAfter: shownWhen(option.text("", "stringCopy.customAfter"), "numberStyle", "custom"),
+			numberBefore: shownWhen(CUSTOM_WRAPPERS.before, "numberStyle", "custom"),
+			numberAfter: shownWhen(CUSTOM_WRAPPERS.after, "numberStyle", "custom"),
 			characterStyle: option.select("single", "stringCopy.characterStyle", CHOICES),
-			characterBefore: shownWhen(option.text("", "stringCopy.customBefore"), "characterStyle", "custom"),
-			characterAfter: shownWhen(option.text("", "stringCopy.customAfter"), "characterStyle", "custom"),
+			characterBefore: shownWhen(CUSTOM_WRAPPERS.before, "characterStyle", "custom"),
+			characterAfter: shownWhen(CUSTOM_WRAPPERS.after, "characterStyle", "custom"),
 			stringStyle: option.select("double", "stringCopy.stringStyle", CHOICES),
-			stringBefore: shownWhen(option.text("", "stringCopy.customBefore"), "stringStyle", "custom"),
-			stringAfter: shownWhen(option.text("", "stringCopy.customAfter"), "stringStyle", "custom"),
-			clickToCopy: option.boolean(true, "stringCopy.clickToCopy"),
+			stringBefore: shownWhen(CUSTOM_WRAPPERS.before, "stringStyle", "custom"),
+			stringAfter: shownWhen(CUSTOM_WRAPPERS.after, "stringStyle", "custom"),
+			mathNumbers: option.boolean(true, "stringCopy.mathNumbers"),
+			mathVariables: option.boolean(true, "stringCopy.mathVariables"),
+			mathNumberFormat: shownWhen(
+				option.select("decimal", "stringCopy.mathNumberFormat", MATH_NUMBER_CHOICES),
+				"mathNumbers",
+				true,
+			),
+			otherPowerFormat: shownWhen(
+				option.select("math", "stringCopy.otherPowerFormat", POWER_CHOICES),
+				"mathNumbers",
+				true,
+			),
+			largeIntegerSuffix: shownWhen(option.text("", "stringCopy.largeIntegerSuffix"), "mathNumbers", true),
+			notification: {...featureToastPlaceOption, defaultValue: "off"},
 		},
 		live: true,
 		start({options, clipboard, translate}) {
 			const style = injectStyle(string_copy_default);
 			const controller = new AbortController();
+			const copy = (text) => {
+				clipboard.write(text);
+				showToast({
+					place: options.notification,
+					title: translate("stringCopy.copied"),
+					detail: text,
+					tone: "success",
+					durationMs: NOTICE_DURATION_MS3,
+				});
+			};
 			const rules = {
 				number: {
 					style: options.numberStyle,
@@ -13868,25 +14198,94 @@ ${statement_highlight_default}`);
 				code.classList.add(CLASS);
 				code.dataset["cpBefore"] = before;
 				code.dataset["cpAfter"] = after;
-				if (!options.clickToCopy) continue;
-				code.classList.add(CLICKABLE_CLASS);
 				code.title = translate("stringCopy.hint");
 				code.addEventListener(
 					"click",
-					() => {
+					(event) => {
+						if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
 						if (getSelection()?.isCollapsed === false) return;
-						clipboard.write(`${before}${code.textContent ?? ""}${after}`);
+						copy(`${before}${code.textContent ?? ""}${after}`);
 						code.classList.add(COPIED_CLASS);
 						setTimeout(() => code.classList.remove(COPIED_CLASS), COPIED_MS);
 					},
 					{signal: controller.signal},
 				);
 			}
+			let mathFrame;
+			let mathFrameTimer;
+			const clearMathFrame = () => {
+				clearTimeout(mathFrameTimer);
+				mathFrame?.remove();
+				mathFrame = undefined;
+			};
+			const mathTargets = {numbers: options.mathNumbers, variables: options.mathVariables};
+			const mathStatements =
+				mathTargets.numbers || mathTargets.variables ? [...document.querySelectorAll("#task-statement")] : [];
+			if (mathStatements.length > 0) {
+				window.addEventListener("scroll", clearMathFrame, {
+					capture: true,
+					passive: true,
+					signal: controller.signal,
+				});
+				window.addEventListener("resize", clearMathFrame, {signal: controller.signal});
+				for (const statement of mathStatements) {
+					statement.classList.add("cp-math-copy");
+					statement.addEventListener(
+						"click",
+						(event) => {
+							if (
+								!(event instanceof MouseEvent) ||
+								event.shiftKey ||
+								event.ctrlKey ||
+								event.altKey ||
+								event.metaKey
+							)
+								return;
+							const target = event.target;
+							if (!(target instanceof Element)) return;
+							const formula = target.closest(".katex-html");
+							if (!formula || target.closest("pre, a") || getSelection()?.isCollapsed === false) return;
+							const token = collectMathTokens(formula.parentElement ?? formula, mathTargets).find(
+								({elements}) => elements.some((element) => element.contains(target)),
+							);
+							if (!token) return;
+							copy(
+								token.kind === "number"
+									? formatMathNumber(
+											token.text,
+											options.mathNumberFormat,
+											options.largeIntegerSuffix,
+											options.otherPowerFormat,
+										)
+									: token.text,
+							);
+							clearMathFrame();
+							const bounds = token.elements.map((element) => element.getBoundingClientRect());
+							const left = Math.min(...bounds.map((rect) => rect.left));
+							const top = Math.min(...bounds.map((rect) => rect.top));
+							const right = Math.max(...bounds.map((rect) => rect.right));
+							const bottom = Math.max(...bounds.map((rect) => rect.bottom));
+							mathFrame = document.createElement("span");
+							mathFrame.classList.add("cp-math-copied", COPIED_CLASS);
+							mathFrame.setAttribute("aria-hidden", "true");
+							mathFrame.style.left = left + "px";
+							mathFrame.style.top = top + "px";
+							mathFrame.style.width = right - left + "px";
+							mathFrame.style.height = bottom - top + "px";
+							document.body.append(mathFrame);
+							mathFrameTimer = setTimeout(clearMathFrame, COPIED_MS);
+						},
+						{signal: controller.signal},
+					);
+				}
+			}
 			return () => {
+				clearMathFrame();
 				controller.abort();
+				for (const statement of mathStatements) statement.classList.remove("cp-math-copy");
 				for (const code of codes) {
-					if (code.classList.contains(CLICKABLE_CLASS)) code.removeAttribute("title");
-					code.classList.remove(CLASS, CLICKABLE_CLASS, COPIED_CLASS);
+					code.removeAttribute("title");
+					code.classList.remove(CLASS, COPIED_CLASS);
 					delete code.dataset["cpBefore"];
 					delete code.dataset["cpAfter"];
 				}
@@ -14641,129 +15040,72 @@ li.cp-task-rejected > a:is(:hover, :focus) {
 `;
 
 	// CpToolkit/src/features/variable-hover/index.ts
-	var VARIABLES = ".katex-html .mathnormal";
-	var LEAVES = ".katex-html .mord";
-	var NUMBER_PATTERN4 = /^\d+(\.\d+)?$/;
 	var HIGHLIGHT_CLASS = "cp-variable";
 	var PINNED_CLASS = "cp-variable-pinned";
 
-	function isPlainLeaf(element) {
+	function isPinClick(event) {
 		return (
-			element !== null &&
-			element.classList.contains("mord") &&
-			element.childElementCount === 0 &&
-			!element.classList.contains("mathnormal")
+			event instanceof MouseEvent &&
+			event.button === 0 &&
+			event.shiftKey &&
+			!event.ctrlKey &&
+			!event.altKey &&
+			!event.metaKey &&
+			event.target instanceof Element &&
+			!event.target.closest("a")
 		);
-	}
-
-	function isNumberLeaf(element) {
-		return isPlainLeaf(element) && NUMBER_PATTERN4.test(element.textContent ?? "");
-	}
-
-	function containerOf(leaf) {
-		const parent = leaf.parentElement;
-		const wrapped =
-			parent?.classList.contains("mord") &&
-			parent.firstElementChild === leaf &&
-			leaf.nextElementSibling?.classList.contains("msupsub");
-		return wrapped && parent ? parent : leaf;
-	}
-
-	function numberLeafAt(element) {
-		if (!element || isNumberLeaf(element)) return element;
-		const first = element.firstElementChild;
-		return first && isNumberLeaf(first) && containerOf(first) === element ? first : null;
-	}
-
-	function collectNumbers(statement) {
-		const tokens = [];
-		const consumed = new Set();
-		for (const leaf of statement.querySelectorAll(LEAVES)) {
-			if (consumed.has(leaf) || !isNumberLeaf(leaf)) continue;
-			const elements = [leaf];
-			let text = leaf.textContent ?? "";
-			let unit = containerOf(leaf);
-			while (unit === elements.at(-1)) {
-				let next = unit.nextElementSibling;
-				const point = isPlainLeaf(next) && next.textContent === "." ? next : null;
-				if (point) next = point.nextElementSibling;
-				const following = numberLeafAt(next);
-				if (!following) break;
-				if (point) {
-					elements.push(point);
-					text += ".";
-				}
-				elements.push(following);
-				consumed.add(following);
-				text += following.textContent ?? "";
-				unit = containerOf(following);
-			}
-			const scripts = unit === elements.at(-1) ? null : unit.querySelector(":scope > .msupsub");
-			if (scripts) {
-				for (const inner of scripts.querySelectorAll(LEAVES)) consumed.add(inner);
-				text += `^${(scripts.textContent ?? "").replace(/[\s​]/g, "")}`;
-				elements[elements.length - 1] = unit;
-			}
-			tokens.push({key: `number:${text}`, elements});
-		}
-		return tokens;
-	}
-
-	function collectTokens(statement, targets) {
-		const tokens = [];
-		if (targets.variables) {
-			for (const element of statement.querySelectorAll(VARIABLES)) {
-				tokens.push({key: `variable:${element.textContent}`, elements: [element]});
-			}
-		}
-		if (targets.numbers) tokens.push(...collectNumbers(statement));
-		return tokens;
 	}
 
 	function watchStatement(statement, targets, signal) {
 		let pinned = null;
 		let highlighted = [];
-		const keyAt = (target) => {
-			if (!(target instanceof Element) || !target.closest(LEAVES)) return null;
-			return (
-				collectTokens(statement, targets).find(({elements}) =>
-					elements.some((element) => element.contains(target)),
-				)?.key ?? null
-			);
+		const tokenAt = (target) => {
+			if (!(target instanceof Element) || !target.closest(".katex-html .mord")) return null;
+			const tokens = collectMathTokens(statement, targets);
+			const token = tokens.find(({elements}) => elements.some((element) => element.contains(target)));
+			return token ? {key: token.key, tokens} : null;
 		};
-		const highlight = (key) => {
+		const highlight = (key, tokens = []) => {
 			for (const element of highlighted) element.classList.remove(HIGHLIGHT_CLASS, PINNED_CLASS);
 			highlighted =
-				key === null
-					? []
-					: collectTokens(statement, targets)
-							.filter((token) => token.key === key)
-							.flatMap(({elements}) => elements);
+				key === null ? [] : tokens.filter((token) => token.key === key).flatMap(({elements}) => elements);
 			const names = pinned === null ? [HIGHLIGHT_CLASS] : [HIGHLIGHT_CLASS, PINNED_CLASS];
 			for (const element of highlighted) element.classList.add(...names);
 		};
 		statement.addEventListener(
 			"mouseover",
 			(event) => {
-				const key = keyAt(event.target);
-				if (key !== null && pinned === null) highlight(key);
+				if (pinned !== null) return;
+				const match = tokenAt(event.target);
+				if (match) highlight(match.key, match.tokens);
 			},
 			{signal},
 		);
 		statement.addEventListener(
 			"mouseout",
 			(event) => {
-				if (keyAt(event.target) !== null && pinned === null) highlight(null);
+				if (pinned !== null || !(event.target instanceof Element)) return;
+				const target = event.target;
+				if (highlighted.some((element) => element.contains(target))) highlight(null);
+			},
+			{signal},
+		);
+		statement.addEventListener(
+			"mousedown",
+			(event) => {
+				if (isPinClick(event) && tokenAt(event.target)) event.preventDefault();
 			},
 			{signal},
 		);
 		statement.addEventListener(
 			"click",
 			(event) => {
-				const key = keyAt(event.target);
-				if (key === null) return;
-				pinned = key === pinned ? null : key;
-				highlight(key);
+				if (!isPinClick(event)) return;
+				const match = tokenAt(event.target);
+				if (!match) return;
+				event.preventDefault();
+				pinned = match.key === pinned ? null : match.key;
+				highlight(match.key, match.tokens);
 			},
 			{signal},
 		);
@@ -15049,7 +15391,7 @@ ${wide_layout_default}`);
 		configureToasts({
 			region: host.name,
 			close: () => services.translate("settings.close"),
-			defaultPlace: () => readToastPlace(siteSettings.storedOptions(TOAST_SETTINGS_ID)),
+			settings: () => readToastSettings(siteSettings.storedOptions(TOAST_SETTINGS_ID)),
 		});
 		const runtime = new FeatureRuntime({
 			features,

@@ -13,6 +13,14 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 ## 3.x
 
+### 3.4.0
+
+2026-12-04
+
+- “Copy as string” is now “Copy strings, numbers, and variables”. Click a number or variable in an AtCoder formula to copy it. Powers of 10 are copied in decimal by default and can also use an exponentiation operator, a power function, scientific notation, or digit grouping. Powers with a base other than 10 have a separate format setting. You can set a suffix for integers outside the signed 32-bit range. Choose a position under “On-page notifications” to display what you copied. These notifications are hidden by default. The separate click-to-copy setting has been removed. Turn off the feature to disable copying on click.
+- Shift-click a variable or number in a formula to pin or unpin its highlight. Esc also clears a pinned highlight.
+- On-page notifications are slightly larger by default and can be resized under “Notifications” in settings. You can enable distinct notification sounds for success and error. Both are off by default.
+
 ### 3.3.0
 
 2026-12-02

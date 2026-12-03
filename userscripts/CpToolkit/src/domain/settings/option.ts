@@ -31,7 +31,11 @@ export type ToggleLabels<L extends string = string> = {
 	readonly off: L;
 	readonly on: L;
 };
-export type TextOption<L extends string = string> = OptionBase<string, L> & {readonly kind: "text"};
+export type TextOption<L extends string = string> = OptionBase<string, L> & {
+	readonly kind: "text";
+	/** 前後の文字列など、組で使う入力欄を横に並べる。 */
+	readonly paired?: boolean;
+};
 export type ColorOption<L extends string = string> = OptionBase<string, L> & {readonly kind: "color"};
 export type NumberOption<L extends string = string> = OptionBase<number, L> & {
 	readonly kind: "number";
@@ -96,13 +100,14 @@ export const option = {
 	text<L extends string>(
 		defaultValue: string,
 		label: L,
-		{validate, invalidMessage}: {validate?: (value: string) => boolean; invalidMessage?: L} = {},
+		{validate, invalidMessage, paired}: {validate?: (value: string) => boolean; invalidMessage?: L; paired?: boolean} = {},
 	): TextOption<L> {
 		return {
 			kind: "text",
 			defaultValue,
 			label,
 			...(invalidMessage !== undefined && {invalidMessage}),
+			...(paired && {paired}),
 			normalize(value) {
 				if (typeof value !== "string") return undefined;
 				const text = value.trim();

@@ -57,7 +57,7 @@ CP Toolkit と機能が重ならないので、そのまま併用できます。
 | 鉄則本の難易度表示                       | [tessoku_display_difficulty](https://greasyfork.org/scripts/453352)                                                                                                                                                                                                                                |
 | レーティンググラフにパフォーマンスを表示 | [AtCoder Perf Graph](https://greasyfork.org/scripts/476103)、[New AtCoder Perf Graph](https://greasyfork.org/scripts/586685)                                                                                                                                                                       |
 | サンプルの横並び                         | [AtCoder Efficient Layout](https://greasyfork.org/scripts/453117)                                                                                                                                                                                                                                  |
-| 文字列形式でコピー                       | [AtCoder Quote & Click Copy](https://greasyfork.org/scripts/564928)                                                                                                                                                                                                                                |
+| 文字列・数値・変数のコピー                       | [AtCoder Quote & Click Copy](https://greasyfork.org/scripts/564928)                                                                                                                                                                                                                                |
 
 ### 既定で OFF の機能
 
