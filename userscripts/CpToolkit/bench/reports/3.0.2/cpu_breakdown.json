@@ -1,0 +1,482 @@
+[
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "Tampermonkey 自身(増えた分)",
+		"ms": 35.41
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "AtCoderCustomDefaultSubmissions",
+		"ms": 0.99
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "AtCoderEasyTestForJava",
+		"ms": 4.49
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "AtCoderWidenContainer",
+		"ms": 7.37
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "EasyAccordion",
+		"ms": 0.4
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "QuestionCopier",
+		"ms": 0.2
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "JavaCodeSubmitter",
+		"ms": 1.32
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "ProblemCopier",
+		"ms": 61.95
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "AtCoderHighlighter",
+		"ms": 19.07
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "AtCoderListingTasks",
+		"ms": 4.34
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "AtCoderMarkdownCopier",
+		"ms": 2.77
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "EfficientLayout",
+		"ms": 1.29
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "LanguageButtons",
+		"ms": 1.7
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "VirtualTimer",
+		"ms": 2.2
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "GoogleCalender",
+		"ms": 0.3
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "ResultNotifier",
+		"ms": 0.19
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "RedirectRecentABC",
+		"ms": 0.17
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "Tampermonkey 自身(増えた分)",
+		"ms": 21.23
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "トップレベル",
+		"ms": 13.34
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "共通部分(domain)",
+		"ms": 2.19
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "共通部分(app)",
+		"ms": 1.24
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "共通部分(adapters)",
+		"ms": 2.61
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "共通部分(application)",
+		"ms": 3.45
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "共通部分(shared)",
+		"ms": 0.88
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "settings-panel",
+		"ms": 0.52
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "hover-menu",
+		"ms": 0.18
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "statement-highlight",
+		"ms": 8.64
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "statement-copy",
+		"ms": 1.49
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "efficient-layout",
+		"ms": 1.77
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "submission-shortcuts",
+		"ms": 0.99
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "result-notifier",
+		"ms": 0.43
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "task-dropdown",
+		"ms": 4.35
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "latest-contests",
+		"ms": 0.31
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "easy-test",
+		"ms": 4.3
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "keyboard-shortcuts",
+		"ms": 1.44
+	},
+	{
+		"page": "task",
+		"page_name": "問題文",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "submission-helper",
+		"ms": 0.18
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "Tampermonkey 自身(増えた分)",
+		"ms": 30.66
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "AtCoderWidenContainer",
+		"ms": 8.92
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "JavaCodeSubmitter",
+		"ms": 1.69
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "AtCoderListingTasks",
+		"ms": 3.17
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "EasyAccordion",
+		"ms": 0.21
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "GoogleCalender",
+		"ms": 0.36
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "ResultNotifier",
+		"ms": 0.18
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "ViewAllEditorials",
+		"ms": 52.64
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "VirtualTimer",
+		"ms": 3.1
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "B_all",
+		"cond_name": "旧スクリプト 25本",
+		"part": "AtCoderCustomDefaultSubmissions",
+		"ms": 0.97
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "Tampermonkey 自身(増えた分)",
+		"ms": 21.88
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "トップレベル",
+		"ms": 12.7
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "共通部分(application)",
+		"ms": 2.73
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "共通部分(adapters)",
+		"ms": 2.18
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "共通部分(domain)",
+		"ms": 1.79
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "共通部分(shared)",
+		"ms": 0.62
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "共通部分(app)",
+		"ms": 1.2
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "settings-panel",
+		"ms": 0.37
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "result-notifier",
+		"ms": 0.37
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "task-dropdown",
+		"ms": 4.91
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "editorial-list",
+		"ms": 7.96
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "latest-contests",
+		"ms": 0.34
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "virtual-timer",
+		"ms": 0.18
+	},
+	{
+		"page": "editorial",
+		"page_name": "解説一覧",
+		"cond": "C_eq",
+		"cond_name": "CP Toolkit(旧25本と同じ機能)",
+		"part": "keyboard-shortcuts",
+		"ms": 1.57
+	}
+]
