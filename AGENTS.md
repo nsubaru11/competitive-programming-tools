@@ -42,7 +42,7 @@
 
 ### ブラウザでの確認
 
-UserScript の画面や動きを変えたら、push の前に実ページで確かめる。使うのは、開発用のビルド（`dist-dev/`）をローカルのファイルから読むように準備した Tampermonkey で、準備の内容は [userscripts/README.md](userscripts/README.md#ブラウザでの確認) にある。
+UserScript の実装・設定・文言など、開発版に反映される変更をした作業では、push の予定にかかわらず、最後の変更後に `bun run --cwd userscripts build:dev` を実行する。利用者が手元でデバッグできるよう、更新した開発版の場所とビルド時刻を報告する。画面や動きを変えたら、push の前に実ページで確かめる。使うのは、開発用のビルド（`dist-dev/`）をローカルのファイルから読むように準備した Tampermonkey で、準備の内容は [userscripts/README.md](userscripts/README.md#ブラウザでの確認) にある。
 
 1. `bun run --cwd userscripts build:dev` を実行する。`build` では `dist-dev/` が更新されない。
 2. 準備したブラウザで対象のページを開き直し、`<html>` の `data-userscript-build` がビルドの時刻と同じことを確かめる。属性が無ければ開発版が動いていないので、利用者に伝える。
