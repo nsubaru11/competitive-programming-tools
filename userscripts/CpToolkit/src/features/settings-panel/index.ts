@@ -172,11 +172,15 @@ function createPanelView(dependencies: SettingsPanelDependencies): SettingsPanel
 	const backup = createBackupSection();
 
 	/** 再読み込みで反映する機能のために、いつでもページを再読み込みできるようにする。再読み込みが要るときは、その案内を横に出す。 */
-	const createFooter = (): HTMLElement[] => [
-		h("button", {type: "button", textContent: translate("settings.reload"), onclick: () => location.reload()}),
-		notice,
-		createVersionStatus(updates, translate),
-	];
+	const createFooter = (): HTMLElement[] => {
+		const {feedback, controls} = createVersionStatus(updates, translate);
+		return [
+			feedback,
+			h("button", {type: "button", textContent: translate("settings.reload"), onclick: () => location.reload()}),
+			notice,
+			controls,
+		];
+	};
 
 	const createPanelModal = (): Modal => {
 		const created = createModal({

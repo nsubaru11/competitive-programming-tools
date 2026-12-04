@@ -28,6 +28,10 @@ settings.shortcutOk: OK
 update.check: 更新を確認
 update.install: 更新する
 update.upToDate: 最新です
+update.checking: 更新を確認中…
+update.failed: 更新を確認できませんでした
+update.available: 新しいバージョンがあります
+update.localBuildAvailable: 新しい開発ビルドがあります。ページを再読み込みしてください。
 update.notice: 新しいバージョンがあります。上のリンクを押すと、更新の画面が開きます。
 update.changes: 変更内容
 update.changelog: 変更履歴を開く
@@ -232,7 +236,7 @@ standingsLap.title: 順位表のラップタイム
 standingsLap.description: 順位表の解いた時刻の横に、直前の AC からの時間を表示します。
 
 variableHover.title: ホバーした変数と数値の強調
-variableHover.description: 数式の変数や数値にマウスカーソルを重ねると、同じ問題内の同じ変数・数値を強調します。Shift＋クリックで固定・解除し、Esc でも解除できます。
+variableHover.description: 数式の変数や数値にマウスカーソルを重ねると、同じ問題内の同じ変数・数値を強調します。
 variableHover.variables: 変数を強調する
 variableHover.numbers: 数値を強調する
 latestContests.title: 次のコンテスト

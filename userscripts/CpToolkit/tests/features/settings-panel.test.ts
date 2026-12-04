@@ -128,9 +128,10 @@ describe("設定画面", () => {
 		expect(query<HTMLDialogElement>(root, "dialog").open).toBe(true);
 	});
 
-	test("今の版は変更履歴へのリンクにし、新しいバージョンがあれば入手先と変更内容へのリンクを出して、確認のボタンで確かめ直す", async () => {
+	test("更新確認の結果と更新先を別の行に表示し、操作ボタンは置き換えない", async () => {
 		let latest = "1.2.3";
-		const http = new FakeHttpClient(() => ({status: 200, text: `// @version ${latest}\n`}));
+		let failed = false;
+		const http = new FakeHttpClient(() => ({status: failed ? 503 : 200, text: `// @version ${latest}\n`}));
 		const updates = createFakeUpdates({
 			host: {updateUrl: "https://updates.example/tool.meta.js", downloadUrl: "https://updates.example/tool.user.js"},
 			http,
@@ -159,23 +160,42 @@ describe("設定画面", () => {
 		const check = (): HTMLButtonElement => query<HTMLButtonElement>(root, ".footer-version button");
 		expect(check().textContent).toBe(translate("update.check"));
 
-		check().click();
+		const feedback = query(root, ".update-feedback");
+		const checkButton = check();
+		checkButton.focus();
+		checkButton.click();
+		checkButton.click();
+		expect(http.requests).toHaveLength(1);
+		expect(checkButton.getAttribute("aria-disabled")).toBe("true");
+		expect(feedback.textContent).toBe(translate("update.checking"));
 		await Promise.resolve();
 		await Promise.resolve();
-		expect(query(root, ".footer-version").textContent).toContain(translate("update.upToDate"));
+		expect(feedback.textContent).toBe(translate("update.upToDate"));
+		expect(checkButton.hasAttribute("aria-disabled")).toBe(false);
+		expect(root.activeElement).toBe(checkButton);
+		expect(check()).toBe(checkButton);
+		expect(query(root, ".footer-version .changelog-link")).toBe(versionLink);
 
 		latest = "1.3.0";
 		check().click();
 		await Promise.resolve();
 		await Promise.resolve();
-		const link = query<HTMLAnchorElement>(root, `.footer-version a[href="https://updates.example/tool.user.js"]`);
+		const link = query<HTMLAnchorElement>(root, `.update-feedback a[href="https://updates.example/tool.user.js"]`);
 		expect(link.textContent).toBe(`${translate("update.install")} v1.3.0`);
 		expect(link.target).toBe("_blank");
-		expect(root.querySelector(".footer-version .changelog-link")).toBeNull();
-		const changes = query<HTMLAnchorElement>(root, ".footer-version .changes-link");
+		expect(query(root, ".footer-version .changelog-link")).toBe(versionLink);
+		const changes = query<HTMLAnchorElement>(root, ".update-feedback .changes-link");
 		expect(changes.textContent).toBe(translate("update.changes"));
 		expect(changes.href).toBe(`${translate("update.changelogUrl")}#130`);
 		expect(changes.target).toBe("_blank");
+
+		failed = true;
+		check().click();
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(feedback.textContent).toContain(translate("update.failed"));
+		expect(feedback.textContent).not.toContain(translate("update.upToDate"));
+		expect(check()).toBe(checkButton);
 	});
 
 	test("画面を作った後にページの言語が決まっても、開いた時点の言語で表示する", async () => {

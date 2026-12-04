@@ -6,7 +6,7 @@ import type {Logger} from "@application/ports/logger";
 import type {PageLifecycle} from "@application/ports/page-lifecycle";
 import type {ScriptHost} from "@application/ports/script-host";
 import type {HttpClient, HttpRequest, HttpResponse, Ticker} from "@application/ports/services";
-import {UpdateChecker} from "@application/update/update-checker";
+import {UpdateChecker, type DevelopmentBuild} from "@application/update/update-checker";
 import type {SubmissionForm} from "@application/ports/submission-form";
 import {ShortcutActions} from "@application/shortcuts/shortcut-actions";
 import type {SubmissionTarget} from "@domain/page/route";
@@ -54,6 +54,7 @@ export function createFakeUpdates(options: {
 	http?: HttpClient;
 	state?: KeyValueStore;
 	allowedHosts?: readonly string[];
+	developmentBuild?: DevelopmentBuild;
 } = {}): UpdateChecker {
 	return new UpdateChecker({
 		host: createFakeHost(options.host),
@@ -61,6 +62,7 @@ export function createFakeUpdates(options: {
 		state: options.state ?? new MemoryStore(),
 		allowedHosts: options.allowedHosts ?? ["updates.example"],
 		intervalHours: 24,
+		developmentBuild: options.developmentBuild ?? null,
 	});
 }
 

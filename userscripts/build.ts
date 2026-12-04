@@ -355,7 +355,14 @@ async function formatUserscriptOutput(outfile: string, banner: string, notices: 
 	await writeFile(outfile, `${banner}\n// @formatter:off\n${notices}${await formatOutput(body)}`, "utf8");
 }
 
-async function bundle(name: string, outdir: string, fileName: string, banner: string, footer = ""): Promise<void> {
+async function bundle(
+	name: string,
+	outdir: string,
+	fileName: string,
+	banner: string,
+	footer = "",
+	developmentBuild: {url: string; builtAt: string} | null = null,
+): Promise<void> {
 	await mkdir(outdir, {recursive: true});
 	const result = await Bun.build({
 		entrypoints: [scriptPaths(name).entry],
@@ -365,6 +372,7 @@ async function bundle(name: string, outdir: string, fileName: string, banner: st
 		target: "browser",
 		naming: fileName,
 		minify: false,
+		define: {CP_TOOLKIT_DEVELOPMENT_BUILD: JSON.stringify(developmentBuild)},
 		banner,
 		footer,
 		alias: {"@shared": join(scriptDir, "../shared/src")},
@@ -397,6 +405,7 @@ async function buildDev(name: string): Promise<void> {
 
 	// どのビルドが動いているかを、ページ側から確かめられるようにする
 	const builtAt = new Date().toISOString();
+	const bodyUrl = pathToFileURL(bodyFile).href;
 	const stamp = [
 		`document.documentElement.dataset.userscriptBuild = ${JSON.stringify(builtAt)};`,
 		`console.info(${JSON.stringify(`[${name}] dev build ${builtAt}`)});`,
@@ -404,7 +413,7 @@ async function buildDev(name: string): Promise<void> {
 	const meta = await loadMeta(name);
 	// GM_info の版は導入した loader のヘッダーの値なので、導入し直さなくても本体の版が出るように差し替える
 	const gmInfo = `{...GM_info, script: {...GM_info.script, version: ${JSON.stringify(meta.version)}}}`;
-	await bundle(name, devOutdir, bodyName, "((GM_info) => {", `${stamp}\n})(${gmInfo});`);
+	await bundle(name, devOutdir, bodyName, `// @buildTime ${builtAt}\n((GM_info) => {`, `${stamp}\n})(${gmInfo});`, {url: bodyUrl, builtAt});
 
 	// 配布版と別のスクリプトにして、配布元からの更新で上書きされないようにする
 	const devMeta: ScriptMeta = {
@@ -412,7 +421,7 @@ async function buildDev(name: string): Promise<void> {
 		name: `${meta.name} (dev)`,
 		...(meta["name:en"] ? {"name:en": `${meta["name:en"]} (dev)`} : {}),
 		...(meta["name:ja"] ? {"name:ja": `${meta["name:ja"]} (dev)`} : {}),
-		require: [...(meta.require ?? []), pathToFileURL(bodyFile).href],
+		require: [...(meta.require ?? []), bodyUrl],
 		updateURL: undefined,
 		downloadURL: undefined,
 	};

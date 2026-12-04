@@ -27,6 +27,10 @@ settings.shortcutOk: OK
 update.check: Check for updates
 update.install: Update to
 update.upToDate: Up to date
+update.checking: Checking for updates…
+update.failed: Could not check for updates
+update.available: A newer version is available
+update.localBuildAvailable: A newer development build is available. Reload the page to use it.
 update.notice: A new version is available. Click the link above to open the update page.
 update.changes: What's new
 update.changelog: Open the changelog
@@ -231,7 +235,7 @@ standingsLap.title: Lap times in standings
 standingsLap.description: Show the time since the previous AC next to each solve time in the standings.
 
 variableHover.title: Highlight hovered variables and numbers
-variableHover.description: Hover over a variable or number in a formula to highlight matches in the same task. Shift-click to pin or unpin, or press Esc to clear.
+variableHover.description: Hover over a variable or number in a formula to highlight matches in the same task.
 variableHover.variables: Highlight variables
 variableHover.numbers: Highlight numbers
 latestContests.title: Next contests

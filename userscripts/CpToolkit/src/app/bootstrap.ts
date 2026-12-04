@@ -2,7 +2,7 @@ import {matchPage} from "@domain/page/route";
 import {FeatureRuntime} from "@application/feature/runtime";
 import {importLegacySettings} from "@application/settings/legacy-import";
 import {SettingsService} from "@application/settings/settings-service";
-import {UpdateChecker} from "@application/update/update-checker";
+import {UpdateChecker, type DevelopmentBuild} from "@application/update/update-checker";
 import {updateCatalog} from "@catalog/tables";
 import {ConsoleLogger} from "@adapters/console-logger";
 import {DocumentLifecycle} from "@adapters/page/document-lifecycle";
@@ -18,6 +18,9 @@ import {configureToasts} from "@ui/toast/toast";
 import {createServices, judges} from "./container";
 import {features} from "./registry";
 
+// 開発版が読み込む本体の URL と時刻をビルド時に埋め込む。
+declare const CP_TOOLKIT_DEVELOPMENT_BUILD: DevelopmentBuild | null;
+
 export function bootstrap(): void {
 	const host = new GmScriptHost();
 	// 移行前のスクリプトは、この印を見て二重に動かないようにする
@@ -31,6 +34,7 @@ export function bootstrap(): void {
 		state: store,
 		allowedHosts: updateCatalog.connect,
 		intervalHours: updateCatalog.checkIntervalHours,
+		developmentBuild: CP_TOOLKIT_DEVELOPMENT_BUILD,
 	});
 	const settings = new SettingsService(store);
 	importLegacySettings(new LocalStorageLegacyInbox(), settings);

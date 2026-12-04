@@ -1,4 +1,4 @@
-import {httpsHostOf, isNewerVersion, readMetadataValue} from "@domain/update/version";
+import {httpsHostOf, isNewerVersion, isVersion, readMetadataValue} from "@domain/update/version";
 import {type Guard, isNumber, isObjectOf, isString} from "@domain/validation/guards";
 import {type KeyValueStore, readStored} from "@application/ports/key-value-store";
 import type {ScriptHost} from "@application/ports/script-host";
@@ -29,7 +29,13 @@ export type UpdateStatus = {
 	readonly downloadUrl: string | null;
 	/** この導入元で更新を確かめられるか。 */
 	readonly supported: boolean;
+	/** 開発版の本体に、表示中のものより新しいビルドがある。 */
+	readonly localBuildAvailable?: boolean;
 };
+
+export type UpdateCheck = UpdateStatus & {readonly outcome: "skipped" | "checked" | "failed"};
+
+export type DevelopmentBuild = {readonly url: string; readonly builtAt: string};
 
 export type UpdateCheckerDependencies = {
 	readonly host: ScriptHost;
@@ -38,6 +44,7 @@ export type UpdateCheckerDependencies = {
 	/** 通信してよい配布元のホスト。 */
 	readonly allowedHosts: readonly string[];
 	readonly intervalHours: number;
+	readonly developmentBuild?: DevelopmentBuild | null;
 };
 
 /**
@@ -46,6 +53,7 @@ export type UpdateCheckerDependencies = {
  */
 export class UpdateChecker {
 	private readonly dependencies: UpdateCheckerDependencies;
+	private localBuildAvailable = false;
 
 	constructor(dependencies: UpdateCheckerDependencies) {
 		this.dependencies = dependencies;
@@ -53,7 +61,10 @@ export class UpdateChecker {
 
 	/** 記憶している結果。通信しない。 */
 	status(): UpdateStatus {
-		const {host} = this.dependencies;
+		const {host, developmentBuild} = this.dependencies;
+		if (developmentBuild) {
+			return {current: host.version, latest: null, downloadUrl: null, supported: true, localBuildAvailable: this.localBuildAvailable};
+		}
 		const {latest} = this.stored();
 		const newer = isNewerVersion(latest, host.version);
 		return {
@@ -68,21 +79,46 @@ export class UpdateChecker {
 	 * 前回の確認から間隔が空いていれば、配布元に確かめる。force なら間隔を見ない。
 	 * 確かめられなかったときは、記憶している結果のまま返す。
 	 */
-	async check(now: number, force = false): Promise<UpdateStatus> {
+	async check(now: number, force = false): Promise<UpdateCheck> {
+		const {developmentBuild} = this.dependencies;
+		// 開発版はページを開くたびに本体が読み込まれるので、手動で押したときだけ読み直す。
+		if (developmentBuild) return force ? this.checkLocalBuild(developmentBuild) : this.result("skipped");
+
 		const url = this.checkUrl();
 		const stored = this.stored();
 		const due = now - stored.checkedAt >= this.dependencies.intervalHours * HOUR_MS;
-		if (url === null || (!force && !due)) return this.status();
+		if (url === null || (!force && !due)) return this.result("skipped");
 		// 先に時刻を書く。失敗したときや、複数のタブが同時に開いたときに、繰り返し通信しないため
 		this.save({...stored, checkedAt: now});
 		try {
 			const response = await this.dependencies.http.send({url, headers: {Range: HEADER_RANGE}, timeoutMs: REQUEST_TIMEOUT_MS});
 			const version = response.status === 200 || response.status === 206 ? readMetadataValue(response.text, "version") : null;
-			if (version !== null) this.save({...this.stored(), latest: version});
+			if (version === null || !isVersion(version)) return this.result("failed");
+			this.save({...this.stored(), latest: version});
+			return this.result("checked");
 		} catch {
-			// オフラインのときなど。次の間隔でまた確かめる
+			// オフラインのときなど。最後に取得した版は残す
+			return this.result("failed");
 		}
-		return this.status();
+	}
+
+	private async checkLocalBuild({url, builtAt}: DevelopmentBuild): Promise<UpdateCheck> {
+		try {
+			// Tampermonkey は、@require にあるローカルファイルの読み込み成功時に status 0 を返す。
+			const response = await this.dependencies.http.send({url, timeoutMs: REQUEST_TIMEOUT_MS});
+			const latest = response.status === 0 || response.status === 200
+				? readMetadataValue(response.text.slice(0, 1024), "buildTime")
+				: null;
+			if (latest === null || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(latest)) return this.result("failed");
+			this.localBuildAvailable = latest > builtAt;
+			return this.result("checked");
+		} catch {
+			return this.result("failed");
+		}
+	}
+
+	private result(outcome: UpdateCheck["outcome"]): UpdateCheck {
+		return {...this.status(), outcome};
 	}
 
 	/** 新しいバージョンをまだ知らせていなければ true を返し、知らせたと記録する。 */

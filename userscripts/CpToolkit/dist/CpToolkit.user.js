@@ -2,7 +2,7 @@
 // @name           CP Toolkit
 // @name:en        CP Toolkit
 // @namespace      https://github.com/nsubaru11/atcoder-java-tools/tree/main/userscripts
-// @version        3.4.0
+// @version        3.4.1
 // @description    入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全32機能をまとめた UserScript です。機能ごとに ON/OFF できます。
 // @description:en 32 individually configurable features for competitive programming, primarily on AtCoder, including side-by-side samples, verdict notifications and a Tasks dropdown.
 // @description:ja 入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全32機能をまとめた UserScript です。機能ごとに ON/OFF できます。
@@ -1577,8 +1577,12 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	}
 
 	// CpToolkit/src/domain/update/version.ts
+	function isVersion(text) {
+		return /^\d+(\.\d+)*$/.test(text);
+	}
+
 	function parseVersion(text) {
-		return /^\d+(\.\d+)*$/.test(text) ? text.split(".").map(Number) : null;
+		return isVersion(text) ? text.split(".").map(Number) : null;
 	}
 
 	function isNewerVersion(latest, current) {
@@ -1651,13 +1655,23 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 
 	class UpdateChecker {
 		dependencies;
+		localBuildAvailable = false;
 
 		constructor(dependencies) {
 			this.dependencies = dependencies;
 		}
 
 		status() {
-			const {host} = this.dependencies;
+			const {host, developmentBuild} = this.dependencies;
+			if (developmentBuild) {
+				return {
+					current: host.version,
+					latest: null,
+					downloadUrl: null,
+					supported: true,
+					localBuildAvailable: this.localBuildAvailable,
+				};
+			}
 			const {latest} = this.stored();
 			const newer = isNewerVersion(latest, host.version);
 			return {
@@ -1669,10 +1683,12 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		}
 
 		async check(now, force = false) {
+			const {developmentBuild} = this.dependencies;
+			if (developmentBuild) return force ? this.checkLocalBuild(developmentBuild) : this.result("skipped");
 			const url = this.checkUrl();
 			const stored = this.stored();
 			const due = now - stored.checkedAt >= this.dependencies.intervalHours * HOUR_MS;
-			if (url === null || (!force && !due)) return this.status();
+			if (url === null || (!force && !due)) return this.result("skipped");
 			this.save({...stored, checkedAt: now});
 			try {
 				const response = await this.dependencies.http.send({
@@ -1684,10 +1700,32 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 					response.status === 200 || response.status === 206
 						? readMetadataValue(response.text, "version")
 						: null;
-				if (version !== null) this.save({...this.stored(), latest: version});
+				if (version === null || !isVersion(version)) return this.result("failed");
+				this.save({...this.stored(), latest: version});
+				return this.result("checked");
 			} catch {
+				return this.result("failed");
 			}
-			return this.status();
+		}
+
+		async checkLocalBuild({url, builtAt}) {
+			try {
+				const response = await this.dependencies.http.send({url, timeoutMs: REQUEST_TIMEOUT_MS});
+				const latest =
+					response.status === 0 || response.status === 200
+						? readMetadataValue(response.text.slice(0, 1024), "buildTime")
+						: null;
+				if (latest === null || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(latest))
+					return this.result("failed");
+				this.localBuildAvailable = latest > builtAt;
+				return this.result("checked");
+			} catch {
+				return this.result("failed");
+			}
+		}
+
+		result(outcome) {
+			return {...this.status(), outcome};
 		}
 
 		claimNotification() {
@@ -4106,6 +4144,18 @@ dialog {
 	gap: 8px;
 }
 
+.update-feedback {
+	display: flex;
+	flex: 0 0 100%;
+	justify-content: flex-end;
+	align-items: center;
+	gap: 8px;
+	min-height: 36px;
+	color: var(--cp-text-muted);
+	font-size: 12px;
+	overflow-wrap: anywhere;
+}
+
 .footer-version {
 	display: flex;
 	align-items: center;
@@ -4113,6 +4163,11 @@ dialog {
 	margin-left: auto;
 	color: var(--cp-text-muted);
 	font-size: 12px;
+}
+
+.footer-version button[aria-disabled="true"] {
+	cursor: wait;
+	opacity: .65;
 }
 
 /* リンクも、ほかのボタンと同じ見た目にして、押せることが分かるようにする */
@@ -4424,7 +4479,7 @@ dialog {
 
 	// CpToolkit/src/features/settings-panel/version-status.ts
 	function createVersionStatus(updates, translate) {
-		const element = h("span", {className: "footer-version"});
+		const initial = updates.status();
 		const changelogLink = (version, className) =>
 			h("a", {
 				className: `button-link ${className}`,
@@ -4433,8 +4488,16 @@ dialog {
 				rel: "noopener",
 				textContent: translate(className === "changes-link" ? "update.changes" : "update.changelog"),
 			});
-		const render = (status, checked) => {
-			const parts = [h("span", {className: "version-text", textContent: `v${status.current}`})];
+		const feedback = h("div", {className: "update-feedback", role: "status", hidden: !initial.supported});
+		const controls = h(
+			"span",
+			{className: "footer-version"},
+			h("span", {className: "version-text", textContent: `v${initial.current}`}),
+			changelogLink(initial.current, "changelog-link"),
+		);
+		const renderResult = (status, outcome) => {
+			const parts = [];
+			if (outcome === "failed") parts.push(translate("update.failed"));
 			if (status.latest !== null && status.downloadUrl !== null) {
 				parts.push(
 					h("a", {
@@ -4446,22 +4509,32 @@ dialog {
 					}),
 					changelogLink(status.latest, "changes-link"),
 				);
-			} else {
-				parts.push(changelogLink(status.current, "changelog-link"));
-				if (checked) parts.push(h("span", {textContent: translate("update.upToDate")}));
+			} else if (outcome !== "failed") {
+				if (status.localBuildAvailable) parts.push(translate("update.localBuildAvailable"));
+				else if (status.latest !== null) parts.push(translate("update.available"));
+				else if (outcome === "checked") parts.push(translate("update.upToDate"));
 			}
-			if (status.supported) {
-				const button = h("button", {type: "button", textContent: translate("update.check")});
-				button.addEventListener("click", () => {
-					button.disabled = true;
-					updates.check(Date.now(), true).then((latest) => render(latest, true));
-				});
-				parts.push(button);
-			}
-			element.replaceChildren(...parts);
+			feedback.replaceChildren(...parts);
 		};
-		render(updates.status(), false);
-		return element;
+		renderResult(initial);
+		if (initial.supported) {
+			const button = h("button", {type: "button", textContent: translate("update.check")});
+			button.addEventListener("click", async () => {
+				if (button.getAttribute("aria-disabled") === "true") return;
+				button.setAttribute("aria-disabled", "true");
+				feedback.textContent = translate("update.checking");
+				try {
+					const result = await updates.check(Date.now(), true);
+					renderResult(result, result.outcome);
+				} catch {
+					feedback.textContent = translate("update.failed");
+				} finally {
+					button.removeAttribute("aria-disabled");
+				}
+			});
+			controls.append(button);
+		}
+		return {feedback, controls};
 	}
 
 	// CpToolkit/src/features/settings-panel/index.ts
@@ -4605,11 +4678,19 @@ dialog {
 			);
 		};
 		const backup = createBackupSection();
-		const createFooter = () => [
-			h("button", {type: "button", textContent: translate("settings.reload"), onclick: () => location.reload()}),
-			notice,
-			createVersionStatus(updates, translate),
-		];
+		const createFooter = () => {
+			const {feedback, controls} = createVersionStatus(updates, translate);
+			return [
+				feedback,
+				h("button", {
+					type: "button",
+					textContent: translate("settings.reload"),
+					onclick: () => location.reload(),
+				}),
+				notice,
+				controls,
+			];
+		};
 		const createPanelModal = () => {
 			const created = createModal({
 				title: translate("settings.title"),
@@ -4962,6 +5043,10 @@ a:focus > .cp-settings-entry {
 		"update.check": "Check for updates",
 		"update.install": "Update to",
 		"update.upToDate": "Up to date",
+		"update.checking": "Checking for updates…",
+		"update.failed": "Could not check for updates",
+		"update.available": "A newer version is available",
+		"update.localBuildAvailable": "A newer development build is available. Reload the page to use it.",
 		"update.notice": "A new version is available. Click the link above to open the update page.",
 		"update.changes": "What's new",
 		"update.changelog": "Open the changelog",
@@ -5158,7 +5243,7 @@ a:focus > .cp-settings-entry {
 		"standingsLap.description": "Show the time since the previous AC next to each solve time in the standings.",
 		"variableHover.title": "Highlight hovered variables and numbers",
 		"variableHover.description":
-			"Hover over a variable or number in a formula to highlight matches in the same task. Shift-click to pin or unpin, or press Esc to clear.",
+			"Hover over a variable or number in a formula to highlight matches in the same task.",
 		"variableHover.variables": "Highlight variables",
 		"variableHover.numbers": "Highlight numbers",
 		"latestContests.title": "Next contests",
@@ -5313,6 +5398,10 @@ a:focus > .cp-settings-entry {
 		"update.check": "更新を確認",
 		"update.install": "更新する",
 		"update.upToDate": "最新です",
+		"update.checking": "更新を確認中…",
+		"update.failed": "更新を確認できませんでした",
+		"update.available": "新しいバージョンがあります",
+		"update.localBuildAvailable": "新しい開発ビルドがあります。ページを再読み込みしてください。",
 		"update.notice": "新しいバージョンがあります。上のリンクを押すと、更新の画面が開きます。",
 		"update.changes": "変更内容",
 		"update.changelog": "変更履歴を開く",
@@ -5501,7 +5590,7 @@ a:focus > .cp-settings-entry {
 		"standingsLap.description": "順位表の解いた時刻の横に、直前の AC からの時間を表示します。",
 		"variableHover.title": "ホバーした変数と数値の強調",
 		"variableHover.description":
-			"数式の変数や数値にマウスカーソルを重ねると、同じ問題内の同じ変数・数値を強調します。Shift＋クリックで固定・解除し、Esc でも解除できます。",
+			"数式の変数や数値にマウスカーソルを重ねると、同じ問題内の同じ変数・数値を強調します。",
 		"variableHover.variables": "変数を強調する",
 		"variableHover.numbers": "数値を強調する",
 		"latestContests.title": "次のコンテスト",
@@ -15381,6 +15470,7 @@ ${wide_layout_default}`);
 			state: store,
 			allowedHosts: updateCatalog.connect,
 			intervalHours: updateCatalog.checkIntervalHours,
+			developmentBuild: null,
 		});
 		const settings = new SettingsService(store);
 		importLegacySettings(new LocalStorageLegacyInbox(), settings);

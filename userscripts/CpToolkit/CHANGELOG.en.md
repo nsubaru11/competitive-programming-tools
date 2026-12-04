@@ -13,6 +13,13 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 ## 3.x
 
+### 3.4.1
+
+2026-12-04
+
+- Shortened the settings description for “Highlight hovered variables and numbers”. The controls are documented on the feature page.
+- Update check results appear above the buttons so the controls stay in place. Failed checks show an error message.
+
 ### 3.4.0
 
 2026-12-04

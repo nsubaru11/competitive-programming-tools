@@ -25,11 +25,11 @@ Use “Back up settings to a file” to save feature switches and options, and �
 
 Under “Notifications” at the bottom of settings, choose the position and size of on-page notifications for each site. The default size is Standard. A feature’s options can override its position. Click or middle-click a notification to dismiss it. Hiding notifications also hides errors that explain why a test or submission did not start.
 
-“Play a notification sound on success” and “Play a notification sound on error” are both off by default and apply to notifications shown on the page. Depending on your browser’s autoplay settings, sounds may start working after you interact with the page.
+Sounds for on-page success and error notifications can be enabled separately. Both are off by default. Depending on your browser’s autoplay settings, sounds may start working after you interact with the page.
 
-<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/images/settings-backup.png" alt="Settings backup" width="640"><br><sub>Below the feature list: the notification position, and buttons to back up, restore and reset the settings.</sub></p>
+<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/images/settings-backup.png" alt="Notification and backup settings" width="640"><br><sub>Notification position, size and sounds, and settings backup.</sub></p>
 
-Choose “Open the changelog” at the bottom of the settings to read the changes in your installed version. Choose “Check for updates” to check immediately. When an update is available, a notification appears once. Choose “What's new” to read the changes or “Update to” to open the Tampermonkey update screen. Clicking the notification title also opens the update screen.
+Choose “Open the changelog” at the bottom of settings to read the changes in your installed version. The result of “Check for updates” appears above the buttons. If a new version is available, choose “Update to” there to open the Tampermonkey update screen.
 
 ## 3. Supported sites
 

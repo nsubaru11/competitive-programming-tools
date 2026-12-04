@@ -1,6 +1,11 @@
+/** 更新確認で使える数値だけのバージョン表記か。 */
+export function isVersion(text: string): boolean {
+	return /^\d+(\.\d+)*$/.test(text);
+}
+
 /** `1.2.3` の形のバージョンを数の並びにする。ほかの形は null。 */
 function parseVersion(text: string): number[] | null {
-	return /^\d+(\.\d+)*$/.test(text) ? text.split(".").map(Number) : null;
+	return isVersion(text) ? text.split(".").map(Number) : null;
 }
 
 /** latest が current より新しいか。どちらかがバージョンとして読めなければ、新しいとはみなさない。 */

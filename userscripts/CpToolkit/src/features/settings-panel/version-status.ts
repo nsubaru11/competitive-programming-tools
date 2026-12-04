@@ -1,16 +1,11 @@
 import type {Translate} from "@catalog/messages";
-import type {UpdateChecker, UpdateStatus} from "@application/update/update-checker";
+import type {UpdateCheck, UpdateChecker, UpdateStatus} from "@application/update/update-checker";
 import {changelogAnchor} from "@domain/update/version";
 import {h} from "@ui/element";
 
-/**
- * 設定画面の隅に、今のバージョンと更新の状態を表示する。
- * 今のバージョンの横に、変更履歴のその版の項目を開くボタンを置く。
- * 新しいバージョンがあれば、そのボタンの代わりに、入手先と、その版の変更内容へのボタンを出す。入手先を開くと、UserScript の管理ツールが更新の画面を出す。
- * 押せることが分かるよう、リンクはボタンの見た目にする。
- */
-export function createVersionStatus(updates: UpdateChecker, translate: Translate): HTMLElement {
-	const element = h("span", {className: "footer-version"});
+/** 確認結果は専用の行に置き、フッターの操作ボタンを動かさない。 */
+export function createVersionStatus(updates: UpdateChecker, translate: Translate): {feedback: HTMLElement; controls: HTMLElement} {
+	const initial = updates.status();
 	const changelogLink = (version: string, className: string): HTMLElement => h("a", {
 		className: `button-link ${className}`,
 		href: `${translate("update.changelogUrl")}#${changelogAnchor(version)}`,
@@ -18,9 +13,16 @@ export function createVersionStatus(updates: UpdateChecker, translate: Translate
 		rel: "noopener",
 		textContent: translate(className === "changes-link" ? "update.changes" : "update.changelog"),
 	});
-
-	const render = (status: UpdateStatus, checked: boolean): void => {
-		const parts: Array<HTMLElement | string> = [h("span", {className: "version-text", textContent: `v${status.current}`})];
+	const feedback = h("div", {className: "update-feedback", role: "status", hidden: !initial.supported});
+	const controls = h(
+		"span",
+		{className: "footer-version"},
+		h("span", {className: "version-text", textContent: `v${initial.current}`}),
+		changelogLink(initial.current, "changelog-link"),
+	);
+	const renderResult = (status: UpdateStatus, outcome?: UpdateCheck["outcome"]): void => {
+		const parts: Array<HTMLElement | string> = [];
+		if (outcome === "failed") parts.push(translate("update.failed"));
 		if (status.latest !== null && status.downloadUrl !== null) {
 			parts.push(
 				h("a", {
@@ -32,21 +34,32 @@ export function createVersionStatus(updates: UpdateChecker, translate: Translate
 				}),
 				changelogLink(status.latest, "changes-link"),
 			);
-		} else {
-			parts.push(changelogLink(status.current, "changelog-link"));
-			if (checked) parts.push(h("span", {textContent: translate("update.upToDate")}));
+		} else if (outcome !== "failed") {
+			if (status.localBuildAvailable) parts.push(translate("update.localBuildAvailable"));
+			else if (status.latest !== null) parts.push(translate("update.available"));
+			else if (outcome === "checked") parts.push(translate("update.upToDate"));
 		}
-		if (status.supported) {
-			const button = h("button", {type: "button", textContent: translate("update.check")});
-			button.addEventListener("click", () => {
-				button.disabled = true;
-				void updates.check(Date.now(), true).then((latest) => render(latest, true));
-			});
-			parts.push(button);
-		}
-		element.replaceChildren(...parts);
+		feedback.replaceChildren(...parts);
 	};
 
-	render(updates.status(), false);
-	return element;
+	renderResult(initial);
+	if (initial.supported) {
+		const button = h("button", {type: "button", textContent: translate("update.check")});
+		button.addEventListener("click", async () => {
+			if (button.getAttribute("aria-disabled") === "true") return;
+			// フォーカスを保ったまま、確認中の再実行を防ぐ。
+			button.setAttribute("aria-disabled", "true");
+			feedback.textContent = translate("update.checking");
+			try {
+				const result = await updates.check(Date.now(), true);
+				renderResult(result, result.outcome);
+			} catch {
+				feedback.textContent = translate("update.failed");
+			} finally {
+				button.removeAttribute("aria-disabled");
+			}
+		});
+		controls.append(button);
+	}
+	return {feedback, controls};
 }
