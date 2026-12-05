@@ -3,6 +3,7 @@ import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {basename, join} from "node:path";
 import {SCRIPTS} from "./paths.mjs";
+import {readSuite} from "./equivalent.mjs";
 
 export function parseUserscript(path) {
 	const code = readFileSync(path, "utf8");
@@ -37,10 +38,19 @@ function globToRegExp(glob) {
 	return new RegExp(`^${pattern}$`);
 }
 
+/**
+ * @include と @exclude は `/…/` で囲むと正規表現になる。Tampermonkey 5.5.1 で確かめた挙動に合わせ、
+ * 大文字小文字を区別せず部分一致で判定する。`/…/i` のようなフラグの指定は正規表現として扱わない。
+ */
+function ruleToRegExp(rule) {
+	const regex = /^\/(.+)\/$/.exec(rule);
+	return regex ? new RegExp(regex[1], "i") : globToRegExp(rule);
+}
+
 export function matchesUrl(script, url) {
 	const urlNoHash = url.split("#")[0];
-	const patterns = [...script.match, ...script.include].map(globToRegExp);
-	const excludes = script.exclude.map(globToRegExp);
+	const patterns = [...script.match.map(globToRegExp), ...script.include.map(ruleToRegExp)];
+	const excludes = script.exclude.map(ruleToRegExp);
 	return patterns.some((re) => re.test(urlNoHash)) && !excludes.some((re) => re.test(urlNoHash));
 }
 
@@ -49,9 +59,11 @@ const REQUIRE_DIR = join(SCRIPTS, "requires");
 const lock = JSON.parse(readFileSync(new URL("../legacy.lock.json", import.meta.url), "utf8"));
 
 export function loadRequire(url) {
-	const entry = lock.requires.find((r) => r.url === url);
+	const equivalent = process.env.BENCH_EQUIVALENT_DIR;
+	const entries = equivalent ? readSuite(join(equivalent, "suite.json")).suite.requires : lock.requires;
+	const entry = entries.find((r) => r.url === url);
 	if (!entry) throw new Error("@require がロックにありません: " + url);
-	const bytes = readFileSync(join(REQUIRE_DIR, entry.file));
+	const bytes = readFileSync(equivalent ? join(equivalent, entry.id + ".user.js") : join(REQUIRE_DIR, entry.file));
 	if (createHash("sha256").update(bytes).digest("hex") !== entry.sha256) {
 		throw new Error("@require の SHA-256 が一致しません: " + url);
 	}

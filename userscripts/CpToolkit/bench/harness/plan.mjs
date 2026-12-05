@@ -1,27 +1,42 @@
-import {PAGES} from "./pages.mjs";
+import {EQUIVALENT_PUBLIC_PAGES, PAGES, PUBLIC_PAGES} from "./pages.mjs";
 
 const modes = (count) => [{mode: "cpu", n: count, throttle: 1}, {mode: "memory", n: count, throttle: 1}];
 const publication = ["A", "B_all", "C_eq"];
-const publicationPages = Object.keys(PAGES).filter((page) => page !== "horizon");
+const publicationPages = Object.keys(PUBLIC_PAGES).filter((page) => page !== "horizon");
 const all = [...publication, "B_own", "C_own", "C_default"];
+const equivalentConditions = ["A", "B_independent", "C_all"];
+const detailedModes = (n) => [...modes(n), {mode: "perf", n, throttle: 1},
+	{mode: "perf", n, throttle: 4}, {mode: "idle", n, throttle: 1}];
+export const isEquivalent = (profile) => profile === "equivalent" || profile === "equivalent-full";
 export function makePlan(profile, selectedPages, repeats) {
 	const profiles = {
 		quick: {pages: ["task"], conds: ["A", "C_default"], steps: modes(1), trace: false},
 		regression: {pages: ["top", "task"], conds: ["A", "C_before", "C_default"], steps: modes(repeats ?? 9), trace: false},
 		publication: {pages: publicationPages, conds: publication, steps: modes(repeats ?? 20), trace: false},
+		equivalent: {pages: EQUIVALENT_PUBLIC_PAGES, conds: equivalentConditions, steps: [
+			...modes(repeats ?? 20),
+			{mode: "hover", n: repeats ?? 20, throttle: 1, only: ["task", "horizon"]},
+			{mode: "paste", n: repeats ?? 20, throttle: 1, only: ["offline-task"]},
+			{mode: "idle", n: 1, throttle: 1, only: ["contest", "offline-active"], idleMs: 65000},
+		], trace: false},
+		"equivalent-full": {pages: EQUIVALENT_PUBLIC_PAGES.filter((page) => page !== "horizon"),
+			conds: equivalentConditions, steps: detailedModes(repeats ?? 20), trace: true},
 		full: {pages: publicationPages, conds: all, extraConds: ["B_1", "C_1", "B_17", "C_17"],
-			steps: [...modes(repeats ?? 20), {mode: "perf", n: repeats ?? 20, throttle: 1},
-				{mode: "perf", n: repeats ?? 20, throttle: 4}, {mode: "idle", n: repeats ?? 20, throttle: 1}], trace: true},
+			steps: detailedModes(repeats ?? 20), trace: true},
 	};
 	const selected = profiles[profile];
 	if (!selected) throw new Error(`未知の計測プロファイル: ${profile}`);
 	const pages = selectedPages ?? selected.pages;
-	if (!pages.length || new Set(pages).size !== pages.length || pages.some((page) => !Object.hasOwn(PAGES, page))) {
+	if (!pages.length || new Set(pages).size !== pages.length || pages.some((page) => !Object.hasOwn(PAGES, page)
+		|| (profile === "equivalent-full" && !EQUIVALENT_PUBLIC_PAGES.includes(page))
+		|| (!isEquivalent(profile) && !Object.hasOwn(PUBLIC_PAGES, page)))) {
 		throw new Error("不明または重複するページが指定されました");
 	}
-	return selected.steps.map(({mode, n, throttle}) => ({
+	return selected.steps.map(({mode, n, throttle, only, idleMs}) => ({
 		mode, n, throttle,
-		pages: mode === "idle" ? pages.filter((page) => ["top", "contest", "task", "user"].includes(page)) : pages,
+		pages: only ? pages.filter((page) => only.includes(page))
+			: mode === "idle" ? pages.filter((page) => ["top", "contest", "task", "user"].includes(page)) : pages,
+		...(idleMs && {idleMs}),
 		conds: [...selected.conds, ...(["cpu", "memory"].includes(mode) ? selected.extraConds ?? [] : [])],
 	})).filter((step) => step.pages.length);
 }

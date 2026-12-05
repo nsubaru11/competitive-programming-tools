@@ -1,0 +1,429 @@
+{
+	"version": 1,
+	"features": {
+		"wide-layout": {
+			"scope": "コンテスト・問題",
+			"status": "partial",
+			"scripts": [
+				"WideLayout"
+			],
+			"note": "コンテナ幅を変更する。幅を調整する方式と追加のレイアウト変更が異なる。"
+		},
+		"hover-menu": {
+			"scope": "AtCoder 共通",
+			"status": "matched",
+			"scripts": [
+				"EasyAccordion"
+			],
+			"note": "ナビゲーションのドロップダウンをホバーで開く。"
+		},
+		"statement-highlight": {
+			"scope": "問題文",
+			"status": "partial",
+			"scripts": [
+				"LimitHighlight"
+			],
+			"note": "実行時間制限の強調が共通。メモリ・変数・数値の強調範囲が異なる。"
+		},
+		"variable-hover": {
+			"scope": "問題文",
+			"status": "unmatched",
+			"scripts": [],
+			"note": "AtCoder Statement Lens は Chrome 拡張機能。同一の Tampermonkey 構成の候補から外した。"
+		},
+		"statement-copy": {
+			"scope": "問題文",
+			"status": "partial",
+			"scripts": [
+				"ProblemCopier"
+			],
+			"note": "問題文の Markdown コピーが共通。生成書式・対象範囲が異なる。"
+		},
+		"string-copy": {
+			"scope": "問題文",
+			"status": "partial",
+			"scripts": [
+				"QuoteCopy"
+			],
+			"note": "インラインコードのコピーが共通。KaTeX 数値・変数と数値形式の一致は確認できない。"
+		},
+		"efficient-layout": {
+			"scope": "問題文",
+			"status": "matched",
+			"scripts": [
+				"EfficientLayout"
+			],
+			"note": "サンプル入出力を横に並べる。"
+		},
+		"submission-query": {
+			"scope": "提出一覧",
+			"status": "matched",
+			"scripts": [
+				"SearchQueryHolder"
+			],
+			"note": "提出検索の絞り込みを記憶する。提出一覧の試行が必要。"
+		},
+		"submission-shortcuts": {
+			"scope": "問題文・提出一覧",
+			"status": "partial",
+			"scripts": [
+				"SubmissionShortcut"
+			],
+			"note": "問題ページから提出一覧へ移動するリンクを追加する。対象ページとリンク構成が異なる。"
+		},
+		"language-buttons": {
+			"scope": "提出フォーム",
+			"status": "matched",
+			"scripts": [
+				"LanguageButtons"
+			],
+			"note": "プログラミング言語をボタンで選ぶ。提出フォームの表示が必要。"
+		},
+		"source-comments": {
+			"scope": "問題文・提出フォーム",
+			"status": "unmatched",
+			"scripts": [],
+			"note": "選んだ言語の前後にコメントを挿入する同等候補を確認できていない。"
+		},
+		"result-notifier": {
+			"scope": "自分の提出一覧",
+			"status": "matched",
+			"scripts": [
+				"ResultNotifier"
+			],
+			"note": "ジャッジ完了を通知する。結果の遷移を再現した試行が必要。"
+		},
+		"clar-notifier": {
+			"scope": "開催中のコンテスト",
+			"status": "unmatched",
+			"scripts": [],
+			"note": "質問の定期取得と通知が一致する独立ツールの版と構成を確認できていない。"
+		},
+		"average-result": {
+			"scope": "提出詳細",
+			"status": "matched",
+			"scripts": [
+				"AverageResult"
+			],
+			"note": "ジャッジ結果の平均を表示する。提出詳細の試行が必要。"
+		},
+		"submission-timer": {
+			"scope": "提出フォーム",
+			"status": "partial",
+			"scripts": [
+				"SubmissionTimer"
+			],
+			"note": "時刻指定の提出が共通。実行は閉じたフィクスチャ上でのみ比較できる。"
+		},
+		"task-dropdown": {
+			"scope": "コンテスト・問題",
+			"status": "matched",
+			"scripts": [
+				"TaskDropdown"
+			],
+			"note": "同じコンテストの問題をドロップダウンから選ぶ。"
+		},
+		"task-status": {
+			"scope": "問題一覧",
+			"status": "partial",
+			"scripts": [
+				"TasksColorizeDuringContest"
+			],
+			"note": "提出結果による問題の色分けが共通。データの取得方法と集計が異なる。"
+		},
+		"editorial-list": {
+			"scope": "解説一覧",
+			"status": "matched",
+			"scripts": [
+				"ViewAllEditorials"
+			],
+			"note": "解説一覧から解説をまとめて表示する。"
+		},
+		"editorial-dropdown": {
+			"scope": "コンテスト・問題",
+			"status": "matched",
+			"scripts": [
+				"EditorialDropdown"
+			],
+			"note": "解説一覧をドロップダウンから開く。"
+		},
+		"top-links": {
+			"scope": "AtCoder トップ",
+			"status": "matched",
+			"scripts": [
+				"ContestDescriptionLink"
+			],
+			"note": "コンテスト説明へのリンクを増やす。"
+		},
+		"latest-contests": {
+			"scope": "コンテスト一覧",
+			"status": "partial",
+			"scripts": [
+				"RedirectRecentABC",
+				"AwcTab"
+			],
+			"note": "ABC・AWC の案内が共通。対応するシリーズや表示箇所が異なる。"
+		},
+		"contest-calendar": {
+			"scope": "コンテスト",
+			"status": "matched",
+			"scripts": [
+				"GoogleCalender"
+			],
+			"note": "Google カレンダー追加リンクを表示する。"
+		},
+		"virtual-timer": {
+			"scope": "バーチャルコンテスト",
+			"status": "partial",
+			"scripts": [
+				"VirtualTimer"
+			],
+			"note": "残り時間表示が共通。設定・サイト構成と挙動が異なる。"
+		},
+		"first-task-button": {
+			"scope": "コンテスト",
+			"status": "unmatched",
+			"scripts": [],
+			"note": "最初の問題を直接開く独立候補を確認できていない。"
+		},
+		"task-title": {
+			"scope": "問題文",
+			"status": "matched",
+			"scripts": [
+				"TaskTitle"
+			],
+			"note": "ブラウザのタブにコンテスト名を表示する。"
+		},
+		"standings-lap": {
+			"scope": "順位表",
+			"status": "matched",
+			"scripts": [
+				"StandingsLap"
+			],
+			"note": "AC の経過時間差を表示する。順位表の試行が必要。"
+		},
+		"tessoku-difficulty": {
+			"scope": "鉄則本の問題一覧",
+			"status": "matched",
+			"scripts": [
+				"TessokuDifficulty"
+			],
+			"note": "問題の難易度を表示する。"
+		},
+		"rating-graph": {
+			"scope": "ユーザーページ",
+			"status": "partial",
+			"scripts": [
+				"RatingGraph"
+			],
+			"note": "競技成績をグラフに重ねる機能が共通。グラフの描画方式と機能範囲が異なる。"
+		},
+		"local-runner": {
+			"scope": "ローカルランナー設定",
+			"status": "internal",
+			"scripts": [],
+			"note": "32 公開機能とは別の内部設定。ローカルサーバーに接続しない。"
+		},
+		"keyboard-shortcuts": {
+			"scope": "コンテスト・問題・提出フォーム",
+			"status": "unmatched",
+			"scripts": [],
+			"note": "複数画面を同じキー割り当てで操作できる独立候補を確認できていない。"
+		},
+		"submission-helper": {
+			"scope": "提出フォーム",
+			"status": "unmatched",
+			"scripts": [],
+			"note": "Java の提出用変換と確認画面が一致する独立候補を確認できていない。"
+		},
+		"easy-test": {
+			"scope": "問題文・提出フォーム",
+			"status": "partial",
+			"scripts": [
+				"EasyTest"
+			],
+			"note": "サンプルの取り込みとテスト操作が共通。実行基盤が異なるため実行性能は直接比較できない。"
+		},
+		"paiza-language": {
+			"scope": "paiza",
+			"status": "unmatched",
+			"scripts": [],
+			"note": "paiza での言語選択と URL 反映が一致する外部候補を確認できていない。"
+		}
+	},
+	"scripts": [
+		{
+			"id": "AverageResult",
+			"url": "https://greasyfork.org/scripts/429155-atcoderaverageresult/code/AtCoderAverageResult.user.js?version=948949",
+			"version": "1.0",
+			"sha256": "0c0c93fed9bc01f87b75e909118aee7e739dd64846e15e271852c6cb6ef74ede"
+		},
+		{
+			"id": "AwcTab",
+			"url": "https://greasyfork.org/scripts/566748-atcoder-awc-tab/code/AtCoder%20AWC%20Tab.user.js?version=1856703",
+			"version": "1.0.2",
+			"sha256": "257d7132552bacd30fd12228c01ea07f06a0368fc46e419546449751cd41ea27"
+		},
+		{
+			"id": "ContestDescriptionLink",
+			"url": "https://greasyfork.org/scripts/579801-add-a-link-to-the-atcoder-contest-description/code/Add%20a%20link%20to%20the%20AtCoder%20contest%20description.user.js?version=1876796",
+			"version": "1.0.3",
+			"sha256": "c5922d14e8bd2f0f9df4a59c47274f306e06e83dd185acb8e53ef0dfd78bdeb7"
+		},
+		{
+			"id": "EasyAccordion",
+			"url": "https://greasyfork.org/scripts/532617-atcoder-easy-accordion/code/Atcoder%20Easy%20Accordion.user.js?version=1574496",
+			"version": "1.3",
+			"sha256": "f008b0858ac14f0d4bf795b1e4465ca6ca1dfbf655e405c41fb40538f252db92"
+		},
+		{
+			"id": "EfficientLayout",
+			"url": "https://greasyfork.org/scripts/453117-atcoder-efficient-layout/code/AtCoder%20Efficient%20Layout.user.js?version=1105324",
+			"version": "0.3",
+			"sha256": "352e0f9fb08603ffdfe1bef0fcd63ed744eff186e46d05b4f2841a7595a2f082"
+		},
+		{
+			"id": "GoogleCalender",
+			"url": "https://greasyfork.org/scripts/390758-atcoder-google-calender/code/AtCoder-Google-Calender.user.js?version=893216",
+			"version": "0.1.5",
+			"sha256": "dc860a361e17edd31e71304c3915983030cfa0c7134918d8b22d668e19e6b3d9"
+		},
+		{
+			"id": "LanguageButtons",
+			"url": "https://greasyfork.org/scripts/421663-atcoderlanguagebuttons/code/AtCoderLanguageButtons.user.js?version=1611538",
+			"version": "0.3.0",
+			"sha256": "da172d09e8c616322a3e846a77ca3da7791fdb36207918313b795752f55e6578"
+		},
+		{
+			"id": "ProblemCopier",
+			"url": "https://greasyfork.org/scripts/565854-atcoderproblemcopier/code/AtCoderProblemCopier.user.js?version=1792237",
+			"version": "0.0.4",
+			"sha256": "55a506b1f87df4966c0ed778a1473a4192e69ef52f859063698ce1335a94f993"
+		},
+		{
+			"id": "RedirectRecentABC",
+			"url": "https://greasyfork.org/scripts/508772-atcoder-redirectrecentabc/code/AtCoder-RedirectRecentABC.user.js?version=1448982",
+			"version": "v0.0.1",
+			"sha256": "96c26c7b8dac9bad08049cc483b6934695670555f1f94141d2e5a5341d40bd1c"
+		},
+		{
+			"id": "ResultNotifier",
+			"url": "https://greasyfork.org/scripts/371225-atcoderresultnotifier/code/AtCoderResultNotifier.user.js?version=1212317",
+			"version": "1.0.6",
+			"sha256": "7c877b7cfecde708317e3506b734cc607b1339cbad763fc5a1e74b211197f0c8"
+		},
+		{
+			"id": "SearchQueryHolder",
+			"url": "https://greasyfork.org/scripts/460696-atcoder-search-query-holder/code/AtCoder%20Search%20Query%20Holder.user.js?version=1154025",
+			"version": "1.0",
+			"sha256": "566bc72749e7587a0da7bab9209b26e22eab98452fcfad05ad1d273893451e6d"
+		},
+		{
+			"id": "SubmissionTimer",
+			"url": "https://greasyfork.org/scripts/451696-atcoder-submission-timer/code/AtCoder%20Submission%20Timer.user.js?version=1096398",
+			"version": "1.0.2",
+			"sha256": "bd17439fbe05107cfa05c23c8213742d5ea6e3e9d03d057f885e9a5c74e43508"
+		},
+		{
+			"id": "TasksColorizeDuringContest",
+			"url": "https://greasyfork.org/scripts/426049-atcoder-tasks-page-colorize-during-contests/code/atcoder-tasks-page-colorize-during-contests.user.js?version=958518",
+			"version": "2021.8.0",
+			"sha256": "2cefb10cb6b5f50e287ccd9851b485a30d25b553845445ba12c783ed4d66df42"
+		},
+		{
+			"id": "TessokuDifficulty",
+			"url": "https://greasyfork.org/scripts/453352-tessoku-display-difficulty/code/tessoku_display_difficulty.user.js?version=1106725",
+			"version": "0.2",
+			"sha256": "f81b62804da6b8a0acfde3c7b474f2dc121d533807c058ddaf23b30a228ac443"
+		},
+		{
+			"id": "ViewAllEditorials",
+			"url": "https://greasyfork.org/scripts/416554-view-all-editorials/code/View%20All%20Editorials.user.js?version=1234650",
+			"version": "1.5.0",
+			"sha256": "c67857e6bdc82162c66c0ed3735ba1aa98193acbffaafd333572f8698b244935"
+		},
+		{
+			"id": "VirtualTimer",
+			"url": "https://raw.githubusercontent.com/ocha98/AtCoderVirtualTimer/1288cbac736e90c0a8a0fd3dc50acf791657f572/src/index.js",
+			"version": "0.2",
+			"sha256": "16a6e833cdb7c6ca5ef11258e495a34ba243b63d2861b34174af8503d7534e8a"
+		},
+		{
+			"id": "TaskDropdown",
+			"url": "https://greasyfork.org/scripts/529085-atcoder-dropdown-tasks/code/AtCoder%20Dropdown%20Tasks.user.js?version=1867085",
+			"version": "2026-07-04",
+			"sha256": "4e29c9ffd1cb807a87177461a1bb6661f1144fbce367c297217f37e6630a3e93"
+		},
+		{
+			"id": "EditorialDropdown",
+			"url": "https://greasyfork.org/scripts/591099-atcoder-editorial-dropdown-%E8%A7%A3%E8%AA%AC%E5%85%A8%E9%83%A8%E8%A6%8B%E3%82%8B%E3%81%A8%E4%BD%B5%E7%94%A8%E5%8F%AF%E8%83%BD/code/atcoder_editorial_dropdown(%E8%A7%A3%E8%AA%AC%E5%85%A8%E9%83%A8%E8%A6%8B%E3%82%8B%E3%81%A8%E4%BD%B5%E7%94%A8%E5%8F%AF%E8%83%BD).user.js?version=1909629",
+			"version": "0.4.1",
+			"sha256": "947d367b58906318e7fce110af00808b83a8fc8dd42600b084b626f52c9df8f4"
+		},
+		{
+			"id": "TaskTitle",
+			"url": "https://greasyfork.org/scripts/544199-atcoder-title-changer/code/AtCoder%20Title%20Changer.user.js?version=1633226",
+			"version": "0.1",
+			"sha256": "796f6eced09d7062647df269303a1ff0af87388c38d25cc6954774c27a561f61"
+		},
+		{
+			"id": "StandingsLap",
+			"url": "https://greasyfork.org/scripts/500705-atcoder-ac-submission-duration/code/Atcoder%20AC%20Submission%20Duration.user.js?version=1469116",
+			"version": "0.4",
+			"sha256": "a14a671655bb1b0d5237bffaeb53948f43d50c16f8ed8b61e315b082c6107622"
+		},
+		{
+			"id": "QuoteCopy",
+			"url": "https://greasyfork.org/scripts/564928-atcoder-quote-click-copy/code/AtCoder%20Quote%20%20Click%20Copy.user.js?version=1951417",
+			"version": "2026.10.05",
+			"sha256": "6922afb27bcccaf5927512cfbac29eb373409d9cd35ee213891281a9d545901f"
+		},
+		{
+			"id": "RatingGraph",
+			"url": "https://greasyfork.org/scripts/586685-new-atcoder-perf-graph/code/New%20AtCoder%20Perf%20Graph.user.js?version=1993744",
+			"version": "1.1.13",
+			"sha256": "5a2f84a411b4f613f498d76458958e378f2660fb681f964cd7f1f037d18a20f2"
+		},
+		{
+			"id": "WideLayout",
+			"url": "https://greasyfork.org/scripts/463585-atcoder-style-optimizer-for-single-display/code/AtCoder%20Style%20Optimizer%20for%20Single%20Display.user.js?version=1199745",
+			"version": "0.4",
+			"sha256": "96cea84aaf4d0ed4ede29017a15f7e75bd6850e79066b72fa363998389c17d1a"
+		},
+		{
+			"id": "SubmissionShortcut",
+			"url": "https://greasyfork.org/scripts/463453-atcoder-add-submissions-shortcuts/code/AtCoder%20Add%20Submissions%20Shortcuts.user.js?version=1174840",
+			"version": "0.3",
+			"sha256": "9b91d955c6cdfc641afdaef9f03ec33200a6e594f0d72392b59ec31491e5d52c"
+		},
+		{
+			"id": "EasyTest",
+			"url": "https://greasyfork.org/scripts/433152-atcoder-easy-test-v2/code/AtCoder%20Easy%20Test%20v2.user.js?version=2005223",
+			"version": "2.16.2",
+			"sha256": "5704a0123f21bc51e9b9824977f5072d2bfe6599ca64e1a2e26d6de14e387a03"
+		},
+		{
+			"id": "LimitHighlight",
+			"url": "https://greasyfork.org/scripts/406381-time-limit-emphasizer/code/Time%20Limit%20Emphasizer.user.js?version=832795",
+			"version": "1.2",
+			"sha256": "b29cd5db59cbd6bb57f8e9477e8c82b6db7da6ae63d9910a6b72655157f28f00"
+		}
+	],
+	"requires": [
+		{
+			"id": "cdn-jsdelivr-net-npm-katex-0-16-2-dist-contrib-auto-render-min-js",
+			"url": "https://cdn.jsdelivr.net/npm/katex@0.16.2/dist/contrib/auto-render.min.js",
+			"sha256": "9cb8dacfc086c2966c9ec4ba54f4a2dc43b7cbe2b33cec1a2743d886c7fb47a7"
+		},
+		{
+			"id": "cdn-jsdelivr-net-npm-katex-0-16-2-dist-katex-min-js",
+			"url": "https://cdn.jsdelivr.net/npm/katex@0.16.2/dist/katex.min.js",
+			"sha256": "13870312562afc8fad155a133018c3f2a4ef1cb2e6765b73f40151ab664ff8d6"
+		},
+		{
+			"id": "cdn-jsdelivr-net-npm-timeago-1-6-7-jquery-timeago-min-js",
+			"url": "https://cdn.jsdelivr.net/npm/timeago@1.6.7/jquery.timeago.min.js",
+			"sha256": "9a8fe5b4f89ba18802c7bcac6b23aa767a8ed002cfc36c5928edea39d433e117"
+		}
+	]
+}

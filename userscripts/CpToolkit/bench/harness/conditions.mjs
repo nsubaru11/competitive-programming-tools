@@ -3,6 +3,8 @@ import {existsSync, readdirSync, readFileSync} from "node:fs";
 import {join} from "node:path";
 import {SCRIPTS, toolkitDir} from "./paths.mjs";
 import {parseUserscript} from "./userscript.mjs";
+import {readSuite, validateCoverage} from "./equivalent.mjs";
+import {isEquivalent} from "./plan.mjs";
 
 const load = (dir) => readdirSync(join(SCRIPTS, dir))
 	.filter((f) => f.endsWith(".user.js"))
@@ -85,17 +87,38 @@ export function featuresOf(scripts, features) {
 	return {features: [...out], excluded};
 }
 
-function toolkitSettings(enabledFeatures, features) {
+function toolkitSettings(enabledFeatures, features, options = {}) {
 	const set = new Set(enabledFeatures);
 	return {
 		settings: {
 			version: 1,
-			features: Object.fromEntries(features.map((id) => [id, {enabled: set.has(id), options: {}}])),
+			features: Object.fromEntries(features.map((id) => [id, {enabled: set.has(id), options: options[id] ?? {}}])),
 		},
 	};
 }
 
 export function loadConditions({analysisBuild = false, version = process.env.BENCH_VERSION, profile = process.env.BENCH_PROFILE} = {}) {
+	if (isEquivalent(profile)) {
+		const directory = process.env.BENCH_EQUIVALENT_DIR;
+		const {suite} = readSuite(join(directory, "suite.json"));
+		const features = toolkitFeatures(version);
+		validateCoverage(suite, features);
+		const scripts = suite.scripts.map(({id, version: expectedVersion}) => {
+			const script = parseUserscript(join(directory, id + ".user.js"));
+			if (script.version !== expectedVersion) throw new Error(id + " の版が対応表と一致しません");
+			return script;
+		});
+		const toolkitFile = analysisBuild ? "CpToolkit.analysis.user.js" : "CpToolkit.user.js";
+		const toolkit = {...parseUserscript(join(toolkitDir(version), toolkitFile)), id: "CpToolkit"};
+		const enabled = features.filter((id) => suite.features[id].status !== "internal");
+		const covered = features.filter((id) => ["matched", "partial"].includes(suite.features[id].status));
+		return {
+			A: {label: "スクリプトなし", scripts: []},
+			B_independent: {label: `個別スクリプト ${scripts.length} 本`, scripts, features: covered},
+			C_all: {label: "CP Toolkit（全機能を有効化）", features: enabled, scripts: [{...toolkit,
+				store: toolkitSettings(enabled, features, {"paiza-language": {language: "Python"}})}]},
+		};
+	}
 	if (profile === "quick" || profile === "regression") {
 		const condition = (dir, label) => ({label, scripts: [{...parseUserscript(join(toolkitDir(dir), "CpToolkit.user.js")), id: "CpToolkit", store: {}}]});
 		return {

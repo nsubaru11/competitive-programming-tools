@@ -14,8 +14,9 @@ import {parseArgs} from "node:util";
 import {createRequire} from "node:module";
 import {loadConditions} from "./conditions.mjs";
 import {FixtureStore} from "./fixtures.mjs";
+import {OFFLINE_PAGES} from "./offline.mjs";
 import {buildInitScript} from "./inject.mjs";
-import {PAGES} from "./pages.mjs";
+import {PAGES, PUBLIC_PAGES} from "./pages.mjs";
 import {resultsDir} from "./paths.mjs";
 import {join} from "node:path";
 
@@ -26,7 +27,7 @@ const {values: args} = parseArgs({
 		mode: {type: "string", default: "perf"},
 		n: {type: "string", default: "1"},
 		throttle: {type: "string", default: "1"},
-		pages: {type: "string", default: Object.keys(PAGES).join(",")},
+		pages: {type: "string", default: Object.keys(PUBLIC_PAGES).join(",")},
 		conds: {type: "string", default: "A,B_own,C_own,B_all,C_eq,C_default"},
 		out: {type: "string"},
 		idle: {type: "string", default: "20000"},
@@ -37,7 +38,8 @@ const N = Number(args.n);
 const throttle = Number(args.throttle);
 const pageKeys = args.pages.split(",");
 const condKeys = args.conds.split(",");
-const conditions = loadConditions({analysisBuild: ["trace", "profile", "memory"].includes(mode) && process.env.BENCH_PROFILE === "full"});
+const conditions = loadConditions({analysisBuild: ["trace", "profile", "memory"].includes(mode)
+	&& ["full", "equivalent-full"].includes(process.env.BENCH_PROFILE)});
 const SETTLE = throttle > 1 ? 6000 : 3000;
 const out = args.out ?? join(resultsDir(), `${mode}-x${throttle}.jsonl`);
 mkdirSync(dirname(out), {recursive: true});
@@ -148,7 +150,7 @@ async function runOnce(condKey, pageKey, iteration) {
 		serviceWorkers: "block",
 	});
 	try {
-		await store.attach(context, {record: mode === "record"});
+		await store.attach(context, {record: mode === "record", offline: Object.hasOwn(OFFLINE_PAGES, pageKey)});
 		const page = await context.newPage();
 		const consoleErrors = [];
 		page.on("pageerror", (e) => consoleErrors.push(String(e).slice(0, 300)));
@@ -201,7 +203,8 @@ async function runOnce(condKey, pageKey, iteration) {
 		row.page_ = await page.evaluate(() => {
 			const nav = performance.getEntriesByType("navigation")[0];
 			return {
-				us: window.__us ? {sync: __us.sync, errors: __us.errors, gmxhr: __us.gmxhr} : null,
+				us: window.__us ? {sync: __us.sync, started: Object.keys(__us.started), errors: __us.errors, gmxhr: __us.gmxhr} : null,
+				marker: document.documentElement.dataset.cpToolkit ?? null,
 				longtasks: window.__lt,
 				dcl: nav?.domContentLoadedEventEnd,
 				load: nav?.loadEventEnd,

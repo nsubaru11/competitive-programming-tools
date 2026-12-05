@@ -9,6 +9,8 @@ import {toolkitDir} from "./paths.mjs";
 import {SourceMap} from "./sourcemap.mjs";
 import {matchesUrl} from "./userscript.mjs";
 import {readValidatedRun, writeSummary} from "./result.mjs";
+import {isEquivalent} from "./plan.mjs";
+import {createOwnerLookup, writeAttribution} from "./attribution.mjs";
 
 const args = process.argv.slice(2);
 const checkOnly = args[0] === "--check";
@@ -30,10 +32,17 @@ const {identity} = manifest;
 process.env.BENCH_TOOLKIT_DIR = join(RAW, "toolkit");
 process.env.BENCH_BEFORE_DIR = identity.before ? join(RAW, "before") : "";
 process.env.BENCH_PROFILE = identity.profile;
-const conds = loadConditions({analysisBuild: identity.profile === "full", version: VERSION});
+process.env.BENCH_EQUIVALENT_DIR = isEquivalent(identity.profile) ? join(RAW, "independent") : "";
+const conds = loadConditions({analysisBuild: identity.trace, version: VERSION});
 const groups = readValidatedRun(RAW, identity, conds);
 if (checkOnly || identity.profile !== "full") {
-	if (!checkOnly) writeSummary(RAW, identity, conds, groups);
+	if (!checkOnly) {
+		writeSummary(RAW, identity, conds, groups);
+		if (identity.profile === "equivalent-full") {
+			const owner = createOwnerLookup(join(toolkitDir(VERSION), "CpToolkit.analysis.user.js.map"));
+			writeAttribution(RAW, groups, read("trace.jsonl"), conds, owner);
+		}
+	}
 	console.log("検証済みの試行:", groups.reduce((count, group) => count + group.rows.length, 0));
 	process.exit(0);
 }

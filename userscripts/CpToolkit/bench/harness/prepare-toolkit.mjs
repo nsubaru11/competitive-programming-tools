@@ -39,7 +39,7 @@ if (flags.includes("--analysis")) {
 const committed = execFileSync("git", ["-C", src, "show", commit + ":userscripts/CpToolkit/dist/" + bundle], {maxBuffer: 10 * 1024 * 1024});
 writeFileSync(join(out, bundle), committed);
 
-if (flags.includes("--legacy")) {
+if (flags.includes("--legacy") || flags.includes("--features")) {
 	const registry = readFileSync(join(cpt, "src", "app", "registry.ts"), "utf8");
 	const dirs = [...registry.matchAll(/from "@features\/([^/"]+)\/index"/g)].map((m) => m[1]).filter((dir) => dir !== "settings-panel");
 	const features = dirs.map((dir) => {

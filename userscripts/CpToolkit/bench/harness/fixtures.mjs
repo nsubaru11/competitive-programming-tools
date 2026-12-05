@@ -4,6 +4,7 @@ import {existsSync, mkdirSync, readFileSync, renameSync, writeFileSync} from "no
 import {join} from "node:path";
 import {BLOCK} from "./pages.mjs";
 import {FIXTURES} from "./paths.mjs";
+import {isOfflineUrl, offlineResponse} from "./offline.mjs";
 
 const DIR = FIXTURES;
 const INDEX = join(DIR, "index.json");
@@ -17,6 +18,21 @@ const normalize = (url) => {
 };
 const keyOf = (method, url) => `${method} ${normalize(url)}`;
 const DROP_HEADERS = new Set(["content-encoding", "content-length", "transfer-encoding", "set-cookie", "strict-transport-security", "content-security-policy", "cache-control", "expires", "pragma", "etag", "last-modified"]);
+
+export function readOnlyRequest(method, url) {
+	if (!["GET", "HEAD"].includes(method)) return false;
+	if (!URL.canParse(url)) return false;
+	const target = new URL(url);
+	let path;
+	try {
+		path = decodeURIComponent(target.pathname);
+	} catch {
+		return false;
+	}
+	return target.protocol === "https:" && !target.username && !target.password
+		&& !/^\/(?:login|logout|register|settings)(?:\/|$)/i.test(path)
+		&& !/^\/contests\/[^/]+\/submit(?:\/|$)/i.test(path);
+}
 
 export class FixtureStore {
 	constructor() {
@@ -46,15 +62,23 @@ export class FixtureStore {
 	}
 
 	/** context のすべての通信をここで扱う。record なら実際に取りに行き、保存する。 */
-	async attach(context, {record}) {
+	async attach(context, {record, offline = false}) {
 		const handle = async (route, targetUrl) => {
 			const req = route.request();
 			const url = targetUrl ?? req.url();
 			if (BLOCK.test(url) || url.startsWith("data:") || url.startsWith("blob:")) return route.abort();
-			const method = targetUrl ? "GET" : req.method();
+			const method = req.method();
+			if (!readOnlyRequest(method, url)) return route.abort("blockedbyclient");
+			const offlineDirectory = process.env.BENCH_EQUIVALENT_DIR;
+			if (offlineDirectory && isOfflineUrl(url)) {
+				const response = offlineResponse(normalize(url), offlineDirectory);
+				if (response) return route.fulfill(response);
+				return route.fulfill({status: 404, body: "offline fixture not found"});
+			}
+			if (offline) return route.abort("blockedbyclient");
 			if (record && !this.get(method, url)) {
 				try {
-					const res = await context.request.fetch(url, {method, headers: targetUrl ? {} : req.headers(), data: req.postDataBuffer() ?? undefined, maxRedirects: 0, failOnStatusCode: false});
+					const res = await context.request.fetch(url, {method, headers: targetUrl ? {} : req.headers(), maxRedirects: 0, failOnStatusCode: false});
 					this.put(method, url, res.status(), res.headers(), await res.body());
 				} catch (e) {
 					this.put(method, url, 599, {}, Buffer.from(String(e)));
@@ -74,5 +98,6 @@ export class FixtureStore {
 		};
 		await context.route("https://gmxhr.invalid/**", (route) => handle(route, new URL(route.request().url()).searchParams.get("u")));
 		await context.route(/^(?!https:\/\/gmxhr\.invalid\/).*/, (route) => handle(route));
+		await context.routeWebSocket(/.*/, (socket) => socket.close());
 	}
 }

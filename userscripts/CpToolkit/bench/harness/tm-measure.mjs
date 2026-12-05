@@ -16,19 +16,21 @@ import {createRequire} from "node:module";
 import {dirname, join} from "node:path";
 import {parseArgs} from "node:util";
 import {loadConditions} from "./conditions.mjs";
-import {loadRequire, matchesUrl} from "./userscript.mjs";
+import {loadRequire} from "./userscript.mjs";
 import {childrenOf, diffSnapshots, kindOf, PROC_OK, snapshot} from "./proc.mjs";
 import {trialKey} from "./plan.mjs";
+import {isValidTrial} from "./result.mjs";
 import {FixtureStore} from "./fixtures.mjs";
-import {PAGES} from "./pages.mjs";
+import {PAGES, PUBLIC_PAGES} from "./pages.mjs";
 import {resultsDir, toolkitDir, WORK} from "./paths.mjs";
+import {OFFLINE_CHECKS} from "./offline.mjs";
 
 const {chromium} = createRequire(import.meta.url)("playwright");
 const {values: args} = parseArgs({
 	options: {
 		crx: {type: "string"},
 		profiles: {type: "string", default: join(WORK, "tm-profiles")},
-		pages: {type: "string", default: Object.keys(PAGES).join(",")},
+		pages: {type: "string", default: Object.keys(PUBLIC_PAGES).join(",")},
 		conds: {type: "string", default: "A,B_own,C_own,B_all,C_eq,C_default"},
 		// 本数を変えた比較の条件。--extra-modes のモードでだけ測る(全モードで測ると時間がかかりすぎるため)
 		"extra-conds": {type: "string", default: ""},
@@ -47,7 +49,7 @@ const {values: args} = parseArgs({
 	},
 });
 const savedPlan = process.env.BENCH_RUN_FILE ? JSON.parse(readFileSync(process.env.BENCH_RUN_FILE, "utf8")).identity : null;
-const analysisBuild = savedPlan?.profile === "full";
+const analysisBuild = savedPlan?.trace === true;
 const PLAN = savedPlan?.steps ?? args.plan.split(",").map((step) => {
 	const [mode, n, rate = "1"] = step.split(":");
 	return {mode, n: Number(n), throttle: Number(rate)};
@@ -55,7 +57,7 @@ const PLAN = savedPlan?.steps ?? args.plan.split(",").map((step) => {
 // CP Toolkit は、ソースマップで機能へ割り振れる版(中身は配布物と同じ、整形なし)を入れる
 const conditions = loadConditions({analysisBuild});
 const scriptIdByTmName = new Map();
-const tmName = (name) => `${name.replace(/ /g, "-")}.user.js`;
+const tmName = (name) => `${name.replace(/[() -]+/g, "-").replace(/-$/, "")}.user.js`;
 for (const c of Object.values(conditions)) for (const s of c.scripts) scriptIdByTmName.set(tmName(s.name), s.id);
 const LONGTASK_JS = `(() => { if (window.top !== window) return;
  window.__lt = {n: 0, total: 0};
@@ -90,7 +92,9 @@ class FatalError extends Error {}
 // UserScript を配る小さなサーバー。Tampermonkey は *.user.js への遷移を拾ってインストール画面を開く
 const served = new Map();
 const server = http.createServer((req, res) => {
-	const body = served.get(req.url);
+	const origin = "http://127.0.0.1:" + server.address().port;
+	const url = URL.canParse(req.url, origin) ? new URL(req.url, origin) : null;
+	const body = req.method === "GET" && url?.origin === origin ? served.get(url.pathname) : null;
 	if (!body) {
 		res.writeHead(404);
 		return res.end();
@@ -98,6 +102,7 @@ const server = http.createServer((req, res) => {
 	res.writeHead(200, {"content-type": "text/javascript; charset=utf-8", "cache-control": "no-store"});
 	res.end(body);
 });
+server.on("connect", (_request, socket) => socket.destroy());
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const port = server.address().port;
 
@@ -126,7 +131,7 @@ async function launch(cond) {
 		locale: "ja-JP",
 		timezoneId: "Asia/Tokyo",
 		bypassCSP: true,
-		proxy: {server: "http://127.0.0.1:" + port, bypass: "127.0.0.1"},
+		proxy: {server: "http://127.0.0.1:" + port, bypass: "<-loopback>"},
 		args: [`--disable-extensions-except=${args.crx}`, `--load-extension=${args.crx}`, "--enable-precise-memory-info"],
 	});
 	// この条件のブラウザのプロセス(起動の前後で増えた子プロセス)
@@ -171,10 +176,12 @@ async function launch(cond) {
 						}
 						if (!askPage) throw new Error(`install page did not open for ${name}: ${context.pages().map((pg) => pg.url()).join(" ")}`);
 						// 押した直後にインストール画面が閉じると click が「閉じられた」で失敗するが、それはインストールできた印
-						await askPage.locator("input[type=button].install").first().click({timeout: 20000}).catch((e) => {
-							if (!askPage.isClosed()) throw e;
-						});
-						await askPage.waitForEvent("close", {timeout: 20000}).catch(() => {});
+						await Promise.all([
+							askPage.waitForEvent("close", {timeout: 20000}),
+							askPage.locator("input[type=button].install").first().click({timeout: 20000}).catch((e) => {
+								if (!askPage.isClosed()) throw e;
+							}),
+						]);
 						break;
 					} catch (e) {
 						if (attempt >= 3) throw e;
@@ -310,7 +317,7 @@ const TOOLKIT_ANCHOR_LINE = (() => {
 })();
 const TOOLKIT_ANCHOR = TOOLKIT_SRC[TOOLKIT_ANCHOR_LINE];
 
-async function runOnce(env, cond, pageKey, iteration, mode, throttle) {
+async function runOnce(env, cond, pageKey, iteration, mode, throttle, idleMs) {
 	const SETTLE = throttle > 1 ? 6000 : 3000;
 	const requiredFailures = store.requiredFailures;
 	const page = await env.context.newPage();
@@ -356,11 +363,77 @@ async function runOnce(env, cond, pageKey, iteration, mode, throttle) {
 			await cdp.send("HeapProfiler.stopSampling");
 		}
 		if (mode === "idle") {
-			await page.waitForTimeout(Number(args.idle));
+			let requests = 0;
+			let clarResponses = 0;
+			const countRequest = (request) => {
+				if (request.url().startsWith("https:")) requests++;
+			};
+			const countClarResponse = (response) => {
+				if (response.ok() && new URL(response.url()).pathname.endsWith("/clarifications/count")) clarResponses++;
+			};
+			page.on("request", countRequest);
+			page.on("response", countClarResponse);
+			await page.waitForTimeout(idleMs);
+			page.off("request", countRequest);
+			page.off("response", countClarResponse);
 			const after = await getMetrics();
-			row.idleMs = Number(args.idle);
+			row.idleMs = idleMs;
 			row.idle = Object.fromEntries(Object.keys(after).map((k) => [k, after[k] - (metrics[k] ?? 0)]));
 			row.idleProcs = diffSnapshots(procsSettled, snapshot(env.browserPid));
+			row.idleRequests = requests;
+			row.idleClarResponses = clarResponses;
+		}
+		if (Object.hasOwn(OFFLINE_CHECKS, pageKey)) {
+			row.offline = await page.evaluate((checks) => Object.fromEntries(Object.entries(checks).map(([name, check]) => [
+				name, [...document.querySelectorAll(check.selector)].some((element) =>
+					(check.text === undefined || [check.text].flat().some((text) => element.textContent.includes(text)))
+					&& (check.value === undefined || element.value === check.value)),
+			])), OFFLINE_CHECKS[pageKey]);
+		}
+		if (mode === "hover") {
+			row.hoverMs = await page.locator(".nav > li.dropdown:not(.pull-right)").first().evaluate((item) => {
+				if (item.classList.contains("open")) throw new Error("操作前からメニューが開いています");
+				return new Promise((resolve) => {
+					const started = performance.now();
+					const finish = (value) => {
+						observer.disconnect();
+						clearTimeout(timeout);
+						resolve(value);
+					};
+					const observer = new MutationObserver(() => {
+						if (item.classList.contains("open")) finish(performance.now() - started);
+					});
+					observer.observe(item, {attributes: true, attributeFilter: ["class"]});
+					const timeout = setTimeout(() => finish(null), 250);
+					item.dispatchEvent(new MouseEvent("mouseenter"));
+				});
+			}, undefined, {timeout: 2000});
+		}
+		if (mode === "paste") {
+			row.pasteMs = await page.locator("#plain-textarea").evaluate((editor) => {
+				const source = "package benchmark;\npublic class Solution { public static void main(String[] args) {} }\n";
+				const data = new DataTransfer();
+				data.setData("text/plain", source);
+				editor.focus();
+				return new Promise((resolve) => {
+					const started = performance.now();
+					const inspect = () => {
+						if (editor.value.includes("class Main") && !editor.value.includes("package benchmark;")) {
+							clearTimeout(timeout);
+							editor.removeEventListener("input", inspect);
+							resolve(performance.now() - started);
+						}
+					};
+					const timeout = setTimeout(() => {
+						editor.removeEventListener("input", inspect);
+						resolve(null);
+					}, 600);
+					editor.addEventListener("input", inspect);
+					editor.dispatchEvent(new ClipboardEvent("paste", {clipboardData: data, bubbles: true, cancelable: true}));
+					editor.value = source;
+					editor.dispatchEvent(new InputEvent("input", {bubbles: true, inputType: "insertFromPaste"}));
+				});
+			});
 		}
 		row.page_ = await page.evaluate(() => {
 			const nav = performance.getEntriesByType("navigation")[0];
@@ -388,11 +461,6 @@ if (analysisBuild && TOOLKIT_ANCHOR_LINE < 0) throw new Error("CP Toolkit の解
 const mainConds = args.conds.split(",");
 const extraConds = args["extra-conds"].split(",").filter(Boolean);
 const extraModes = new Set(args["extra-modes"].split(","));
-function validRow(row) {
-	const expected = conditions[row.cond].scripts.filter((script) => matchesUrl(script, PAGES[row.page]));
-	return expected.every((script) => row.ran?.includes(script.id)
-		&& (script.id !== "CpToolkit" || row.page_?.marker === script.version));
-}
 const envs = {};
 try {
 	for (const c of new Set(savedPlan ? PLAN.flatMap((step) => step.conds) : [...mainConds, ...extraConds])) envs[c] = await launch(c);
@@ -415,7 +483,7 @@ try {
 				} catch {
 					continue;
 				}
-				if (row.failed || !validRow(row)) continue;
+				if (row.failed || !isValidTrial(row, step, conditions[row.cond])) continue;
 				kept.push(line);
 				measured.add(key(row.cond, row.page, row.iteration));
 			}
@@ -436,8 +504,8 @@ try {
 					}
 					let row;
 					try {
-						row = await runOnce(envs[cond], cond, pageKey, i, mode, throttle);
-						if (!validRow(row)) row.failed = "適用されるスクリプトの読み込みを確認できません";
+						row = await runOnce(envs[cond], cond, pageKey, i, mode, throttle, step.idleMs ?? Number(args.idle));
+						if (!isValidTrial(row, step, conditions[cond])) row.failed = "スクリプトの読み込みまたは想定した画面の変化を確認できません";
 					} catch (e) {
 						if (e instanceof FatalError) {
 							throw e;
