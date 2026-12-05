@@ -15,7 +15,7 @@
 - **起動時に Tampermonkey とスクリプトが処理に使った時間**は、9ページの合計で約265 ms短くなりました。
 - 起動時にページ全体が処理に使った時間の合計は、ばらつきの範囲で差があるとは言えませんでした。
 
-[比較条件とページごとの結果](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/bench/reports/3.4.2-detailed.md)
+[比較条件とページごとの結果](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/bench/reports/3.4.2.md)
 
 ## 1. インストール
 
@@ -353,7 +353,7 @@ AtCoder Custom Default Submissions、AtCoder Easy Test for Java、AtCoder Highli
 
 開発の情報は [DEVELOPMENT.md](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/DEVELOPMENT.md) にまとめています。
 
-統合前の UserScript と比べた性能の計測結果は [PERFORMANCE.md](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/PERFORMANCE.md) にまとめています。
+個別の UserScript と比べた性能の計測結果は [PERFORMANCE.md](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/PERFORMANCE.md) にまとめています。
 
 ## 9. 不具合と要望
 
