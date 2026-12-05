@@ -61,14 +61,14 @@ test("個別スクリプトとの比較は3条件で公開ページと操作を�
 	assert.throws(() => validateCoverage(suite, ["future-feature"]), /future-feature/);
 });
 
-test("詳細比較は従来の試行回数と指標で3条件だけを計測する", () => {
+test("詳細比較は前の版を含む4条件を従来の試行回数と指標で計測する", () => {
 	const plan = makePlan("equivalent-full");
 	assert.deepEqual(plan.map(({mode, throttle}) => [mode, throttle]), [["cpu", 1], ["memory", 1], ["perf", 1], ["perf", 4], ["idle", 1]]);
-	assert.ok(plan.every(({conds, n}) => n === 20 && conds.join(",") === "A,B_independent,C_all"));
+	assert.ok(plan.every(({conds, n}) => n === 20 && conds.join(",") === "A,B_independent,C_before,C_all"));
 	assert.equal(plan[0].pages.length, 9);
 	assert.ok(plan[0].pages.includes("contests-exact"));
 	assert.equal(plan.at(-1).pages.length, 4);
-	assert.equal(plan.reduce((sum, {pages, conds, n}) => sum + pages.length * conds.length * n, 0), 2400);
+	assert.equal(plan.reduce((sum, {pages, conds, n}) => sum + pages.length * conds.length * n, 0), 3200);
 	assert.throws(() => makePlan("equivalent-full", ["offline-active"]), /ページ/);
 });
 
@@ -84,17 +84,20 @@ test("詳細比較は CPU 等倍と4倍低速を分け、ブラウザ全体の�
 			}))),
 		}));
 		const conditions = Object.fromEntries(steps[0].conds.map((cond) => [cond, {label: cond}]));
-		const summary = writeSummary(root, {profile: "equivalent-full", ref: "test", trials: 12}, conditions, groups);
+		const summary = writeSummary(root, {profile: "equivalent-full", ref: "test", before: "old", trials: 16}, conditions, groups);
 		assert.deepEqual(summary.filter(({mode, cond}) => mode === "page-task" && cond === "A").map(({median}) => median), [10, 40]);
 		const browser = summary.filter(({mode}) => mode === "browser-cpu");
-		assert.deepEqual(browser.map(({median}) => median), [null, 10, 10]);
-		assert.deepEqual(browser.map(({observations}) => observations), [0, 2, 2]);
+		assert.deepEqual(browser.map(({median}) => median), [null, 10, 10, 10]);
+		assert.deepEqual(browser.map(({observations}) => observations), [0, 2, 2, 2]);
 		const totals = JSON.parse(readFileSync(join(root, "totals.json"), "utf8"));
-		assert.ok(totals.some(({mode}) => mode === "browser-private-memory"));
+		assert.deepEqual(totals.find(({mode}) => mode === "browser-private-memory").differences
+			.map(({compared, reference}) => compared + "/" + reference), ["B_independent/A", "C_all/A", "C_all/B_independent", "C_all/C_before"]);
 		assert.ok(!totals.some(({mode}) => mode === "browser-cpu"));
 		const markdown = readFileSync(join(root, "SUMMARY.md"), "utf8");
 		assert.ok(markdown.indexOf("## ブラウザ全体の専有メモリ") < markdown.indexOf("## ページのメインスレッド"));
 		assert.ok(markdown.includes("[19/20回] は、その指標の有効値"));
+		assert.ok(markdown.includes("前の版のコミット `old`"));
+		assert.ok(markdown.includes("- C_all − C_before は "));
 	} finally {
 		rmSync(root, {recursive: true, force: true});
 	}

@@ -39,8 +39,11 @@ if (checkOnly || identity.profile !== "full") {
 	if (!checkOnly) {
 		writeSummary(RAW, identity, conds, groups);
 		if (identity.profile === "equivalent-full") {
-			const owner = createOwnerLookup(join(toolkitDir(VERSION), "CpToolkit.analysis.user.js.map"));
-			writeAttribution(RAW, groups, read("trace.jsonl"), conds, owner);
+			// 版ごとのソースマップで割り振る。CP Toolkit 以外の条件はソースマップを引かない
+			const lookup = (version) => createOwnerLookup(join(toolkitDir(version), "CpToolkit.analysis.user.js.map"));
+			const current = lookup(VERSION);
+			const previous = conds.C_before ? lookup("before") : current;
+			writeAttribution(RAW, groups, read("trace.jsonl"), conds, (cond) => cond === "C_before" ? previous : current);
 		}
 	}
 	console.log("検証済みの試行:", groups.reduce((count, group) => count + group.rows.length, 0));

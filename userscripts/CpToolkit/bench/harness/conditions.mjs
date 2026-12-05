@@ -108,15 +108,21 @@ export function loadConditions({analysisBuild = false, version = process.env.BEN
 			if (script.version !== expectedVersion) throw new Error(id + " の版が対応表と一致しません");
 			return script;
 		});
-		const toolkitFile = analysisBuild ? "CpToolkit.analysis.user.js" : "CpToolkit.user.js";
-		const toolkit = {...parseUserscript(join(toolkitDir(version), toolkitFile)), id: "CpToolkit"};
-		const enabled = features.filter((id) => suite.features[id].status !== "internal");
 		const covered = features.filter((id) => ["matched", "partial"].includes(suite.features[id].status));
+		// 公開機能をすべて有効にする。前の版には、今の対応表から外れた機能があってもよい
+		const allFeatures = (target, label) => {
+			const own = toolkitFeatures(target);
+			const toolkitFile = join(toolkitDir(target), analysisBuild ? "CpToolkit.analysis.user.js" : "CpToolkit.user.js");
+			const toolkit = {...parseUserscript(toolkitFile), id: "CpToolkit"};
+			const enabled = own.filter((id) => suite.features[id]?.status !== "internal");
+			return {label: label(toolkit.version), features: enabled, ...(analysisBuild && {toolkitFile}),
+				scripts: [{...toolkit, store: toolkitSettings(enabled, own, {"paiza-language": {language: "Python"}})}]};
+		};
 		return {
 			A: {label: "スクリプトなし", scripts: []},
 			B_independent: {label: `個別スクリプト ${scripts.length} 本`, scripts, features: covered},
-			C_all: {label: "CP Toolkit（全機能を有効化）", features: enabled, scripts: [{...toolkit,
-				store: toolkitSettings(enabled, features, {"paiza-language": {language: "Python"}})}]},
+			...(profile === "equivalent-full" && {C_before: allFeatures("before", (number) => `CP Toolkit ${number}（前の版）`)}),
+			C_all: allFeatures(version, () => "CP Toolkit（全機能を有効化）"),
 		};
 	}
 	if (profile === "quick" || profile === "regression") {

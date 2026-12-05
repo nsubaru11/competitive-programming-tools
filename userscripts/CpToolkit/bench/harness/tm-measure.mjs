@@ -281,7 +281,7 @@ function aggregateHeap(profile, extId, urlById) {
 
 /** 計測のあとで Debugger を有効にし、このページで実際に読み込まれた UserScript を集める。
  * CP Toolkit は、Tampermonkey が前に足した行数(ソースマップとのずれ)も求める */
-async function scriptsThatRan(cdp, extId) {
+async function scriptsThatRan(cdp, extId, anchor) {
 	const parsed = [];
 	const onParsed = (e) => parsed.push(e);
 	cdp.on("Debugger.scriptParsed", onParsed);
@@ -299,23 +299,28 @@ async function scriptsThatRan(cdp, extId) {
 		if (analysisBuild && isToolkit(e.url) && toolkitLineOffset === null) {
 			const {scriptSource} = await cdp.send("Debugger.getScriptSource", {scriptId: e.scriptId});
 			const lines = scriptSource.split("\n");
-			const at = lines.findIndex((l) => l === TOOLKIT_ANCHOR);
-			if (at >= 0) toolkitLineOffset = at - TOOLKIT_ANCHOR_LINE + e.startLine;
+			const at = lines.findIndex((l) => l === anchor.text);
+			if (at >= 0) toolkitLineOffset = at - anchor.line + e.startLine;
 		}
 	}
 	await cdp.send("Debugger.disable");
 	return {ran: [...ran].sort(), toolkitLineOffset, urlById};
 }
 // ソースマップの行と Tampermonkey 上の行の対応を取る目印(ソースマップ側の行は 0 始まり)
-const TOOLKIT_SRC = analysisBuild ? readFileSync(join(toolkitDir(), "CpToolkit.analysis.user.js"), "utf8").split("\n") : [];
 // 目印は、ヘッダーより後ろにあってファイルの中で1回だけ出てくる長めの行。版が変わっても選び直せる
-const TOOLKIT_ANCHOR_LINE = (() => {
+function toolkitAnchor(file) {
+	const source = readFileSync(file, "utf8").split("\n");
 	const counts = new Map();
-	for (const l of TOOLKIT_SRC) counts.set(l, (counts.get(l) || 0) + 1);
-	const headerEnd = TOOLKIT_SRC.findIndex((l) => l.includes("==/UserScript=="));
-	return TOOLKIT_SRC.findIndex((l, i) => i > headerEnd + 50 && l.trim().length > 40 && counts.get(l) === 1);
-})();
-const TOOLKIT_ANCHOR = TOOLKIT_SRC[TOOLKIT_ANCHOR_LINE];
+	for (const l of source) counts.set(l, (counts.get(l) || 0) + 1);
+	const headerEnd = source.findIndex((l) => l.includes("==/UserScript=="));
+	const line = source.findIndex((l, i) => i > headerEnd + 50 && l.trim().length > 40 && counts.get(l) === 1);
+	if (line < 0) throw new Error("CP Toolkit の解析用ビルドに、ソースマップの位置合わせの目印になる行がありません: " + file);
+	return {line, text: source[line]};
+}
+const DEFAULT_ANCHOR = analysisBuild ? toolkitAnchor(join(toolkitDir(), "CpToolkit.analysis.user.js")) : null;
+// 版の違う CP Toolkit を同じ回で測る条件は、その版の目印を使う
+const ANCHORS = Object.fromEntries(Object.entries(conditions).filter(([, c]) => c.toolkitFile)
+	.map(([id, c]) => [id, toolkitAnchor(c.toolkitFile)]));
 
 async function runOnce(env, cond, pageKey, iteration, mode, throttle, idleMs) {
 	const SETTLE = throttle > 1 ? 6000 : 3000;
@@ -439,12 +444,12 @@ async function runOnce(env, cond, pageKey, iteration, mode, throttle, idleMs) {
 			const nav = performance.getEntriesByType("navigation")[0];
 			return {longtasks: window.__lt, dcl: nav?.domContentLoadedEventEnd, load: nav?.loadEventEnd, nodes: document.getElementsByTagName("*").length, marker: document.documentElement.dataset.cpToolkit ?? null};
 		});
-		const {urlById, ...ranInfo} = await scriptsThatRan(cdp, env.extId);
+		const {urlById, ...ranInfo} = await scriptsThatRan(cdp, env.extId, ANCHORS[cond] ?? DEFAULT_ANCHOR);
 		Object.assign(row, ranInfo);
 		// CP Toolkit の時間やメモリは、ソースマップとのずれが分からないと機能へ割り振れない。ずれ 0 と見なして進めると
 		// 誤った内訳になるので、ここで止める
 		if (analysisBuild && row.ran.includes("CpToolkit") && row.toolkitLineOffset === null && (mode === "cpu" || mode === "memory")) {
-			throw new FatalError(`${cond} ${pageKey}: CP Toolkit とソースマップの位置合わせに失敗しました(目印の行が見つかりません)。harness/tm-measure.mjs の TOOLKIT_ANCHOR を確かめてください`);
+			throw new FatalError(`${cond} ${pageKey}: CP Toolkit とソースマップの位置合わせに失敗しました(目印の行が見つかりません)。harness/tm-measure.mjs の toolkitAnchor を確かめてください`);
 		}
 		if (row.heapProfile) {
 			Object.assign(row, aggregateHeap(row.heapProfile, env.extId, urlById));
@@ -457,7 +462,6 @@ async function runOnce(env, cond, pageKey, iteration, mode, throttle, idleMs) {
 	}
 }
 
-if (analysisBuild && TOOLKIT_ANCHOR_LINE < 0) throw new Error("CP Toolkit の解析用ビルドに、ソースマップの位置合わせの目印になる行がありません");
 const mainConds = args.conds.split(",");
 const extraConds = args["extra-conds"].split(",").filter(Boolean);
 const extraModes = new Set(args["extra-modes"].split(","));

@@ -38,9 +38,9 @@ const median = (values) => {
 	return (sorted[Math.floor(middle)] + sorted[Math.ceil(middle)]) / 2;
 };
 
-export function writeAttribution(root, groups, traces, conditions, owner) {
+export function writeAttribution(root, groups, traces, conditions, ownerOf) {
 	const dom = traces.map(({page, cond, page_}) => ({
-		page, cond, ...summarizeDom(page_.trace, owner),
+		page, cond, ...summarizeDom(page_.trace, ownerOf(cond)),
 		...(page_.us?.errors?.length && {scriptErrors: page_.us.errors}),
 	}));
 	const breakdown = [];
@@ -55,7 +55,7 @@ export function writeAttribution(root, groups, traces, conditions, owner) {
 					if (key.startsWith("us:") && key !== "us:CpToolkit") values.set(key.slice(3), value);
 				}
 				for (const [stack, value] of Object.entries(stacks ?? {})) {
-					const part = stack ? owner(stack.split(" < "), row.toolkitLineOffset) : "割り振り先不明";
+					const part = stack ? ownerOf(cond)(stack.split(" < "), row.toolkitLineOffset) : "割り振り先不明";
 					values.set(part, (values.get(part) ?? 0) + value);
 				}
 				return values;
@@ -88,9 +88,10 @@ export function writeAttribution(root, groups, traces, conditions, owner) {
 		for (const page of new Set(dom.map((row) => row.page))) {
 			const trials = columns.map((id) => dom.find((row) => row.page === page && row.cond === id));
 			const values = trials.map((trial) => trial?.[field] ?? "—");
-			const [base, independent, toolkit] = values;
-			const illustrate = toolkit < independent && trials.every((trial) => trial && !trial.scriptErrors);
-			lines.push("| " + [PAGE_NAMES[page] ?? page, base, independent, illustrate ? "**" + toolkit + "**" : toolkit].join(" | ") + " |");
+			const independent = values[columns.indexOf("B_independent")];
+			const illustrate = trials.every((trial) => trial && !trial.scriptErrors);
+			const cells = values.map((value, index) => columns[index] === "C_all" && illustrate && value < independent ? "**" + value + "**" : value);
+			lines.push("| " + [PAGE_NAMES[page] ?? page, ...cells].join(" | ") + " |");
 		}
 		lines.push("");
 	}

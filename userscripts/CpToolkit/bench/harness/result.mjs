@@ -17,7 +17,7 @@ export function missingTraceTrials(path, identity) {
 			|| !Array.isArray(trace.forced) || !Array.isArray(row.page_?.us?.started) || !Array.isArray(row.scripts)) return false;
 		if (!row.scripts.every((id) => row.page_.us.started.includes(id))) return false;
 		if (row.cond === "A") return row.page_.us.started.length === 0 && trace.ops.length === 0;
-		if (row.cond === "C_all") return Boolean(row.page_.marker) && trace.callers.some((caller) => caller.startsWith("CpToolkit/"));
+		if (row.cond === "C_all" || row.cond === "C_before") return Boolean(row.page_.marker) && trace.callers.some((caller) => caller.startsWith("CpToolkit/"));
 		return true;
 	});
 }
@@ -125,7 +125,9 @@ function metricValue(row, mode) {
 function totals(group, mode, valueOf) {
 	const {step, rows} = group;
 	if (step.n < 2) return null;
-	const [baseline, independent, toolkit] = step.conds;
+	// 前の版の条件がない回の再集計では、その差を省く
+	const pairs = [["B_independent", "A"], ["C_all", "A"], ["C_all", "B_independent"], ["C_all", "C_before"]]
+		.filter((pair) => pair.every((cond) => step.conds.includes(cond)));
 	const values = step.pages.map((page) => step.conds.map((cond) => rows
 		.filter((row) => row.page === page && row.cond === cond)
 		.sort((a, b) => a.iteration - b.iteration)
@@ -138,21 +140,21 @@ function totals(group, mode, valueOf) {
 		return Math.floor(seed / 4294967296 * step.n);
 	};
 	const differences = (sampleIndices) => {
-		const sums = [0, 0, 0];
+		const sums = step.conds.map(() => 0);
 		for (const page of values) {
 			const sample = sampleIndices();
 			page.forEach((condition, index) => {
 				sums[index] += median(sample.map((i) => condition[i]).sort((a, b) => a - b));
 			});
 		}
-		return [sums[1] - sums[0], sums[2] - sums[0], sums[2] - sums[1]];
+		return pairs.map(([compared, reference]) => sums[step.conds.indexOf(compared)] - sums[step.conds.indexOf(reference)]);
 	};
 	const point = differences(() => indices);
 	const samples = Array.from({length: 2000}, () => differences(() => indices.map(randomIndex)));
 	return point.map((value, index) => {
 		const distribution = samples.map((sample) => sample[index]).sort((a, b) => a - b);
-		return {compared: index === 0 ? independent : toolkit, reference: index === 2 ? independent : baseline,
-			value, low: distribution[50], high: distribution[1949]};
+		const [compared, reference] = pairs[index];
+		return {compared, reference, value, low: distribution[50], high: distribution[1949]};
 	});
 }
 
@@ -189,9 +191,10 @@ export function writeSummary(root, identity, conditions, groups) {
 	if (equivalent) {
 		const lines = [
 			"# CP Toolkit の性能計測", "",
-			"対象コミット `" + identity.ref + "`。検証済み " + identity.trials + " 試行。", "",
+			"対象コミット `" + identity.ref + "`。" + (identity.before ? "前の版のコミット `" + identity.before + "`。" : "")
+				+ "検証済み " + identity.trials + " 試行。", "",
 			"各値は観測した中央値、括弧内は最小値と最大値です。— は有効な値を観測できなかった条件を示します。",
-			"時間・メモリの表では、CP Toolkit の値が個別スクリプトより小さかった箇所を太字にしています。",
+			"時間・メモリの表では、全機能を有効にした現行版の CP Toolkit の値が個別スクリプトより小さかった箇所を太字にしています。",
 			"起動時の処理時間はページが処理に使った時間です。読み込み完了までの時間には待ち時間も含まれます。",
 			...(detail ? [
 				"専有メモリは計測時点で各プロセスが単独で使用するメモリです。",
