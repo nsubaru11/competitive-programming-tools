@@ -3,6 +3,7 @@ import {option} from "@domain/settings/option";
 import {isPureNumber, splitLimitValue, splitNumbers, type TextSegment} from "@domain/statement/tokens";
 import {defineFeature} from "@application/feature/definition";
 import {h, injectStyle} from "@ui/element";
+import {preloadBoldMathFonts} from "./bold-fonts";
 import css from "./statement-highlight.css" with {type: "text"};
 
 const NUMBER_CLASS = "cp-number";
@@ -99,6 +100,7 @@ export const statementHighlight = defineFeature({
 		alwaysEmphasizeLimits: option.boolean(false, "statementHighlight.alwaysEmphasizeLimits"),
 	},
 	live: true,
+	preload: preloadBoldMathFonts,
 	start({options}) {
 		const style = injectStyle(`:root {
 	--cp-number-color: ${options.numberColor};

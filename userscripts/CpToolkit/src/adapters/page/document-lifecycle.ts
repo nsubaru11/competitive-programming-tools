@@ -7,10 +7,10 @@ function waitForEvent(target: EventTarget, eventName: string): Promise<void> {
 
 export class DocumentLifecycle implements PageLifecycle {
 	async reach(phase: PagePhase): Promise<void> {
-		if (phase === "ready" && document.readyState === "loading") {
+		if ((phase === "parsed" || phase === "ready") && document.readyState === "loading") {
 			await waitForEvent(document, "DOMContentLoaded");
 			// document-start で登録すると、サイト自身の初期化より先に呼ばれるので、それが終わるのを待つ
-			await sleep(0);
+			if (phase === "ready") await sleep(0);
 		}
 		if (phase === "load" && document.readyState !== "complete") {
 			await waitForEvent(window, "load");

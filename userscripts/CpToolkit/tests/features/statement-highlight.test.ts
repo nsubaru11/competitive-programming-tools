@@ -31,6 +31,28 @@ describe("statementHighlight", () => {
 		expect(document.querySelector("style")).toBeNull();
 	});
 
+	test("強調で太字になる KaTeX の書体だけを先に読み込む", () => {
+		const loaded: string[] = [];
+		const face = (family: string, weight: string, style: string) => ({
+			family, weight, style,
+			load: async () => void loaded.push(`${family} ${weight} ${style}`),
+		});
+		Object.defineProperty(document, "fonts", {
+			configurable: true,
+			value: [
+				face("KaTeX_Main", "700", "normal"), face("KaTeX_Math", "bold", "italic"),
+				face("KaTeX_Main", "400", "normal"), face("KaTeX_Main", "700", "italic"), face("Lato", "700", "normal"),
+			],
+		});
+		try {
+			statementHighlight.preload?.();
+
+			expect(loaded).toEqual(["KaTeX_Main 700 normal", "KaTeX_Math bold italic"]);
+		} finally {
+			Reflect.deleteProperty(document, "fonts");
+		}
+	});
+
 	test("英語の見出しでも、対象の数字を強調してサンプルは除く", async () => {
 		document.body.innerHTML = `
 			<div id="task-statement">

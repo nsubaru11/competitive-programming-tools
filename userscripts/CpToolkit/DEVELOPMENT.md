@@ -163,7 +163,7 @@ YAML の型は `scripts/gen-data-types.ts` が `<name>.d.yaml.ts` として生�
 
 設定画面は `options` の宣言から自動で生成します。`shownWhen` を付けた項目は、同じ機能の別の項目が指定の値のときだけ表示します。前後の文字列など、組で横に並べる入力欄には `option.text` に `{paired: true}` を指定します。
 
-`phase: "ready"` の機能は、サイト自身の `DOMContentLoaded` の処理が終わってから起動します。AtCoder はこの時点で問題文の Copy ボタンや数式の描画を行うので、それより前に DOM を変えないようにします。
+`phase: "ready"` の機能は、サイト自身の `DOMContentLoaded` の処理が終わってから起動します。AtCoder はこの時点で問題文の Copy ボタンや数式の描画を行うので、それより前に DOM を変えないようにします。最初の描画に間に合わせたい読み込みは `preload` に書きます。DOM の構築の直後に呼ぶので、DOM は変えません。
 
 `start` が後始末の関数を返す機能は `live: true` を指定できます。ON/OFF と設定変更が再読み込みなしで反映されます。指定しない機能は再読み込みで反映します。
 

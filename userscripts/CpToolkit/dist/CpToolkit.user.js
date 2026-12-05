@@ -404,6 +404,12 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 			const {lifecycle, logger, services, settings} = this.dependencies;
 			this.setStatus(entry, {state: "pending"});
 			try {
+				if (feature.preload) {
+					lifecycle
+						.reach("parsed")
+						.then(feature.preload)
+						.catch((error) => logger.error(`Failed to preload ${feature.id}`, error));
+				}
 				await lifecycle.reach(feature.phase);
 				entry.dispose = await feature.run(settings.storedOptions(feature.id), services);
 				entry.active = true;
@@ -2643,9 +2649,9 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 
 	class DocumentLifecycle {
 		async reach(phase) {
-			if (phase === "ready" && document.readyState === "loading") {
+			if ((phase === "parsed" || phase === "ready") && document.readyState === "loading") {
 				await waitForEvent(document, "DOMContentLoaded");
-				await sleep(0);
+				if (phase === "ready") await sleep(0);
 			}
 			if (phase === "load" && document.readyState !== "complete") {
 				await waitForEvent(window, "load");
@@ -9697,6 +9703,7 @@ ${inner}
 			routes: definition.routes,
 			phase: definition.phase,
 			options: definition.options,
+			preload: definition.preload,
 			live: definition.live === true,
 			async run(storedOptions, services) {
 				const options = normalizeOptions(definition.options, storedOptions);
@@ -13853,6 +13860,20 @@ ${body}`.trim();
 		return segments;
 	}
 
+	// CpToolkit/src/features/statement-highlight/bold-fonts.ts
+	var BOLD_FACES = new Set(["KaTeX_Main normal", "KaTeX_Math italic"]);
+
+	function preloadBoldMathFonts() {
+		for (const face of document.fonts ?? []) {
+			const isBold = face.weight === "bold" || face.weight === "700";
+			const name = `${face.family.replace(/["']/g, "")} ${face.style}`;
+			if (isBold && BOLD_FACES.has(name))
+				face.load().catch(() => {
+					return;
+				});
+		}
+	}
+
 	// CpToolkit/src/features/statement-highlight/statement-highlight.css
 	var statement_highlight_default = `.cp-statement-target .katex .mathnormal,
 .cp-statement-target .cp-number {
@@ -13972,6 +13993,7 @@ ${body}`.trim();
 			alwaysEmphasizeLimits: option.boolean(false, "statementHighlight.alwaysEmphasizeLimits"),
 		},
 		live: true,
+		preload: preloadBoldMathFonts,
 		start({options}) {
 			const style = injectStyle(`:root {
 	--cp-number-color: ${options.numberColor};

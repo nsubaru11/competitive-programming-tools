@@ -135,6 +135,11 @@ export class FeatureRuntime {
 		const {lifecycle, logger, services, settings} = this.dependencies;
 		this.setStatus(entry, {state: "pending"});
 		try {
+			if (feature.preload) {
+				// 起動と並行して待つ。起動の前に待つと、ready がサイトの初期化を待たなくなる
+				void lifecycle.reach("parsed").then(feature.preload)
+					.catch((error) => logger.error(`Failed to preload ${feature.id}`, error));
+			}
 			await lifecycle.reach(feature.phase);
 			entry.dispose = await feature.run(settings.storedOptions(feature.id), services);
 			entry.active = true;

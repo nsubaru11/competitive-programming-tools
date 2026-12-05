@@ -77,6 +77,8 @@ type FeatureMetadata<S extends OptionSet<MessageKey>> = {
 	readonly routes: readonly RouteId[];
 	readonly phase: PagePhase;
 	readonly options: S;
+	/** 起動より早く、DOM の構築の直後に呼ぶ。最初の描画に間に合わせたい読み込みに使い、DOM は変えない。 */
+	readonly preload?: (() => void) | undefined;
 };
 
 /** 後始末を返す機能は、再読み込みなしで ON/OFF と設定変更を反映できる。 */
@@ -107,6 +109,7 @@ export function defineFeature<S extends OptionSet<MessageKey>>(definition: Featu
 		routes: definition.routes,
 		phase: definition.phase,
 		options: definition.options,
+		preload: definition.preload,
 		live: definition.live === true,
 		async run(storedOptions, services) {
 			const options = normalizeOptions(definition.options, storedOptions);

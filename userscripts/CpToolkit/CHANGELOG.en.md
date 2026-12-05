@@ -18,6 +18,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 2026-12-05
 
 - Reduced the slowdown that the settings link in the header caused on the AtCoder top page.
+- Reduced the rendering cost of applying statement highlighting on AtCoder task pages.
 
 ### 3.4.1
 

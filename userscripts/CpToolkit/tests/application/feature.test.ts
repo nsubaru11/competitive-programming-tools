@@ -71,6 +71,20 @@ describe("FeatureRuntime", () => {
 		expect(runtime.statusOf("reload")).toEqual({state: "running"});
 	});
 
+	test("先読みは、有効な機能だけで起動より先に呼ぶ", async () => {
+		const calls: string[] = [];
+		const withPreload = (id: string, defaultEnabled: boolean) => defineFeature({
+			...metadata, id, defaultEnabled, options: {},
+			preload: () => void calls.push(`${id} preload`),
+			start: () => void calls.push(`${id} start`),
+		});
+		const runtime = createRuntime([withPreload("on", true), withPreload("off", false)]);
+		runtime.start();
+		await runtime.settled();
+
+		expect(calls).toEqual(["on preload", "on start"]);
+	});
+
 	test("無効な機能は起動しない", async () => {
 		const start = mock(() => {
 		});

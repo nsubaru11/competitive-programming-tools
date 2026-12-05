@@ -125,6 +125,18 @@ describe("DocumentLifecycle", () => {
 		expect(reached).toBe(true);
 	});
 
+	test("parsed は DOMContentLoaded の直後に到達する", async () => {
+		setReadyState("loading");
+		let reached = false;
+		const parsed = new DocumentLifecycle().reach("parsed").then(() => {
+			reached = true;
+		});
+		document.dispatchEvent(new Event("DOMContentLoaded"));
+		for (let index = 0; index < 5; index++) await Promise.resolve();
+		expect(reached).toBe(true);
+		await parsed;
+	});
+
 	test("読み込みが終わっていればすぐに到達する", async () => {
 		setReadyState("complete");
 		await new DocumentLifecycle().reach("ready");
