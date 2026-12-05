@@ -651,7 +651,7 @@ describe("addNavigationEntry", () => {
 		const link = document.querySelector<HTMLAnchorElement>(".second a");
 		expect(link?.textContent).toBe("CP Toolkit");
 		// 歯車は読み上げない飾りにする
-		expect(link?.querySelector(".cp-settings-entry > .glyphicon-cog")?.ariaHidden).toBe("true");
+		expect(link?.querySelector(".cp-settings-entry > svg")?.getAttribute("aria-hidden")).toBe("true");
 		expect(document.querySelector(".first a")).toBeNull();
 		link?.click();
 		expect(onOpen).toHaveBeenCalledTimes(1);

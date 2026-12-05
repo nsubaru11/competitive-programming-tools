@@ -13,11 +13,12 @@
 	white-space: nowrap;
 }
 
-/* 歯車は AtCoder が読み込む Bootstrap のアイコン。文字より大きいので小さくする。
-   上下の位置は、Bootstrap の指定(1px 下げる)で文字と揃う */
-.cp-settings-entry > .glyphicon {
+/* 歯車は文字より少し小さくし、1px 下げて文字と揃える */
+.cp-settings-entry > svg {
+	width: 11px;
+	height: 11px;
 	margin-right: 4px;
-	font-size: 11px;
+	vertical-align: -1px;
 }
 
 a:hover > .cp-settings-entry,

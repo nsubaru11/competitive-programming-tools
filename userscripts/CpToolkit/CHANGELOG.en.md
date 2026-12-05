@@ -13,6 +13,12 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 ## 3.x
 
+### 3.4.2
+
+2026-12-05
+
+- Reduced the slowdown that the settings link in the header caused on the AtCoder top page.
+
 ### 3.4.1
 
 2026-12-04

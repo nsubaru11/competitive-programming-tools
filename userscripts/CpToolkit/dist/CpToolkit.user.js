@@ -2,7 +2,7 @@
 // @name           CP Toolkit
 // @name:en        CP Toolkit
 // @namespace      https://github.com/nsubaru11/atcoder-java-tools/tree/main/userscripts
-// @version        3.4.1
+// @version        3.4.2
 // @description    入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全32機能をまとめた UserScript です。機能ごとに ON/OFF できます。
 // @description:en 32 individually configurable features for competitive programming, primarily on AtCoder, including side-by-side samples, verdict notifications and a Tasks dropdown.
 // @description:ja 入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全32機能をまとめた UserScript です。機能ごとに ON/OFF できます。
@@ -4730,11 +4730,12 @@ ${shortcut_list_default}`,
 	white-space: nowrap;
 }
 
-/* 歯車は AtCoder が読み込む Bootstrap のアイコン。文字より大きいので小さくする。
-   上下の位置は、Bootstrap の指定(1px 下げる)で文字と揃う */
-.cp-settings-entry > .glyphicon {
+/* 歯車は文字より少し小さくし、1px 下げて文字と揃える */
+.cp-settings-entry > svg {
+	width: 11px;
+	height: 11px;
 	margin-right: 4px;
-	font-size: 11px;
+	vertical-align: -1px;
 }
 
 a:hover > .cp-settings-entry,
@@ -4803,13 +4804,39 @@ a:focus > .cp-settings-entry {
 			.find((element) => element !== null);
 		if (!list) return;
 		injectStyle(navigation_entry_default);
-		const gear = h("span", {className: "glyphicon glyphicon-cog", ariaHidden: "true"});
-		const link = h("a", {href: "#"}, h("span", {className: "cp-settings-entry"}, gear, label));
+		const link = h("a", {href: "#"}, h("span", {className: "cp-settings-entry"}, gearIcon(), label));
 		link.addEventListener("click", (event) => {
 			event.preventDefault();
 			onOpen();
 		});
 		list.append(h("li", {}, link));
+	}
+
+	function gearIcon() {
+		const icon = svgElement("svg", {
+			viewBox: "0 0 16 16",
+			fill: "none",
+			stroke: "currentColor",
+			"aria-hidden": "true",
+		});
+		icon.append(
+			svgElement("circle", {
+				cx: "8",
+				cy: "8",
+				r: "6",
+				"stroke-width": "3.2",
+				"stroke-dasharray": "2.5 2.212",
+				"stroke-dashoffset": "1.25",
+			}),
+			svgElement("circle", {cx: "8", cy: "8", r: "3.8", "stroke-width": "3.2"}),
+		);
+		return icon;
+	}
+
+	function svgElement(tagName, attributes) {
+		const element = document.createElementNS("http://www.w3.org/2000/svg", tagName);
+		for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+		return element;
 	}
 
 	// CpToolkit/src/features/settings-panel/update-notice.ts
