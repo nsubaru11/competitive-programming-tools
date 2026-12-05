@@ -35,7 +35,7 @@ CP Toolkit の機能の出典をまとめます。各機能は元のスクリプ
 | 問題文のコピー             | 移植 | [AtCoder Markdown Copier](https://greasyfork.org/scripts/580283)                                                                                                                          | nsubaru                    | MIT        |
 |                            | 模倣 | [AtCoder Question Copier](https://greasyfork.org/scripts/597743)(テキスト形式)                                                                                                            | Yuki Takemura (Twil3akine) | MIT        |
 |                            | 模倣 | [AtCoderProblemCopier](https://greasyfork.org/scripts/565854)(別行立ての数式を `$$` で囲む)                                                                                               | LIama                      | MIT        |
-| 文字列・数値・変数のコピー         | 模倣 | [AtCoder Quote & Click Copy](https://greasyfork.org/scripts/564928)                                                                                                                       | Not_Leonian                | MIT        |
+| 文字列・数値・変数のコピー | 模倣 | [AtCoder Quote & Click Copy](https://greasyfork.org/scripts/564928)                                                                                                                       | Not_Leonian                | MIT        |
 | サンプルの横並び           | 模倣 | [AtCoder Efficient Layout](https://greasyfork.org/scripts/453117)                                                                                                                         | magurofly                  | CC0-1.0    |
 
 ### 提出
