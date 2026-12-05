@@ -1,0 +1,2705 @@
+{
+	"identity": {
+		"profile": "equivalent",
+		"ref": "71d9bcbbc42db78d07c87f508851cd54a3807495",
+		"before": null,
+		"steps": [
+			{
+				"mode": "cpu",
+				"n": 3,
+				"throttle": 1,
+				"pages": [
+					"top",
+					"contests",
+					"contest",
+					"tasks",
+					"task",
+					"horizon",
+					"editorial",
+					"user",
+					"history",
+					"tessoku"
+				],
+				"conds": [
+					"A",
+					"B_independent",
+					"C_all"
+				]
+			},
+			{
+				"mode": "memory",
+				"n": 3,
+				"throttle": 1,
+				"pages": [
+					"top",
+					"contests",
+					"contest",
+					"tasks",
+					"task",
+					"horizon",
+					"editorial",
+					"user",
+					"history",
+					"tessoku"
+				],
+				"conds": [
+					"A",
+					"B_independent",
+					"C_all"
+				]
+			},
+			{
+				"mode": "hover",
+				"n": 3,
+				"throttle": 1,
+				"pages": [
+					"task",
+					"horizon"
+				],
+				"conds": [
+					"A",
+					"B_independent",
+					"C_all"
+				]
+			},
+			{
+				"mode": "idle",
+				"n": 1,
+				"throttle": 1,
+				"pages": [
+					"contest"
+				],
+				"idleMs": 65000,
+				"conds": [
+					"A",
+					"B_independent",
+					"C_all"
+				]
+			}
+		],
+		"seed": 1,
+		"trials": 201,
+		"samplingSeconds": 798,
+		"suiteHash": "c2bc8d1a9d35ba7fbadb6af85d7f5f88b0913cded7b1fcd10795a5d3778744fb",
+		"bun": "1.4.4",
+		"playwright": "1.63.0",
+		"node": "v24.22.3",
+		"os": "linux 6.18.58.1-microsoft-standard-WSL2",
+		"cpu": "13th Gen Intel(R) Core(TM) i7-1360P",
+		"cores": 16,
+		"chromium": "8c599d43aec53f2460a31ae2f4af6bd863f8258b34ff519564bc5d4726bfaa1e",
+		"tampermonkey": "5.5.1",
+		"extensionHash": "09556225e9b1c3ed7bdd3aa440115ace52603c9826266bef065aaabdcc91ce8d",
+		"harness": "a623b90e729fd4ec4310dd7b56c5bed013f57d129547896278ade90fc3986dba",
+		"legacy": null,
+		"trace": false
+	},
+	"fixtureHash": "93c9a2a4bff4ec22ead6c1036cc0318de2b6023a3351413e088e3ecdc033eba3",
+	"toolkitHash": "54e9d2d74a9a844978d598e6ae7e6a42d226860be72d70d9a82e9b77352ce076",
+	"beforeHash": null,
+	"independentHash": "1f18a4e984466819f78ed491d1224418adf76843d7fc46778deb2b0f54192fde",
+	"environment": {
+		"date": "2026-12-04T16:44:02.156Z",
+		"os": "linux 6.18.58.1-microsoft-standard-WSL2",
+		"cpu": "13th Gen Intel(R) Core(TM) i7-1360P",
+		"cores": 16,
+		"memoryGB": 8,
+		"node": "v24.22.3",
+		"playwright": "1.63.0",
+		"chromium": "153.0.8010.12",
+		"tampermonkey": "5.5.1"
+	},
+	"conditions": {
+		"A": "スクリプトなし",
+		"B_independent": "個別スクリプト26本",
+		"C_all": "CP Toolkit 3.4.1"
+	},
+	"results": [
+		{
+			"page": "top",
+			"mode": "cpu",
+			"cond": "A",
+			"median": 641.5970000000004,
+			"min": 620.5709999999985,
+			"max": 665.8720000000001,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "top",
+			"mode": "cpu",
+			"cond": "B_independent",
+			"median": 657.7379999999995,
+			"min": 595.0159999999996,
+			"max": 688.6279999999997,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"ContestDescriptionLink",
+				"EasyAccordion",
+				"ResultNotifier",
+				"WideLayout"
+			],
+			"overhead": 16.140999999999053
+		},
+		{
+			"page": "top",
+			"mode": "cpu",
+			"cond": "C_all",
+			"median": 883.8060000000002,
+			"min": 846.036999999999,
+			"max": 962.8049999999986,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 242.20899999999972
+		},
+		{
+			"page": "top",
+			"mode": "userscript-cpu",
+			"cond": "A",
+			"median": 44.60999999999991,
+			"min": 42.57199999999995,
+			"max": 47.63199999999996,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "top",
+			"mode": "userscript-cpu",
+			"cond": "B_independent",
+			"median": 56.670999999999914,
+			"min": 53.288999999999966,
+			"max": 62.40699999999995,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"ContestDescriptionLink",
+				"EasyAccordion",
+				"ResultNotifier",
+				"WideLayout"
+			],
+			"overhead": 12.061000000000007
+		},
+		{
+			"page": "top",
+			"mode": "userscript-cpu",
+			"cond": "C_all",
+			"median": 84.88899999999992,
+			"min": 83.971,
+			"max": 97.4469999999999,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 40.27900000000002
+		},
+		{
+			"page": "top",
+			"mode": "load",
+			"cond": "A",
+			"median": 674.2999999999302,
+			"min": 668.6999999999534,
+			"max": 698.6999999999534,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "top",
+			"mode": "load",
+			"cond": "B_independent",
+			"median": 726.7999999999302,
+			"min": 645.6999999999534,
+			"max": 741.9000000000233,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"ContestDescriptionLink",
+				"EasyAccordion",
+				"ResultNotifier",
+				"WideLayout"
+			],
+			"overhead": 52.5
+		},
+		{
+			"page": "top",
+			"mode": "load",
+			"cond": "C_all",
+			"median": 896.8000000000466,
+			"min": 841,
+			"max": 964.5999999999767,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 222.50000000011642
+		},
+		{
+			"page": "top",
+			"mode": "layout",
+			"cond": "A",
+			"median": 393.832,
+			"min": 383.47400000000005,
+			"max": 468.24100000000004,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "top",
+			"mode": "layout",
+			"cond": "B_independent",
+			"median": 399.951,
+			"min": 362.27799999999996,
+			"max": 444.963,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"ContestDescriptionLink",
+				"EasyAccordion",
+				"ResultNotifier",
+				"WideLayout"
+			],
+			"overhead": 6.119000000000028
+		},
+		{
+			"page": "top",
+			"mode": "layout",
+			"cond": "C_all",
+			"median": 634.784,
+			"min": 566.5740000000001,
+			"max": 695.6510000000001,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 240.952
+		},
+		{
+			"page": "contests",
+			"mode": "cpu",
+			"cond": "A",
+			"median": 388.749,
+			"min": 372.1310000000002,
+			"max": 442.2349999999999,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "contests",
+			"mode": "cpu",
+			"cond": "B_independent",
+			"median": 385.7900000000003,
+			"min": 368.8739999999996,
+			"max": 434.76399999999984,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": -2.958999999999719
+		},
+		{
+			"page": "contests",
+			"mode": "cpu",
+			"cond": "C_all",
+			"median": 386.6410000000005,
+			"min": 358.24000000000035,
+			"max": 515.9609999999996,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": -2.1079999999995493
+		},
+		{
+			"page": "contests",
+			"mode": "userscript-cpu",
+			"cond": "A",
+			"median": 46.381999999999984,
+			"min": 40.64600000000001,
+			"max": 52.89899999999997,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "contests",
+			"mode": "userscript-cpu",
+			"cond": "B_independent",
+			"median": 60.371,
+			"min": 56.39399999999998,
+			"max": 75.38499999999995,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 13.989000000000019
+		},
+		{
+			"page": "contests",
+			"mode": "userscript-cpu",
+			"cond": "C_all",
+			"median": 81.58799999999997,
+			"min": 80.62699999999992,
+			"max": 90.77799999999993,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 35.20599999999998
+		},
+		{
+			"page": "contests",
+			"mode": "load",
+			"cond": "A",
+			"median": 438.4000000000233,
+			"min": 434.20000000006985,
+			"max": 495.79999999993015,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "contests",
+			"mode": "load",
+			"cond": "B_independent",
+			"median": 433.0999999999767,
+			"min": 425.30000000004657,
+			"max": 509.4000000000233,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": -5.300000000046566
+		},
+		{
+			"page": "contests",
+			"mode": "load",
+			"cond": "C_all",
+			"median": 440.4000000000233,
+			"min": 408.5999999999767,
+			"max": 580.1999999999534,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 2
+		},
+		{
+			"page": "contests",
+			"mode": "layout",
+			"cond": "A",
+			"median": 208.707,
+			"min": 190.184,
+			"max": 232.17700000000002,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "contests",
+			"mode": "layout",
+			"cond": "B_independent",
+			"median": 196.355,
+			"min": 180.75,
+			"max": 206.928,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": -12.352000000000004
+		},
+		{
+			"page": "contests",
+			"mode": "layout",
+			"cond": "C_all",
+			"median": 169.937,
+			"min": 138.298,
+			"max": 288.209,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": -38.76999999999998
+		},
+		{
+			"page": "contest",
+			"mode": "cpu",
+			"cond": "A",
+			"median": 302.92499999999984,
+			"min": 272.765,
+			"max": 321.1839999999999,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "contest",
+			"mode": "cpu",
+			"cond": "B_independent",
+			"median": 327.608,
+			"min": 318.6679999999999,
+			"max": 335.88300000000015,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 24.683000000000163
+		},
+		{
+			"page": "contest",
+			"mode": "cpu",
+			"cond": "C_all",
+			"median": 360.87500000000006,
+			"min": 347.16,
+			"max": 370.94700000000023,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 57.950000000000216
+		},
+		{
+			"page": "contest",
+			"mode": "userscript-cpu",
+			"cond": "A",
+			"median": 40.54799999999998,
+			"min": 39.950999999999986,
+			"max": 62.16399999999995,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "contest",
+			"mode": "userscript-cpu",
+			"cond": "B_independent",
+			"median": 110.93199999999997,
+			"min": 108.76499999999996,
+			"max": 111.15599999999986,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 70.38399999999999
+		},
+		{
+			"page": "contest",
+			"mode": "userscript-cpu",
+			"cond": "C_all",
+			"median": 96.11399999999995,
+			"min": 92.50499999999985,
+			"max": 102.43099999999993,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 55.56599999999997
+		},
+		{
+			"page": "contest",
+			"mode": "load",
+			"cond": "A",
+			"median": 274.5,
+			"min": 255.20000000006985,
+			"max": 308.30000000004657,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "contest",
+			"mode": "load",
+			"cond": "B_independent",
+			"median": 361.4000000000233,
+			"min": 347.29999999993015,
+			"max": 365.0999999999767,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 86.90000000002328
+		},
+		{
+			"page": "contest",
+			"mode": "load",
+			"cond": "C_all",
+			"median": 384.5999999999767,
+			"min": 373.9000000000233,
+			"max": 398.19999999995343,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 110.09999999997672
+		},
+		{
+			"page": "contest",
+			"mode": "layout",
+			"cond": "A",
+			"median": 110.958,
+			"min": 107.31800000000001,
+			"max": 128.243,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "contest",
+			"mode": "layout",
+			"cond": "B_independent",
+			"median": 103.49,
+			"min": 96.038,
+			"max": 106.33200000000001,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": -7.4680000000000035
+		},
+		{
+			"page": "contest",
+			"mode": "layout",
+			"cond": "C_all",
+			"median": 99.62599999999999,
+			"min": 95.14999999999999,
+			"max": 105.254,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": -11.332000000000008
+		},
+		{
+			"page": "tasks",
+			"mode": "cpu",
+			"cond": "A",
+			"median": 259.9199999999999,
+			"min": 244.92399999999992,
+			"max": 289.9989999999999,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "tasks",
+			"mode": "cpu",
+			"cond": "B_independent",
+			"median": 306.773,
+			"min": 248.23399999999992,
+			"max": 316.06999999999977,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 46.85300000000012
+		},
+		{
+			"page": "tasks",
+			"mode": "cpu",
+			"cond": "C_all",
+			"median": 321.47,
+			"min": 298.3239999999999,
+			"max": 344.2410000000001,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 61.550000000000125
+		},
+		{
+			"page": "tasks",
+			"mode": "userscript-cpu",
+			"cond": "A",
+			"median": 44.437999999999995,
+			"min": 40.26899999999997,
+			"max": 67.98299999999993,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "tasks",
+			"mode": "userscript-cpu",
+			"cond": "B_independent",
+			"median": 102.79799999999996,
+			"min": 85.29499999999996,
+			"max": 110.30799999999995,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 58.359999999999964
+		},
+		{
+			"page": "tasks",
+			"mode": "userscript-cpu",
+			"cond": "C_all",
+			"median": 99.81800000000003,
+			"min": 91.0029999999999,
+			"max": 137.1640000000001,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 55.38000000000003
+		},
+		{
+			"page": "tasks",
+			"mode": "load",
+			"cond": "A",
+			"median": 267,
+			"min": 251.19999999995343,
+			"max": 336.0999999999767,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "tasks",
+			"mode": "load",
+			"cond": "B_independent",
+			"median": 342.80000000004657,
+			"min": 246.59999999997672,
+			"max": 363.70000000006985,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 75.80000000004657
+		},
+		{
+			"page": "tasks",
+			"mode": "load",
+			"cond": "C_all",
+			"median": 320,
+			"min": 318.29999999993015,
+			"max": 401,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 53
+		},
+		{
+			"page": "tasks",
+			"mode": "layout",
+			"cond": "A",
+			"median": 72.50099999999999,
+			"min": 68.788,
+			"max": 77.269,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "tasks",
+			"mode": "layout",
+			"cond": "B_independent",
+			"median": 66.306,
+			"min": 49.212,
+			"max": 69.01599999999999,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": -6.194999999999993
+		},
+		{
+			"page": "tasks",
+			"mode": "layout",
+			"cond": "C_all",
+			"median": 61.961000000000006,
+			"min": 59.419,
+			"max": 62.057,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": -10.539999999999985
+		},
+		{
+			"page": "task",
+			"mode": "cpu",
+			"cond": "A",
+			"median": 380.48500000000007,
+			"min": 370.18000000000023,
+			"max": 406.632,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "task",
+			"mode": "cpu",
+			"cond": "B_independent",
+			"median": 493.3470000000004,
+			"min": 485.86800000000005,
+			"max": 561.4930000000002,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EasyTest",
+				"EditorialDropdown",
+				"EfficientLayout",
+				"GoogleCalender",
+				"LanguageButtons",
+				"LimitHighlight",
+				"ProblemCopier",
+				"QuoteCopy",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"SubmissionShortcut",
+				"SubmissionTimer",
+				"TaskDropdown",
+				"TaskTitle",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 112.86200000000031
+		},
+		{
+			"page": "task",
+			"mode": "cpu",
+			"cond": "C_all",
+			"median": 514.4100000000005,
+			"min": 503.683,
+			"max": 552.6500000000002,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 133.92500000000047
+		},
+		{
+			"page": "task",
+			"mode": "userscript-cpu",
+			"cond": "A",
+			"median": 49.555,
+			"min": 45.32700000000004,
+			"max": 56.704999999999984,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "task",
+			"mode": "userscript-cpu",
+			"cond": "B_independent",
+			"median": 178.78999999999985,
+			"min": 175.54599999999988,
+			"max": 209.23000000000002,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EasyTest",
+				"EditorialDropdown",
+				"EfficientLayout",
+				"GoogleCalender",
+				"LanguageButtons",
+				"LimitHighlight",
+				"ProblemCopier",
+				"QuoteCopy",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"SubmissionShortcut",
+				"SubmissionTimer",
+				"TaskDropdown",
+				"TaskTitle",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 129.23499999999984
+		},
+		{
+			"page": "task",
+			"mode": "userscript-cpu",
+			"cond": "C_all",
+			"median": 117.73299999999989,
+			"min": 112.64699999999984,
+			"max": 127.06899999999996,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 68.17799999999988
+		},
+		{
+			"page": "task",
+			"mode": "load",
+			"cond": "A",
+			"median": 406,
+			"min": 388.10000000009313,
+			"max": 443.5,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "task",
+			"mode": "load",
+			"cond": "B_independent",
+			"median": 520.3000000000466,
+			"min": 508,
+			"max": 601.9000000000233,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EasyTest",
+				"EditorialDropdown",
+				"EfficientLayout",
+				"GoogleCalender",
+				"LanguageButtons",
+				"LimitHighlight",
+				"ProblemCopier",
+				"QuoteCopy",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"SubmissionShortcut",
+				"SubmissionTimer",
+				"TaskDropdown",
+				"TaskTitle",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 114.30000000004657
+		},
+		{
+			"page": "task",
+			"mode": "load",
+			"cond": "C_all",
+			"median": 503.20000000006985,
+			"min": 495.0999999999767,
+			"max": 546.6999999999534,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 97.20000000006985
+		},
+		{
+			"page": "task",
+			"mode": "layout",
+			"cond": "A",
+			"median": 139.376,
+			"min": 130.586,
+			"max": 142.29500000000002,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "task",
+			"mode": "layout",
+			"cond": "B_independent",
+			"median": 175.986,
+			"min": 155.296,
+			"max": 183.52400000000003,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EasyTest",
+				"EditorialDropdown",
+				"EfficientLayout",
+				"GoogleCalender",
+				"LanguageButtons",
+				"LimitHighlight",
+				"ProblemCopier",
+				"QuoteCopy",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"SubmissionShortcut",
+				"SubmissionTimer",
+				"TaskDropdown",
+				"TaskTitle",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 36.609999999999985
+		},
+		{
+			"page": "task",
+			"mode": "layout",
+			"cond": "C_all",
+			"median": 191.91899999999998,
+			"min": 181.15599999999998,
+			"max": 228.399,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 52.54299999999998
+		},
+		{
+			"page": "horizon",
+			"mode": "cpu",
+			"cond": "A",
+			"median": 367.98100000000034,
+			"min": 337.0280000000004,
+			"max": 467.63,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "horizon",
+			"mode": "cpu",
+			"cond": "B_independent",
+			"median": 501.8390000000001,
+			"min": 456.0910000000002,
+			"max": 520.2030000000001,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EasyTest",
+				"EditorialDropdown",
+				"EfficientLayout",
+				"GoogleCalender",
+				"LanguageButtons",
+				"LimitHighlight",
+				"ProblemCopier",
+				"QuoteCopy",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"SubmissionShortcut",
+				"SubmissionTimer",
+				"TaskDropdown",
+				"TaskTitle",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 133.85799999999978
+		},
+		{
+			"page": "horizon",
+			"mode": "cpu",
+			"cond": "C_all",
+			"median": 526.5270000000004,
+			"min": 499.2320000000001,
+			"max": 544.4960000000004,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 158.54600000000005
+		},
+		{
+			"page": "horizon",
+			"mode": "userscript-cpu",
+			"cond": "A",
+			"median": 50.360999999999976,
+			"min": 44.99999999999995,
+			"max": 51.294999999999966,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "horizon",
+			"mode": "userscript-cpu",
+			"cond": "B_independent",
+			"median": 187.82299999999995,
+			"min": 159.34499999999994,
+			"max": 209.92599999999987,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EasyTest",
+				"EditorialDropdown",
+				"EfficientLayout",
+				"GoogleCalender",
+				"LanguageButtons",
+				"LimitHighlight",
+				"ProblemCopier",
+				"QuoteCopy",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"SubmissionShortcut",
+				"SubmissionTimer",
+				"TaskDropdown",
+				"TaskTitle",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 137.462
+		},
+		{
+			"page": "horizon",
+			"mode": "userscript-cpu",
+			"cond": "C_all",
+			"median": 119.60099999999996,
+			"min": 119.24499999999995,
+			"max": 125.06600000000003,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 69.23999999999998
+		},
+		{
+			"page": "horizon",
+			"mode": "load",
+			"cond": "A",
+			"median": 384.4000000000233,
+			"min": 337.69999999995343,
+			"max": 523.4000000000233,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "horizon",
+			"mode": "load",
+			"cond": "B_independent",
+			"median": 519.5,
+			"min": 481.19999999995343,
+			"max": 550.5999999999767,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EasyTest",
+				"EditorialDropdown",
+				"EfficientLayout",
+				"GoogleCalender",
+				"LanguageButtons",
+				"LimitHighlight",
+				"ProblemCopier",
+				"QuoteCopy",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"SubmissionShortcut",
+				"SubmissionTimer",
+				"TaskDropdown",
+				"TaskTitle",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 135.09999999997672
+		},
+		{
+			"page": "horizon",
+			"mode": "load",
+			"cond": "C_all",
+			"median": 506,
+			"min": 490.0999999999767,
+			"max": 540.0999999999767,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 121.59999999997672
+		},
+		{
+			"page": "horizon",
+			"mode": "layout",
+			"cond": "A",
+			"median": 120.54400000000001,
+			"min": 116.76,
+			"max": 203.15699999999998,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "horizon",
+			"mode": "layout",
+			"cond": "B_independent",
+			"median": 163.594,
+			"min": 134.876,
+			"max": 172.73699999999997,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EasyTest",
+				"EditorialDropdown",
+				"EfficientLayout",
+				"GoogleCalender",
+				"LanguageButtons",
+				"LimitHighlight",
+				"ProblemCopier",
+				"QuoteCopy",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"SubmissionShortcut",
+				"SubmissionTimer",
+				"TaskDropdown",
+				"TaskTitle",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 43.04999999999998
+		},
+		{
+			"page": "horizon",
+			"mode": "layout",
+			"cond": "C_all",
+			"median": 171.492,
+			"min": 162.802,
+			"max": 249.30799999999996,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 50.94799999999998
+		},
+		{
+			"page": "editorial",
+			"mode": "cpu",
+			"cond": "A",
+			"median": 301.69099999999986,
+			"min": 274.85300000000007,
+			"max": 301.931,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "editorial",
+			"mode": "cpu",
+			"cond": "B_independent",
+			"median": 482.6209999999996,
+			"min": 472.8939999999999,
+			"max": 526.1250000000002,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"ViewAllEditorials",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 180.92999999999972
+		},
+		{
+			"page": "editorial",
+			"mode": "cpu",
+			"cond": "C_all",
+			"median": 494.12400000000014,
+			"min": 490.9860000000001,
+			"max": 534.7590000000001,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 192.43300000000028
+		},
+		{
+			"page": "editorial",
+			"mode": "userscript-cpu",
+			"cond": "A",
+			"median": 42.894999999999946,
+			"min": 39.76800000000003,
+			"max": 49.076999999999934,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "editorial",
+			"mode": "userscript-cpu",
+			"cond": "B_independent",
+			"median": 150.0429999999999,
+			"min": 141.08599999999993,
+			"max": 158.18799999999996,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"ViewAllEditorials",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 107.14799999999994
+		},
+		{
+			"page": "editorial",
+			"mode": "userscript-cpu",
+			"cond": "C_all",
+			"median": 101.62599999999995,
+			"min": 99.33599999999991,
+			"max": 124.47899999999996,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 58.731
+		},
+		{
+			"page": "editorial",
+			"mode": "load",
+			"cond": "A",
+			"median": 289.9000000000233,
+			"min": 283.0999999999767,
+			"max": 300.89999999990687,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "editorial",
+			"mode": "load",
+			"cond": "B_independent",
+			"median": 430.70000000006985,
+			"min": 419,
+			"max": 468,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"ViewAllEditorials",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 140.80000000004657
+		},
+		{
+			"page": "editorial",
+			"mode": "load",
+			"cond": "C_all",
+			"median": 378.9000000000233,
+			"min": 370.79999999993015,
+			"max": 454.5999999999767,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 89
+		},
+		{
+			"page": "editorial",
+			"mode": "layout",
+			"cond": "A",
+			"median": 116.69900000000001,
+			"min": 90.502,
+			"max": 135.055,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "editorial",
+			"mode": "layout",
+			"cond": "B_independent",
+			"median": 172.22,
+			"min": 167.25199999999998,
+			"max": 185.27,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"ViewAllEditorials",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 55.52099999999999
+		},
+		{
+			"page": "editorial",
+			"mode": "layout",
+			"cond": "C_all",
+			"median": 187.81599999999997,
+			"min": 179.94400000000002,
+			"max": 206.039,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 71.11699999999996
+		},
+		{
+			"page": "user",
+			"mode": "cpu",
+			"cond": "A",
+			"median": 591.2210000000001,
+			"min": 579.4640000000007,
+			"max": 610.4679999999996,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "user",
+			"mode": "cpu",
+			"cond": "B_independent",
+			"median": 702.6700000000005,
+			"min": 676.4709999999997,
+			"max": 736.0000000000002,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"RatingGraph",
+				"ResultNotifier",
+				"WideLayout"
+			],
+			"overhead": 111.44900000000041
+		},
+		{
+			"page": "user",
+			"mode": "cpu",
+			"cond": "C_all",
+			"median": 654.1010000000002,
+			"min": 647.5760000000006,
+			"max": 710.7010000000007,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 62.88000000000011
+		},
+		{
+			"page": "user",
+			"mode": "userscript-cpu",
+			"cond": "A",
+			"median": 47.75699999999999,
+			"min": 47.17899999999996,
+			"max": 54.01099999999989,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "user",
+			"mode": "userscript-cpu",
+			"cond": "B_independent",
+			"median": 171.98199999999983,
+			"min": 169.11299999999983,
+			"max": 174.61199999999977,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"RatingGraph",
+				"ResultNotifier",
+				"WideLayout"
+			],
+			"overhead": 124.22499999999984
+		},
+		{
+			"page": "user",
+			"mode": "userscript-cpu",
+			"cond": "C_all",
+			"median": 116.14099999999998,
+			"min": 108.4879999999999,
+			"max": 142.001,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 68.38399999999999
+		},
+		{
+			"page": "user",
+			"mode": "load",
+			"cond": "A",
+			"median": 371,
+			"min": 354.39999999990687,
+			"max": 376.79999999993015,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "user",
+			"mode": "load",
+			"cond": "B_independent",
+			"median": 349.20000000006985,
+			"min": 347.30000000004657,
+			"max": 378.0999999999767,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"RatingGraph",
+				"ResultNotifier",
+				"WideLayout"
+			],
+			"overhead": -21.79999999993015
+		},
+		{
+			"page": "user",
+			"mode": "load",
+			"cond": "C_all",
+			"median": 391.10000000009313,
+			"min": 365.4000000000233,
+			"max": 452.0999999999767,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 20.100000000093132
+		},
+		{
+			"page": "user",
+			"mode": "layout",
+			"cond": "A",
+			"median": 105.53,
+			"min": 98.673,
+			"max": 110.318,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "user",
+			"mode": "layout",
+			"cond": "B_independent",
+			"median": 117.52,
+			"min": 92.76,
+			"max": 123.611,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"RatingGraph",
+				"ResultNotifier",
+				"WideLayout"
+			],
+			"overhead": 11.989999999999995
+		},
+		{
+			"page": "user",
+			"mode": "layout",
+			"cond": "C_all",
+			"median": 105.96799999999999,
+			"min": 104.039,
+			"max": 108.52,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 0.4379999999999882
+		},
+		{
+			"page": "history",
+			"mode": "cpu",
+			"cond": "A",
+			"median": 587.7599999999996,
+			"min": 507.57799999999975,
+			"max": 604.1400000000003,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "history",
+			"mode": "cpu",
+			"cond": "B_independent",
+			"median": 581.1949999999995,
+			"min": 526.6070000000002,
+			"max": 595.9039999999997,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"ResultNotifier",
+				"WideLayout"
+			],
+			"overhead": -6.565000000000168
+		},
+		{
+			"page": "history",
+			"mode": "cpu",
+			"cond": "C_all",
+			"median": 680.9689999999995,
+			"min": 597.4240000000004,
+			"max": 702.6629999999998,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 93.20899999999983
+		},
+		{
+			"page": "history",
+			"mode": "userscript-cpu",
+			"cond": "A",
+			"median": 47.02899999999992,
+			"min": 46.41899999999989,
+			"max": 51.50799999999996,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "history",
+			"mode": "userscript-cpu",
+			"cond": "B_independent",
+			"median": 57.79299999999994,
+			"min": 49.60499999999998,
+			"max": 62.405999999999935,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"ResultNotifier",
+				"WideLayout"
+			],
+			"overhead": 10.764000000000024
+		},
+		{
+			"page": "history",
+			"mode": "userscript-cpu",
+			"cond": "C_all",
+			"median": 89.93299999999988,
+			"min": 89.76300000000002,
+			"max": 96.617,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 42.90399999999996
+		},
+		{
+			"page": "history",
+			"mode": "load",
+			"cond": "A",
+			"median": 660.6999999999534,
+			"min": 568.7000000000698,
+			"max": 669.4000000000233,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "history",
+			"mode": "load",
+			"cond": "B_independent",
+			"median": 638.1999999999534,
+			"min": 594.4000000000233,
+			"max": 665.4000000000233,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"ResultNotifier",
+				"WideLayout"
+			],
+			"overhead": -22.5
+		},
+		{
+			"page": "history",
+			"mode": "load",
+			"cond": "C_all",
+			"median": 740,
+			"min": 653.5999999999767,
+			"max": 771.6999999999534,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 79.30000000004657
+		},
+		{
+			"page": "history",
+			"mode": "layout",
+			"cond": "A",
+			"median": 318.195,
+			"min": 255.842,
+			"max": 328.667,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "history",
+			"mode": "layout",
+			"cond": "B_independent",
+			"median": 324.77299999999997,
+			"min": 276.827,
+			"max": 345.463,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"ResultNotifier",
+				"WideLayout"
+			],
+			"overhead": 6.5779999999999745
+		},
+		{
+			"page": "history",
+			"mode": "layout",
+			"cond": "C_all",
+			"median": 391.745,
+			"min": 311.546,
+			"max": 393.994,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 73.55000000000001
+		},
+		{
+			"page": "tessoku",
+			"mode": "cpu",
+			"cond": "A",
+			"median": 264.853,
+			"min": 254.05399999999997,
+			"max": 300.9609999999999,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "tessoku",
+			"mode": "cpu",
+			"cond": "B_independent",
+			"median": 297.42999999999995,
+			"min": 283.1160000000001,
+			"max": 316.564,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 32.57699999999994
+		},
+		{
+			"page": "tessoku",
+			"mode": "cpu",
+			"cond": "C_all",
+			"median": 390.95899999999983,
+			"min": 349.438,
+			"max": 478.3739999999999,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 126.10599999999982
+		},
+		{
+			"page": "tessoku",
+			"mode": "userscript-cpu",
+			"cond": "A",
+			"median": 47.236,
+			"min": 43.747999999999955,
+			"max": 52.471999999999966,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "tessoku",
+			"mode": "userscript-cpu",
+			"cond": "B_independent",
+			"median": 98.099,
+			"min": 67.64699999999999,
+			"max": 100.67299999999999,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 50.86300000000001
+		},
+		{
+			"page": "tessoku",
+			"mode": "userscript-cpu",
+			"cond": "C_all",
+			"median": 104.5849999999999,
+			"min": 99.71999999999989,
+			"max": 143.1249999999999,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 57.3489999999999
+		},
+		{
+			"page": "tessoku",
+			"mode": "load",
+			"cond": "A",
+			"median": 290.0999999999767,
+			"min": 264.0999999999767,
+			"max": 304.70000000006985,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "tessoku",
+			"mode": "load",
+			"cond": "B_independent",
+			"median": 328.9000000000233,
+			"min": 316,
+			"max": 335.69999999995343,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 38.800000000046566
+		},
+		{
+			"page": "tessoku",
+			"mode": "load",
+			"cond": "C_all",
+			"median": 421.39999999990687,
+			"min": 373,
+			"max": 539.9000000000233,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 131.29999999993015
+		},
+		{
+			"page": "tessoku",
+			"mode": "layout",
+			"cond": "A",
+			"median": 78.838,
+			"min": 76.13799999999999,
+			"max": 101.57900000000001,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "tessoku",
+			"mode": "layout",
+			"cond": "B_independent",
+			"median": 79.592,
+			"min": 72.809,
+			"max": 83.479,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 0.7540000000000049
+		},
+		{
+			"page": "tessoku",
+			"mode": "layout",
+			"cond": "C_all",
+			"median": 127.06400000000001,
+			"min": 98.134,
+			"max": 149.106,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 48.22600000000001
+		},
+		{
+			"page": "top",
+			"mode": "memory",
+			"cond": "A",
+			"median": 5.140205383300781,
+			"min": 5.139728546142578,
+			"max": 5.141986846923828,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "top",
+			"mode": "memory",
+			"cond": "B_independent",
+			"median": 5.316295623779297,
+			"min": 5.316295623779297,
+			"max": 5.316295623779297,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"ContestDescriptionLink",
+				"EasyAccordion",
+				"ResultNotifier",
+				"WideLayout"
+			],
+			"overhead": 0.17609024047851562
+		},
+		{
+			"page": "top",
+			"mode": "memory",
+			"cond": "C_all",
+			"median": 5.9471435546875,
+			"min": 5.9471282958984375,
+			"max": 5.947147369384766,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 0.8069381713867188
+		},
+		{
+			"page": "contests",
+			"mode": "memory",
+			"cond": "A",
+			"median": 4.416717529296875,
+			"min": 4.415988922119141,
+			"max": 4.416748046875,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "contests",
+			"mode": "memory",
+			"cond": "B_independent",
+			"median": 4.837364196777344,
+			"min": 4.8372650146484375,
+			"max": 4.837650299072266,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 0.42064666748046875
+		},
+		{
+			"page": "contests",
+			"mode": "memory",
+			"cond": "C_all",
+			"median": 5.228973388671875,
+			"min": 5.22882080078125,
+			"max": 5.229068756103516,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 0.812255859375
+		},
+		{
+			"page": "contest",
+			"mode": "memory",
+			"cond": "A",
+			"median": 4.280567169189453,
+			"min": 4.275611877441406,
+			"max": 4.282642364501953,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "contest",
+			"mode": "memory",
+			"cond": "B_independent",
+			"median": 4.740192413330078,
+			"min": 4.739601135253906,
+			"max": 4.740215301513672,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 0.459625244140625
+		},
+		{
+			"page": "contest",
+			"mode": "memory",
+			"cond": "C_all",
+			"median": 5.148082733154297,
+			"min": 5.148059844970703,
+			"max": 5.148082733154297,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 0.8675155639648438
+		},
+		{
+			"page": "tasks",
+			"mode": "memory",
+			"cond": "A",
+			"median": 4.226146697998047,
+			"min": 4.2261199951171875,
+			"max": 4.2309722900390625,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "tasks",
+			"mode": "memory",
+			"cond": "B_independent",
+			"median": 4.680576324462891,
+			"min": 4.675670623779297,
+			"max": 4.68072509765625,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 0.45442962646484375
+		},
+		{
+			"page": "tasks",
+			"mode": "memory",
+			"cond": "C_all",
+			"median": 5.09381103515625,
+			"min": 5.088703155517578,
+			"max": 5.093814849853516,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 0.8676643371582031
+		},
+		{
+			"page": "task",
+			"mode": "memory",
+			"cond": "A",
+			"median": 5.992427825927734,
+			"min": 5.992347717285156,
+			"max": 5.998908996582031,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "task",
+			"mode": "memory",
+			"cond": "B_independent",
+			"median": 7.6680450439453125,
+			"min": 7.661998748779297,
+			"max": 7.668617248535156,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EasyTest",
+				"EditorialDropdown",
+				"EfficientLayout",
+				"GoogleCalender",
+				"LanguageButtons",
+				"LimitHighlight",
+				"ProblemCopier",
+				"QuoteCopy",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"SubmissionShortcut",
+				"SubmissionTimer",
+				"TaskDropdown",
+				"TaskTitle",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 1.6756172180175781
+		},
+		{
+			"page": "task",
+			"mode": "memory",
+			"cond": "C_all",
+			"median": 7.013828277587891,
+			"min": 7.013324737548828,
+			"max": 7.0185394287109375,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 1.0214004516601562
+		},
+		{
+			"page": "horizon",
+			"mode": "memory",
+			"cond": "A",
+			"median": 5.9895782470703125,
+			"min": 5.98956298828125,
+			"max": 5.989604949951172,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "horizon",
+			"mode": "memory",
+			"cond": "B_independent",
+			"median": 7.660697937011719,
+			"min": 7.6591644287109375,
+			"max": 7.660736083984375,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EasyTest",
+				"EditorialDropdown",
+				"EfficientLayout",
+				"GoogleCalender",
+				"LanguageButtons",
+				"LimitHighlight",
+				"ProblemCopier",
+				"QuoteCopy",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"SubmissionShortcut",
+				"SubmissionTimer",
+				"TaskDropdown",
+				"TaskTitle",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 1.6711196899414062
+		},
+		{
+			"page": "horizon",
+			"mode": "memory",
+			"cond": "C_all",
+			"median": 7.010112762451172,
+			"min": 7.010082244873047,
+			"max": 7.016696929931641,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 1.0205345153808594
+		},
+		{
+			"page": "editorial",
+			"mode": "memory",
+			"cond": "A",
+			"median": 4.362144470214844,
+			"min": 4.357276916503906,
+			"max": 4.362758636474609,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "editorial",
+			"mode": "memory",
+			"cond": "B_independent",
+			"median": 6.416419982910156,
+			"min": 6.416370391845703,
+			"max": 6.41644287109375,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"ViewAllEditorials",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 2.0542755126953125
+		},
+		{
+			"page": "editorial",
+			"mode": "memory",
+			"cond": "C_all",
+			"median": 6.534633636474609,
+			"min": 6.534626007080078,
+			"max": 6.541316986083984,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 2.1724891662597656
+		},
+		{
+			"page": "user",
+			"mode": "memory",
+			"cond": "A",
+			"median": 5.051586151123047,
+			"min": 5.051540374755859,
+			"max": 5.052589416503906,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "user",
+			"mode": "memory",
+			"cond": "B_independent",
+			"median": 5.4049224853515625,
+			"min": 5.404811859130859,
+			"max": 5.404933929443359,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"RatingGraph",
+				"ResultNotifier",
+				"WideLayout"
+			],
+			"overhead": 0.3533363342285156
+		},
+		{
+			"page": "user",
+			"mode": "memory",
+			"cond": "C_all",
+			"median": 5.979740142822266,
+			"min": 5.979331970214844,
+			"max": 5.981876373291016,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 0.9281539916992188
+		},
+		{
+			"page": "history",
+			"mode": "memory",
+			"cond": "A",
+			"median": 5.317451477050781,
+			"min": 5.317440032958984,
+			"max": 5.363079071044922,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "history",
+			"mode": "memory",
+			"cond": "B_independent",
+			"median": 5.496158599853516,
+			"min": 5.4953155517578125,
+			"max": 5.496456146240234,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"ResultNotifier",
+				"WideLayout"
+			],
+			"overhead": 0.17870712280273438
+		},
+		{
+			"page": "history",
+			"mode": "memory",
+			"cond": "C_all",
+			"median": 6.1167755126953125,
+			"min": 6.116336822509766,
+			"max": 6.116893768310547,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 0.7993240356445312
+		},
+		{
+			"page": "tessoku",
+			"mode": "memory",
+			"cond": "A",
+			"median": 4.333793640136719,
+			"min": 4.329212188720703,
+			"max": 4.333812713623047,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "tessoku",
+			"mode": "memory",
+			"cond": "B_independent",
+			"median": 4.7885589599609375,
+			"min": 4.788509368896484,
+			"max": 4.797271728515625,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 0.45476531982421875
+		},
+		{
+			"page": "tessoku",
+			"mode": "memory",
+			"cond": "C_all",
+			"median": 5.254997253417969,
+			"min": 5.254993438720703,
+			"max": 5.255016326904297,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 0.92120361328125
+		},
+		{
+			"page": "task",
+			"mode": "hover",
+			"cond": "A",
+			"median": null,
+			"min": null,
+			"max": null,
+			"runs": 3,
+			"observations": 0,
+			"scripts": [],
+			"overhead": null
+		},
+		{
+			"page": "task",
+			"mode": "hover",
+			"cond": "B_independent",
+			"median": 10.799999999813735,
+			"min": 10.699999999953434,
+			"max": 10.800000000046566,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EasyTest",
+				"EditorialDropdown",
+				"EfficientLayout",
+				"GoogleCalender",
+				"LanguageButtons",
+				"LimitHighlight",
+				"ProblemCopier",
+				"QuoteCopy",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"SubmissionShortcut",
+				"SubmissionTimer",
+				"TaskDropdown",
+				"TaskTitle",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": null
+		},
+		{
+			"page": "task",
+			"mode": "hover",
+			"cond": "C_all",
+			"median": 0.19999999995343387,
+			"min": 0.19999999995343387,
+			"max": 0.6000000000931323,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": null
+		},
+		{
+			"page": "horizon",
+			"mode": "hover",
+			"cond": "A",
+			"median": null,
+			"min": null,
+			"max": null,
+			"runs": 3,
+			"observations": 0,
+			"scripts": [],
+			"overhead": null
+		},
+		{
+			"page": "horizon",
+			"mode": "hover",
+			"cond": "B_independent",
+			"median": 10.599999999860302,
+			"min": 10.5,
+			"max": 10.900000000139698,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"EasyAccordion",
+				"EasyTest",
+				"EditorialDropdown",
+				"EfficientLayout",
+				"GoogleCalender",
+				"LanguageButtons",
+				"LimitHighlight",
+				"ProblemCopier",
+				"QuoteCopy",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"SubmissionShortcut",
+				"SubmissionTimer",
+				"TaskDropdown",
+				"TaskTitle",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": null
+		},
+		{
+			"page": "horizon",
+			"mode": "hover",
+			"cond": "C_all",
+			"median": 0.20000000018626451,
+			"min": 0.10000000009313226,
+			"max": 0.30000000004656613,
+			"runs": 3,
+			"observations": 3,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": null
+		},
+		{
+			"page": "contest",
+			"mode": "idle",
+			"cond": "A",
+			"median": 616.3000000000001,
+			"min": 616.3000000000001,
+			"max": 616.3000000000001,
+			"runs": 1,
+			"observations": 1,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "contest",
+			"mode": "idle",
+			"cond": "B_independent",
+			"median": 623.8249999999999,
+			"min": 623.8249999999999,
+			"max": 623.8249999999999,
+			"runs": 1,
+			"observations": 1,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 7.524999999999864
+		},
+		{
+			"page": "contest",
+			"mode": "idle",
+			"cond": "C_all",
+			"median": 630.1859999999999,
+			"min": 630.1859999999999,
+			"max": 630.1859999999999,
+			"runs": 1,
+			"observations": 1,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 13.885999999999854
+		},
+		{
+			"page": "contest",
+			"mode": "idle-requests",
+			"cond": "A",
+			"median": 0,
+			"min": 0,
+			"max": 0,
+			"runs": 1,
+			"observations": 1,
+			"scripts": [],
+			"overhead": 0
+		},
+		{
+			"page": "contest",
+			"mode": "idle-requests",
+			"cond": "B_independent",
+			"median": 0,
+			"min": 0,
+			"max": 0,
+			"runs": 1,
+			"observations": 1,
+			"scripts": [
+				"EasyAccordion",
+				"EditorialDropdown",
+				"GoogleCalender",
+				"RedirectRecentABC",
+				"ResultNotifier",
+				"TaskDropdown",
+				"VirtualTimer",
+				"WideLayout"
+			],
+			"overhead": 0
+		},
+		{
+			"page": "contest",
+			"mode": "idle-requests",
+			"cond": "C_all",
+			"median": 0,
+			"min": 0,
+			"max": 0,
+			"runs": 1,
+			"observations": 1,
+			"scripts": [
+				"CpToolkit"
+			],
+			"overhead": 0
+		}
+	]
+}

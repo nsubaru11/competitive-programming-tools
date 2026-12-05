@@ -7,6 +7,16 @@
 <p><a href="https://greasyfork.org/scripts/603262-cp-toolkit"><strong>インストール</strong></a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/CHANGELOG.md">変更履歴</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/COMPATIBILITY.md">他のスクリプトとの併用</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/issues">不具合と要望</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/README.en.md">English</a></p>
 </div>
 
+**性能計測（3.4.1）**
+
+公開スクリプト26本を入れた場合と、公開機能を有効にした CP Toolkit を、AtCoder の公開ページ9つで各20回測って中央値を比べました。使える機能の範囲は、両者で一部異なります。
+
+- **ブラウザ全体の専有メモリ**は9ページすべてで少なく、ページごとの差は約30〜82 MiBでした。
+- **起動時に Tampermonkey とスクリプトが処理に使った時間**は、9ページの合計で約229 ms短くなりました。
+- 起動時にページ全体が処理に使った時間は、9ページの合計で約171 ms長くなりました。
+
+[比較条件とページごとの結果](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/bench/reports/3.4.1-detailed.md)
+
 ## 1. インストール
 
 1. ブラウザに [Tampermonkey](https://www.tampermonkey.net/) を入れます。

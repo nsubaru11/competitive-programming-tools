@@ -1,0 +1,5103 @@
+{
+	"dom": [
+		{
+			"page": "top",
+			"cond": "A",
+			"elements": 0,
+			"operations": 0,
+			"repeated": 0,
+			"queries": 0,
+			"queryScope": 0,
+			"observers": 0,
+			"shared": 0,
+			"sharedWrites": 0,
+			"forced": 0,
+			"byOwner": {}
+		},
+		{
+			"page": "top",
+			"cond": "B_independent",
+			"elements": 11,
+			"operations": 22,
+			"repeated": 6,
+			"queries": 12,
+			"queryScope": 1924,
+			"observers": 0,
+			"shared": 1,
+			"sharedWrites": 1,
+			"forced": 0,
+			"byOwner": {
+				"WideLayout": {
+					"operations": 2,
+					"writes": 2
+				},
+				"ContestDescriptionLink": {
+					"operations": 4,
+					"writes": 2
+				},
+				"EasyAccordion": {
+					"operations": 2,
+					"writes": 0
+				},
+				"ResultNotifier": {
+					"operations": 14,
+					"writes": 12
+				}
+			}
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"elements": 44,
+			"operations": 110,
+			"repeated": 59,
+			"queries": 9,
+			"queryScope": 642,
+			"observers": 0,
+			"shared": 3,
+			"sharedWrites": 2,
+			"forced": 0,
+			"byOwner": {
+				"共通部分（adapters）": {
+					"operations": 1,
+					"writes": 0
+				},
+				"settings-panel": {
+					"operations": 11,
+					"writes": 10
+				},
+				"top-links": {
+					"operations": 81,
+					"writes": 79
+				},
+				"latest-contests": {
+					"operations": 17,
+					"writes": 14
+				}
+			}
+		},
+		{
+			"page": "contests-exact",
+			"cond": "A",
+			"elements": 0,
+			"operations": 0,
+			"repeated": 0,
+			"queries": 0,
+			"queryScope": 0,
+			"observers": 0,
+			"shared": 0,
+			"sharedWrites": 0,
+			"forced": 0,
+			"byOwner": {}
+		},
+		{
+			"page": "contests-exact",
+			"cond": "B_independent",
+			"elements": 11,
+			"operations": 21,
+			"repeated": 6,
+			"queries": 15,
+			"queryScope": 2036,
+			"observers": 0,
+			"shared": 1,
+			"sharedWrites": 1,
+			"forced": 0,
+			"byOwner": {
+				"WideLayout": {
+					"operations": 2,
+					"writes": 2
+				},
+				"EasyAccordion": {
+					"operations": 2,
+					"writes": 0
+				},
+				"ResultNotifier": {
+					"operations": 14,
+					"writes": 12
+				},
+				"AwcTab": {
+					"operations": 3,
+					"writes": 1
+				}
+			},
+			"scriptErrors": [
+				{
+					"id": "GoogleCalender",
+					"phase": "sync",
+					"message": "TypeError: Cannot read properties of null (reading 'innerHTML')\n    at eval (userscript://GoogleCalender/main.user.js:16:67)\n    at eval (userscript://GoogleCalender/main.user.js:36:3)\n    at run (<anonymous>:456:7)\n    at <anonymous>:493:37"
+				}
+			]
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"elements": 17,
+			"operations": 32,
+			"repeated": 10,
+			"queries": 10,
+			"queryScope": 2044,
+			"observers": 0,
+			"shared": 3,
+			"sharedWrites": 1,
+			"forced": 0,
+			"byOwner": {
+				"共通部分（adapters）": {
+					"operations": 1,
+					"writes": 0
+				},
+				"settings-panel": {
+					"operations": 11,
+					"writes": 10
+				},
+				"hover-menu": {
+					"operations": 2,
+					"writes": 0
+				},
+				"latest-contests": {
+					"operations": 18,
+					"writes": 14
+				}
+			}
+		},
+		{
+			"page": "contest",
+			"cond": "A",
+			"elements": 0,
+			"operations": 0,
+			"repeated": 0,
+			"queries": 0,
+			"queryScope": 0,
+			"observers": 0,
+			"shared": 0,
+			"sharedWrites": 0,
+			"forced": 0,
+			"byOwner": {}
+		},
+		{
+			"page": "contest",
+			"cond": "B_independent",
+			"elements": 95,
+			"operations": 156,
+			"repeated": 46,
+			"queries": 25,
+			"queryScope": 1464,
+			"observers": 0,
+			"shared": 4,
+			"sharedWrites": 1,
+			"forced": 1,
+			"byOwner": {
+				"WideLayout": {
+					"operations": 2,
+					"writes": 2
+				},
+				"EasyAccordion": {
+					"operations": 11,
+					"writes": 0
+				},
+				"GoogleCalender": {
+					"operations": 7,
+					"writes": 1
+				},
+				"ResultNotifier": {
+					"operations": 14,
+					"writes": 12
+				},
+				"TaskDropdown": {
+					"operations": 50,
+					"writes": 25
+				},
+				"EditorialDropdown": {
+					"operations": 72,
+					"writes": 52
+				}
+			}
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"elements": 155,
+			"operations": 288,
+			"repeated": 93,
+			"queries": 43,
+			"queryScope": 1219,
+			"observers": 0,
+			"shared": 7,
+			"sharedWrites": 1,
+			"forced": 0,
+			"byOwner": {
+				"共通部分（adapters）": {
+					"operations": 64,
+					"writes": 0
+				},
+				"settings-panel": {
+					"operations": 11,
+					"writes": 10
+				},
+				"hover-menu": {
+					"operations": 12,
+					"writes": 0
+				},
+				"clar-notifier": {
+					"operations": 1,
+					"writes": 0
+				},
+				"task-dropdown": {
+					"operations": 140,
+					"writes": 129
+				},
+				"editorial-dropdown": {
+					"operations": 39,
+					"writes": 13
+				},
+				"latest-contests": {
+					"operations": 17,
+					"writes": 14
+				},
+				"contest-calendar": {
+					"operations": 2,
+					"writes": 0
+				},
+				"virtual-timer": {
+					"operations": 1,
+					"writes": 0
+				},
+				"first-task-button": {
+					"operations": 1,
+					"writes": 0
+				}
+			}
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "A",
+			"elements": 0,
+			"operations": 0,
+			"repeated": 0,
+			"queries": 0,
+			"queryScope": 0,
+			"observers": 0,
+			"shared": 0,
+			"sharedWrites": 0,
+			"forced": 0,
+			"byOwner": {}
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "B_independent",
+			"elements": 95,
+			"operations": 156,
+			"repeated": 46,
+			"queries": 25,
+			"queryScope": 1228,
+			"observers": 0,
+			"shared": 4,
+			"sharedWrites": 1,
+			"forced": 1,
+			"byOwner": {
+				"WideLayout": {
+					"operations": 2,
+					"writes": 2
+				},
+				"EasyAccordion": {
+					"operations": 11,
+					"writes": 0
+				},
+				"GoogleCalender": {
+					"operations": 7,
+					"writes": 1
+				},
+				"ResultNotifier": {
+					"operations": 14,
+					"writes": 12
+				},
+				"TaskDropdown": {
+					"operations": 50,
+					"writes": 25
+				},
+				"EditorialDropdown": {
+					"operations": 72,
+					"writes": 52
+				}
+			}
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"elements": 155,
+			"operations": 288,
+			"repeated": 93,
+			"queries": 43,
+			"queryScope": 1042,
+			"observers": 0,
+			"shared": 7,
+			"sharedWrites": 1,
+			"forced": 0,
+			"byOwner": {
+				"共通部分（adapters）": {
+					"operations": 64,
+					"writes": 0
+				},
+				"settings-panel": {
+					"operations": 11,
+					"writes": 10
+				},
+				"hover-menu": {
+					"operations": 12,
+					"writes": 0
+				},
+				"clar-notifier": {
+					"operations": 1,
+					"writes": 0
+				},
+				"task-dropdown": {
+					"operations": 140,
+					"writes": 129
+				},
+				"editorial-dropdown": {
+					"operations": 39,
+					"writes": 13
+				},
+				"latest-contests": {
+					"operations": 17,
+					"writes": 14
+				},
+				"contest-calendar": {
+					"operations": 2,
+					"writes": 0
+				},
+				"virtual-timer": {
+					"operations": 1,
+					"writes": 0
+				},
+				"first-task-button": {
+					"operations": 1,
+					"writes": 0
+				}
+			}
+		},
+		{
+			"page": "task",
+			"cond": "A",
+			"elements": 0,
+			"operations": 0,
+			"repeated": 0,
+			"queries": 0,
+			"queryScope": 0,
+			"observers": 0,
+			"shared": 0,
+			"sharedWrites": 0,
+			"forced": 0,
+			"byOwner": {}
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"elements": 521,
+			"operations": 1635,
+			"repeated": 1016,
+			"queries": 80,
+			"queryScope": 11589,
+			"observers": 1,
+			"shared": 34,
+			"sharedWrites": 2,
+			"forced": 2,
+			"byOwner": {
+				"WideLayout": {
+					"operations": 2,
+					"writes": 2
+				},
+				"ProblemCopier": {
+					"operations": 1282,
+					"writes": 32
+				},
+				"QuoteCopy": {
+					"operations": 87,
+					"writes": 82
+				},
+				"EasyAccordion": {
+					"operations": 11,
+					"writes": 0
+				},
+				"EfficientLayout": {
+					"operations": 80,
+					"writes": 55
+				},
+				"GoogleCalender": {
+					"operations": 7,
+					"writes": 1
+				},
+				"LanguageButtons": {
+					"operations": 2,
+					"writes": 2
+				},
+				"ResultNotifier": {
+					"operations": 14,
+					"writes": 12
+				},
+				"TaskDropdown": {
+					"operations": 51,
+					"writes": 26
+				},
+				"EditorialDropdown": {
+					"operations": 72,
+					"writes": 52
+				},
+				"EasyTest": {
+					"operations": 1,
+					"writes": 1
+				},
+				"LimitHighlight": {
+					"operations": 24,
+					"writes": 0
+				},
+				"SubmissionShortcut": {
+					"operations": 2,
+					"writes": 1
+				}
+			},
+			"scriptErrors": [
+				{
+					"id": "LanguageButtons",
+					"phase": "sync",
+					"message": "TypeError: Cannot read properties of null (reading 'appendChild')\n    at Object.initView (userscript://LanguageButtons/main.user.js:102:27)\n    at Object.init (userscript://LanguageButtons/main.user.js:95:22)\n    at eval (userscript://LanguageButtons/main.user.js:192:10)\n    at eval (userscript://LanguageButtons/main.user.js:195:3)\n    at run (<anonymous>:456:7)\n    at <anonymous>:493:37"
+				}
+			]
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"elements": 451,
+			"operations": 1180,
+			"repeated": 374,
+			"queries": 304,
+			"queryScope": 19731,
+			"observers": 2,
+			"shared": 58,
+			"sharedWrites": 2,
+			"forced": 0,
+			"byOwner": {
+				"共通部分（adapters）": {
+					"operations": 65,
+					"writes": 0
+				},
+				"settings-panel": {
+					"operations": 11,
+					"writes": 10
+				},
+				"hover-menu": {
+					"operations": 12,
+					"writes": 0
+				},
+				"statement-highlight": {
+					"operations": 396,
+					"writes": 53
+				},
+				"variable-hover": {
+					"operations": 4,
+					"writes": 3
+				},
+				"statement-copy": {
+					"operations": 117,
+					"writes": 38
+				},
+				"string-copy": {
+					"operations": 5,
+					"writes": 4
+				},
+				"efficient-layout": {
+					"operations": 103,
+					"writes": 49
+				},
+				"submission-shortcuts": {
+					"operations": 25,
+					"writes": 19
+				},
+				"clar-notifier": {
+					"operations": 1,
+					"writes": 0
+				},
+				"task-dropdown": {
+					"operations": 140,
+					"writes": 129
+				},
+				"editorial-dropdown": {
+					"operations": 39,
+					"writes": 13
+				},
+				"latest-contests": {
+					"operations": 17,
+					"writes": 14
+				},
+				"contest-calendar": {
+					"operations": 2,
+					"writes": 0
+				},
+				"virtual-timer": {
+					"operations": 1,
+					"writes": 0
+				},
+				"first-task-button": {
+					"operations": 1,
+					"writes": 0
+				},
+				"easy-test": {
+					"operations": 241,
+					"writes": 130
+				}
+			}
+		},
+		{
+			"page": "editorial",
+			"cond": "A",
+			"elements": 0,
+			"operations": 0,
+			"repeated": 0,
+			"queries": 0,
+			"queryScope": 0,
+			"observers": 0,
+			"shared": 0,
+			"sharedWrites": 0,
+			"forced": 0,
+			"byOwner": {}
+		},
+		{
+			"page": "editorial",
+			"cond": "B_independent",
+			"elements": 995,
+			"operations": 2761,
+			"repeated": 689,
+			"queries": 41,
+			"queryScope": 2362,
+			"observers": 0,
+			"shared": 70,
+			"sharedWrites": 1,
+			"forced": 1,
+			"byOwner": {
+				"WideLayout": {
+					"operations": 2,
+					"writes": 2
+				},
+				"EasyAccordion": {
+					"operations": 11,
+					"writes": 0
+				},
+				"GoogleCalender": {
+					"operations": 7,
+					"writes": 1
+				},
+				"ResultNotifier": {
+					"operations": 14,
+					"writes": 12
+				},
+				"ViewAllEditorials": {
+					"operations": 2598,
+					"writes": 652
+				},
+				"TaskDropdown": {
+					"operations": 50,
+					"writes": 25
+				},
+				"EditorialDropdown": {
+					"operations": 79,
+					"writes": 49
+				}
+			}
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"elements": 597,
+			"operations": 1157,
+			"repeated": 474,
+			"queries": 49,
+			"queryScope": 2436,
+			"observers": 0,
+			"shared": 20,
+			"sharedWrites": 1,
+			"forced": 0,
+			"byOwner": {
+				"共通部分（adapters）": {
+					"operations": 64,
+					"writes": 0
+				},
+				"settings-panel": {
+					"operations": 11,
+					"writes": 10
+				},
+				"hover-menu": {
+					"operations": 12,
+					"writes": 0
+				},
+				"clar-notifier": {
+					"operations": 1,
+					"writes": 0
+				},
+				"task-dropdown": {
+					"operations": 140,
+					"writes": 129
+				},
+				"editorial-list": {
+					"operations": 869,
+					"writes": 637
+				},
+				"editorial-dropdown": {
+					"operations": 39,
+					"writes": 13
+				},
+				"latest-contests": {
+					"operations": 17,
+					"writes": 14
+				},
+				"contest-calendar": {
+					"operations": 2,
+					"writes": 0
+				},
+				"virtual-timer": {
+					"operations": 1,
+					"writes": 0
+				},
+				"first-task-button": {
+					"operations": 1,
+					"writes": 0
+				}
+			}
+		},
+		{
+			"page": "user",
+			"cond": "A",
+			"elements": 0,
+			"operations": 0,
+			"repeated": 0,
+			"queries": 0,
+			"queryScope": 0,
+			"observers": 0,
+			"shared": 0,
+			"sharedWrites": 0,
+			"forced": 0,
+			"byOwner": {}
+		},
+		{
+			"page": "user",
+			"cond": "B_independent",
+			"elements": 11,
+			"operations": 20,
+			"repeated": 6,
+			"queries": 13,
+			"queryScope": 630,
+			"observers": 0,
+			"shared": 1,
+			"sharedWrites": 1,
+			"forced": 0,
+			"byOwner": {
+				"WideLayout": {
+					"operations": 2,
+					"writes": 2
+				},
+				"EasyAccordion": {
+					"operations": 4,
+					"writes": 0
+				},
+				"ResultNotifier": {
+					"operations": 14,
+					"writes": 12
+				}
+			}
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"elements": 20,
+			"operations": 35,
+			"repeated": 10,
+			"queries": 69,
+			"queryScope": 1026,
+			"observers": 0,
+			"shared": 3,
+			"sharedWrites": 1,
+			"forced": 0,
+			"byOwner": {
+				"共通部分（adapters）": {
+					"operations": 1,
+					"writes": 0
+				},
+				"settings-panel": {
+					"operations": 11,
+					"writes": 10
+				},
+				"hover-menu": {
+					"operations": 4,
+					"writes": 0
+				},
+				"latest-contests": {
+					"operations": 18,
+					"writes": 14
+				},
+				"rating-graph": {
+					"operations": 1,
+					"writes": 0
+				}
+			}
+		},
+		{
+			"page": "history",
+			"cond": "A",
+			"elements": 0,
+			"operations": 0,
+			"repeated": 0,
+			"queries": 0,
+			"queryScope": 0,
+			"observers": 0,
+			"shared": 0,
+			"sharedWrites": 0,
+			"forced": 0,
+			"byOwner": {}
+		},
+		{
+			"page": "history",
+			"cond": "B_independent",
+			"elements": 11,
+			"operations": 20,
+			"repeated": 6,
+			"queries": 11,
+			"queryScope": 5360,
+			"observers": 0,
+			"shared": 1,
+			"sharedWrites": 1,
+			"forced": 0,
+			"byOwner": {
+				"WideLayout": {
+					"operations": 2,
+					"writes": 2
+				},
+				"EasyAccordion": {
+					"operations": 4,
+					"writes": 0
+				},
+				"ResultNotifier": {
+					"operations": 14,
+					"writes": 12
+				}
+			}
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"elements": 19,
+			"operations": 34,
+			"repeated": 10,
+			"queries": 10,
+			"queryScope": 5368,
+			"observers": 0,
+			"shared": 3,
+			"sharedWrites": 1,
+			"forced": 0,
+			"byOwner": {
+				"共通部分（adapters）": {
+					"operations": 1,
+					"writes": 0
+				},
+				"settings-panel": {
+					"operations": 11,
+					"writes": 10
+				},
+				"hover-menu": {
+					"operations": 4,
+					"writes": 0
+				},
+				"latest-contests": {
+					"operations": 18,
+					"writes": 14
+				}
+			}
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "A",
+			"elements": 0,
+			"operations": 0,
+			"repeated": 0,
+			"queries": 0,
+			"queryScope": 0,
+			"observers": 0,
+			"shared": 0,
+			"sharedWrites": 0,
+			"forced": 0,
+			"byOwner": {}
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"elements": 1853,
+			"operations": 2643,
+			"repeated": 623,
+			"queries": 333,
+			"queryScope": 7836,
+			"observers": 0,
+			"shared": 4,
+			"sharedWrites": 1,
+			"forced": 2,
+			"byOwner": {
+				"WideLayout": {
+					"operations": 2,
+					"writes": 2
+				},
+				"EasyAccordion": {
+					"operations": 9,
+					"writes": 0
+				},
+				"GoogleCalender": {
+					"operations": 7,
+					"writes": 1
+				},
+				"ResultNotifier": {
+					"operations": 14,
+					"writes": 12
+				},
+				"TasksColorizeDuringContest": {
+					"operations": 1362,
+					"writes": 907
+				},
+				"TessokuDifficulty": {
+					"operations": 307,
+					"writes": 3
+				},
+				"TaskDropdown": {
+					"operations": 914,
+					"writes": 457
+				},
+				"EditorialDropdown": {
+					"operations": 28,
+					"writes": 17
+				}
+			},
+			"scriptErrors": [
+				{
+					"id": "TasksColorizeDuringContest",
+					"phase": "promise",
+					"message": "Error: スコア情報がありません：tessoku_book_a"
+				}
+			]
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"elements": 2051,
+			"operations": 3362,
+			"repeated": 677,
+			"queries": 639,
+			"queryScope": 6935,
+			"observers": 0,
+			"shared": 7,
+			"sharedWrites": 1,
+			"forced": 0,
+			"byOwner": {
+				"共通部分（adapters）": {
+					"operations": 1360,
+					"writes": 0
+				},
+				"settings-panel": {
+					"operations": 11,
+					"writes": 10
+				},
+				"hover-menu": {
+					"operations": 10,
+					"writes": 0
+				},
+				"clar-notifier": {
+					"operations": 1,
+					"writes": 0
+				},
+				"task-dropdown": {
+					"operations": 1152,
+					"writes": 1140
+				},
+				"editorial-dropdown": {
+					"operations": 35,
+					"writes": 13
+				},
+				"latest-contests": {
+					"operations": 17,
+					"writes": 14
+				},
+				"contest-calendar": {
+					"operations": 12,
+					"writes": 8
+				},
+				"virtual-timer": {
+					"operations": 1,
+					"writes": 0
+				},
+				"first-task-button": {
+					"operations": 1,
+					"writes": 0
+				},
+				"tessoku-difficulty": {
+					"operations": 762,
+					"writes": 155
+				}
+			}
+		}
+	],
+	"breakdown": [
+		{
+			"page": "top",
+			"cond": "A",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 41.368499999999976
+		},
+		{
+			"page": "top",
+			"cond": "B_independent",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 46.055499999999995
+		},
+		{
+			"page": "top",
+			"cond": "B_independent",
+			"part": "WideLayout",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 3.9245
+		},
+		{
+			"page": "top",
+			"cond": "B_independent",
+			"part": "ContestDescriptionLink",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.3545
+		},
+		{
+			"page": "top",
+			"cond": "B_independent",
+			"part": "ResultNotifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.3855
+		},
+		{
+			"page": "top",
+			"cond": "B_independent",
+			"part": "EasyAccordion",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.2615
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 58.699499999999944
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "割り振り先不明",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 10.591
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "keyboard-shortcuts",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.4035000000000002
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "共通部分（app）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.009
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "共通部分（application）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 2.5625
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "共通部分（domain）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.5535
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "共通部分（adapters）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.2075
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "ライブラリ・共通コード",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.5165
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "settings-panel",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.387
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "top-links",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.505
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "latest-contests",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.441
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "result-notifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.4245
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "statement-highlight",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "contests-exact",
+			"cond": "A",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 40.627999999999986
+		},
+		{
+			"page": "contests-exact",
+			"cond": "B_independent",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 51.413499999999985
+		},
+		{
+			"page": "contests-exact",
+			"cond": "B_independent",
+			"part": "AwcTab",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.6014999999999999
+		},
+		{
+			"page": "contests-exact",
+			"cond": "B_independent",
+			"part": "WideLayout",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 3.604
+		},
+		{
+			"page": "contests-exact",
+			"cond": "B_independent",
+			"part": "EasyAccordion",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.172
+		},
+		{
+			"page": "contests-exact",
+			"cond": "B_independent",
+			"part": "GoogleCalender",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.3525
+		},
+		{
+			"page": "contests-exact",
+			"cond": "B_independent",
+			"part": "ResultNotifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.8390000000000001
+		},
+		{
+			"page": "contests-exact",
+			"cond": "B_independent",
+			"part": "VirtualTimer",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.4540000000000002
+		},
+		{
+			"page": "contests-exact",
+			"cond": "B_independent",
+			"part": "EditorialDropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.236
+		},
+		{
+			"page": "contests-exact",
+			"cond": "B_independent",
+			"part": "TaskDropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.1955
+		},
+		{
+			"page": "contests-exact",
+			"cond": "B_independent",
+			"part": "RedirectRecentABC",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 58.286499999999904
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "割り振り先不明",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 10.758
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "共通部分（app）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.0010000000000001
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "共通部分（adapters）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.1505
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "共通部分（domain）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.518
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "共通部分（application）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.6855000000000002
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "ライブラリ・共通コード",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.6719999999999999
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "共通部分（catalog）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "settings-panel",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.37
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "hover-menu",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.1795
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "result-notifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.26
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "latest-contests",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.33999999999999997
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "keyboard-shortcuts",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.882
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "statement-highlight",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "contest",
+			"cond": "A",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 42.36549999999997
+		},
+		{
+			"page": "contest",
+			"cond": "B_independent",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 53.35599999999998
+		},
+		{
+			"page": "contest",
+			"cond": "B_independent",
+			"part": "EasyAccordion",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.3505
+		},
+		{
+			"page": "contest",
+			"cond": "B_independent",
+			"part": "WideLayout",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 3.9804999999999997
+		},
+		{
+			"page": "contest",
+			"cond": "B_independent",
+			"part": "GoogleCalender",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.5940000000000001
+		},
+		{
+			"page": "contest",
+			"cond": "B_independent",
+			"part": "VirtualTimer",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.7765
+		},
+		{
+			"page": "contest",
+			"cond": "B_independent",
+			"part": "TaskDropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 27.7365
+		},
+		{
+			"page": "contest",
+			"cond": "B_independent",
+			"part": "EditorialDropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 4.3995
+		},
+		{
+			"page": "contest",
+			"cond": "B_independent",
+			"part": "ResultNotifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.27949999999999997
+		},
+		{
+			"page": "contest",
+			"cond": "B_independent",
+			"part": "RedirectRecentABC",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.1745
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 57.501999999999896
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "割り振り先不明",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 10.713999999999999
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "共通部分（application）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 3.0805
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "共通部分（app）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.258
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "共通部分（domain）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 2.279
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "ライブラリ・共通コード",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.64
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "共通部分（adapters）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.5395000000000003
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "settings-panel",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.7785
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "hover-menu",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.209
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "result-notifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.638
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "clar-notifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.2455
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "task-dropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 4.552
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "task-status",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "editorial-dropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.321
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "latest-contests",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.315
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "contest-calendar",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "virtual-timer",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "keyboard-shortcuts",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.8394999999999999
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "first-task-button",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "statement-highlight",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "共通部分（catalog）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "A",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 40.27799999999996
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "B_independent",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 57.33749999999998
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "B_independent",
+			"part": "RedirectRecentABC",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.1585
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "B_independent",
+			"part": "TasksColorizeDuringContest",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.20800000000000002
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "B_independent",
+			"part": "TaskDropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 12.536000000000001
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "B_independent",
+			"part": "WideLayout",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 3.877
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "B_independent",
+			"part": "EasyAccordion",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.3555
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "B_independent",
+			"part": "GoogleCalender",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.43000000000000005
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "B_independent",
+			"part": "VirtualTimer",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.7415
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "B_independent",
+			"part": "EditorialDropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 4.528499999999999
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "B_independent",
+			"part": "ResultNotifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.2695
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 58.815499999999886
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "割り振り先不明",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 10.756
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "keyboard-shortcuts",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.8135000000000001
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "共通部分（domain）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.944
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "共通部分（app）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.3375
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "ライブラリ・共通コード",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.4835
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "共通部分（adapters）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.5585
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "共通部分（application）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 3.4575
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "共通部分（catalog）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "settings-panel",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.7030000000000001
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "clar-notifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.215
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "task-dropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 6.109
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "editorial-dropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.273
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "latest-contests",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.324
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "result-notifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.6255000000000001
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "virtual-timer",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "first-task-button",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "hover-menu",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.2765
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "task-status",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "contest-calendar",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "task",
+			"cond": "A",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 43.108499999999964
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 66.73749999999995
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "RedirectRecentABC",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "WideLayout",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 3.409
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "EasyTest",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 21.239500000000007
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "ProblemCopier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 50.17399999999996
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "QuoteCopy",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 2.8905
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "EasyAccordion",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.40449999999999997
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "EfficientLayout",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.974
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "GoogleCalender",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.195
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "LanguageButtons",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.5274999999999999
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "ResultNotifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.32
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "VirtualTimer",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.9375
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "TaskDropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 14.596
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "EditorialDropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 2.6550000000000002
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "TaskTitle",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.196
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "SubmissionShortcut",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.6455
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "LimitHighlight",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.263
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "SubmissionTimer",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.0785
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 61.2624999999999
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "割り振り先不明",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 10.494499999999999
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "共通部分（domain）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 2.063
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "共通部分（app）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.1745
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "共通部分（adapters）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 3.0789999999999997
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "共通部分（application）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 4.375500000000001
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "ライブラリ・共通コード",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.773
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "settings-panel",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.728
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "hover-menu",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.2075
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "variable-hover",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.252
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "statement-copy",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.288
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "string-copy",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.45300000000000007
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "efficient-layout",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.2454999999999998
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "submission-shortcuts",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.667
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "language-buttons",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.077
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "source-comments",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.1625
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "result-notifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.1695
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "clar-notifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "task-dropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 3.6045
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "task-status",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "editorial-dropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.3045
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "latest-contests",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.167
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "task-title",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.255
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "keyboard-shortcuts",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.869
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "submission-helper",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.161
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "easy-test",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 3.7504999999999997
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "statement-highlight",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 7.3315
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "virtual-timer",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "共通部分（catalog）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "first-task-button",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "editorial",
+			"cond": "A",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 39.38749999999996
+		},
+		{
+			"page": "editorial",
+			"cond": "B_independent",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 63.156
+		},
+		{
+			"page": "editorial",
+			"cond": "B_independent",
+			"part": "WideLayout",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 3.5564999999999998
+		},
+		{
+			"page": "editorial",
+			"cond": "B_independent",
+			"part": "EasyAccordion",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.3745
+		},
+		{
+			"page": "editorial",
+			"cond": "B_independent",
+			"part": "GoogleCalender",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.7595
+		},
+		{
+			"page": "editorial",
+			"cond": "B_independent",
+			"part": "RedirectRecentABC",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.195
+		},
+		{
+			"page": "editorial",
+			"cond": "B_independent",
+			"part": "ResultNotifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.4315
+		},
+		{
+			"page": "editorial",
+			"cond": "B_independent",
+			"part": "ViewAllEditorials",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 37.979
+		},
+		{
+			"page": "editorial",
+			"cond": "B_independent",
+			"part": "VirtualTimer",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.7075
+		},
+		{
+			"page": "editorial",
+			"cond": "B_independent",
+			"part": "TaskDropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 28.609
+		},
+		{
+			"page": "editorial",
+			"cond": "B_independent",
+			"part": "EditorialDropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.249
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 59.32299999999994
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "割り振り先不明",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 10.914499999999999
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "keyboard-shortcuts",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.729
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "共通部分（app）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.026
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "共通部分（application）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 3.0505
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "ライブラリ・共通コード",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.6659999999999999
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "共通部分（domain）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.7375
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "共通部分（adapters）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.502
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "settings-panel",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.374
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "hover-menu",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.2415
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "result-notifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.5765
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "clar-notifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.218
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "task-dropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 4.8740000000000006
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "task-status",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "editorial-list",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 7.6815
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "editorial-dropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.211
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "latest-contests",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.243
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "virtual-timer",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.1595
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "contest-calendar",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "共通部分（catalog）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.052
+		},
+		{
+			"page": "user",
+			"cond": "A",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 41.46199999999996
+		},
+		{
+			"page": "user",
+			"cond": "B_independent",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 124.34999999999988
+		},
+		{
+			"page": "user",
+			"cond": "B_independent",
+			"part": "RatingGraph",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 33.59400000000001
+		},
+		{
+			"page": "user",
+			"cond": "B_independent",
+			"part": "WideLayout",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.785
+		},
+		{
+			"page": "user",
+			"cond": "B_independent",
+			"part": "EasyAccordion",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.376
+		},
+		{
+			"page": "user",
+			"cond": "B_independent",
+			"part": "ResultNotifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.41500000000000004
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 74.0559999999999
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "割り振り先不明",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 10.809999999999999
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "ライブラリ・共通コード",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 5.1135
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "共通部分（domain）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.657
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "keyboard-shortcuts",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.9125
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "共通部分（app）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.004
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "共通部分（adapters）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 6.152
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "共通部分（application）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 2.2025
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "settings-panel",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.4685
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "result-notifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.23399999999999999
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "latest-contests",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.40449999999999997
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "rating-graph",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.1695000000000002
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "hover-menu",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.20650000000000002
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "共通部分（catalog）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "history",
+			"cond": "A",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 42.329999999999956
+		},
+		{
+			"page": "history",
+			"cond": "B_independent",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 46.441500000000005
+		},
+		{
+			"page": "history",
+			"cond": "B_independent",
+			"part": "EasyAccordion",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.47450000000000003
+		},
+		{
+			"page": "history",
+			"cond": "B_independent",
+			"part": "WideLayout",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 3.635
+		},
+		{
+			"page": "history",
+			"cond": "B_independent",
+			"part": "ResultNotifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.0390000000000001
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 58.472999999999885
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "割り振り先不明",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 10.79
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "keyboard-shortcuts",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.0875
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "共通部分（application）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 2.1304999999999996
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "共通部分（domain）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.8065
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "共通部分（adapters）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.3255000000000001
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "共通部分（app）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.0025
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "ライブラリ・共通コード",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.352
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "settings-panel",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.6015
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "result-notifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.456
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "latest-contests",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.376
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "hover-menu",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.272
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "共通部分（catalog）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "A",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 39.86349999999997
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 54.766999999999875
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "WideLayout",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 3.5100000000000002
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "EasyAccordion",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.3745
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "GoogleCalender",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.558
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "ResultNotifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.2875
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "TasksColorizeDuringContest",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 2.7695000000000007
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "TessokuDifficulty",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 147.35250000000013
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "VirtualTimer",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.1815
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "TaskDropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 13.634500000000003
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "EditorialDropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 2.088
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "RedirectRecentABC",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "Tampermonkey",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 58.58949999999987
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "割り振り先不明",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 10.4485
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "共通部分（domain）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 2.176
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "keyboard-shortcuts",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.7145
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "共通部分（adapters）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.484
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "共通部分（app）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 1.1145
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "共通部分（application）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 3.0585
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "ライブラリ・共通コード",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.6275
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "settings-panel",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.6180000000000001
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "result-notifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.473
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "clar-notifier",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.16649999999999998
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "task-dropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 8.988500000000002
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "editorial-dropdown",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.3185
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "latest-contests",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.1795
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "contest-calendar",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.3205
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "virtual-timer",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "tessoku-difficulty",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.6555
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "hover-menu",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0.2025
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "first-task-button",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "task-status",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "共通部分（catalog）",
+			"mode": "cpu",
+			"unit": "ms",
+			"median": 0
+		},
+		{
+			"page": "top",
+			"cond": "A",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2740.521484375
+		},
+		{
+			"page": "top",
+			"cond": "B_independent",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2806.68359375
+		},
+		{
+			"page": "top",
+			"cond": "B_independent",
+			"part": "ContestDescriptionLink",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 5.9765625
+		},
+		{
+			"page": "top",
+			"cond": "B_independent",
+			"part": "ResultNotifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 49.0390625
+		},
+		{
+			"page": "top",
+			"cond": "B_independent",
+			"part": "WideLayout",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 49.01953125
+		},
+		{
+			"page": "top",
+			"cond": "B_independent",
+			"part": "EasyAccordion",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.125
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2866.498046875
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "割り振り先不明",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 500.91796875
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "ライブラリ・共通コード",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 4.162109375
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "共通部分（domain）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 21.5703125
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "共通部分（application）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 30.11328125
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "keyboard-shortcuts",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 21.84765625
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "共通部分（app）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 18.318359375
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "共通部分（adapters）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 6.841796875
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "settings-panel",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.4921875
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "latest-contests",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "result-notifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 4.8125
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "top-links",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.5546875
+		},
+		{
+			"page": "top",
+			"cond": "C_all",
+			"part": "共通部分（catalog）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "contests-exact",
+			"cond": "A",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2750.505859375
+		},
+		{
+			"page": "contests-exact",
+			"cond": "B_independent",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2934.568359375
+		},
+		{
+			"page": "contests-exact",
+			"cond": "B_independent",
+			"part": "EasyAccordion",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2.05859375
+		},
+		{
+			"page": "contests-exact",
+			"cond": "B_independent",
+			"part": "GoogleCalender",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 4.859375
+		},
+		{
+			"page": "contests-exact",
+			"cond": "B_independent",
+			"part": "RedirectRecentABC",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.03125
+		},
+		{
+			"page": "contests-exact",
+			"cond": "B_independent",
+			"part": "ResultNotifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 49.56640625
+		},
+		{
+			"page": "contests-exact",
+			"cond": "B_independent",
+			"part": "VirtualTimer",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 19.158203125
+		},
+		{
+			"page": "contests-exact",
+			"cond": "B_independent",
+			"part": "TaskDropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 3.22265625
+		},
+		{
+			"page": "contests-exact",
+			"cond": "B_independent",
+			"part": "EditorialDropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2.046875
+		},
+		{
+			"page": "contests-exact",
+			"cond": "B_independent",
+			"part": "WideLayout",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 45.30859375
+		},
+		{
+			"page": "contests-exact",
+			"cond": "B_independent",
+			"part": "AwcTab",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.03125
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2850.4609375
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "割り振り先不明",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 506.931640625
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "共通部分（domain）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 21.654296875
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "ライブラリ・共通コード",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 3.56640625
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "共通部分（application）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 31.904296875
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "keyboard-shortcuts",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 23.1640625
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "共通部分（app）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 18.7265625
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "共通部分（adapters）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 7.6875
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "settings-panel",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.01171875
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "latest-contests",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.03125
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "result-notifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 3.98828125
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "共通部分（catalog）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "hover-menu",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "contests-exact",
+			"cond": "C_all",
+			"part": "wide-layout",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "contest",
+			"cond": "A",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2727.21875
+		},
+		{
+			"page": "contest",
+			"cond": "B_independent",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2898.375
+		},
+		{
+			"page": "contest",
+			"cond": "B_independent",
+			"part": "EasyAccordion",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 4.11328125
+		},
+		{
+			"page": "contest",
+			"cond": "B_independent",
+			"part": "GoogleCalender",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 3.3203125
+		},
+		{
+			"page": "contest",
+			"cond": "B_independent",
+			"part": "RedirectRecentABC",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.0234375
+		},
+		{
+			"page": "contest",
+			"cond": "B_independent",
+			"part": "ResultNotifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 49.0390625
+		},
+		{
+			"page": "contest",
+			"cond": "B_independent",
+			"part": "TaskDropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 12.740234375
+		},
+		{
+			"page": "contest",
+			"cond": "B_independent",
+			"part": "EditorialDropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 9.3203125
+		},
+		{
+			"page": "contest",
+			"cond": "B_independent",
+			"part": "WideLayout",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 46.720703125
+		},
+		{
+			"page": "contest",
+			"cond": "B_independent",
+			"part": "VirtualTimer",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 18.5546875
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2859.2265625
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "割り振り先不明",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 498.255859375
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "ライブラリ・共通コード",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 4.126953125
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "共通部分（domain）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 21.693359375
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "共通部分（application）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 40.001953125
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "keyboard-shortcuts",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 23.830078125
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "共通部分（app）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 15.900390625
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "共通部分（adapters）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 6.228515625
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "wide-layout",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "editorial-dropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2.056640625
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "result-notifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 5.15234375
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "task-dropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 20.458984375
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "settings-panel",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.03125
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "hover-menu",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.015625
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "latest-contests",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "virtual-timer",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "clar-notifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "contest-calendar",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "共通部分（catalog）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "task-status",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "contest",
+			"cond": "C_all",
+			"part": "first-task-button",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "A",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2755.232421875
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "B_independent",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2935.09375
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "B_independent",
+			"part": "EasyAccordion",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 3.044921875
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "B_independent",
+			"part": "GoogleCalender",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 3.107421875
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "B_independent",
+			"part": "RedirectRecentABC",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.01171875
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "B_independent",
+			"part": "ResultNotifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 48.0078125
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "B_independent",
+			"part": "TasksColorizeDuringContest",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2.0546875
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "B_independent",
+			"part": "VirtualTimer",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 18.51953125
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "B_independent",
+			"part": "TaskDropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 12.08984375
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "B_independent",
+			"part": "EditorialDropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 10.7734375
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "B_independent",
+			"part": "WideLayout",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 44.90234375
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2871.33984375
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "割り振り先不明",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 492.3515625
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "ライブラリ・共通コード",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 3.091796875
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "共通部分（domain）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 20.564453125
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "共通部分（application）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 40.99609375
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "keyboard-shortcuts",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 21.986328125
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "共通部分（app）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 17.060546875
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "共通部分（adapters）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 6.17578125
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "settings-panel",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.0078125
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "clar-notifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.009765625
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "editorial-dropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.564453125
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "hover-menu",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.015625
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "result-notifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 4.5078125
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "task-dropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 18.154296875
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "virtual-timer",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.015625
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "共通部分（catalog）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0.505859375
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "task-status",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "contest-calendar",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "latest-contests",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "tasks-exact",
+			"cond": "C_all",
+			"part": "task-title",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "task",
+			"cond": "A",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2766.14453125
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 3292.314453125
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "ProblemCopier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 19.6953125
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "QuoteCopy",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 22.416015625
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "EasyAccordion",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2.572265625
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "EfficientLayout",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 3.0625
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "GoogleCalender",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.5390625
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "LanguageButtons",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 16.666015625
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "SubmissionTimer",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 3.5546875
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "VirtualTimer",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 16.814453125
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "TaskDropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 9.587890625
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "EditorialDropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 8.5703125
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "TaskTitle",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.017578125
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "SubmissionShortcut",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.15625
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "EasyTest",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 265.28125
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "LimitHighlight",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "WideLayout",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 52.36328125
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "ResultNotifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0.5078125
+		},
+		{
+			"page": "task",
+			"cond": "B_independent",
+			"part": "RedirectRecentABC",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.009765625
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2848.244140625
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "statement-highlight",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 29.08984375
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "割り振り先不明",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 487.869140625
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "共通部分（domain）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 24.025390625
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "共通部分（application）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 63.205078125
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "keyboard-shortcuts",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 25.3671875
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "共通部分（app）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 15.78125
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "共通部分（adapters）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 10.8984375
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "task-title",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.03515625
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "easy-test",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 42.8203125
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "submission-helper",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2.19921875
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "efficient-layout",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2.568359375
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "hover-menu",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.01171875
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "language-buttons",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2.099609375
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "latest-contests",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "result-notifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2.763671875
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "source-comments",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 4.419921875
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "statement-copy",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 15.494140625
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "string-copy",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 3.822265625
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "submission-shortcuts",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 6.755859375
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "task-dropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 17.71875
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "variable-hover",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2.033203125
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "virtual-timer",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.01171875
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "ライブラリ・共通コード",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 5.15625
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "settings-panel",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.009765625
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "contest-calendar",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "editorial-dropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.048828125
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "task-status",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "共通部分（catalog）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "clar-notifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "wide-layout",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "task",
+			"cond": "C_all",
+			"part": "first-task-button",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "editorial",
+			"cond": "A",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2730.8046875
+		},
+		{
+			"page": "editorial",
+			"cond": "B_independent",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2962.009765625
+		},
+		{
+			"page": "editorial",
+			"cond": "B_independent",
+			"part": "ViewAllEditorials",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 951.525390625
+		},
+		{
+			"page": "editorial",
+			"cond": "B_independent",
+			"part": "EasyAccordion",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 3.07421875
+		},
+		{
+			"page": "editorial",
+			"cond": "B_independent",
+			"part": "GoogleCalender",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2.705078125
+		},
+		{
+			"page": "editorial",
+			"cond": "B_independent",
+			"part": "RedirectRecentABC",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.03125
+		},
+		{
+			"page": "editorial",
+			"cond": "B_independent",
+			"part": "ResultNotifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 48.515625
+		},
+		{
+			"page": "editorial",
+			"cond": "B_independent",
+			"part": "VirtualTimer",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 15.1484375
+		},
+		{
+			"page": "editorial",
+			"cond": "B_independent",
+			"part": "TaskDropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 9.916015625
+		},
+		{
+			"page": "editorial",
+			"cond": "B_independent",
+			"part": "EditorialDropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 10.59375
+		},
+		{
+			"page": "editorial",
+			"cond": "B_independent",
+			"part": "WideLayout",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 48.587890625
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2854.125
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "editorial-list",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 65.458984375
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "割り振り先不明",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 493.033203125
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "共通部分（domain）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 24.162109375
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "共通部分（application）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 44.26171875
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "共通部分（app）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 16.720703125
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "共通部分（adapters）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 7.7109375
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "editorial-dropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.0390625
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "hover-menu",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2.0234375
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "keyboard-shortcuts",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 23.65625
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "result-notifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 4.2265625
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "task-dropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 18.669921875
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "ライブラリ・共通コード",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 3.1796875
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "settings-panel",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.013671875
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "virtual-timer",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "latest-contests",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "共通部分（catalog）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "clar-notifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.017578125
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "task-title",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "first-task-button",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "editorial",
+			"cond": "C_all",
+			"part": "task-status",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "user",
+			"cond": "A",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2739.171875
+		},
+		{
+			"page": "user",
+			"cond": "B_independent",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2834.69140625
+		},
+		{
+			"page": "user",
+			"cond": "B_independent",
+			"part": "RatingGraph",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 113.072265625
+		},
+		{
+			"page": "user",
+			"cond": "B_independent",
+			"part": "EasyAccordion",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2.5703125
+		},
+		{
+			"page": "user",
+			"cond": "B_independent",
+			"part": "ResultNotifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 49.0234375
+		},
+		{
+			"page": "user",
+			"cond": "B_independent",
+			"part": "WideLayout",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 11.76171875
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2862.69140625
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "割り振り先不明",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 490.453125
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "ライブラリ・共通コード",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 5.13671875
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "共通部分（domain）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 20.9375
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "共通部分（application）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 32.150390625
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "keyboard-shortcuts",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 24.703125
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "共通部分（app）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 18.380859375
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "共通部分（adapters）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 10.66015625
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "settings-panel",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.4921875
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "rating-graph",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 95.22265625
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "result-notifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2.7734375
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "共通部分（catalog）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "latest-contests",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.013671875
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "hover-menu",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "user",
+			"cond": "C_all",
+			"part": "wide-layout",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "history",
+			"cond": "A",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2726.97265625
+		},
+		{
+			"page": "history",
+			"cond": "B_independent",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2800.923828125
+		},
+		{
+			"page": "history",
+			"cond": "B_independent",
+			"part": "EasyAccordion",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2.0546875
+		},
+		{
+			"page": "history",
+			"cond": "B_independent",
+			"part": "ResultNotifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 49.0234375
+		},
+		{
+			"page": "history",
+			"cond": "B_independent",
+			"part": "WideLayout",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 48.1796875
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2861.8203125
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "割り振り先不明",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 497.681640625
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "共通部分（domain）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 22.541015625
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "共通部分（application）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 31.240234375
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "keyboard-shortcuts",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 20.724609375
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "共通部分（app）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 15.037109375
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "共通部分（adapters）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 6.19921875
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "wide-layout",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "result-notifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 3.783203125
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "ライブラリ・共通コード",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2.083984375
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "task-title",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "settings-panel",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.767578125
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "latest-contests",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.015625
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "共通部分（catalog）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "history",
+			"cond": "C_all",
+			"part": "hover-menu",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0.505859375
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "A",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2753.341796875
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2923.5703125
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "EasyAccordion",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 3.63671875
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "GoogleCalender",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2.328125
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "RedirectRecentABC",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.03125
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "ResultNotifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 49.0234375
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "TasksColorizeDuringContest",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 23.30078125
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "TessokuDifficulty",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 20.83203125
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "VirtualTimer",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 18.0390625
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "TaskDropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 16.888671875
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "EditorialDropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 9.263671875
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "B_independent",
+			"part": "WideLayout",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 46.87109375
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "Tampermonkey",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 2858.0625
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "割り振り先不明",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 499.859375
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "共通部分（domain）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 21.126953125
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "共通部分（application）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 40.859375
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "keyboard-shortcuts",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 22.3984375
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "共通部分（app）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 18.806640625
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "共通部分（adapters）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 7.40234375
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "settings-panel",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "clar-notifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "editorial-dropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.560546875
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "hover-menu",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.01171875
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "latest-contests",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.01171875
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "result-notifier",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 5.224609375
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "task-dropdown",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 52.88671875
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "tessoku-difficulty",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 14.150390625
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "ライブラリ・共通コード",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 4.203125
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "contest-calendar",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 1.04296875
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "共通部分（catalog）",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "virtual-timer",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "task-status",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		},
+		{
+			"page": "tessoku-exact",
+			"cond": "C_all",
+			"part": "first-task-button",
+			"mode": "memory",
+			"unit": "KiB",
+			"median": 0
+		}
+	]
+}

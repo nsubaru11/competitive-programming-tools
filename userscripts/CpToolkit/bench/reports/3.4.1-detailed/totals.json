@@ -1,0 +1,306 @@
+[
+	{
+		"mode": "browser-private-memory",
+		"throttle": 1,
+		"pages": [
+			"top",
+			"contests-exact",
+			"contest",
+			"tasks-exact",
+			"task",
+			"editorial",
+			"user",
+			"history",
+			"tessoku-exact"
+		],
+		"differences": [
+			{
+				"compared": "B_independent",
+				"reference": "A",
+				"value": 563.599609375,
+				"low": 558.267578125,
+				"high": 573.380859375
+			},
+			{
+				"compared": "C_all",
+				"reference": "A",
+				"value": 200.53515625,
+				"low": 192.654296875,
+				"high": 209.8828125
+			},
+			{
+				"compared": "C_all",
+				"reference": "B_independent",
+				"value": -363.064453125,
+				"low": -372.259765625,
+				"high": -356.109375
+			}
+		]
+	},
+	{
+		"mode": "memory",
+		"throttle": 1,
+		"pages": [
+			"top",
+			"contests-exact",
+			"contest",
+			"tasks-exact",
+			"task",
+			"editorial",
+			"user",
+			"history",
+			"tessoku-exact"
+		],
+		"differences": [
+			{
+				"compared": "B_independent",
+				"reference": "A",
+				"value": 6.539051055908203,
+				"low": 6.530910491943359,
+				"high": 6.549379348754883
+			},
+			{
+				"compared": "C_all",
+				"reference": "A",
+				"value": 9.171442031860352,
+				"low": 9.164291381835938,
+				"high": 9.182611465454102
+			},
+			{
+				"compared": "C_all",
+				"reference": "B_independent",
+				"value": 2.6323909759521484,
+				"low": 2.6261940002441406,
+				"high": 2.6404037475585938
+			}
+		]
+	},
+	{
+		"mode": "cpu",
+		"throttle": 1,
+		"pages": [
+			"top",
+			"contests-exact",
+			"contest",
+			"tasks-exact",
+			"task",
+			"editorial",
+			"user",
+			"history",
+			"tessoku-exact"
+		],
+		"differences": [
+			{
+				"compared": "B_independent",
+				"reference": "A",
+				"value": 677.7399999999989,
+				"low": 628.9000000000005,
+				"high": 753.6210000000015
+			},
+			{
+				"compared": "C_all",
+				"reference": "A",
+				"value": 848.8439999999991,
+				"low": 784.2424999999967,
+				"high": 907.9875000000002
+			},
+			{
+				"compared": "C_all",
+				"reference": "B_independent",
+				"value": 171.10400000000027,
+				"low": 77.47149999999874,
+				"high": 237.69549999999936
+			}
+		]
+	},
+	{
+		"mode": "userscript-cpu",
+		"throttle": 1,
+		"pages": [
+			"top",
+			"contests-exact",
+			"contest",
+			"tasks-exact",
+			"task",
+			"editorial",
+			"user",
+			"history",
+			"tessoku-exact"
+		],
+		"differences": [
+			{
+				"compared": "B_independent",
+				"reference": "A",
+				"value": 667.2969999999998,
+				"low": 645.2884999999999,
+				"high": 695.4640000000002
+			},
+			{
+				"compared": "C_all",
+				"reference": "A",
+				"value": 437.8689999999995,
+				"low": 429.62199999999945,
+				"high": 452.95349999999934
+			},
+			{
+				"compared": "C_all",
+				"reference": "B_independent",
+				"value": -229.42800000000034,
+				"low": -255.3440000000004,
+				"high": -203.80050000000062
+			}
+		]
+	},
+	{
+		"mode": "page-task",
+		"throttle": 1,
+		"pages": [
+			"top",
+			"contests-exact",
+			"contest",
+			"tasks-exact",
+			"task",
+			"editorial",
+			"user",
+			"history",
+			"tessoku-exact"
+		],
+		"differences": [
+			{
+				"compared": "B_independent",
+				"reference": "A",
+				"value": 631.7704999999992,
+				"low": 562.056,
+				"high": 723.0080000000003
+			},
+			{
+				"compared": "C_all",
+				"reference": "A",
+				"value": 801.3679999999999,
+				"low": 729.3094999999998,
+				"high": 878.0495000000001
+			},
+			{
+				"compared": "C_all",
+				"reference": "B_independent",
+				"value": 169.59750000000076,
+				"low": 84.48800000000028,
+				"high": 230.17050000000017
+			}
+		]
+	},
+	{
+		"mode": "page-task",
+		"throttle": 4,
+		"pages": [
+			"top",
+			"contests-exact",
+			"contest",
+			"tasks-exact",
+			"task",
+			"editorial",
+			"user",
+			"history",
+			"tessoku-exact"
+		],
+		"differences": [
+			{
+				"compared": "B_independent",
+				"reference": "A",
+				"value": 3536.273500000001,
+				"low": 3263.1090000000004,
+				"high": 3811.6044999999976
+			},
+			{
+				"compared": "C_all",
+				"reference": "A",
+				"value": 3734.175000000001,
+				"low": 3462.2225000000017,
+				"high": 4022.1394999999993
+			},
+			{
+				"compared": "C_all",
+				"reference": "B_independent",
+				"value": 197.90149999999994,
+				"low": -41.832000000000335,
+				"high": 469.9464999999982
+			}
+		]
+	},
+	{
+		"mode": "perf-layout",
+		"throttle": 1,
+		"pages": [
+			"top",
+			"contests-exact",
+			"contest",
+			"tasks-exact",
+			"task",
+			"editorial",
+			"user",
+			"history",
+			"tessoku-exact"
+		],
+		"differences": [
+			{
+				"compared": "B_independent",
+				"reference": "A",
+				"value": 162.89499999999953,
+				"low": 100.86949999999979,
+				"high": 235.7065
+			},
+			{
+				"compared": "C_all",
+				"reference": "A",
+				"value": 296.43349999999964,
+				"low": 244.87100000000032,
+				"high": 354.5910000000001
+			},
+			{
+				"compared": "C_all",
+				"reference": "B_independent",
+				"value": 133.5385000000001,
+				"low": 73.32049999999981,
+				"high": 184.32950000000028
+			}
+		]
+	},
+	{
+		"mode": "perf-layout",
+		"throttle": 4,
+		"pages": [
+			"top",
+			"contests-exact",
+			"contest",
+			"tasks-exact",
+			"task",
+			"editorial",
+			"user",
+			"history",
+			"tessoku-exact"
+		],
+		"differences": [
+			{
+				"compared": "B_independent",
+				"reference": "A",
+				"value": 1615.178499999999,
+				"low": 1406.6095000000005,
+				"high": 1866.1449999999995
+			},
+			{
+				"compared": "C_all",
+				"reference": "A",
+				"value": 1479.7020000000002,
+				"low": 1275.7850000000017,
+				"high": 1697.2074999999986
+			},
+			{
+				"compared": "C_all",
+				"reference": "B_independent",
+				"value": -135.47649999999885,
+				"low": -334.7455,
+				"high": 65.28650000000016
+			}
+		]
+	}
+]
