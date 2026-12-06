@@ -15,7 +15,7 @@
 - 判断済みの事項は [docs/DECISIONS.md](docs/DECISIONS.md) にある。提案の前に確かめ、覆す根拠があるときだけ理由を添えて示す。
 - コードと文書が食い違うときは、コードを正とし、文書を直す。
 - パッケージの導入・更新は、利用者と合意してから行う。
-- `SCRIPT_NAMESPACE`（`userscripts/build.ts`）は旧名の `atcoder-java-tools` のまま変えない。変えると、インストール済みの UserScript が別物として扱われる。
+- `SCRIPT_NAMESPACE`（`userscripts/build.ts`）は `https://github.com/nsubaru11` のまま変えない。変えると、インストール済みの UserScript が別物として扱われるおそれがある。
 
 ## 文書の書き方
 

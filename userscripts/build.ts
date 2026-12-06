@@ -50,8 +50,8 @@ type ScriptMeta = { [K in MetaSingleKey]?: string; } & { [K in MetaMultiKey]?: s
 const REPO_SLUG = "nsubaru11/competitive-programming-tools";
 const REPO_ROOT = `https://github.com/${REPO_SLUG}`;
 const RAW_ROOT = `https://raw.githubusercontent.com/${REPO_SLUG}/main`;
-// Tampermonkey は namespace と name でスクリプトを識別するため、リポジトリ改名後も変更しない。
-const SCRIPT_NAMESPACE = "https://github.com/nsubaru11/atcoder-java-tools/tree/main/userscripts";
+// Tampermonkey は namespace と name でスクリプトを識別するため、リポジトリ名に依存しない作者のページにし、以後変更しない。
+const SCRIPT_NAMESPACE = "https://github.com/nsubaru11";
 
 function buildCommonMeta(scriptName: string): Partial<ScriptMeta> {
 	return {

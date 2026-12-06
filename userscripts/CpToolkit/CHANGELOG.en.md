@@ -13,6 +13,12 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 ## 3.x
 
+### 3.4.3
+
+2026-12-06
+
+- Changed the script's identifier (`@namespace`) to a value that does not depend on the repository name. Features and settings are unaffected, and you do not need to do anything when updating.
+
 ### 3.4.2
 
 2026-12-05

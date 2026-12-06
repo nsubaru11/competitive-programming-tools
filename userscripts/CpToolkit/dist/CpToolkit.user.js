@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name           CP Toolkit
 // @name:en        CP Toolkit
-// @namespace      https://github.com/nsubaru11/atcoder-java-tools/tree/main/userscripts
-// @version        3.4.2
+// @namespace      https://github.com/nsubaru11
+// @version        3.4.3
 // @description    入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全32機能をまとめた UserScript です。機能ごとに ON/OFF できます。
 // @description:en 32 individually configurable features for competitive programming, primarily on AtCoder, including side-by-side samples, verdict notifications and a Tasks dropdown.
 // @description:ja 入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全32機能をまとめた UserScript です。機能ごとに ON/OFF できます。

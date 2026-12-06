@@ -6,10 +6,17 @@ tools で作者が決めた事項と、調べて分かった事実の記録で�
 
 ## 公開物と互換
 
-### P-01 `SCRIPT_NAMESPACE` は旧名のままにする
+### P-01 `SCRIPT_NAMESPACE` は旧名のままにする（撤回 2026-12-06）
 
 - 決定：`userscripts/build.ts` の `SCRIPT_NAMESPACE` は `atcoder-java-tools` のまま変えない。旧名のリポジトリも作らない（2026-11-01）。
 - 理由：変えると、インストール済みの UserScript が別物として扱われ、更新が届かなくなる。
+- 撤回（2026-12-06）：変更が既存の導入へ与える影響を、試験用のスクリプトで確かめた。@updateURL から @namespace だけを変えた版へ更新しても、同じスクリプトのまま置き換わり、`GM_setValue` の保存値も引き継がれた（Tampermonkey）。Greasy Fork の累計インストールが5件の時期でもあった。新しい値は [P-11](#p-11-script_namespace-は作者のページにする) を参照する。
+
+### P-11 `SCRIPT_NAMESPACE` は作者のページにする
+
+- 決定：`userscripts/build.ts` の `SCRIPT_NAMESPACE` は `https://github.com/nsubaru11` にし、以後変えない（2026-12-06）。CP Toolkit 3.4.3 から配布する。
+- 理由：リポジトリ名に依存しない値にして、改名で再び変える必要を無くす。旧名のリポジトリは作らない。
+- 確かめていないこと：Tampermonkey 以外の管理ツール、Greasy Fork 経由の更新、Greasy Fork を介さずに入れた導入。
 - 再検討の条件：なし。
 
 ### P-02 パッケージ名 `@atcoder-tools/*` は維持する
