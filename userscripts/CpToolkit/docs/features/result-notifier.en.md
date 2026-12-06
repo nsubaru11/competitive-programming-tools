@@ -10,6 +10,8 @@
 - Results appear on the AtCoder page. If you switch tabs or apps, you can also receive a desktop notification.
 - Polling follows the interval supplied by AtCoder, with a minimum of one second. Tracking stops after 30 minutes.
 
+<p><img src="../images/result-notifier-toast.png" alt="Submission notification" width="480"><br><sub>An on-page notification. The task name links to the submission details.</sub></p>
+
 ## Detailed settings
 
 | Setting                                                   | Default                |
