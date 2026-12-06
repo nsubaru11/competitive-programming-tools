@@ -2,7 +2,7 @@
 // @name           CP Toolkit
 // @name:en        CP Toolkit
 // @namespace      https://github.com/nsubaru11
-// @version        3.4.3
+// @version        3.4.4
 // @description    入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全32機能をまとめた UserScript です。機能ごとに ON/OFF できます。
 // @description:en 32 individually configurable features for competitive programming, primarily on AtCoder, including side-by-side samples, verdict notifications and a Tasks dropdown.
 // @description:ja 入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全32機能をまとめた UserScript です。機能ごとに ON/OFF できます。
@@ -13595,7 +13595,14 @@ ${efficient_layout_default}`);
 	}
 
 	// CpToolkit/src/features/standings-lap/standings-lap.css
-	var standings_lap_default = `.cp-lap {
+	var standings_lap_default = `/* 順位表の列がラップの分だけ広がると、最速正解者と正解者数の段落は、サイト側が指定した幅のまま左に寄る。中央に戻す */
+#standings-tbody tr.standings-fa td p,
+#standings-tbody tr.standings-statistics td p {
+	margin-left: auto;
+	margin-right: auto;
+}
+
+.cp-lap {
 	margin-left: 4px;
 	color: #777;
 	font-weight: normal;

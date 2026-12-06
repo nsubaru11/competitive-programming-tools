@@ -13,6 +13,12 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 ## 3.x
 
+### 3.4.4
+
+2026-12-07
+
+- Fixed the fastest-solver row and the solved/submitted-count row below the standings, whose text sat to the left of the column center when “Lap times in standings” was shown.
+
 ### 3.4.3
 
 2026-12-06

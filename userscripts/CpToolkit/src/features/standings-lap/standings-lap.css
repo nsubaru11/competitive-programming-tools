@@ -1,3 +1,10 @@
+/* 順位表の列がラップの分だけ広がると、最速正解者と正解者数の段落は、サイト側が指定した幅のまま左に寄る。中央に戻す */
+#standings-tbody tr.standings-fa td p,
+#standings-tbody tr.standings-statistics td p {
+	margin-left: auto;
+	margin-right: auto;
+}
+
 .cp-lap {
 	margin-left: 4px;
 	color: #777;
