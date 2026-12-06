@@ -208,7 +208,7 @@ All features are enabled from the start, except those marked <sub>off by default
 </tr>
 <tr>
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/standings-lap.en.md"><strong>Lap times in standings</strong></a>&emsp;</td>
-<td>Show the time since the previous AC next to each solve time in the standings.</td>
+<td>Show the time since the previous AC beside or below each solve time in the standings.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/clar-notifier.en.md"><strong>Clarification notifications</strong></a>&emsp;</td>

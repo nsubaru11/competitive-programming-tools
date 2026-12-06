@@ -11,3 +11,9 @@
 	font-weight: normal;
 	white-space: nowrap;
 }
+
+/* 解いた時刻の下の行に出す。列は広がらない */
+.cp-lap.cp-lap-below {
+	display: block;
+	margin-left: 0;
+}

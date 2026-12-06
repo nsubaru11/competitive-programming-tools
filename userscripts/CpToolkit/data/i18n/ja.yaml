@@ -233,7 +233,10 @@ taskTitle.description: 問題ページのタイトルの先頭に、「ABC486」
 taskTitle.series: 対象のコンテスト（コンテスト ID の先頭をカンマで区切る）
 
 standingsLap.title: 順位表のラップタイム
-standingsLap.description: 順位表の解いた時刻の横に、直前の AC からの時間を表示します。
+standingsLap.description: 順位表の解いた時刻の横または下に、直前の AC からの時間を表示します。
+standingsLap.placement: ラップタイムの表示位置
+standingsLap.placementBeside: 解いた時刻の横
+standingsLap.placementBelow: 解いた時刻の下
 
 variableHover.title: ホバーした変数と数値の強調
 variableHover.description: 数式の変数や数値にマウスカーソルを重ねると、同じ問題内の同じ変数・数値を強調します。

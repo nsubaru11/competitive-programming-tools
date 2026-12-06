@@ -13,10 +13,11 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 ## 3.x
 
-### 3.4.4
+### 3.5.0
 
 2026-12-07
 
+- Added “Lap time position” to the advanced settings of “Lap times in standings”. Choose beside the solve time (default) or below it. Below keeps the column width, so the standings no longer overflow horizontally.
 - Fixed the fastest-solver row and the solved/submitted-count row below the standings, whose text sat to the left of the column center when “Lap times in standings” was shown.
 
 ### 3.4.3

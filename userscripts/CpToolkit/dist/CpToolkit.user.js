@@ -2,7 +2,7 @@
 // @name           CP Toolkit
 // @name:en        CP Toolkit
 // @namespace      https://github.com/nsubaru11
-// @version        3.4.4
+// @version        3.5.0
 // @description    入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全32機能をまとめた UserScript です。機能ごとに ON/OFF できます。
 // @description:en 32 individually configurable features for competitive programming, primarily on AtCoder, including side-by-side samples, verdict notifications and a Tasks dropdown.
 // @description:ja 入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全32機能をまとめた UserScript です。機能ごとに ON/OFF できます。
@@ -5253,7 +5253,11 @@ a:focus > .cp-settings-entry {
 		"taskTitle.description": 'Prefix task page titles with a contest name such as "ABC486".',
 		"taskTitle.series": "Contests (comma-separated contest ID prefixes)",
 		"standingsLap.title": "Lap times in standings",
-		"standingsLap.description": "Show the time since the previous AC next to each solve time in the standings.",
+		"standingsLap.description":
+			"Show the time since the previous AC beside or below each solve time in the standings.",
+		"standingsLap.placement": "Lap time position",
+		"standingsLap.placementBeside": "Beside the solve time",
+		"standingsLap.placementBelow": "Below the solve time",
 		"variableHover.title": "Highlight hovered variables and numbers",
 		"variableHover.description":
 			"Hover over a variable or number in a formula to highlight matches in the same task.",
@@ -5600,7 +5604,10 @@ a:focus > .cp-settings-entry {
 		"taskTitle.description": "問題ページのタイトルの先頭に、「ABC486」などのコンテスト名を追加します。",
 		"taskTitle.series": "対象のコンテスト（コンテスト ID の先頭をカンマで区切る）",
 		"standingsLap.title": "順位表のラップタイム",
-		"standingsLap.description": "順位表の解いた時刻の横に、直前の AC からの時間を表示します。",
+		"standingsLap.description": "順位表の解いた時刻の横または下に、直前の AC からの時間を表示します。",
+		"standingsLap.placement": "ラップタイムの表示位置",
+		"standingsLap.placementBeside": "解いた時刻の横",
+		"standingsLap.placementBelow": "解いた時刻の下",
 		"variableHover.title": "ホバーした変数と数値の強調",
 		"variableHover.description":
 			"数式の変数や数値にマウスカーソルを重ねると、同じ問題内の同じ変数・数値を強調します。",
@@ -13608,11 +13615,18 @@ ${efficient_layout_default}`);
 	font-weight: normal;
 	white-space: nowrap;
 }
+
+/* 解いた時刻の下の行に出す。列は広がらない */
+.cp-lap.cp-lap-below {
+	display: block;
+	margin-left: 0;
+}
 `;
 
 	// CpToolkit/src/features/standings-lap/index.ts
 	var ROWS = "#standings-tbody tr:not(.standings-fa):not(.standings-statistics)";
 	var LAP_CLASS = "cp-lap";
+	var BELOW_CLASS = "cp-lap-below";
 	var UPDATE_DELAY_MS = 100;
 
 	function timeParagraphs(row) {
@@ -13632,22 +13646,25 @@ ${efficient_layout_default}`);
 		);
 	}
 
-	function showLap(paragraph, lap) {
+	function showLap(paragraph, lap, below) {
 		const shown = paragraph.querySelector(`.${LAP_CLASS}`);
 		if (lap === null) {
 			shown?.remove();
 			return;
 		}
 		const text = `(${formatElapsed(lap)})`;
-		if (!shown) paragraph.append(h("span", {className: LAP_CLASS, textContent: text}));
+		if (!shown)
+			paragraph.append(
+				h("span", {className: below ? `${LAP_CLASS} ${BELOW_CLASS}` : LAP_CLASS, textContent: text}),
+			);
 		else if (shown.textContent !== text) shown.textContent = text;
 	}
 
-	function showLaps() {
+	function showLaps(below) {
 		for (const row of document.querySelectorAll(ROWS)) {
 			const paragraphs = timeParagraphs(row);
 			const laps = lapTimes(paragraphs.map(solvedAt));
-			paragraphs.forEach((paragraph, index) => showLap(paragraph, laps[index] ?? null));
+			paragraphs.forEach((paragraph, index) => showLap(paragraph, laps[index] ?? null, below));
 		}
 	}
 
@@ -13659,9 +13676,15 @@ ${efficient_layout_default}`);
 		defaultEnabled: true,
 		routes: ["atcoder:standings"],
 		phase: "ready",
-		options: {},
+		options: {
+			placement: option.select("beside", "standingsLap.placement", [
+				{value: "beside", label: "standingsLap.placementBeside"},
+				{value: "below", label: "standingsLap.placementBelow"},
+			]),
+		},
 		live: true,
-		start() {
+		start({options}) {
+			const below = options.placement === "below";
 			const contestId = contestIdOf(location.pathname);
 			const excluded = contestCatalog.lapExcludedPrefixes.some((prefix) => contestId?.startsWith(prefix));
 			if (excluded)
@@ -13674,7 +13697,7 @@ ${efficient_layout_default}`);
 				if (timer !== undefined) return;
 				timer = setTimeout(() => {
 					timer = undefined;
-					showLaps();
+					showLaps(below);
 					observer.takeRecords();
 				}, UPDATE_DELAY_MS);
 			};

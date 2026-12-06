@@ -232,7 +232,10 @@ taskTitle.description: Prefix task page titles with a contest name such as "ABC4
 taskTitle.series: Contests (comma-separated contest ID prefixes)
 
 standingsLap.title: Lap times in standings
-standingsLap.description: Show the time since the previous AC next to each solve time in the standings.
+standingsLap.description: Show the time since the previous AC beside or below each solve time in the standings.
+standingsLap.placement: Lap time position
+standingsLap.placementBeside: Beside the solve time
+standingsLap.placementBelow: Below the solve time
 
 variableHover.title: Highlight hovered variables and numbers
 variableHover.description: Hover over a variable or number in a formula to highlight matches in the same task.

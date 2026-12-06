@@ -208,7 +208,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 </tr>
 <tr>
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/standings-lap.md"><strong>順位表のラップタイム</strong></a>&emsp;</td>
-<td>順位表の解いた時刻の横に、直前の AC からの時間を表示します。</td>
+<td>順位表の解いた時刻の横または下に、直前の AC からの時間を表示します。</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/clar-notifier.md"><strong>Clar の通知</strong></a>&emsp;</td>

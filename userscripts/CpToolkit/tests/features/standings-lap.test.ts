@@ -42,6 +42,22 @@ describe("standingsLap", () => {
 		expect(document.querySelectorAll(".cp-lap")).toHaveLength(0);
 	});
 
+	test("既定では解いた時刻の横に出し、下を選ぶと下の行の目印を付ける", async () => {
+		renderStandings();
+		const beside = await standingsLap.run(undefined, createFakeServices());
+		await wait(UPDATE_WAIT_MS);
+		expect(document.querySelectorAll(".cp-lap")).toHaveLength(3);
+		expect(document.querySelectorAll(".cp-lap-below")).toHaveLength(0);
+		beside?.();
+
+		renderStandings();
+		const below = await standingsLap.run({placement: "below"}, createFakeServices());
+		await wait(UPDATE_WAIT_MS);
+		expect(document.querySelectorAll(".cp-lap")).toHaveLength(3);
+		expect(document.querySelectorAll(".cp-lap.cp-lap-below")).toHaveLength(3);
+		below?.();
+	});
+
 	test("AHC では表示しない", async () => {
 		renderStandings("/contests/ahc001/standings");
 		await standingsLap.run(undefined, createFakeServices());
