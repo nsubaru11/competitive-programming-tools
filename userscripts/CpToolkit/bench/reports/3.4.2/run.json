@@ -1,8 +1,8 @@
 {
 	"identity": {
 		"profile": "equivalent-full",
-		"ref": "4e2fa2a6cb111ab13738fa81d04119e9a09b5829",
-		"before": "71d9bcbbc42db78d07c87f508851cd54a3807495",
+		"ref": "9a1a56f918b9ec233435eb0e2bd2548519044114",
+		"before": null,
 		"steps": [
 			{
 				"mode": "cpu",
@@ -22,7 +22,6 @@
 				"conds": [
 					"A",
 					"B_independent",
-					"C_before",
 					"C_all"
 				]
 			},
@@ -44,7 +43,6 @@
 				"conds": [
 					"A",
 					"B_independent",
-					"C_before",
 					"C_all"
 				]
 			},
@@ -66,7 +64,6 @@
 				"conds": [
 					"A",
 					"B_independent",
-					"C_before",
 					"C_all"
 				]
 			},
@@ -88,7 +85,6 @@
 				"conds": [
 					"A",
 					"B_independent",
-					"C_before",
 					"C_all"
 				]
 			},
@@ -105,16 +101,16 @@
 				"conds": [
 					"A",
 					"B_independent",
-					"C_before",
 					"C_all"
 				]
 			}
 		],
 		"seed": 1,
-		"trials": 3200,
-		"samplingSeconds": 16560,
+		"trials": 2400,
+		"samplingSeconds": 12420,
+		"recording": "cpt-3-4-2-20261206",
 		"suiteHash": "c2bc8d1a9d35ba7fbadb6af85d7f5f88b0913cded7b1fcd10795a5d3778744fb",
-		"traceTrials": 36,
+		"traceTrials": 27,
 		"bun": "1.4.4",
 		"playwright": "1.63.0",
 		"node": "v24.22.3",
@@ -124,12 +120,12 @@
 		"chromium": "8c599d43aec53f2460a31ae2f4af6bd863f8258b34ff519564bc5d4726bfaa1e",
 		"tampermonkey": "5.5.1",
 		"extensionHash": "09556225e9b1c3ed7bdd3aa440115ace52603c9826266bef065aaabdcc91ce8d",
-		"harness": "34c822f96ef4400f1e2f031bc4ae27b23247108760492b232dc880e08bbc7ba0",
+		"harness": "b2c6d9d27e19f6b3a3b1940f23441bab7905ef0ebb3e7194d9f0311a87fc7ba8",
 		"legacy": null,
 		"trace": true
 	},
 	"fixtureHash": "47d5e64b283304b4aa6cbe1f8ae4b6503f3aeac6d5f6b11d7e515e4e16453bbc",
-	"toolkitHash": "8905af0a139c5b1fb76b01b5ec03e3acaa58a638b70c09cd71616f8618696aa2",
-	"beforeHash": "efda07a517ab4b3ace5eeb870ca4c7e7826d12192c056fc6b440b194d79226ae",
+	"toolkitHash": "f471b316846cf873b5194cc635d45a71e2dc7749863a4c415285c5f8df3f05c5",
+	"beforeHash": null,
 	"independentHash": "1f18a4e984466819f78ed491d1224418adf76843d7fc46778deb2b0f54192fde"
 }

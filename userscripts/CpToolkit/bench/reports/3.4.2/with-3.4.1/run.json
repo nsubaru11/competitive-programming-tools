@@ -1,0 +1,135 @@
+{
+	"identity": {
+		"profile": "equivalent-full",
+		"ref": "4e2fa2a6cb111ab13738fa81d04119e9a09b5829",
+		"before": "71d9bcbbc42db78d07c87f508851cd54a3807495",
+		"steps": [
+			{
+				"mode": "cpu",
+				"n": 20,
+				"throttle": 1,
+				"pages": [
+					"top",
+					"contests-exact",
+					"contest",
+					"tasks-exact",
+					"task",
+					"editorial",
+					"user",
+					"history",
+					"tessoku-exact"
+				],
+				"conds": [
+					"A",
+					"B_independent",
+					"C_before",
+					"C_all"
+				]
+			},
+			{
+				"mode": "memory",
+				"n": 20,
+				"throttle": 1,
+				"pages": [
+					"top",
+					"contests-exact",
+					"contest",
+					"tasks-exact",
+					"task",
+					"editorial",
+					"user",
+					"history",
+					"tessoku-exact"
+				],
+				"conds": [
+					"A",
+					"B_independent",
+					"C_before",
+					"C_all"
+				]
+			},
+			{
+				"mode": "perf",
+				"n": 20,
+				"throttle": 1,
+				"pages": [
+					"top",
+					"contests-exact",
+					"contest",
+					"tasks-exact",
+					"task",
+					"editorial",
+					"user",
+					"history",
+					"tessoku-exact"
+				],
+				"conds": [
+					"A",
+					"B_independent",
+					"C_before",
+					"C_all"
+				]
+			},
+			{
+				"mode": "perf",
+				"n": 20,
+				"throttle": 4,
+				"pages": [
+					"top",
+					"contests-exact",
+					"contest",
+					"tasks-exact",
+					"task",
+					"editorial",
+					"user",
+					"history",
+					"tessoku-exact"
+				],
+				"conds": [
+					"A",
+					"B_independent",
+					"C_before",
+					"C_all"
+				]
+			},
+			{
+				"mode": "idle",
+				"n": 20,
+				"throttle": 1,
+				"pages": [
+					"top",
+					"contest",
+					"task",
+					"user"
+				],
+				"conds": [
+					"A",
+					"B_independent",
+					"C_before",
+					"C_all"
+				]
+			}
+		],
+		"seed": 1,
+		"trials": 3200,
+		"samplingSeconds": 16560,
+		"suiteHash": "c2bc8d1a9d35ba7fbadb6af85d7f5f88b0913cded7b1fcd10795a5d3778744fb",
+		"traceTrials": 36,
+		"bun": "1.4.4",
+		"playwright": "1.63.0",
+		"node": "v24.22.3",
+		"os": "linux 6.18.58.1-microsoft-standard-WSL2",
+		"cpu": "13th Gen Intel(R) Core(TM) i7-1360P",
+		"cores": 16,
+		"chromium": "8c599d43aec53f2460a31ae2f4af6bd863f8258b34ff519564bc5d4726bfaa1e",
+		"tampermonkey": "5.5.1",
+		"extensionHash": "09556225e9b1c3ed7bdd3aa440115ace52603c9826266bef065aaabdcc91ce8d",
+		"harness": "34c822f96ef4400f1e2f031bc4ae27b23247108760492b232dc880e08bbc7ba0",
+		"legacy": null,
+		"trace": true
+	},
+	"fixtureHash": "47d5e64b283304b4aa6cbe1f8ae4b6503f3aeac6d5f6b11d7e515e4e16453bbc",
+	"toolkitHash": "8905af0a139c5b1fb76b01b5ec03e3acaa58a638b70c09cd71616f8618696aa2",
+	"beforeHash": "efda07a517ab4b3ace5eeb870ca4c7e7826d12192c056fc6b440b194d79226ae",
+	"independentHash": "1f18a4e984466819f78ed491d1224418adf76843d7fc46778deb2b0f54192fde"
+}
