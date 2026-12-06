@@ -61,21 +61,25 @@ test("個別スクリプトとの比較は3条件で公開ページと操作を�
 	assert.throws(() => validateCoverage(suite, ["future-feature"]), /future-feature/);
 });
 
-test("詳細比較は前の版を含む4条件を従来の試行回数と指標で計測する", () => {
+test("詳細比較は3条件を従来の試行回数と指標で計測し、指定すると前の版を足す", () => {
 	const plan = makePlan("equivalent-full");
 	assert.deepEqual(plan.map(({mode, throttle}) => [mode, throttle]), [["cpu", 1], ["memory", 1], ["perf", 1], ["perf", 4], ["idle", 1]]);
-	assert.ok(plan.every(({conds, n}) => n === 20 && conds.join(",") === "A,B_independent,C_before,C_all"));
+	assert.ok(plan.every(({conds, n}) => n === 20 && conds.join(",") === "A,B_independent,C_all"));
 	assert.equal(plan[0].pages.length, 9);
 	assert.ok(plan[0].pages.includes("contests-exact"));
 	assert.equal(plan.at(-1).pages.length, 4);
-	assert.equal(plan.reduce((sum, {pages, conds, n}) => sum + pages.length * conds.length * n, 0), 3200);
+	const total = (steps) => steps.reduce((sum, {pages, conds, n}) => sum + pages.length * conds.length * n, 0);
+	assert.equal(total(plan), 2400);
+	const compared = makePlan("equivalent-full", undefined, undefined, {before: true});
+	assert.ok(compared.every(({conds}) => conds.join(",") === "A,B_independent,C_before,C_all"));
+	assert.equal(total(compared), 3200);
 	assert.throws(() => makePlan("equivalent-full", ["offline-active"]), /ページ/);
 });
 
 test("詳細比較は CPU 等倍と4倍低速を分け、ブラウザ全体の欠測を保持する", () => {
 	const root = mkdtempSync(join(tmpdir(), "cpt-bench-detailed-"));
 	try {
-		const steps = makePlan("equivalent-full", ["top"], 2).filter(({mode}) => mode === "perf");
+		const steps = makePlan("equivalent-full", ["top"], 2, {before: true}).filter(({mode}) => mode === "perf");
 		const groups = steps.map((step) => ({
 			step,
 			rows: step.conds.flatMap((cond) => [0, 1].map((iteration) => ({

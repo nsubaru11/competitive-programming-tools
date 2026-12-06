@@ -20,19 +20,19 @@ bash setup.sh --core-only
 bash run.sh --plan
 bash run.sh --profile quick --id smoke
 bash run.sh --profile regression --before HEAD~1 --pages top,task --id regression HEAD
-bash run.sh --plan --profile equivalent-full --before PREVIOUS HEAD
-bash run.sh --profile equivalent-full --before PREVIOUS --pages top,task --repeats 1 --id detailed-smoke HEAD
-bash run.sh --profile equivalent-full --before PREVIOUS --id current HEAD
+bash run.sh --plan --profile equivalent-full HEAD
+bash run.sh --profile equivalent-full --pages top,task --repeats 1 --id detailed-smoke HEAD
+bash run.sh --profile equivalent-full --recording PREVIOUS_ID --id current HEAD
 ```
 
-| プロファイル      | 計測する条件と指標                                                                                                                                                                                                                                    |
-|-------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `quick`           | 問題文ページでスクリプトなし・現行版を各1回。CPU とメモリの計測手順を確認します。                                                                                                                                                                     |
-| `regression`      | スクリプトなし・変更前・変更後。既定はトップと問題文の2ページ、各9回で CPU とメモリを測ります。                                                                                                                                                       |
-| `equivalent-full` | スクリプトなし・個別スクリプト・公開機能を有効にした CP Toolkit の前の版と現行版（`--before` が必須）。従来の9ページで起動時の処理とメモリ、等倍・4倍低速での画面の処理を各20回、放置時は4ページで各20回測ります。DOM 操作回数はシムで各1回測ります。 |
-| `equivalent`      | スクリプトなし・個別スクリプト・公開機能を有効にした現行版の3条件で、メニュー操作や架空ページの動作も調べる補足の計測です。                                                                                                                           |
-| `publication`     | 過去の比較を再現する条件です。スクリプトなし・旧スクリプト群・対応する設定の CP Toolkit を9ページで各20回測ります。                                                                                                                                   |
-| `full`            | 旧スクリプトの本数別、CPU の倍率、放置時、DOM などを追加します。以前のフル構成では約11時間かかりました。                                                                                                                                              |
+| プロファイル      | 計測する条件と指標                                                                                                                                                                                                                                           |
+|-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `quick`           | 問題文ページでスクリプトなし・現行版を各1回。CPU とメモリの計測手順を確認します。                                                                                                                                                                            |
+| `regression`      | スクリプトなし・変更前・変更後。既定はトップと問題文の2ページ、各9回で CPU とメモリを測ります。                                                                                                                                                              |
+| `equivalent-full` | スクリプトなし・個別スクリプト・公開機能を有効にした CP Toolkit（`--before` を指定すると前の版の条件を足す）。従来の9ページで起動時の処理とメモリ、等倍・4倍低速での画面の処理を各20回、放置時は4ページで各20回測ります。DOM 操作回数はシムで各1回測ります。 |
+| `equivalent`      | スクリプトなし・個別スクリプト・公開機能を有効にした現行版の3条件で、メニュー操作や架空ページの動作も調べる補足の計測です。                                                                                                                                  |
+| `publication`     | 過去の比較を再現する条件です。スクリプトなし・旧スクリプト群・対応する設定の CP Toolkit を9ページで各20回測ります。                                                                                                                                          |
+| `full`            | 旧スクリプトの本数別、CPU の倍率、放置時、DOM などを追加します。以前のフル構成では約11時間かかりました。                                                                                                                                                     |
 
 `--pages` と `--repeats` で対象と回数を指定します。`--seed` を指定すると順序を変更できます。`quick` は1回で、性能差を判断するには複数回測ります。詳細レポートは指定したページ数を表示します。既定の問題文ページは ABC400 C です。`horizon` を指定すると ABC239 A を測れます。
 
@@ -42,7 +42,7 @@ bash run.sh --profile equivalent-full --before PREVIOUS --id current HEAD
 
 1. [機能対応表](suites/equivalent.json) と、測る版の公開機能を照合します。`matched` は記載した操作が共通、`partial` は一部が共通、`unmatched` は同等候補を採用できていない、`internal` は公開機能数に含まない内部設定です。同じ操作を備えていても、対象ページで操作や動作条件が再現できたかは別途確認します。
 2. 比較先を変える場合は対応表をコピーして `--suite /path/to/suite.json` で指定します。個別スクリプトと `@require` のソースを確認し、変更不可の版 URL、メタデータの版、配布ファイルの SHA-256 を記録します。CP Toolkit の機能 ID の追加・削除が対応表に反映されていない場合は、ブラウザ起動前に停止します。
-3. 上の短い試行で、依存と計測の成立を確認します。その後、別の ID で計測します。`equivalent-full` の既定は実ブラウザ3,200回とシム36回です。待機時間だけで約4時間36分かかります。`PREVIOUS` には、前に公開した版のコミットを指定します。
+3. 上の短い試行で、依存と計測の成立を確認します。その後、別の ID で計測します。`equivalent-full` の既定は実ブラウザ2,400回とシム27回で、待機時間は約3時間27分、全体では約4時間半かかりました。`--before` を指定すると実ブラウザ3,200回とシム36回になり、待機時間は約4時間36分、全体では約6時間かかりました。
 4. `SUMMARY.md` と `summary.json` で読み込みが確認できたスクリプト、各試行の範囲、未計測の機能を確認します。構成全体の比較には機能差も含まれます。操作を測れた機能は操作の結果も確認します。
 
 録画では HTTPS の GET・HEAD のみを実際に取得します。認証・提出ページへの要求と WebSocket を遮断します。再生はローカルに保存した応答を使います。
@@ -63,7 +63,13 @@ bash run.sh --profile equivalent --pages offline-active,offline-standings,offlin
 
 ## 版ごとの報告
 
-版を公開するときの詳細は、`reports/<版>.md` と、集計データの `reports/<版>/` に置きます。`equivalent-full` の `SUMMARY.md` を元に、前の版との差を `totals.json` の `C_all − C_before` から書きます。公開する `run.json` からは、手元のパスを含む `identity.out` を除きます。
+版を公開するときの詳細は、`reports/<版>.md` と、集計データの `reports/<版>/` に置きます。公開する `run.json` からは、手元のパスを含む `identity.out` を除きます。報告には、次の版で録画を再生できるように、計測の ID を書きます。
+
+前の版との比較は、次の順に作ります。
+
+1. 前回の報告にある計測の ID を `--recording` に指定して測ります。前の録画を写してから録画するので、無い応答だけを取りに行きます。録画は `BENCH_WORK` の `results/<ID>/fixtures` に残しておきます。
+2. 今回と前回の `totals.json` の `C_all − A` を並べて、版の差を書きます。中身が同じ `B_independent − A` が回ごとに動いた幅より小さい差は、版の違いと判断しません。
+3. 計測のコードや実行環境を変えて前回の値と比べられないときは、`--before` に前の版のコミットを指定して同じ回で測り、`totals.json` の `C_all − C_before` から書きます。
 
 ## 指標と出力
 

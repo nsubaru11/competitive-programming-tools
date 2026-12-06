@@ -121,7 +121,8 @@ export function loadConditions({analysisBuild = false, version = process.env.BEN
 		return {
 			A: {label: "スクリプトなし", scripts: []},
 			B_independent: {label: `個別スクリプト ${scripts.length} 本`, scripts, features: covered},
-			...(profile === "equivalent-full" && {C_before: allFeatures("before", (number) => `CP Toolkit ${number}（前の版）`)}),
+			...(profile === "equivalent-full" && process.env.BENCH_BEFORE_DIR
+				&& {C_before: allFeatures("before", (number) => `CP Toolkit ${number}（前の版）`)}),
 			C_all: allFeatures(version, () => "CP Toolkit（全機能を有効化）"),
 		};
 	}

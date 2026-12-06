@@ -16,12 +16,12 @@ const {values: args, positionals} = parseArgs({
 		profile: {type: "string", default: "quick"}, before: {type: "string"},
 		pages: {type: "string"}, repeats: {type: "string"}, seed: {type: "string", default: process.env.BENCH_SEED ?? "1"},
 		id: {type: "string"}, resume: {type: "boolean"}, plan: {type: "boolean"}, quick: {type: "boolean"}, help: {type: "boolean", short: "h"},
-		suite: {type: "string"},
+		suite: {type: "string"}, recording: {type: "string"},
 	},
 	allowPositionals: true,
 });
 if (args.help) {
-	console.log("run.sh [--plan] [--profile quick|regression|equivalent|equivalent-full|publication|full] [--suite PATH] [--before REF] [--pages PAGE,PAGE] [--repeats N] [--seed N] [--id NAME [--resume]] [REF]");
+	console.log("run.sh [--plan] [--profile quick|regression|equivalent|equivalent-full|publication|full] [--suite PATH] [--before REF] [--recording ID] [--pages PAGE,PAGE] [--repeats N] [--seed N] [--id NAME [--resume]] [REF]");
 	process.exit(0);
 }
 if (positionals.length > 1) throw new Error("計測するコミットは1つ指定してください");
@@ -29,9 +29,8 @@ const profile = args.quick ? "quick" : args.profile;
 if (args.suite && !isEquivalent(profile)) throw new Error("--suite は equivalent または equivalent-full で使います");
 const suitePath = isEquivalent(profile) ? resolve(args.suite ?? standardSuite) : null;
 const comparison = suitePath ? readSuite(suitePath) : null;
-const comparesBefore = ["regression", "equivalent-full"].includes(profile);
-if (comparesBefore && !args.before) throw new Error(profile + " には --before REF（前の版のコミット）が必要です");
-if (!comparesBefore && args.before) throw new Error("--before は regression または equivalent-full で使います");
+if (profile === "regression" && !args.before) throw new Error("regression には --before REF（変更前のコミット）が必要です");
+if (!["regression", "equivalent-full"].includes(profile) && args.before) throw new Error("--before は regression または equivalent-full で使います");
 const repeats = args.repeats === undefined ? undefined : Number(args.repeats);
 if (repeats !== undefined && (!Number.isInteger(repeats) || repeats < 1 || repeats > 1000)) throw new Error("回数は1〜1000の整数で指定してください");
 if (!/^\d+$/.test(args.seed) || Number(args.seed) > 0xffffffff) throw new Error("シードは32ビットの符号なし整数で指定してください");
@@ -42,7 +41,7 @@ if (!/^[\w-]{1,90}$/.test(id)) throw new Error("計測 ID は90文字までの�
 const git = (...params) => execFileSync("git", ["-C", BENCH, ...params], {encoding: "utf8"}).trim();
 const ref = git("rev-parse", "--verify", "--end-of-options", (positionals[0] ?? "HEAD") + "^{commit}");
 const before = args.before ? git("rev-parse", "--verify", "--end-of-options", args.before + "^{commit}") : null;
-const steps = makePlan(profile, args.pages?.split(","), repeats);
+const steps = makePlan(profile, args.pages?.split(","), repeats, {before: Boolean(before)});
 const pages = [...new Set(steps.flatMap((step) => step.pages))];
 const conds = [...new Set(steps.flatMap((step) => step.conds))];
 const trials = steps.reduce((sum, step) => sum + step.n * step.pages.length * step.conds.length, 0);
@@ -50,9 +49,13 @@ const out = resolve(WORK, "results", id);
 const legacy = ["publication", "full"].includes(profile);
 const trace = ["full", "equivalent-full"].includes(profile);
 const fixtures = join(out, "fixtures");
+if (args.recording && !/^[\w-]{1,90}$/.test(args.recording)) throw new Error("--recording には前の計測の ID を指定してください");
+const recorded = args.recording ? resolve(WORK, "results", args.recording, "fixtures") : null;
+if (recorded && !existsSync(join(recorded, "index.json"))) throw new Error("録画がありません: " + recorded);
 const samplingSeconds = steps.reduce((sum, step) => sum + step.n * step.pages.length * step.conds.length
 	* ((step.throttle > 1 ? 6 : 3) + (step.mode === "idle" ? (step.idleMs ?? 15000) / 1000 : 0)), 0);
 const description = {profile, ref, before, steps, seed: Number(args.seed), out, trials, samplingSeconds,
+	...(recorded && {recording: args.recording}),
 	...(comparison && {suiteHash: comparison.hash}), ...(trace && {traceTrials: pages.length * conds.length})};
 console.log(JSON.stringify(description, null, 2));
 if (args.plan) process.exit(0);
@@ -147,6 +150,8 @@ if (!args.resume) {
 	}
 	cpSync(join(target, "source.json"), join(out, "source.json"));
 	run("env.mjs", out);
+	// 前の録画を写すと、録画の工程は足りない応答だけを取りに行く
+	if (recorded) cpSync(recorded, fixtures, {recursive: true});
 	run("measure.mjs", "--mode", "record", "--n", "1", "--pages", pages.join(","), "--conds", conds.join(","), "--out", join(out, "record.jsonl"));
 	const provisional = stateFile + ".tmp";
 	writeFileSync(provisional, JSON.stringify({identity, fixtureHash: hashDirectory(fixtures),

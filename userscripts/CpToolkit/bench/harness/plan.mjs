@@ -5,11 +5,11 @@ const publication = ["A", "B_all", "C_eq"];
 const publicationPages = Object.keys(PUBLIC_PAGES).filter((page) => page !== "horizon");
 const all = [...publication, "B_own", "C_own", "C_default"];
 const equivalentConditions = ["A", "B_independent", "C_all"];
-const detailedConditions = ["A", "B_independent", "C_before", "C_all"];
+const beforeConditions = ["A", "B_independent", "C_before", "C_all"];
 const detailedModes = (n) => [...modes(n), {mode: "perf", n, throttle: 1},
 	{mode: "perf", n, throttle: 4}, {mode: "idle", n, throttle: 1}];
 export const isEquivalent = (profile) => profile === "equivalent" || profile === "equivalent-full";
-export function makePlan(profile, selectedPages, repeats) {
+export function makePlan(profile, selectedPages, repeats, {before = false} = {}) {
 	const profiles = {
 		quick: {pages: ["task"], conds: ["A", "C_default"], steps: modes(1), trace: false},
 		regression: {pages: ["top", "task"], conds: ["A", "C_before", "C_default"], steps: modes(repeats ?? 9), trace: false},
@@ -20,9 +20,9 @@ export function makePlan(profile, selectedPages, repeats) {
 			{mode: "paste", n: repeats ?? 20, throttle: 1, only: ["offline-task"]},
 			{mode: "idle", n: 1, throttle: 1, only: ["contest", "offline-active"], idleMs: 65000},
 		], trace: false},
-		// 録画が違う回の値は比べられないので、公開する詳細比較では前の版も同じ回で測る
+		// 前の版は前回の報告の値と比べる。比べられないときだけ、--before で同じ回に測る
 		"equivalent-full": {pages: EQUIVALENT_PUBLIC_PAGES.filter((page) => page !== "horizon"),
-			conds: detailedConditions, steps: detailedModes(repeats ?? 20), trace: true},
+			conds: before ? beforeConditions : equivalentConditions, steps: detailedModes(repeats ?? 20), trace: true},
 		full: {pages: publicationPages, conds: all, extraConds: ["B_1", "C_1", "B_17", "C_17"],
 			steps: detailedModes(repeats ?? 20), trace: true},
 	};
