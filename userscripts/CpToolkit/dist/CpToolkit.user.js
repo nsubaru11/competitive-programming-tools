@@ -4736,12 +4736,18 @@ ${shortcut_list_default}`,
 	white-space: nowrap;
 }
 
-/* 歯車は文字より少し小さくし、1px 下げて文字と揃える */
-.cp-settings-entry > svg {
+/* 歯車は文字より少し小さくし、1px 下げて文字と揃える。
+   8枚の歯は、円周を8等分する破線で描く。ずらして、上下左右に歯が向くようにする。
+   形だけを mask で切り抜き、色は文字と同じにする */
+.cp-gear {
+	display: inline-block;
 	width: 11px;
 	height: 11px;
 	margin-right: 4px;
 	vertical-align: -1px;
+	background: currentColor;
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='3.2'%3E%3Ccircle cx='8' cy='8' r='6' stroke-dasharray='2.5 2.212' stroke-dashoffset='1.25'/%3E%3Ccircle cx='8' cy='8' r='3.8'/%3E%3C/svg%3E") center / contain no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='3.2'%3E%3Ccircle cx='8' cy='8' r='6' stroke-dasharray='2.5 2.212' stroke-dashoffset='1.25'/%3E%3Ccircle cx='8' cy='8' r='3.8'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 a:hover > .cp-settings-entry,
@@ -4810,39 +4816,13 @@ a:focus > .cp-settings-entry {
 			.find((element) => element !== null);
 		if (!list) return;
 		injectStyle(navigation_entry_default);
-		const link = h("a", {href: "#"}, h("span", {className: "cp-settings-entry"}, gearIcon(), label));
+		const gear = h("span", {className: "cp-gear"});
+		const link = h("a", {href: "#"}, h("span", {className: "cp-settings-entry"}, gear, label));
 		link.addEventListener("click", (event) => {
 			event.preventDefault();
 			onOpen();
 		});
 		list.append(h("li", {}, link));
-	}
-
-	function gearIcon() {
-		const icon = svgElement("svg", {
-			viewBox: "0 0 16 16",
-			fill: "none",
-			stroke: "currentColor",
-			"aria-hidden": "true",
-		});
-		icon.append(
-			svgElement("circle", {
-				cx: "8",
-				cy: "8",
-				r: "6",
-				"stroke-width": "3.2",
-				"stroke-dasharray": "2.5 2.212",
-				"stroke-dashoffset": "1.25",
-			}),
-			svgElement("circle", {cx: "8", cy: "8", r: "3.8", "stroke-width": "3.2"}),
-		);
-		return icon;
-	}
-
-	function svgElement(tagName, attributes) {
-		const element = document.createElementNS("http://www.w3.org/2000/svg", tagName);
-		for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
-		return element;
 	}
 
 	// CpToolkit/src/features/settings-panel/update-notice.ts
