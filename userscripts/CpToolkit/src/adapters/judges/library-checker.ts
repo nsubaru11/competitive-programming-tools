@@ -1,9 +1,6 @@
-import {languageCatalog} from "@catalog/tables";
-import {resolveFamily} from "@domain/execution/language";
-import type {JudgeLanguage} from "@domain/execution/result";
-import type {JudgeMounts, JudgeSite, SampleCase} from "@application/ports/judge-site";
+import type {JudgeMounts, SampleCase} from "@application/ports/judge-site";
 import {type MonacoEditor, pageGlobals} from "@adapters/page/globals";
-import {onEditorInput, onOptionClick, watchView} from "./view-watch";
+import {SinglePageSite} from "./single-page-site";
 
 /** 提出欄は、エディタを持つフォーム。エディタが作られるまでは null。エディタの部品はフォームの外にもできる。 */
 function submitForm(): HTMLFormElement | null {
@@ -26,8 +23,10 @@ function nextPre(element: Element): Element | null {
 	return next?.tagName === "PRE" ? next : null;
 }
 
-export class LibraryCheckerSite implements JudgeSite {
+export class LibraryCheckerSite extends SinglePageSite {
 	readonly id = "libraryChecker";
+	protected readonly languageOption = '[role="option"]';
+	protected readonly editorElement = ".monaco-editor";
 
 	get mounts(): JudgeMounts {
 		return {
@@ -41,41 +40,17 @@ export class LibraryCheckerSite implements JudgeSite {
 		return editors.find((editor) => editor.getModel() && !editor.getRawOptions?.().readOnly && editor.getDomNode?.()?.closest("form")) ?? null;
 	}
 
-	taskUri(): string {
-		return location.href;
-	}
-
-	language(): JudgeLanguage | null {
+	protected selectedLanguage(): {id: string; label: string} | null {
 		const selected = submitForm()?.querySelector('[role="combobox"]');
 		const id = selected?.parentElement?.querySelector("input")?.value;
 		const label = selected?.textContent?.trim();
 		// 未選択のときは、欄に見出しの文字が出る
-		return id && label ? {id, label, family: resolveFamily(languageCatalog, label)} : null;
+		return id && label ? {id, label} : null;
 	}
 
-	/** 選択肢は開くまで作られないので、選んでいる言語だけを返す。 */
-	languages(): readonly JudgeLanguage[] {
-		const language = this.language();
-		return language ? [language] : [];
-	}
-
-	/** 言語の切り替えは、この画面では使わない。 */
-	selectLanguage(_id: string): void {
-	}
-
-	onLanguageChange(listener: () => void): void {
-		onOptionClick('[role="option"]', listener);
-	}
-
-	onSourceChange(listener: () => void): void {
-		onEditorInput(".monaco-editor", listener);
-	}
-
-	onViewChange(listener: () => void): void {
-		watchView(() => {
-			const button = submitButton();
-			return button ? [location.pathname, button, ...sampleHeadings()] : [];
-		}, listener);
+	protected viewElements(): readonly unknown[] {
+		const button = submitButton();
+		return button ? [location.pathname, button, ...sampleHeadings()] : [];
 	}
 
 	sourceCode(): string {

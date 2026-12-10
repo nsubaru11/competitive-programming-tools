@@ -3,6 +3,7 @@
 
 import {type KeyValueStore, readStored} from "@application/ports/key-value-store";
 import type {PendingSubmission} from "@application/submission/pending-submissions";
+import type {CheckOutcome, SubmissionResult} from "@application/submission/result-source";
 import {isNumber} from "@domain/validation/guards";
 import {onSubmitClick} from "./submit-click";
 
@@ -37,8 +38,23 @@ export class SubmissionMatcher {
 		this.lastKey = `result-notifier:${site}:last`;
 	}
 
+	/** 待っている提出を記録と対応させ、判定が出たものを結果にする。resultOf は、判定中なら null を返す。 */
+	settle<T extends SubmissionRecord>(submissions: readonly PendingSubmission[], records: readonly T[], resultOf: (record: T) => SubmissionResult | null): CheckOutcome {
+		const {matched, dropped} = this.match(submissions, records);
+		const finished = new Map<string, SubmissionResult>();
+		const judged: T[] = [];
+		for (const [id, record] of matched) {
+			const result = resultOf(record);
+			if (!result) continue;
+			finished.set(id, result);
+			judged.push(record);
+		}
+		this.remember(judged);
+		return {finished, dropped, ok: true};
+	}
+
 	/** 番号で待つ提出はその記録に、時刻で待つ提出は、通知した記録より新しい、押した後の記録に古い順で対応させる。 */
-	match<T extends SubmissionRecord>(submissions: readonly PendingSubmission[], records: readonly T[]): {matched: Map<string, T>; dropped: string[]} {
+	private match<T extends SubmissionRecord>(submissions: readonly PendingSubmission[], records: readonly T[]): {matched: Map<string, T>; dropped: string[]} {
 		const oldestFirst = records.toSorted((a, b) => a.id - b.id);
 		const matched = new Map<string, T>();
 		const numbered = new Set<string>();
@@ -70,7 +86,7 @@ export class SubmissionMatcher {
 	}
 
 	/** 判定を通知する記録を覚える。 */
-	remember(records: readonly SubmissionRecord[]): void {
+	private remember(records: readonly SubmissionRecord[]): void {
 		const last = readStored(this.state, this.lastKey, isNumber, 0);
 		const newest = Math.max(last, ...records.map(({id}) => id));
 		if (newest > last) this.state.set(this.lastKey, newest);

@@ -4,6 +4,7 @@ import {isJudging} from "@domain/submission/status";
 import type {HttpClient} from "@application/ports/services";
 import type {PendingSubmission} from "@application/submission/pending-submissions";
 import type {CheckOutcome, ResultSource, SubmissionResult} from "@application/submission/result-source";
+import {readAll} from "./read-all";
 
 const SUBMISSION_ID_PATTERN = /\/submissions\/(\d+)/;
 
@@ -69,8 +70,7 @@ export class AtCoderResultSource implements ResultSource {
 		};
 
 		const groups = Map.groupBy(submissions, (submission) => submission.contestId);
-		const checks = await Promise.allSettled([...groups].map(([contestId, waiting]) => checkContest(contestId, waiting)));
-		const ok = checks.every((result) => result.status === "fulfilled" && result.value);
+		const ok = await readAll([...groups], ([contestId, waiting]) => checkContest(contestId, waiting));
 		return {finished, ok, nextIntervalMs};
 	}
 }

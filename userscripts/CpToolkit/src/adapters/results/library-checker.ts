@@ -4,6 +4,7 @@ import type {HttpClient, Ticker} from "@application/ports/services";
 import {findSubmitButton} from "@adapters/page/submission-form";
 import type {PendingSubmission} from "@application/submission/pending-submissions";
 import type {CheckOutcome, ResultSource, SubmissionResult} from "@application/submission/result-source";
+import {readAll} from "./read-all";
 import {onSubmitClick} from "./submit-click";
 
 /** data/judges/library-checker.yaml の connect と同じホスト。 */
@@ -78,7 +79,6 @@ export class LibraryCheckerResultSource implements ResultSource {
 			});
 			return true;
 		};
-		const checks = await Promise.allSettled(submissions.map(checkOne));
-		return {finished, ok: checks.every((result) => result.status === "fulfilled" && result.value)};
+		return {finished, ok: await readAll(submissions, checkOne)};
 	}
 }

@@ -5,6 +5,7 @@ import {type KeyValueStore, readStored} from "@application/ports/key-value-store
 import type {HttpClient} from "@application/ports/services";
 import type {PendingSubmission} from "@application/submission/pending-submissions";
 import type {CheckOutcome, ResultSource, SubmissionResult} from "@application/submission/result-source";
+import {readAll} from "./read-all";
 import {onSubmitClick} from "./submit-click";
 
 const SUBMISSION_PATH = /^\/submissions\/(\d+)\/?$/;
@@ -75,7 +76,6 @@ export class YukicoderResultSource implements ResultSource {
 			finished.set(id, {verdict: status, title: problemName(page), metrics: [time, memory], url});
 			return true;
 		};
-		const checks = await Promise.allSettled(submissions.map(checkOne));
-		return {finished, ok: checks.every((result) => result.status === "fulfilled" && result.value)};
+		return {finished, ok: await readAll(submissions, checkOne)};
 	}
 }

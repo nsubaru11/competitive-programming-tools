@@ -6936,38 +6936,58 @@ ${reason}`
 		}
 	}
 
-	// CpToolkit/src/adapters/judges/view-watch.ts
-	function watchView(read, listener) {
-		let current = [];
-		const check = () => {
-			const next = read();
-			if (next.length === current.length && next.every((value, index) => value === current[index])) return;
-			current = next;
-			listener();
-		};
-		new MutationObserver(check).observe(document.body, {childList: true, subtree: true});
-		check();
-	}
+	// CpToolkit/src/adapters/judges/single-page-site.ts
+	class SinglePageSite {
+		taskUri() {
+			return location.href;
+		}
 
-	function onOptionClick(selector, listener) {
-		document.addEventListener(
-			"click",
-			(event) => {
-				if (event.target instanceof Element && event.target.closest(selector)) setTimeout(listener);
-			},
-			true,
-		);
-	}
+		language() {
+			const selected = this.selectedLanguage();
+			return selected && {...selected, family: resolveFamily(languageCatalog, selected.label)};
+		}
 
-	function onEditorInput(selector, listener) {
-		for (const type of ["input", "keyup", "paste", "cut"]) {
+		languages() {
+			const language = this.language();
+			return language ? [language] : [];
+		}
+
+		selectLanguage(_id) {
+		}
+
+		onLanguageChange(listener) {
 			document.addEventListener(
-				type,
+				"click",
 				(event) => {
-					if (event.target instanceof Element && event.target.closest(selector)) listener();
+					if (event.target instanceof Element && event.target.closest(this.languageOption))
+						setTimeout(listener);
 				},
 				true,
 			);
+		}
+
+		onSourceChange(listener) {
+			for (const type of ["input", "keyup", "paste", "cut"]) {
+				document.addEventListener(
+					type,
+					(event) => {
+						if (event.target instanceof Element && event.target.closest(this.editorElement)) listener();
+					},
+					true,
+				);
+			}
+		}
+
+		onViewChange(listener) {
+			let current = [];
+			const check = () => {
+				const next = this.viewElements();
+				if (next.length === current.length && next.every((value, index) => value === current[index])) return;
+				current = next;
+				listener();
+			};
+			new MutationObserver(check).observe(document.body, {childList: true, subtree: true});
+			check();
 		}
 	}
 
@@ -6990,12 +7010,15 @@ ${reason}`
 		return buttons.find((button) => button.textContent?.trim() === "Submit") ?? null;
 	}
 
-	class AojSite {
+	class AojSite extends SinglePageSite {
 		id = "aoj";
+		languageOption = ".el-select-dropdown__item";
+		editorElement = "#editor";
 		http;
 		cache = new Map();
 
 		constructor(http) {
+			super();
 			this.http = http;
 		}
 
@@ -7012,38 +7035,14 @@ ${reason}`
 			return element ? (pageGlobals().ace?.edit(element) ?? null) : null;
 		}
 
-		taskUri() {
-			return location.href;
-		}
-
-		language() {
+		selectedLanguage() {
 			const value = document.querySelector(LANGUAGE_INPUT)?.value;
-			if (!value) return null;
-			const label = LANGUAGE_LABELS[value] ?? value;
-			return {id: value, label, family: resolveFamily(languageCatalog, label)};
+			return value ? {id: value, label: LANGUAGE_LABELS[value] ?? value} : null;
 		}
 
-		languages() {
-			const language = this.language();
-			return language ? [language] : [];
-		}
-
-		selectLanguage(_id) {
-		}
-
-		onLanguageChange(listener) {
-			onOptionClick(".el-select-dropdown__item", listener);
-		}
-
-		onSourceChange(listener) {
-			onEditorInput("#editor", listener);
-		}
-
-		onViewChange(listener) {
-			watchView(() => {
-				const footer = document.querySelector(FOOTER);
-				return footer ? [location.pathname, footer, ...sampleHeadings()] : [];
-			}, listener);
+		viewElements() {
+			const footer = document.querySelector(FOOTER);
+			return footer ? [location.pathname, footer, ...sampleHeadings()] : [];
 		}
 
 		sourceCode() {
@@ -7561,8 +7560,10 @@ ${reason}`
 		return next?.tagName === "PRE" ? next : null;
 	}
 
-	class LibraryCheckerSite {
+	class LibraryCheckerSite extends SinglePageSite {
 		id = "libraryChecker";
+		languageOption = '[role="option"]';
+		editorElement = ".monaco-editor";
 
 		get mounts() {
 			return {
@@ -7583,38 +7584,16 @@ ${reason}`
 			);
 		}
 
-		taskUri() {
-			return location.href;
-		}
-
-		language() {
+		selectedLanguage() {
 			const selected = submitForm()?.querySelector('[role="combobox"]');
 			const id = selected?.parentElement?.querySelector("input")?.value;
 			const label = selected?.textContent?.trim();
-			return id && label ? {id, label, family: resolveFamily(languageCatalog, label)} : null;
+			return id && label ? {id, label} : null;
 		}
 
-		languages() {
-			const language = this.language();
-			return language ? [language] : [];
-		}
-
-		selectLanguage(_id) {
-		}
-
-		onLanguageChange(listener) {
-			onOptionClick('[role="option"]', listener);
-		}
-
-		onSourceChange(listener) {
-			onEditorInput(".monaco-editor", listener);
-		}
-
-		onViewChange(listener) {
-			watchView(() => {
-				const button = submitButton();
-				return button ? [location.pathname, button, ...sampleHeadings2()] : [];
-			}, listener);
+		viewElements() {
+			const button = submitButton();
+			return button ? [location.pathname, button, ...sampleHeadings2()] : [];
 		}
 
 		sourceCode() {
@@ -8331,6 +8310,20 @@ ${reason}`
 			this.lastKey = `result-notifier:${site}:last`;
 		}
 
+		settle(submissions, records, resultOf) {
+			const {matched, dropped} = this.match(submissions, records);
+			const finished = new Map();
+			const judged = [];
+			for (const [id, record] of matched) {
+				const result = resultOf(record);
+				if (!result) continue;
+				finished.set(id, result);
+				judged.push(record);
+			}
+			this.remember(judged);
+			return {finished, dropped, ok: true};
+		}
+
 		match(submissions, records) {
 			const oldestFirst = records.toSorted((a, b) => a.id - b.id);
 			const matched = new Map();
@@ -8392,28 +8385,19 @@ ${reason}`
 		}
 
 		async check(submissions) {
-			const finished = new Map();
+			const unread = {finished: new Map(), ok: false};
 			const userId = await this.loadUserId();
-			if (!userId) return {finished, ok: false};
+			if (!userId) return unread;
 			const response = await this.http.send({
 				url: `${location.origin}/api/submission_records/users/${encodeURIComponent(userId)}?page=0&size=${RECENT_COUNT}`,
 			});
 			const records = safeJsonParse(response.text, null);
-			if (response.status !== 200 || !Array.isArray(records)) return {finished, ok: false};
-			const {matched, dropped} = this.matcher.match(
-				submissions,
-				records.map((record) => {
-					return {id: record.judgeId, submittedAt: record.submissionDate, record};
-				}),
-			);
-			const judged = [...matched].flatMap(([id, found]) => {
-				const verdict = VERDICTS[found.record.status];
-				if (!verdict) return [];
-				finished.set(id, this.toResult(found.record, verdict, userId));
-				return [found];
+			if (response.status !== 200 || !Array.isArray(records)) return unread;
+			const found = records.map((record) => ({id: record.judgeId, submittedAt: record.submissionDate, record}));
+			return this.matcher.settle(submissions, found, ({record}) => {
+				const verdict = VERDICTS[record.status];
+				return verdict ? this.toResult(record, verdict, userId) : null;
 			});
-			this.matcher.remember(judged);
-			return {finished, dropped, ok: true};
 		}
 
 		toResult(record, verdict, userId) {
@@ -8458,6 +8442,12 @@ ${reason}`
 			averageMemoryKb: Math.round(sum(({memoryKb}) => memoryKb) / total),
 			timeIsLowerBound: cases.some(({status}) => status === "TLE"),
 		};
+	}
+
+	// CpToolkit/src/adapters/results/read-all.ts
+	async function readAll(items, read) {
+		const checks = await Promise.allSettled(items.map((item) => read(item)));
+		return checks.every((result) => result.status === "fulfilled" && result.value);
 	}
 
 	// CpToolkit/src/adapters/results/atcoder.ts
@@ -8527,10 +8517,7 @@ ${reason}`
 				return waiting.every((submission) => results[submission.id] !== undefined);
 			};
 			const groups = Map.groupBy(submissions, (submission) => submission.contestId);
-			const checks = await Promise.allSettled(
-				[...groups].map(([contestId, waiting]) => checkContest(contestId, waiting)),
-			);
-			const ok = checks.every((result) => result.status === "fulfilled" && result.value);
+			const ok = await readAll([...groups], ([contestId, waiting]) => checkContest(contestId, waiting));
 			return {finished, ok, nextIntervalMs};
 		}
 	}
@@ -8625,27 +8612,22 @@ ${reason}`
 		}
 
 		async check(submissions) {
-			const finished = new Map();
+			const unread = {finished: new Map(), ok: false};
 			const handle = currentHandle();
-			if (!handle) return {finished, ok: false};
+			if (!handle) return unread;
 			const url = `${location.origin}/api/user.status?handle=${encodeURIComponent(handle)}&from=1&count=${RECENT_COUNT2}`;
 			const response = await this.http.send({url});
 			const {status, result} = safeJsonParse(response.text, {});
-			if (response.status !== 200 || status !== "OK" || !result) return {finished, ok: false};
-			const {matched, dropped} = this.matcher.match(
-				submissions,
-				result.map((submission) => {
-					return {id: submission.id, submittedAt: submission.creationTimeSeconds * 1000, submission};
-				}),
-			);
-			const judged = [...matched].flatMap(([id, found]) => {
-				const {verdict} = found.submission;
-				if (!verdict || PENDING_VERDICTS.has(verdict)) return [];
-				finished.set(id, toResult(found.submission, verdict));
-				return [found];
+			if (response.status !== 200 || status !== "OK" || !result) return unread;
+			const found = result.map((submission) => ({
+				id: submission.id,
+				submittedAt: submission.creationTimeSeconds * 1000,
+				submission,
+			}));
+			return this.matcher.settle(submissions, found, ({submission}) => {
+				const {verdict} = submission;
+				return !verdict || PENDING_VERDICTS.has(verdict) ? null : toResult(submission, verdict);
 			});
-			this.matcher.remember(judged);
-			return {finished, dropped, ok: true};
 		}
 	}
 
@@ -8712,8 +8694,7 @@ ${reason}`
 				});
 				return true;
 			};
-			const checks = await Promise.allSettled(submissions.map(checkOne));
-			return {finished, ok: checks.every((result) => result.status === "fulfilled" && result.value)};
+			return {finished, ok: await readAll(submissions, checkOne)};
 		}
 	}
 
@@ -8781,8 +8762,7 @@ ${reason}`
 				finished.set(id, {verdict: status, title: problemName(page), metrics: [time, memory], url});
 				return true;
 			};
-			const checks = await Promise.allSettled(submissions.map(checkOne));
-			return {finished, ok: checks.every((result) => result.status === "fulfilled" && result.value)};
+			return {finished, ok: await readAll(submissions, checkOne)};
 		}
 	}
 
@@ -11502,107 +11482,6 @@ ${css}`,
 		};
 	}
 
-	// CpToolkit/src/ui/tooltip/tooltip.css
-	var tooltip_default = `.tooltip {
-	position: fixed;
-	z-index: 2147483000;
-	padding: 3px 8px;
-	border: 1px solid var(--cp-border);
-	border-radius: 4px;
-	background: var(--cp-text);
-	box-shadow: 0 2px 6px rgb(0 0 0 / 30%);
-	color: var(--cp-surface);
-	font-size: 12px;
-	white-space: nowrap;
-	pointer-events: none;
-	transform: translateX(-50%);
-}
-`;
-
-	// CpToolkit/src/ui/tooltip/tooltip.ts
-	var GAP_PX = 6;
-	var tooltips = [];
-	var bubble = null;
-	var listening2 = false;
-	var hovered = null;
-
-	function ensureBubble() {
-		if (bubble?.isConnected) return bubble;
-		const element = h("div", {className: "tooltip", hidden: true});
-		const host = h("div");
-		host.attachShadow({mode: "open"}).append(
-			h("style", {
-				textContent: `${theme_default}
-${tooltip_default}`,
-			}),
-			element,
-		);
-		document.body.append(host);
-		bubble = element;
-		return element;
-	}
-
-	function place(element, anchor) {
-		const {left, top, bottom, width} = anchor.getBoundingClientRect();
-		const above = top - element.offsetHeight - GAP_PX;
-		element.style.left = `${left + width / 2}px`;
-		element.style.top = `${above >= 0 ? above : bottom + GAP_PX}px`;
-	}
-
-	function refresh() {
-		for (const {anchor, text} of tooltips) {
-			const element = anchor();
-			const label = element?.contains(hovered) ? text() : null;
-			if (!element || label === null) continue;
-			const target = ensureBubble();
-			target.textContent = label;
-			target.hidden = false;
-			place(target, element);
-			return;
-		}
-		if (bubble) bubble.hidden = true;
-	}
-
-	function onPointerMove({target}) {
-		hovered = target instanceof Node ? target : null;
-		refresh();
-	}
-
-	function addTooltip(anchor, text) {
-		if (!listening2) {
-			document.addEventListener("mouseover", onPointerMove);
-			document.addEventListener("click", refresh);
-			listening2 = true;
-		}
-		tooltips.push({anchor, text});
-	}
-
-	// CpToolkit/src/ui/button/code-tools.ts
-	var DEFAULT_PLACE = {selector: ".editor-buttons"};
-	var ROW_ATTRIBUTE = "data-cp-code-tools";
-
-	function codeToolAnchor(place = DEFAULT_PLACE) {
-		return document.querySelector(place.selector);
-	}
-
-	function placeCodeTool(button, place = DEFAULT_PLACE) {
-		const anchor = codeToolAnchor(place);
-		if (!anchor) return false;
-		if (place.before) rowBefore(anchor).append(button);
-		else if (anchor.matches("button, input, a, select, textarea, label")) anchor.after(button);
-		else anchor.append(button);
-		return true;
-	}
-
-	function rowBefore(anchor) {
-		const previous = anchor.previousElementSibling;
-		if (previous?.hasAttribute(ROW_ATTRIBUTE)) return previous;
-		const row = document.createElement("div");
-		row.setAttribute(ROW_ATTRIBUTE, "");
-		anchor.before(row);
-		return row;
-	}
-
 	// CpToolkit/src/features/easy-test/easy-test.css
 	var easy_test_default = `select,
 textarea,
@@ -11923,6 +11802,215 @@ summary {
 		}
 	}
 
+	// CpToolkit/src/ui/button/code-tools.ts
+	var DEFAULT_PLACE = {selector: ".editor-buttons"};
+	var ROW_ATTRIBUTE = "data-cp-code-tools";
+
+	function codeToolAnchor(place = DEFAULT_PLACE) {
+		return document.querySelector(place.selector);
+	}
+
+	function placeCodeTool(button, place = DEFAULT_PLACE) {
+		const anchor = codeToolAnchor(place);
+		if (!anchor) return false;
+		if (place.before) rowBefore(anchor).append(button);
+		else if (anchor.matches("button, input, a, select, textarea, label")) anchor.after(button);
+		else anchor.append(button);
+		return true;
+	}
+
+	function rowBefore(anchor) {
+		const previous = anchor.previousElementSibling;
+		if (previous?.hasAttribute(ROW_ATTRIBUTE)) return previous;
+		const row = document.createElement("div");
+		row.setAttribute(ROW_ATTRIBUTE, "");
+		anchor.before(row);
+		return row;
+	}
+
+	// CpToolkit/src/ui/tooltip/tooltip.css
+	var tooltip_default = `.tooltip {
+	position: fixed;
+	z-index: 2147483000;
+	padding: 3px 8px;
+	border: 1px solid var(--cp-border);
+	border-radius: 4px;
+	background: var(--cp-text);
+	box-shadow: 0 2px 6px rgb(0 0 0 / 30%);
+	color: var(--cp-surface);
+	font-size: 12px;
+	white-space: nowrap;
+	pointer-events: none;
+	transform: translateX(-50%);
+}
+`;
+
+	// CpToolkit/src/ui/tooltip/tooltip.ts
+	var GAP_PX = 6;
+	var tooltips = [];
+	var bubble = null;
+	var listening2 = false;
+	var hovered = null;
+
+	function ensureBubble() {
+		if (bubble?.isConnected) return bubble;
+		const element = h("div", {className: "tooltip", hidden: true});
+		const host = h("div");
+		host.attachShadow({mode: "open"}).append(
+			h("style", {
+				textContent: `${theme_default}
+${tooltip_default}`,
+			}),
+			element,
+		);
+		document.body.append(host);
+		bubble = element;
+		return element;
+	}
+
+	function place(element, anchor) {
+		const {left, top, bottom, width} = anchor.getBoundingClientRect();
+		const above = top - element.offsetHeight - GAP_PX;
+		element.style.left = `${left + width / 2}px`;
+		element.style.top = `${above >= 0 ? above : bottom + GAP_PX}px`;
+	}
+
+	function refresh() {
+		for (const {anchor, text} of tooltips) {
+			const element = anchor();
+			const label = element?.contains(hovered) ? text() : null;
+			if (!element || label === null) continue;
+			const target = ensureBubble();
+			target.textContent = label;
+			target.hidden = false;
+			place(target, element);
+			return;
+		}
+		if (bubble) bubble.hidden = true;
+	}
+
+	function onPointerMove({target}) {
+		hovered = target instanceof Node ? target : null;
+		refresh();
+	}
+
+	function addTooltip(anchor, text) {
+		if (!listening2) {
+			document.addEventListener("mouseover", onPointerMove);
+			document.addEventListener("click", refresh);
+			listening2 = true;
+		}
+		tooltips.push({anchor, text});
+	}
+
+	// CpToolkit/src/features/easy-test/site-buttons.ts
+	class SiteButtons {
+		options;
+		placed = [];
+		runButtons = [];
+		submitButton;
+		generation = 0;
+		runnable = false;
+
+		constructor(options) {
+			this.options = options;
+		}
+
+		place() {
+			for (const element of this.placed.splice(0)) element.remove();
+			this.runButtons.length = 0;
+			this.submitButton = undefined;
+			this.placeTestButtons();
+			this.placeRestoreButton();
+		}
+
+		setRunnable(runnable) {
+			this.runnable = runnable;
+			for (const button of this.runButtons) button.classList.toggle("disabled", !runnable);
+			this.showSubmitState();
+		}
+
+		showSubmitState() {
+			const button = this.submitButton;
+			if (!button) return;
+			const pending = this.options.submitPending();
+			button.textContent = this.options.translate(pending ? "easyTest.cancelSubmit" : "easyTest.testAndSubmit");
+			button.classList.toggle("btn-info", !pending);
+			button.classList.toggle("btn-warning", pending);
+			button.classList.toggle("disabled", !pending && !this.runnable);
+		}
+
+		createButton(label, className, onClick) {
+			const button = h("button", {
+				type: "button",
+				className: `btn ${className} ${PAGE_BUTTON_CLASS}`,
+				textContent: label,
+				onclick: onClick,
+			});
+			button.classList.toggle("disabled", !this.runnable);
+			this.runButtons.push(button);
+			return button;
+		}
+
+		createTestButton(label, className, shortcut, onClick) {
+			const button = this.createButton(this.options.translate(label), className, onClick);
+			addTooltip(() => button, shortcut);
+			button.style.marginLeft = "1rem";
+			return button;
+		}
+
+		placeTestButtons() {
+			const {site, actions, shortcuts, submitPending} = this.options;
+			const {testButtons} = site.mounts;
+			if (!(testButtons instanceof Element)) return;
+			const submitKey = () => (submitPending() ? null : shortcuts.keyOf(SHORTCUT_ACTIONS.testAndSubmit));
+			this.submitButton = this.createTestButton("easyTest.testAndSubmit", "btn-info", submitKey, () => {
+				if (submitPending()) actions.cancelSubmit();
+				else actions.testAndSubmit();
+			});
+			const testAllButton = this.createTestButton(
+				"easyTest.testAll",
+				"btn-default btn-sm",
+				() => shortcuts.keyOf(SHORTCUT_ACTIONS.testAll),
+				() => actions.testAll(),
+			);
+			testButtons.append(this.submitButton, testAllButton);
+			this.placed.push(this.submitButton, testAllButton);
+			this.showSubmitState();
+		}
+
+		placeRestoreButton() {
+			const {target, translate, actions} = this.options;
+			if (!target) return;
+			const button = h("button", {
+				type: "button",
+				className: `btn btn-danger btn-sm ${PAGE_BUTTON_CLASS}`,
+				textContent: translate("easyTest.restore"),
+				onclick: () => actions.restore(),
+			});
+			if (placeCodeTool(button, target.codeTools)) this.placed.push(button);
+		}
+
+		placeSampleButtons() {
+			const {samples, translate, actions} = this.options;
+			const generation = ++this.generation;
+			samples().then((read) => {
+				if (generation !== this.generation) return;
+				const label = translate("easyTest.run");
+				for (const sample of read) {
+					for (const anchor of sample.anchors) {
+						if (!(anchor instanceof Element)) continue;
+						const button = this.createButton(label, "btn-primary btn-sm", () => actions.runSample(sample));
+						button.style.verticalAlign = "top";
+						button.style.marginLeft = "0.5em";
+						anchor.after(button);
+						this.placed.push(button);
+					}
+				}
+			});
+		}
+	}
+
 	// CpToolkit/src/features/easy-test/views.ts
 	function toneOf(status) {
 		if (status === "AC") return "success";
@@ -12157,19 +12245,15 @@ summary {
 		dock;
 		panel;
 		savedCodes;
-		buttons = [];
+		siteButtons;
 		resultList = h("div", {className: "row"});
 		selection;
 		session;
 		environmentView = {
 			show: (candidates, selected) => this.showEnvironment(candidates, selected),
 		};
-		submitButton;
-		placed = [];
-		generation = 0;
 		task = "";
 		activeRuns = 0;
-		runnable = false;
 		currentRunner = "";
 		site;
 		context;
@@ -12181,7 +12265,22 @@ summary {
 			this.selection = new RunnerSelection(() => site.language(), runners, state);
 			this.session = new TestSession(runners, this.selection, {
 				onBusyChange: () => this.updateRunnable(),
-				onSubmitChange: () => this.showSubmitState(),
+				onSubmitChange: () => this.siteButtons.showSubmitState(),
+			});
+			this.siteButtons = new SiteButtons({
+				site,
+				translate,
+				shortcuts: context.shortcuts,
+				target: context.judge?.submission,
+				submitPending: () => this.session.submitPending,
+				samples: () => this.readSamples(),
+				actions: {
+					testAndSubmit: () => void this.testAndSubmit(),
+					cancelSubmit: () => this.session.cancelSubmit(),
+					testAll: () => void this.testAll(),
+					restore: () => this.restore(),
+					runSample: (sample) => void this.runSample(sample),
+				},
 			});
 			this.savedCodes = new SavedCodes(state, options.savedCodeLimit);
 			this.dock = createDock({
@@ -12211,15 +12310,14 @@ summary {
 		}
 
 		mount() {
-			for (const element of this.placed.splice(0)) element.remove();
-			this.buttons.length = 0;
-			this.submitButton = undefined;
 			this.resultList.remove();
 			const task = this.site.taskUri();
 			if (task !== this.task) this.resultList.replaceChildren();
 			this.task = task;
-			this.placeButtons();
-			this.placeSampleButtons();
+			this.siteButtons.place();
+			const {results} = this.site.mounts;
+			if (results instanceof Element) results.append(this.resultList);
+			this.siteButtons.placeSampleButtons();
 		}
 
 		remount() {
@@ -12227,81 +12325,6 @@ summary {
 			this.dock.setHidden(!visible);
 			this.mount();
 			if (visible) this.refreshEnvironment();
-		}
-
-		createButton(label, className, onClick) {
-			const button = h("button", {
-				type: "button",
-				className: `btn ${className} ${PAGE_BUTTON_CLASS}`,
-				textContent: label,
-				onclick: onClick,
-			});
-			button.classList.toggle("disabled", !this.runnable);
-			this.buttons.push(button);
-			return button;
-		}
-
-		createTestButton(label, className, shortcut, onClick) {
-			const button = this.createButton(this.context.translate(label), className, onClick);
-			addTooltip(() => button, shortcut);
-			button.style.marginLeft = "1rem";
-			return button;
-		}
-
-		placeButtons() {
-			const {translate} = this.context;
-			const {testButtons, results} = this.site.mounts;
-			if (testButtons instanceof Element) {
-				const {shortcuts} = this.context;
-				const submitKey = () =>
-					this.session.submitPending ? null : shortcuts.keyOf(SHORTCUT_ACTIONS.testAndSubmit);
-				this.submitButton = this.createTestButton("easyTest.testAndSubmit", "btn-info", submitKey, () => {
-					if (this.session.submitPending) this.session.cancelSubmit();
-					else this.testAndSubmit();
-				});
-				const testAllButton = this.createTestButton(
-					"easyTest.testAll",
-					"btn-default btn-sm",
-					() => shortcuts.keyOf(SHORTCUT_ACTIONS.testAll),
-					() => void this.testAll(),
-				);
-				testButtons.append(this.submitButton, testAllButton);
-				this.placed.push(this.submitButton, testAllButton);
-				this.showSubmitState();
-			}
-			const target = this.context.judge?.submission;
-			if (target) {
-				const restoreButton = h("button", {
-					type: "button",
-					className: `btn btn-danger btn-sm ${PAGE_BUTTON_CLASS}`,
-					textContent: translate("easyTest.restore"),
-					onclick: () => this.restore(),
-				});
-				if (placeCodeTool(restoreButton, target.codeTools)) this.placed.push(restoreButton);
-			}
-			if (results instanceof Element) results.append(this.resultList);
-		}
-
-		placeSampleButtons() {
-			const generation = ++this.generation;
-			this.readSamples().then((samples) => {
-				if (generation !== this.generation) return;
-				const label = this.context.translate("easyTest.run");
-				for (const sample of samples) {
-					for (const anchor of sample.anchors) {
-						if (!(anchor instanceof Element)) continue;
-						const button = this.createButton(
-							label,
-							"btn-primary btn-sm",
-							() => void this.runSample(sample),
-						);
-						button.style.verticalAlign = "top";
-						button.style.marginLeft = "0.5em";
-						anchor.after(button);
-						this.placed.push(button);
-					}
-				}
-			});
 		}
 
 		watchSource() {
@@ -12375,20 +12398,9 @@ summary {
 		}
 
 		updateRunnable() {
-			this.runnable = this.site.language() !== null && !this.session.busy;
-			this.panel.setRunnable(this.runnable);
-			for (const button of this.buttons) button.classList.toggle("disabled", !this.runnable);
-			this.showSubmitState();
-		}
-
-		showSubmitState() {
-			const button = this.submitButton;
-			if (!button) return;
-			const pending = this.session.submitPending;
-			button.textContent = this.context.translate(pending ? "easyTest.cancelSubmit" : "easyTest.testAndSubmit");
-			button.classList.toggle("btn-info", !pending);
-			button.classList.toggle("btn-warning", pending);
-			button.classList.toggle("disabled", !pending && !this.runnable);
+			const runnable = this.site.language() !== null && !this.session.busy;
+			this.panel.setRunnable(runnable);
+			this.siteButtons.setRunnable(runnable);
 		}
 
 		snapshot(allowableError) {

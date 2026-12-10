@@ -11,12 +11,10 @@ import {SHORTCUT_ACTIONS} from "@application/shortcuts/shortcut-actions";
 import {createDock, type Dock, type DockTab} from "@ui/dock/dock";
 import {h, injectStyle} from "@ui/element";
 import {showActionWarning} from "@ui/toast/toast";
-import {addTooltip} from "@ui/tooltip/tooltip";
-import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
-import {placeCodeTool} from "@ui/button/code-tools";
 import css from "./easy-test.css" with {type: "text"};
 import resultRowCss from "./result-row.css" with {type: "text"};
 import {SavedCodes} from "./saved-code";
+import {SiteButtons} from "./site-buttons";
 import {createResultRow, createResultView, createTestPanel, type TestPanel, toneOf} from "./views";
 
 const PRECOMPILE_DELAY_MS = 180;
@@ -40,22 +38,16 @@ class EasyTest {
 	private readonly dock: Dock;
 	private readonly panel: TestPanel;
 	private readonly savedCodes: SavedCodes;
-	private readonly buttons: HTMLElement[] = [];
+	private readonly siteButtons: SiteButtons;
 	private readonly resultList = h("div", {className: "row"});
 	private readonly selection: RunnerSelection;
 	private readonly session: TestSession;
 	private readonly environmentView: EnvironmentView = {
 		show: (candidates, selected) => this.showEnvironment(candidates, selected),
 	};
-	private submitButton: HTMLButtonElement | undefined;
-	/** サイトの画面に置いた要素。画面が作り直されたら置き直す。 */
-	private readonly placed: Element[] = [];
-	/** 置き直した回数。前の画面のサンプルを読み終えても、ボタンは置かない。 */
-	private generation = 0;
 	private task = "";
 	/** 準備中または判定中の操作数。重ねて実行したときは最後の操作が終わってから許容誤差の欄を戻す。 */
 	private activeRuns = 0;
-	private runnable = false;
 	private currentRunner = "";
 	private readonly site: JudgeSite;
 	private readonly context: Context;
@@ -67,7 +59,22 @@ class EasyTest {
 		this.selection = new RunnerSelection(() => site.language(), runners, state);
 		this.session = new TestSession(runners, this.selection, {
 			onBusyChange: () => this.updateRunnable(),
-			onSubmitChange: () => this.showSubmitState(),
+			onSubmitChange: () => this.siteButtons.showSubmitState(),
+		});
+		this.siteButtons = new SiteButtons({
+			site,
+			translate,
+			shortcuts: context.shortcuts,
+			target: context.judge?.submission,
+			submitPending: () => this.session.submitPending,
+			samples: () => this.readSamples(),
+			actions: {
+				testAndSubmit: () => void this.testAndSubmit(),
+				cancelSubmit: () => this.session.cancelSubmit(),
+				testAll: () => void this.testAll(),
+				restore: () => this.restore(),
+				runSample: (sample) => void this.runSample(sample),
+			},
 		});
 		this.savedCodes = new SavedCodes(state, options.savedCodeLimit);
 		this.dock = createDock({css, toggleLabel: "Easy Test+", closeLabel: translate("settings.close")});
@@ -94,16 +101,15 @@ class EasyTest {
 
 	/** サイトの画面にボタンと結果の欄を置く。 */
 	private mount(): void {
-		for (const element of this.placed.splice(0)) element.remove();
-		this.buttons.length = 0;
-		this.submitButton = undefined;
 		this.resultList.remove();
 		// 別の問題へ移ったら、前の問題の結果は残さない
 		const task = this.site.taskUri();
 		if (task !== this.task) this.resultList.replaceChildren();
 		this.task = task;
-		this.placeButtons();
-		this.placeSampleButtons();
+		this.siteButtons.place();
+		const {results} = this.site.mounts;
+		if (results instanceof Element) results.append(this.resultList);
+		this.siteButtons.placeSampleButtons();
 	}
 
 	/** 問題の画面が作り直されたら置き直し、問題の画面が無ければパネルも隠す。 */
@@ -112,73 +118,6 @@ class EasyTest {
 		this.dock.setHidden(!visible);
 		this.mount();
 		if (visible) void this.refreshEnvironment();
-	}
-
-	/** 実行中でも次の実行を受け付けるので、見た目だけを切り替える。 */
-	private createButton(label: string, className: string, onClick: () => void): HTMLButtonElement {
-		const button = h("button", {
-			type: "button",
-			className: `btn ${className} ${PAGE_BUTTON_CLASS}`,
-			textContent: label,
-			onclick: onClick,
-		});
-		button.classList.toggle("disabled", !this.runnable);
-		this.buttons.push(button);
-		return button;
-	}
-
-	private createTestButton(label: MessageKey, className: string, shortcut: () => string | null, onClick: () => void): HTMLButtonElement {
-		const button = this.createButton(this.context.translate(label), className, onClick);
-		addTooltip(() => button, shortcut);
-		button.style.marginLeft = "1rem";
-		return button;
-	}
-
-	private placeButtons(): void {
-		const {translate} = this.context;
-		const {testButtons, results} = this.site.mounts;
-		if (testButtons instanceof Element) {
-			// 中止のボタンの間は、ショートカットでは中止できない
-			const {shortcuts} = this.context;
-			const submitKey = (): string | null => this.session.submitPending ? null : shortcuts.keyOf(SHORTCUT_ACTIONS.testAndSubmit);
-			this.submitButton = this.createTestButton("easyTest.testAndSubmit", "btn-info", submitKey, () => {
-				if (this.session.submitPending) this.session.cancelSubmit();
-				else void this.testAndSubmit();
-			});
-			const testAllButton = this.createTestButton("easyTest.testAll", "btn-default btn-sm", () => shortcuts.keyOf(SHORTCUT_ACTIONS.testAll), () => void this.testAll());
-			testButtons.append(this.submitButton, testAllButton);
-			this.placed.push(this.submitButton, testAllButton);
-			this.showSubmitState();
-		}
-		const target = this.context.judge?.submission;
-		if (target) {
-			const restoreButton = h("button", {
-				type: "button",
-				className: `btn btn-danger btn-sm ${PAGE_BUTTON_CLASS}`,
-				textContent: translate("easyTest.restore"),
-				onclick: () => this.restore(),
-			});
-			if (placeCodeTool(restoreButton, target.codeTools)) this.placed.push(restoreButton);
-		}
-		if (results instanceof Element) results.append(this.resultList);
-	}
-
-	private placeSampleButtons(): void {
-		const generation = ++this.generation;
-		void this.readSamples().then((samples) => {
-			if (generation !== this.generation) return;
-			const label = this.context.translate("easyTest.run");
-			for (const sample of samples) {
-				for (const anchor of sample.anchors) {
-					if (!(anchor instanceof Element)) continue;
-					const button = this.createButton(label, "btn-primary btn-sm", () => void this.runSample(sample));
-					button.style.verticalAlign = "top";
-					button.style.marginLeft = "0.5em";
-					anchor.after(button);
-					this.placed.push(button);
-				}
-			}
-		});
 	}
 
 	/** 選んでいる言語を Local Runner が扱えるときだけ、編集中のコードをコンパイルしておく。 */
@@ -234,21 +173,9 @@ class EasyTest {
 
 	private updateRunnable(): void {
 		// 実行先は押した時点で調べ直す。ページを開いた後に Runner を起動する場合も受け付ける。
-		this.runnable = this.site.language() !== null && !this.session.busy;
-		this.panel.setRunnable(this.runnable);
-		for (const button of this.buttons) button.classList.toggle("disabled", !this.runnable);
-		this.showSubmitState();
-	}
-
-	/** 提出の予定がある間は、Test & Submit のボタンを中止のボタンにする。 */
-	private showSubmitState(): void {
-		const button = this.submitButton;
-		if (!button) return;
-		const pending = this.session.submitPending;
-		button.textContent = this.context.translate(pending ? "easyTest.cancelSubmit" : "easyTest.testAndSubmit");
-		button.classList.toggle("btn-info", !pending);
-		button.classList.toggle("btn-warning", pending);
-		button.classList.toggle("disabled", !pending && !this.runnable);
+		const runnable = this.site.language() !== null && !this.session.busy;
+		this.panel.setRunnable(runnable);
+		this.siteButtons.setRunnable(runnable);
 	}
 
 	private snapshot(allowableError?: number): RunSnapshot {

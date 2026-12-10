@@ -1,11 +1,8 @@
 import {safeJsonParse} from "@atcoder-tools/shared";
-import {languageCatalog} from "@catalog/tables";
-import {resolveFamily} from "@domain/execution/language";
-import type {JudgeLanguage} from "@domain/execution/result";
-import type {JudgeMounts, JudgeSite, SampleCase} from "@application/ports/judge-site";
+import type {JudgeMounts, SampleCase} from "@application/ports/judge-site";
 import type {HttpClient} from "@application/ports/services";
 import {type AceEditor, pageGlobals} from "@adapters/page/globals";
-import {onEditorInput, onOptionClick, watchView} from "./view-watch";
+import {SinglePageSite} from "./single-page-site";
 
 /** data/judges/aoj.yaml の connect と同じホスト。問題文の言語に関係なく、入出力例を取得できる。 */
 const SAMPLE_API_URL = "https://judgedat.u-aizu.ac.jp/testcases/samples/";
@@ -32,12 +29,15 @@ export function aojSubmitButton(): HTMLElement | null {
 	return buttons.find((button) => button.textContent?.trim() === "Submit") ?? null;
 }
 
-export class AojSite implements JudgeSite {
+export class AojSite extends SinglePageSite {
 	readonly id = "aoj";
+	protected readonly languageOption = ".el-select-dropdown__item";
+	protected readonly editorElement = "#editor";
 	private readonly http: HttpClient;
 	private readonly cache = new Map<string, Promise<readonly ApiSample[]>>();
 
 	constructor(http: HttpClient) {
+		super();
 		this.http = http;
 	}
 
@@ -54,40 +54,14 @@ export class AojSite implements JudgeSite {
 		return element ? pageGlobals().ace?.edit(element) ?? null : null;
 	}
 
-	taskUri(): string {
-		return location.href;
-	}
-
-	language(): JudgeLanguage | null {
+	protected selectedLanguage(): {id: string; label: string} | null {
 		const value = document.querySelector<HTMLInputElement>(LANGUAGE_INPUT)?.value;
-		if (!value) return null;
-		const label = LANGUAGE_LABELS[value] ?? value;
-		return {id: value, label, family: resolveFamily(languageCatalog, label)};
+		return value ? {id: value, label: LANGUAGE_LABELS[value] ?? value} : null;
 	}
 
-	/** 選択肢は開くまで作られないので、選んでいる言語だけを返す。 */
-	languages(): readonly JudgeLanguage[] {
-		const language = this.language();
-		return language ? [language] : [];
-	}
-
-	/** 言語の切り替えは、この画面では使わない。 */
-	selectLanguage(_id: string): void {
-	}
-
-	onLanguageChange(listener: () => void): void {
-		onOptionClick(".el-select-dropdown__item", listener);
-	}
-
-	onSourceChange(listener: () => void): void {
-		onEditorInput("#editor", listener);
-	}
-
-	onViewChange(listener: () => void): void {
-		watchView(() => {
-			const footer = document.querySelector(FOOTER);
-			return footer ? [location.pathname, footer, ...sampleHeadings()] : [];
-		}, listener);
+	protected viewElements(): readonly unknown[] {
+		const footer = document.querySelector(FOOTER);
+		return footer ? [location.pathname, footer, ...sampleHeadings()] : [];
 	}
 
 	sourceCode(): string {

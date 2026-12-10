@@ -106,23 +106,17 @@ export class CodeforcesResultSource implements ResultSource {
 	}
 
 	async check(submissions: readonly PendingSubmission[]): Promise<CheckOutcome> {
-		const finished = new Map<string, SubmissionResult>();
+		const unread: CheckOutcome = {finished: new Map(), ok: false};
 		const handle = currentHandle();
-		if (!handle) return {finished, ok: false};
+		if (!handle) return unread;
 		const url = `${location.origin}/api/user.status?handle=${encodeURIComponent(handle)}&from=1&count=${RECENT_COUNT}`;
 		const response = await this.http.send({url});
 		const {status, result} = safeJsonParse<ApiResponse>(response.text, {});
-		if (response.status !== 200 || status !== "OK" || !result) return {finished, ok: false};
-		const {matched, dropped} = this.matcher.match(submissions, result.map((submission) => {
-			return {id: submission.id, submittedAt: submission.creationTimeSeconds * 1000, submission};
-		}));
-		const judged = [...matched].flatMap(([id, found]) => {
-			const {verdict} = found.submission;
-			if (!verdict || PENDING_VERDICTS.has(verdict)) return [];
-			finished.set(id, toResult(found.submission, verdict));
-			return [found];
+		if (response.status !== 200 || status !== "OK" || !result) return unread;
+		const found = result.map((submission) => ({id: submission.id, submittedAt: submission.creationTimeSeconds * 1000, submission}));
+		return this.matcher.settle(submissions, found, ({submission}) => {
+			const {verdict} = submission;
+			return !verdict || PENDING_VERDICTS.has(verdict) ? null : toResult(submission, verdict);
 		});
-		this.matcher.remember(judged);
-		return {finished, dropped, ok: true};
 	}
 }

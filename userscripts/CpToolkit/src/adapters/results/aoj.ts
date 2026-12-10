@@ -40,26 +40,20 @@ export class AojResultSource implements ResultSource {
 	}
 
 	async check(submissions: readonly PendingSubmission[]): Promise<CheckOutcome> {
-		const finished = new Map<string, SubmissionResult>();
+		const unread: CheckOutcome = {finished: new Map(), ok: false};
 		const userId = await this.loadUserId();
-		if (!userId) return {finished, ok: false};
+		if (!userId) return unread;
 		const response = await this.http.send({
 			url: `${location.origin}/api/submission_records/users/${encodeURIComponent(userId)}?page=0&size=${RECENT_COUNT}`,
 		});
 		const records = safeJsonParse<unknown>(response.text, null);
-		if (response.status !== 200 || !Array.isArray(records)) return {finished, ok: false};
+		if (response.status !== 200 || !Array.isArray(records)) return unread;
 
-		const {matched, dropped} = this.matcher.match(submissions, (records as ApiSubmission[]).map((record) => {
-			return {id: record.judgeId, submittedAt: record.submissionDate, record};
-		}));
-		const judged = [...matched].flatMap(([id, found]) => {
-			const verdict = VERDICTS[found.record.status];
-			if (!verdict) return [];
-			finished.set(id, this.toResult(found.record, verdict, userId));
-			return [found];
+		const found = (records as ApiSubmission[]).map((record) => ({id: record.judgeId, submittedAt: record.submissionDate, record}));
+		return this.matcher.settle(submissions, found, ({record}) => {
+			const verdict = VERDICTS[record.status];
+			return verdict ? this.toResult(record, verdict, userId) : null;
 		});
-		this.matcher.remember(judged);
-		return {finished, dropped, ok: true};
 	}
 
 	private toResult(record: ApiSubmission, verdict: string, userId: string): SubmissionResult {
