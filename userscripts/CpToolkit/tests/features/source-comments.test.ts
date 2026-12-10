@@ -44,6 +44,7 @@ function createContext(localRunner: LocalRunnerClient = offline) {
 	let task = taskUrl;
 	let onPaste = (_pasted: string): void => undefined;
 	let onLanguageChange = (): void => undefined;
+	let onViewChange = (): void => undefined;
 	const editor: CodeEditor = {
 		getValue: () => code,
 		setValue(next) {
@@ -69,6 +70,9 @@ function createContext(localRunner: LocalRunnerClient = offline) {
 			onLanguageChange = listener;
 		},
 		onSourceChange: () => undefined,
+		onViewChange(listener: () => void) {
+			onViewChange = listener;
+		},
 		sourceCode: () => code,
 		setSourceCode(next: string) {
 			code = next;
@@ -89,6 +93,9 @@ function createContext(localRunner: LocalRunnerClient = offline) {
 		},
 		setTask(next: string) {
 			task = next;
+		},
+		changeView() {
+			onViewChange();
 		},
 		async pasteCode(pasted: string) {
 			code = pasted;
@@ -194,6 +201,17 @@ describe("sourceComments", () => {
 			expect(context.code()).toBe("// server\n\n// top\nclass Main {}\n// end\n");
 			expect(http.requests.map(({body}) => JSON.parse(body!).mode)).toEqual(["list", "status", "header"]);
 			if (id === "codeforces") expect(judgeSite).not.toHaveBeenCalled();
+			// 問題を移るサイトでは、作り直された提出欄にボタンを置き直し、前の問題の内容を引き継がない
+			if (judge.submission?.replacesEditor) {
+				const button = document.querySelector("button.cp-button")!;
+				document.body.innerHTML = form;
+				context.setTask(`${taskUrl}_next`);
+				context.setCode("class Next {}\n");
+				context.changeView();
+				await flush();
+				expect(button.isConnected).toBe(true);
+				expect(context.code()).toBe("class Next {}\n");
+			}
 		});
 	}
 

@@ -51,7 +51,9 @@ export class CodeforcesSite extends JudgeSiteBase {
 	constructor(bridge: PageBridge) {
 		super(bridge);
 		this.textarea.dataset.cpEasyTestSource = "";
-		Object.assign(this.textarea.style, {fontFamily: "monospace", width: "100%", minHeight: "5em"});
+		Object.assign(this.textarea.style, {fontFamily: "monospace", width: "100%", minHeight: "5em", boxSizing: "border-box"});
+		// 狭い提出欄で、ボタンがそろって折り返すようにする
+		Object.assign(this.buttons.style, {display: "flex", flexWrap: "wrap", justifyContent: "center", paddingTop: "4px"});
 		document.querySelector(".submitForm")?.append(this.buttons);
 		if (!this.fastSubmitEditor) document.getElementById("pageContent")?.append(this.textarea);
 		const input = this.fileInput;
@@ -69,6 +71,11 @@ export class CodeforcesSite extends JudgeSiteBase {
 
 	get mounts(): JudgeMounts {
 		return {testButtons: this.buttons, sideButtons: this.buttons, results: document.getElementById("pageContent")};
+	}
+
+	labelSourceInput(label: string): void {
+		this.textarea.placeholder = label;
+		this.textarea.setAttribute("aria-label", label);
 	}
 
 	protected get languageSelect(): HTMLSelectElement | null {

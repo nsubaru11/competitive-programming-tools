@@ -17,8 +17,7 @@
 // @match          https://m1.codeforces.com/*
 // @match          https://m2.codeforces.com/*
 // @match          https://m3.codeforces.com/*
-// @match          https://judge.yosupo.jp/problem/*
-// @match          https://judge.yosupo.jp/submission/*
+// @match          https://judge.yosupo.jp/*
 // @match          https://paiza.jp/*
 // @match          https://yukicoder.me/problems/*
 // @match          https://yukicoder.me/submissions/*
@@ -4986,6 +4985,79 @@ a:focus > .cp-settings-entry {
 		});
 	}
 
+	// CpToolkit/src/ui/button/page-button.css
+	var page_button_default = `/* Bootstrap の無いサイトで、ページに置くボタンの見た目。色は theme.css の明るい配色にそろえる。 */
+button.cp-button {
+	box-sizing: border-box;
+	display: inline-block;
+	align-self: center;
+	margin: 3px 0 3px 8px;
+	padding: 5px 12px;
+	border: 1px solid #d0d7de;
+	border-radius: 6px;
+	background: #f6f8fa;
+	color: #1f2328;
+	font: 500 13px/1.4 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+	letter-spacing: normal;
+	text-transform: none;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+/* 入出力例の見出しに置く「Run」は、行の高さを広げない大きさにする */
+button.cp-button.btn-primary.btn-sm {
+	margin-block: 0;
+	padding: 1px 8px;
+	font-size: 11px;
+}
+
+button.cp-button:hover {
+	border-color: #59636e;
+}
+
+button.cp-button:focus-visible {
+	outline: 2px solid #0969da;
+	outline-offset: 1px;
+}
+
+button.cp-button.btn-info,
+button.cp-button.btn-primary {
+	border-color: #0969da;
+	background: #0969da;
+	color: #fff;
+}
+
+button.cp-button.btn-info:hover,
+button.cp-button.btn-primary:hover {
+	border-color: #0550ae;
+	background: #0550ae;
+}
+
+button.cp-button.btn-warning {
+	border-color: #d4a72c;
+	background: #fff8c5;
+	color: #6c5400;
+}
+
+button.cp-button.btn-danger {
+	color: #cf222e;
+}
+
+button.cp-button.disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+`;
+
+	// CpToolkit/src/ui/button/page-button.ts
+	var PAGE_BUTTON_CLASS = "cp-button";
+
+	function installPageButtonStyle() {
+		const style = document.createElement("style");
+		style.textContent = page_button_default;
+		document.head.append(style);
+	}
+
 	// CpToolkit/data/judges/aoj.yaml
 	var aoj_default = {
 		id: "aoj",
@@ -4995,9 +5067,11 @@ a:focus > .cp-settings-entry {
 		routes: {
 			page: "^/",
 		},
+		plainButtons: true,
 		navigationLists: [],
 		submission: {
 			editor: "ace",
+			replacesEditor: true,
 			editorElements: ["#editor", "#editor-div"],
 			submitButtons: [".editorFooter .submitBtn", "#submit_button"],
 		},
@@ -5085,6 +5159,7 @@ a:focus > .cp-settings-entry {
 			problem:
 				"^/(contest/[^/]+/problem|gym/[^/]+/problem|problemset/problem|group/[^/]+/contest/[^/]+/problem)/",
 		},
+		plainButtons: true,
 		navigationLists: [],
 		submission: {
 			editor: "ace",
@@ -5104,15 +5179,17 @@ a:focus > .cp-settings-entry {
 	var library_checker_default = {
 		id: "libraryChecker",
 		name: "Library Checker",
-		matches: ["https://judge.yosupo.jp/problem/*", "https://judge.yosupo.jp/submission/*"],
+		matches: ["https://judge.yosupo.jp/*"],
 		connect: ["v3.api.judge.yosupo.jp"],
 		routes: {
-			page: "^/problem/",
+			page: "^/",
 			submission: "^/submission/\\d+",
 		},
+		plainButtons: true,
 		navigationLists: [],
 		submission: {
 			editor: "monaco",
+			replacesEditor: true,
 			editorElements: [],
 			submitButtons: [],
 			labeledSubmit: {
@@ -5510,6 +5587,7 @@ a:focus > .cp-settings-entry {
 		"easyTest.invalidAllowableError":
 			"Write the allowed error as a positive number such as 1e-6 or 0.001. Forms such as 10^-6 are not accepted.",
 		"easyTest.run": "Run",
+		"easyTest.sourceInput": "Code to test and submit with Easy Test+ (choosing a file fills it in)",
 		"easyTest.testAndSubmit": "Test & Submit",
 		"easyTest.cancelSubmit": "Cancel Submission",
 		"easyTest.testAll": "Test All Samples",
@@ -5863,6 +5941,7 @@ a:focus > .cp-settings-entry {
 		"easyTest.invalidAllowableError":
 			"許容誤差は 1e-6 や 0.001 のような正の数で書いてください。10^-6 のような書き方は使えません。",
 		"easyTest.run": "Run",
+		"easyTest.sourceInput": "Easy Test+ で実行して提出するコード（ファイルを選ぶと、その内容が入ります）",
 		"easyTest.testAndSubmit": "Test & Submit",
 		"easyTest.cancelSubmit": "提出を中止",
 		"easyTest.testAll": "Test All Samples",
@@ -7286,7 +7365,18 @@ ${reason}`
 		constructor(bridge) {
 			super(bridge);
 			this.textarea.dataset.cpEasyTestSource = "";
-			Object.assign(this.textarea.style, {fontFamily: "monospace", width: "100%", minHeight: "5em"});
+			Object.assign(this.textarea.style, {
+				fontFamily: "monospace",
+				width: "100%",
+				minHeight: "5em",
+				boxSizing: "border-box",
+			});
+			Object.assign(this.buttons.style, {
+				display: "flex",
+				flexWrap: "wrap",
+				justifyContent: "center",
+				paddingTop: "4px",
+			});
 			document.querySelector(".submitForm")?.append(this.buttons);
 			if (!this.fastSubmitEditor) document.getElementById("pageContent")?.append(this.textarea);
 			const input = this.fileInput;
@@ -7313,6 +7403,11 @@ ${reason}`
 				sideButtons: this.buttons,
 				results: document.getElementById("pageContent"),
 			};
+		}
+
+		labelSourceInput(label) {
+			this.textarea.placeholder = label;
+			this.textarea.setAttribute("aria-label", label);
 		}
 
 		get languageSelect() {
@@ -7674,6 +7769,44 @@ ${reason}`
 		});
 	}
 
+	// CpToolkit/src/adapters/page/live-editor.ts
+	function liveEditor(current, events) {
+		return {
+			getValue: () => current()?.getValue() ?? "",
+			setValue: (value) => current()?.setValue(value),
+			isJava: () => current()?.isJava() ?? false,
+			languageFamily: () => current()?.languageFamily?.() ?? null,
+			commentFamily: () => current()?.commentFamily?.() ?? null,
+			identity: () => current()?.identity?.() ?? null,
+			isReadOnly: () => current()?.isReadOnly() ?? true,
+			setWritable: () => current()?.setWritable(),
+			foldTopLevel: () => current()?.foldTopLevel(),
+			foldAtCursor: () => current()?.foldAtCursor?.() ?? false,
+			unfoldAtCursor: () => current()?.unfoldAtCursor?.() ?? false,
+			...events,
+		};
+	}
+
+	function followingEditor(current) {
+		if (!current()) return null;
+		const follow = (attach) => {
+			const attached = new WeakSet();
+			const check = () => {
+				const editor = current();
+				if (!editor || attached.has(editor.source)) return;
+				attached.add(editor.source);
+				attach(editor);
+			};
+			check();
+			new MutationObserver(check).observe(document.body, {childList: true, subtree: true});
+		};
+		return liveEditor(current, {
+			onLanguageChange: (listener) => follow((editor) => editor.onLanguageChange?.(listener)),
+			onChange: (listener) => follow((editor) => editor.onChange(listener)),
+			onPaste: (listener) => follow((editor) => editor.onPaste(listener)),
+		});
+	}
+
 	// CpToolkit/src/adapters/page/code-editors.ts
 	var EDITOR_FAMILIES = {
 		python: "python3",
@@ -7703,6 +7836,10 @@ ${reason}`
 
 		constructor(editor) {
 			this.editor = editor;
+		}
+
+		get source() {
+			return this.editor;
 		}
 
 		getValue() {
@@ -7800,6 +7937,10 @@ ${reason}`
 
 		constructor(editor) {
 			this.editor = editor;
+		}
+
+		get source() {
+			return this.editor;
 		}
 
 		get model() {
@@ -7912,6 +8053,10 @@ ${reason}`
 		element;
 		view;
 
+		get source() {
+			return this.view ?? this.element;
+		}
+
 		getValue() {
 			return this.view?.state.doc.toString() ?? this.element.value;
 		}
@@ -7956,6 +8101,7 @@ ${reason}`
 	}
 
 	function findEditor(target) {
+		if (target.replacesEditor) return followingEditor(() => richEditor(target));
 		if (!target.textarea) return richEditor(target);
 		const textareaSelector = target.textarea;
 		const selector = [...target.editorElements, textareaSelector].join(",");
@@ -7971,19 +8117,8 @@ ${reason}`
 			return richEditor(target) ?? (plain && new NativeSourceEditor(plain));
 		};
 		if (!current()) return null;
-		return {
-			getValue: () => current()?.getValue() ?? "",
-			setValue: (value) => current()?.setValue(value),
-			isJava: () => current()?.isJava() ?? false,
-			languageFamily: () => current()?.languageFamily?.() ?? null,
-			commentFamily: () => current()?.commentFamily?.() ?? null,
-			identity: () => current()?.identity?.() ?? null,
+		return liveEditor(current, {
 			onLanguageChange: (listener) => richEditor(target)?.onLanguageChange?.(listener),
-			isReadOnly: () => current()?.isReadOnly() ?? true,
-			setWritable: () => current()?.setWritable(),
-			foldTopLevel: () => current()?.foldTopLevel(),
-			foldAtCursor: () => current()?.foldAtCursor?.() ?? false,
-			unfoldAtCursor: () => current()?.unfoldAtCursor?.() ?? false,
 			onChange: (listener) => current()?.onChange(listener),
 			onPaste(listener) {
 				document.addEventListener(
@@ -7996,7 +8131,7 @@ ${reason}`
 					true,
 				);
 			},
-		};
+		});
 	}
 
 	class PageCodeEditorLocator {
@@ -8024,7 +8159,7 @@ ${reason}`
 				if (found) resolve(found);
 			});
 			observer.observe(document.body, {childList: true, subtree: true});
-			const timer = setTimeout(() => resolve(null), timeoutMs);
+			const timer = target.replacesEditor ? undefined : setTimeout(() => resolve(null), timeoutMs);
 			const found = await promise;
 			observer.disconnect();
 			clearTimeout(timer);
@@ -8088,6 +8223,7 @@ ${reason}`
 		window.addEventListener("popstate", changed);
 		window.addEventListener("hashchange", changed);
 		site?.onLanguageChange(changed);
+		if (target.replacesEditor) (await judgeSite())?.onViewChange?.(changed);
 		for (const element of [
 			codeforcesLanguage(),
 			...(target.taskSelect ? document.querySelectorAll(target.taskSelect) : []),
@@ -8156,42 +8292,97 @@ ${reason}`
 	}
 
 	// CpToolkit/src/adapters/results/submit-click.ts
-	function onSubmitClick(button, listener) {
+	function onSubmitClick(isSubmit, listener) {
 		const handle = (event) => {
-			if (event.target instanceof Node && button()?.contains(event.target)) listener();
+			if (event.target instanceof Element && isSubmit(event.target)) listener();
 		};
 		document.addEventListener("click", handle, true);
 		return () => document.removeEventListener("click", handle, true);
 	}
 
-	// CpToolkit/src/adapters/results/aoj.ts
-	var VERDICTS = {0: "CE", 1: "WA", 2: "TLE", 3: "MLE", 4: "AC", 6: "OLE", 7: "RE", 8: "PE"};
-	var LAST_KEY = "result-notifier:aoj:last";
+	// CpToolkit/src/adapters/results/after-submit.ts
+	var PREFIX = "after:";
 	var SAME_SUBMIT_MS = 5000;
 	var CLOCK_SKEW_MS = 1e4;
 	var GIVE_UP_MS = 3 * 60 * 1000;
+
+	function watchSubmits(isSubmit, found) {
+		let lastClick = 0;
+		return onSubmitClick(isSubmit, () => {
+			const now = Date.now();
+			if (now - lastClick < SAME_SUBMIT_MS) return;
+			lastClick = now;
+			found([{id: `${PREFIX}${now}`, contestId: "", taskName: "", addedAt: now}]);
+		});
+	}
+
+	class SubmissionMatcher {
+		state;
+		lastKey;
+
+		constructor(state, site) {
+			this.state = state;
+			this.lastKey = `result-notifier:${site}:last`;
+		}
+
+		match(submissions, records) {
+			const oldestFirst = records.toSorted((a, b) => a.id - b.id);
+			const matched = new Map();
+			const numbered = new Set();
+			for (const {id} of submissions) {
+				if (id.startsWith(PREFIX)) continue;
+				numbered.add(id);
+				const record = oldestFirst.find((candidate) => String(candidate.id) === id);
+				if (record) matched.set(id, record);
+			}
+			const last = readStored(this.state, this.lastKey, isNumber, 0);
+			const claimed = new Set();
+			const dropped = [];
+			const timed = submissions.filter(({id}) => id.startsWith(PREFIX)).toSorted((a, b) => a.addedAt - b.addedAt);
+			for (const {id, addedAt} of timed) {
+				const record = oldestFirst.find((candidate) => {
+					return (
+						candidate.id > last &&
+						!claimed.has(candidate.id) &&
+						candidate.submittedAt >= addedAt - CLOCK_SKEW_MS
+					);
+				});
+				if (!record) {
+					if (Date.now() - addedAt > GIVE_UP_MS) dropped.push(id);
+					continue;
+				}
+				claimed.add(record.id);
+				if (numbered.has(String(record.id))) dropped.push(id);
+				else matched.set(id, record);
+			}
+			return {matched, dropped};
+		}
+
+		remember(records) {
+			const last = readStored(this.state, this.lastKey, isNumber, 0);
+			const newest = Math.max(last, ...records.map(({id}) => id));
+			if (newest > last) this.state.set(this.lastKey, newest);
+		}
+	}
+
+	// CpToolkit/src/adapters/results/aoj.ts
+	var VERDICTS = {0: "CE", 1: "WA", 2: "TLE", 3: "MLE", 4: "AC", 6: "OLE", 7: "RE", 8: "PE"};
 	var RECENT_COUNT = 10;
 
 	class AojResultSource {
 		site = "aoj";
 		intervalMs = 2000;
 		http;
-		state;
+		matcher;
 		userId = null;
 
 		constructor(http, state) {
 			this.http = http;
-			this.state = state;
+			this.matcher = new SubmissionMatcher(state, "aoj");
 		}
 
 		watch(found) {
-			let lastClick = 0;
-			return onSubmitClick(aojSubmitButton, () => {
-				const now = Date.now();
-				if (now - lastClick < SAME_SUBMIT_MS) return;
-				lastClick = now;
-				found([{id: `after:${now}`, contestId: "", taskName: "", addedAt: now}]);
-			});
+			return watchSubmits((clicked) => aojSubmitButton()?.contains(clicked) === true, found);
 		}
 
 		async check(submissions) {
@@ -8203,26 +8394,19 @@ ${reason}`
 			});
 			const records = safeJsonParse(response.text, null);
 			if (response.status !== 200 || !Array.isArray(records)) return {finished, ok: false};
-			const oldestFirst = records.toSorted((a, b) => a.judgeId - b.judgeId);
-			const last = readStored(this.state, LAST_KEY, isNumber, 0);
-			const claimed = new Set();
-			const dropped = [];
-			let newest = last;
-			for (const {id, addedAt} of submissions.toSorted((a, b) => a.addedAt - b.addedAt)) {
-				const record = oldestFirst.find(({judgeId, submissionDate}) => {
-					return judgeId > last && !claimed.has(judgeId) && submissionDate >= addedAt - CLOCK_SKEW_MS;
-				});
-				if (!record) {
-					if (Date.now() - addedAt > GIVE_UP_MS) dropped.push(id);
-					continue;
-				}
-				claimed.add(record.judgeId);
-				const verdict = VERDICTS[record.status];
-				if (!verdict) continue;
-				newest = Math.max(newest, record.judgeId);
-				finished.set(id, this.toResult(record, verdict, userId));
-			}
-			if (newest > last) this.state.set(LAST_KEY, newest);
+			const {matched, dropped} = this.matcher.match(
+				submissions,
+				records.map((record) => {
+					return {id: record.judgeId, submittedAt: record.submissionDate, record};
+				}),
+			);
+			const judged = [...matched].flatMap(([id, found]) => {
+				const verdict = VERDICTS[found.record.status];
+				if (!verdict) return [];
+				finished.set(id, this.toResult(found.record, verdict, userId));
+				return [found];
+			});
+			this.matcher.remember(judged);
 			return {finished, dropped, ok: true};
 		}
 
@@ -8387,6 +8571,11 @@ ${reason}`
 		});
 	}
 
+	function isCodeSubmit(clicked) {
+		const button = clicked.closest('input[type="submit"], button[type="submit"]');
+		return button?.closest("form")?.querySelector('[name="source"], [name="sourceFile"]') != null;
+	}
+
 	function toResult(submission, verdict) {
 		const code = VERDICTS2[verdict] ?? verdict;
 		const notes = [];
@@ -8412,17 +8601,21 @@ ${reason}`
 		site = "codeforces";
 		intervalMs = 3000;
 		http;
+		matcher;
 
-		constructor(http) {
+		constructor(http, state) {
 			this.http = http;
+			this.matcher = new SubmissionMatcher(state, "codeforces");
 		}
 
 		watch(found) {
 			const handle = currentHandle();
-			if (handle) found(collectPending2(handle, Date.now()));
-			return () => {
-				return;
-			};
+			if (!handle)
+				return () => {
+					return;
+				};
+			found(collectPending2(handle, Date.now()));
+			return watchSubmits(isCodeSubmit, found);
 		}
 
 		async check(submissions) {
@@ -8433,13 +8626,20 @@ ${reason}`
 			const response = await this.http.send({url});
 			const {status, result} = safeJsonParse(response.text, {});
 			if (response.status !== 200 || status !== "OK" || !result) return {finished, ok: false};
-			const waiting = new Set(submissions.map(({id}) => id));
-			for (const submission of result) {
-				const {verdict} = submission;
-				if (!waiting.has(String(submission.id)) || !verdict || PENDING_VERDICTS.has(verdict)) continue;
-				finished.set(String(submission.id), toResult(submission, verdict));
-			}
-			return {finished, ok: true};
+			const {matched, dropped} = this.matcher.match(
+				submissions,
+				result.map((submission) => {
+					return {id: submission.id, submittedAt: submission.creationTimeSeconds * 1000, submission};
+				}),
+			);
+			const judged = [...matched].flatMap(([id, found]) => {
+				const {verdict} = found.submission;
+				if (!verdict || PENDING_VERDICTS.has(verdict)) return [];
+				finished.set(id, toResult(found.submission, verdict));
+				return [found];
+			});
+			this.matcher.remember(judged);
+			return {finished, dropped, ok: true};
 		}
 	}
 
@@ -8470,7 +8670,7 @@ ${reason}`
 				stopWaiting = null;
 			};
 			const unsubscribe = onSubmitClick(
-				() => findSubmitButton(this.target),
+				(clicked) => findSubmitButton(this.target)?.contains(clicked) === true,
 				() => {
 					stop();
 					const clickedAt = Date.now();
@@ -8513,6 +8713,8 @@ ${reason}`
 
 	// CpToolkit/src/adapters/results/yukicoder.ts
 	var SUBMISSION_PATH2 = /^\/submissions\/(\d+)\/?$/;
+	var SUBMITTED_KEY = "result-notifier:yukicoder:submittedAt";
+	var REDIRECT_MS = 60000;
 	var PENDING_PATTERN2 = /^(?:|WJ|WJ_PURE|Judge|\d+\s*\/\s*\d+.*)$/;
 
 	function cellOf(page, label) {
@@ -8530,22 +8732,31 @@ ${reason}`
 		site = "yukicoder";
 		intervalMs = 2000;
 		http;
+		state;
+		target;
 
-		constructor(http) {
+		constructor(http, state, target) {
 			this.http = http;
+			this.state = state;
+			this.target = target;
 		}
 
 		watch(found) {
 			const id = SUBMISSION_PATH2.exec(location.pathname)?.[1];
 			const status = document.querySelector("#status")?.textContent?.trim();
 			const me = document.querySelector("#usermenu-btn")?.getAttribute("href");
-			const author = cellOf(document, "ユーザー")?.querySelector("a")?.getAttribute("href");
-			if (id && status !== undefined && PENDING_PATTERN2.test(status) && me && me === author) {
-				found([{id, contestId: "", taskName: problemName(document), addedAt: Date.now()}]);
+			const links = [...(cellOf(document, "ユーザー")?.querySelectorAll("a") ?? [])];
+			if (id && status !== undefined && me && links.some((link) => link.getAttribute("href") === me)) {
+				const justSubmitted = Date.now() - readStored(this.state, SUBMITTED_KEY, isNumber, 0) < REDIRECT_MS;
+				if (justSubmitted) this.state.set(SUBMITTED_KEY, 0);
+				if (justSubmitted || PENDING_PATTERN2.test(status))
+					found([{id, contestId: "", taskName: problemName(document), addedAt: Date.now()}]);
 			}
-			return () => {
-				return;
-			};
+			const selector = this.target.submitButtons.join(",");
+			return onSubmitClick(
+				(clicked) => clicked.closest(selector) !== null,
+				() => this.state.set(SUBMITTED_KEY, Date.now()),
+			);
 		}
 
 		async check(submissions) {
@@ -8577,9 +8788,9 @@ ${reason}`
 			case "atcoder":
 				return new AtCoderResultSource(site, onAtCoderSubmissionList);
 			case "codeforces":
-				return new CodeforcesResultSource(site);
+				return new CodeforcesResultSource(site, state);
 			case "yukicoder":
-				return new YukicoderResultSource(site);
+				return target ? new YukicoderResultSource(site, state, target) : null;
 			case "aoj":
 				return new AojResultSource(site, state);
 			case "libraryChecker":
@@ -11087,7 +11298,7 @@ ${inner}
 
 .dock-panel {
 	width: 100%;
-	background: rgb(0 0 0 / 80%);
+	background: rgb(0 0 0 / 94%);
 	color: #fff;
 	pointer-events: auto;
 }
@@ -11106,15 +11317,23 @@ ${inner}
 	margin-bottom: -1px;
 	border: 1px solid #ccc;
 	border-radius: 4px 4px 0 0;
-	background: rgb(150 150 150 / 50%);
-	color: #000;
+	background: rgb(255 255 255 / 18%);
+	color: #fff;
 	line-height: 1.43;
 	cursor: pointer;
-	filter: brightness(0.75);
 }
 
 .dock-tab:hover {
-	color: #111;
+	background: rgb(255 255 255 / 30%);
+}
+
+/* 判定の色が付いたタブは、明るい地に暗い文字で、非選択のときは少し沈める */
+.dock-tab[data-tone] {
+	color: #333;
+	filter: brightness(0.8);
+}
+
+.dock-tab[data-tone]:hover {
 	filter: brightness(0.9);
 }
 
@@ -11128,12 +11347,17 @@ ${inner}
 
 .dock-tab[data-active="true"] {
 	border-bottom-color: transparent;
+	background-color: #eee;
 	color: #333;
 	filter: none;
 }
 
-.dock-tab[data-active="true"]:not([data-tone]) {
-	background: #eee;
+.dock-tab[data-active="true"][data-tone="success"] {
+	background-color: #dff0d8;
+}
+
+.dock-tab[data-active="true"][data-tone="warning"] {
+	background-color: #fcf8e3;
 }
 
 /* 見た目はタブのまま。共通のボタンの指定を打ち消し、タブ全体を押せる大きさにする */
@@ -11154,7 +11378,7 @@ ${inner}
 	padding: 0 9px 0 6px;
 	border: 0;
 	background: none;
-	color: #333;
+	color: inherit;
 	font-size: 8pt;
 	line-height: 1;
 }
@@ -11948,6 +12172,7 @@ summary {
 			});
 			this.site.onLanguageChange(() => void this.refreshEnvironment());
 			this.refreshEnvironment();
+			this.site.labelSourceInput?.(this.context.translate("easyTest.sourceInput"));
 			this.mount();
 			if (this.context.options.precompile) this.watchSource();
 			this.registerShortcuts();
@@ -11975,7 +12200,7 @@ summary {
 		createButton(label, className, onClick) {
 			const button = h("button", {
 				type: "button",
-				className: `btn ${className}`,
+				className: `btn ${className} ${PAGE_BUTTON_CLASS}`,
 				textContent: label,
 				onclick: onClick,
 			});
@@ -12015,7 +12240,7 @@ summary {
 			if (sideButtons instanceof Element) {
 				const restoreButton = h("button", {
 					type: "button",
-					className: "btn btn-danger btn-sm",
+					className: `btn btn-danger btn-sm ${PAGE_BUTTON_CLASS}`,
 					textContent: translate("easyTest.restore"),
 					onclick: () => this.restore(),
 				});
@@ -14204,7 +14429,7 @@ ${efficient_layout_default}`);
 		});
 		const button = h("button", {
 			type: "button",
-			className: "btn btn-default btn-sm",
+			className: `btn btn-default btn-sm ${PAGE_BUTTON_CLASS}`,
 			textContent: translate("sourceComments.panel"),
 			onclick: () => modal.open(),
 		});
@@ -14301,9 +14526,12 @@ ${efficient_layout_default}`);
 			const lookup = {delayMs: EDITOR_SETUP_DELAY_MS};
 			const editor = await editors.locate(target, lookup);
 			if (!editor || editor.isReadOnly()) return;
-			const mount = document.querySelector(target.commentMount ?? ".editor-buttons");
-			const button = form.submitButton();
-			if (!mount && !button) return;
+			const findMount = () => ({
+				mount: document.querySelector(target.commentMount ?? ".editor-buttons"),
+				button: form.submitButton(),
+			});
+			const first = findMount();
+			if (!target.replacesEditor && !first.mount && !first.button) return;
 			form.holdSubmitWhile(paste, () =>
 				showActionWarning({
 					place: options.notification,
@@ -14468,10 +14696,21 @@ ${efficient_layout_default}`);
 					paste.apply(editor, manual);
 				},
 			});
-			if (mount && !mount.matches("button, input, a, select, textarea, label")) mount.append(panel.button);
-			else (mount ?? button)?.after(panel.button);
+			const attach = ({mount, button}) => {
+				if (mount && !mount.matches("button, input, a, select, textarea, label")) mount.append(panel.button);
+				else (mount ?? button)?.after(panel.button);
+			};
+			attach(first);
+			let task = form.task();
 			form.observe(editor, () => {
+				if (!panel.button.isConnected) attach(findMount());
 				panel.reload();
+				if (target.replacesEditor && form.task() !== task) {
+					task = form.task();
+					inserted = {};
+					applied = false;
+					return;
+				}
 				if (!editor.getValue().trim()) return;
 				if (applied && options.runnerHeader !== "none") {
 					paste.apply(editor, {...manual, transform: (code, ctx) => process(code, ctx, true)});
@@ -16471,6 +16710,7 @@ ${wide_layout_default}`);
 		});
 		lifecycle.reach("ready").then(() => {
 			host.registerCommand(translate("settings.open"), () => panel?.open());
+			if (page?.judge.plainButtons) installPageButtonStyle();
 			if (page) addNavigationEntry(page.judge.navigationLists, host.name, () => panel?.open());
 			updates.check(Date.now()).then((status) => {
 				if (updates.claimNotification()) notifyUpdate(host.name, status, translate);

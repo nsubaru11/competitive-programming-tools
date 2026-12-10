@@ -3,6 +3,8 @@ export type SubmissionTarget = {
 	readonly editor: "ace" | "monaco" | "codemirror";
 	readonly editorElements: readonly string[];
 	readonly textarea?: string;
+	/** 読み込み直さずに問題を移り、そのたびにエディタを作り直すサイト。 */
+	readonly replacesEditor?: boolean;
 	readonly taskSelect?: string;
 	readonly commentMount?: string;
 	readonly submitButtons: readonly string[];
@@ -22,6 +24,8 @@ export type JudgeDefinition = {
 	readonly routes: Readonly<Record<string, string>>;
 	/** 設定画面へのリンクを追加するメニューのセレクタ。上から順に探す。 */
 	readonly navigationLists: readonly string[];
+	/** Bootstrap が無く、ページに置くボタンの見た目を自前で足すサイト。 */
+	readonly plainButtons?: boolean;
 	readonly submission?: SubmissionTarget;
 };
 

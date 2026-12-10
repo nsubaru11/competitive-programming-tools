@@ -2,21 +2,25 @@ id: libraryChecker
 name: Library Checker
 
 matches:
-  - https://judge.yosupo.jp/problem/*
-  - https://judge.yosupo.jp/submission/*
+  # トップページから問題へは読み込み直さずに移るので、サイト全体を対象にする
+  - https://judge.yosupo.jp/*
 
 # 提出結果を読む API のホスト。@connect に出力する
 connect:
   - v3.api.judge.yosupo.jp
 
 routes:
-  page: '^/problem/'
+  page: '^/'
   submission: '^/submission/\d+'
+
+# Bootstrap が無いので、ページに置くボタンの見た目を足す
+plainButtons: true
 
 navigationLists: []
 
 submission:
   editor: monaco
+  replacesEditor: true
   editorElements: []
   submitButtons: []
   labeledSubmit:

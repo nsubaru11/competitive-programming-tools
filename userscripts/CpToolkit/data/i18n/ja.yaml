@@ -337,6 +337,7 @@ easyTest.savedCodeLimit: コードを保存する問題数
 easyTest.allowableError: 許容誤差
 easyTest.invalidAllowableError: 許容誤差は 1e-6 や 0.001 のような正の数で書いてください。10^-6 のような書き方は使えません。
 easyTest.run: Run
+easyTest.sourceInput: Easy Test+ で実行して提出するコード（ファイルを選ぶと、その内容が入ります）
 easyTest.testAndSubmit: Test & Submit
 easyTest.cancelSubmit: 提出を中止
 easyTest.testAll: Test All Samples

@@ -3,6 +3,7 @@ import type {CommentEntry, CommentSlot, SlotContent, SourceComments} from "@appl
 import {createModal} from "@ui/dialog/modal";
 import {h} from "@ui/element";
 import {showToast, type Toast} from "@ui/toast/toast";
+import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
 import css from "./source-comments.css" with {type: "text"};
 
 const SLOT_LABELS: Readonly<Record<CommentSlot, MessageKey>> = {
@@ -146,7 +147,7 @@ export function createCommentPanel(options: PanelOptions): CommentPanel {
 	});
 	const button = h("button", {
 		type: "button",
-		className: "btn btn-default btn-sm",
+		className: `btn btn-default btn-sm ${PAGE_BUTTON_CLASS}`,
 		textContent: translate("sourceComments.panel"),
 		onclick: () => modal.open(),
 	});

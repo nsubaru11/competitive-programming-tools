@@ -21,6 +21,10 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 - “Submission notifications” now works on Codeforces, AOJ, yukicoder, and Library Checker as well as AtCoder. What starts tracking depends on the site (see [Submission notifications](docs/features/result-notifier.en.md#supported-sites)). Sites other than AtCoder have not been verified with real submissions yet.
 - Easy Test+ now works on AOJ and Library Checker. It is off by default; open the settings screen from the Tampermonkey menu to turn it on (see [Easy Test+](docs/features/easy-test.en.md#aoj-and-library-checker)). Submitting with “Test & Submit” has not been verified on these two sites.
 - Other on-page notifications now show their kind with a round icon instead of a colored left edge: red for failures and green for completed actions. Clarification and update notices are now blue.
+- The buttons added to Codeforces, AOJ, and Library Checker pages now use CP Toolkit’s design instead of the browser’s default look.
+- Fixed CP Toolkit’s buttons not appearing on Library Checker after moving to a problem from the top page or another page. Buttons and paste handling now keep working after you move to another problem on AOJ and Library Checker.
+- The input box added below Codeforces problem pages now says what it is for.
+- The panel at the bottom of the page now lets less of the text behind it show through, and unselected tabs are easier to read.
 
 ### 3.5.0
 

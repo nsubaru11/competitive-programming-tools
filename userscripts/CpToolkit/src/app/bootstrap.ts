@@ -14,6 +14,7 @@ import {createSettingsPanel, type SettingsPanel} from "@features/settings-panel/
 import {addNavigationEntry} from "@features/settings-panel/navigation-entry";
 import {notifyUpdate} from "@features/settings-panel/update-notice";
 import {readToastSettings, TOAST_SETTINGS_ID} from "@domain/settings/toast-place";
+import {installPageButtonStyle} from "@ui/button/page-button";
 import {configureToasts} from "@ui/toast/toast";
 import {createServices, judges} from "./container";
 import {features} from "./registry";
@@ -63,6 +64,7 @@ export function bootstrap(): void {
 	// ページの言語は DOM の構築後に確定するので、それを待ってから文言を決める
 	void lifecycle.reach("ready").then(() => {
 		host.registerCommand(translate("settings.open"), () => panel?.open());
+		if (page?.judge.plainButtons) installPageButtonStyle();
 		if (page) addNavigationEntry(page.judge.navigationLists, host.name, () => panel?.open());
 		// 新しいバージョンは、バージョンごとに1回だけ知らせる。設定画面にはいつでも表示する
 		void updates.check(Date.now()).then((status) => {

@@ -27,9 +27,9 @@ export function createResultSource(judge: JudgeDefinition | null, dependencies: 
 		case "atcoder":
 			return new AtCoderResultSource(site, onAtCoderSubmissionList);
 		case "codeforces":
-			return new CodeforcesResultSource(site);
+			return new CodeforcesResultSource(site, state);
 		case "yukicoder":
-			return new YukicoderResultSource(site);
+			return target ? new YukicoderResultSource(site, state, target) : null;
 		case "aoj":
 			return new AojResultSource(site, state);
 		case "libraryChecker":

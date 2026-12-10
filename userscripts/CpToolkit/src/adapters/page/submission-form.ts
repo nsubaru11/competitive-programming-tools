@@ -73,6 +73,8 @@ export async function createSubmissionForm(target: SubmissionTarget, {judgeId, b
 	window.addEventListener("popstate", changed);
 	window.addEventListener("hashchange", changed);
 	site?.onLanguageChange(changed);
+	// 読み込み直さずに問題を移るサイトでは、移ったことも知らせる
+	if (target.replacesEditor) (await judgeSite())?.onViewChange?.(changed);
 	for (const element of [codeforcesLanguage(), ...(target.taskSelect ? document.querySelectorAll(target.taskSelect) : [])]) {
 		if (element) bridge.onChange(element, changed);
 	}

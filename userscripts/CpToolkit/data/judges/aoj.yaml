@@ -11,10 +11,14 @@ connect:
 routes:
   page: '^/'
 
+# Bootstrap が無いので、ページに置くボタンの見た目を足す
+plainButtons: true
+
 navigationLists: []
 
 submission:
   editor: ace
+  replacesEditor: true
   editorElements: ['#editor', '#editor-div']
   submitButtons:
     - '.editorFooter .submitBtn'

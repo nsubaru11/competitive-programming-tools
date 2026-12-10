@@ -1,7 +1,9 @@
 import {safeJsonParse} from "@atcoder-tools/shared";
+import type {KeyValueStore} from "@application/ports/key-value-store";
 import type {HttpClient} from "@application/ports/services";
 import type {PendingSubmission} from "@application/submission/pending-submissions";
 import type {CheckOutcome, ResultSource, SubmissionResult} from "@application/submission/result-source";
+import {SubmissionMatcher, watchSubmits} from "./after-submit";
 
 /** API の判定を、ほかのサイトと同じ短い形にする。 */
 const VERDICTS: Readonly<Record<string, string>> = {
@@ -31,6 +33,7 @@ const FIRST_GYM_ID = 100_000;
 
 type ApiSubmission = {
 	readonly id: number;
+	readonly creationTimeSeconds: number;
 	readonly contestId?: number;
 	readonly problem: {readonly index: string; readonly name: string};
 	readonly verdict?: string;
@@ -60,6 +63,12 @@ function collectPending(handle: string, now: number): PendingSubmission[] {
 	});
 }
 
+/** 提出欄(貼り付け欄かファイル欄のあるフォーム)の、送信ボタンか。ログインなどの同じ見た目のボタンは除く。 */
+function isCodeSubmit(clicked: Element): boolean {
+	const button = clicked.closest('input[type="submit"], button[type="submit"]');
+	return button?.closest("form")?.querySelector('[name="source"], [name="sourceFile"]') != null;
+}
+
 function toResult(submission: ApiSubmission, verdict: string): SubmissionResult {
 	const code = VERDICTS[verdict] ?? verdict;
 	const notes: string[] = [];
@@ -81,15 +90,19 @@ export class CodeforcesResultSource implements ResultSource {
 	/** API は2秒に1回まで。 */
 	readonly intervalMs = 3000;
 	private readonly http: HttpClient;
+	private readonly matcher: SubmissionMatcher;
 
-	constructor(http: HttpClient) {
+	constructor(http: HttpClient, state: KeyValueStore) {
 		this.http = http;
+		this.matcher = new SubmissionMatcher(state, "codeforces");
 	}
 
+	/** 提出ボタンを押した時刻と、開いたページの判定中の行(ほかの端末からの提出など)の両方を待つ。 */
 	watch(found: (submissions: readonly PendingSubmission[]) => void): () => void {
 		const handle = currentHandle();
-		if (handle) found(collectPending(handle, Date.now()));
-		return () => undefined;
+		if (!handle) return () => undefined;
+		found(collectPending(handle, Date.now()));
+		return watchSubmits(isCodeSubmit, found);
 	}
 
 	async check(submissions: readonly PendingSubmission[]): Promise<CheckOutcome> {
@@ -100,12 +113,16 @@ export class CodeforcesResultSource implements ResultSource {
 		const response = await this.http.send({url});
 		const {status, result} = safeJsonParse<ApiResponse>(response.text, {});
 		if (response.status !== 200 || status !== "OK" || !result) return {finished, ok: false};
-		const waiting = new Set(submissions.map(({id}) => id));
-		for (const submission of result) {
-			const {verdict} = submission;
-			if (!waiting.has(String(submission.id)) || !verdict || PENDING_VERDICTS.has(verdict)) continue;
-			finished.set(String(submission.id), toResult(submission, verdict));
-		}
-		return {finished, ok: true};
+		const {matched, dropped} = this.matcher.match(submissions, result.map((submission) => {
+			return {id: submission.id, submittedAt: submission.creationTimeSeconds * 1000, submission};
+		}));
+		const judged = [...matched].flatMap(([id, found]) => {
+			const {verdict} = found.submission;
+			if (!verdict || PENDING_VERDICTS.has(verdict)) return [];
+			finished.set(id, toResult(found.submission, verdict));
+			return [found];
+		});
+		this.matcher.remember(judged);
+		return {finished, dropped, ok: true};
 	}
 }

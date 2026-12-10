@@ -1,21 +1,13 @@
 import {safeJsonParse} from "@atcoder-tools/shared";
-import {type KeyValueStore, readStored} from "@application/ports/key-value-store";
+import type {KeyValueStore} from "@application/ports/key-value-store";
 import type {HttpClient} from "@application/ports/services";
 import type {PendingSubmission} from "@application/submission/pending-submissions";
 import type {CheckOutcome, ResultSource, SubmissionResult} from "@application/submission/result-source";
-import {isNumber} from "@domain/validation/guards";
 import {aojSubmitButton} from "@adapters/judges/aoj";
-import {onSubmitClick} from "./submit-click";
+import {SubmissionMatcher, watchSubmits} from "./after-submit";
 
 /** API の判定の番号。載っていない番号(5 と 9)は、判定中として扱う。 */
 const VERDICTS: Readonly<Record<number, string>> = {0: "CE", 1: "WA", 2: "TLE", 3: "MLE", 4: "AC", 6: "OLE", 7: "RE", 8: "PE"};
-const LAST_KEY = "result-notifier:aoj:last";
-/** 押した直後の2回目のクリックは、同じ提出として扱う。 */
-const SAME_SUBMIT_MS = 5000;
-/** この端末とサーバーの時計のずれの許容。 */
-const CLOCK_SKEW_MS = 10_000;
-/** 提出の記録が現れないまま、この時間が過ぎたら待つのをやめる(提出できなかった場合)。 */
-const GIVE_UP_MS = 3 * 60 * 1000;
 const RECENT_COUNT = 10;
 
 type ApiSubmission = {
@@ -34,23 +26,17 @@ export class AojResultSource implements ResultSource {
 	readonly site = "aoj";
 	readonly intervalMs = 2000;
 	private readonly http: HttpClient;
-	private readonly state: KeyValueStore;
+	private readonly matcher: SubmissionMatcher;
 	private userId: string | null = null;
 
 	constructor(http: HttpClient, state: KeyValueStore) {
 		this.http = http;
-		this.state = state;
+		this.matcher = new SubmissionMatcher(state, "aoj");
 	}
 
 	/** 提出してもページが変わらず、提出の ID も分からないので、押した時刻を覚えて後で記録を探す。 */
 	watch(found: (submissions: readonly PendingSubmission[]) => void): () => void {
-		let lastClick = 0;
-		return onSubmitClick(aojSubmitButton, () => {
-			const now = Date.now();
-			if (now - lastClick < SAME_SUBMIT_MS) return;
-			lastClick = now;
-			found([{id: `after:${now}`, contestId: "", taskName: "", addedAt: now}]);
-		});
+		return watchSubmits((clicked) => aojSubmitButton()?.contains(clicked) === true, found);
 	}
 
 	async check(submissions: readonly PendingSubmission[]): Promise<CheckOutcome> {
@@ -63,26 +49,16 @@ export class AojResultSource implements ResultSource {
 		const records = safeJsonParse<unknown>(response.text, null);
 		if (response.status !== 200 || !Array.isArray(records)) return {finished, ok: false};
 
-		const oldestFirst = (records as ApiSubmission[]).toSorted((a, b) => a.judgeId - b.judgeId);
-		const last = readStored(this.state, LAST_KEY, isNumber, 0);
-		const claimed = new Set<number>();
-		const dropped: string[] = [];
-		let newest = last;
-		for (const {id, addedAt} of submissions.toSorted((a, b) => a.addedAt - b.addedAt)) {
-			const record = oldestFirst.find(({judgeId, submissionDate}) => {
-				return judgeId > last && !claimed.has(judgeId) && submissionDate >= addedAt - CLOCK_SKEW_MS;
-			});
-			if (!record) {
-				if (Date.now() - addedAt > GIVE_UP_MS) dropped.push(id);
-				continue;
-			}
-			claimed.add(record.judgeId);
-			const verdict = VERDICTS[record.status];
-			if (!verdict) continue;
-			newest = Math.max(newest, record.judgeId);
-			finished.set(id, this.toResult(record, verdict, userId));
-		}
-		if (newest > last) this.state.set(LAST_KEY, newest);
+		const {matched, dropped} = this.matcher.match(submissions, (records as ApiSubmission[]).map((record) => {
+			return {id: record.judgeId, submittedAt: record.submissionDate, record};
+		}));
+		const judged = [...matched].flatMap(([id, found]) => {
+			const verdict = VERDICTS[found.record.status];
+			if (!verdict) return [];
+			finished.set(id, this.toResult(found.record, verdict, userId));
+			return [found];
+		});
+		this.matcher.remember(judged);
 		return {finished, dropped, ok: true};
 	}
 

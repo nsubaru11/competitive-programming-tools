@@ -37,7 +37,7 @@
 
 .dock-panel {
 	width: 100%;
-	background: rgb(0 0 0 / 80%);
+	background: rgb(0 0 0 / 94%);
 	color: #fff;
 	pointer-events: auto;
 }
@@ -56,15 +56,23 @@
 	margin-bottom: -1px;
 	border: 1px solid #ccc;
 	border-radius: 4px 4px 0 0;
-	background: rgb(150 150 150 / 50%);
-	color: #000;
+	background: rgb(255 255 255 / 18%);
+	color: #fff;
 	line-height: 1.43;
 	cursor: pointer;
-	filter: brightness(0.75);
 }
 
 .dock-tab:hover {
-	color: #111;
+	background: rgb(255 255 255 / 30%);
+}
+
+/* 判定の色が付いたタブは、明るい地に暗い文字で、非選択のときは少し沈める */
+.dock-tab[data-tone] {
+	color: #333;
+	filter: brightness(0.8);
+}
+
+.dock-tab[data-tone]:hover {
 	filter: brightness(0.9);
 }
 
@@ -78,12 +86,17 @@
 
 .dock-tab[data-active="true"] {
 	border-bottom-color: transparent;
+	background-color: #eee;
 	color: #333;
 	filter: none;
 }
 
-.dock-tab[data-active="true"]:not([data-tone]) {
-	background: #eee;
+.dock-tab[data-active="true"][data-tone="success"] {
+	background-color: #dff0d8;
+}
+
+.dock-tab[data-active="true"][data-tone="warning"] {
+	background-color: #fcf8e3;
 }
 
 /* 見た目はタブのまま。共通のボタンの指定を打ち消し、タブ全体を押せる大きさにする */
@@ -104,7 +117,7 @@
 	padding: 0 9px 0 6px;
 	border: 0;
 	background: none;
-	color: #333;
+	color: inherit;
 	font-size: 8pt;
 	line-height: 1;
 }

@@ -31,6 +31,9 @@ export interface JudgeSite {
 	/** ページを読み込み直さずに問題が切り替わるサイトだけが持つ。問題の画面が現れたり変わったりしたら listener を呼ぶ。 */
 	onViewChange?(listener: () => void): void;
 
+	/** 自分で足した入力欄に、何の欄かを書く。 */
+	labelSourceInput?(label: string): void;
+
 	sourceCode(): string;
 
 	setSourceCode(code: string): void;

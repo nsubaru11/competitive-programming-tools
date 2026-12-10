@@ -41,6 +41,32 @@ describe("PageCodeEditorLocator", () => {
 		globals.unsafeWindow = {ace: {edit: () => editor}};
 		expect(await locator.locate(target, {timeoutMs: 10})).not.toBeNull();
 	});
+
+	test("エディタを作り直すサイトでは、現れるまで待ち、新しいエディタにも貼り付けの受け取り口を付ける", async () => {
+		const flush = () => new Promise((resolve) => setTimeout(resolve));
+		const listeners: Array<(event: {text: string}) => void> = [];
+		const create = (value: string) => ({
+			getValue: () => value,
+			on: (_name: string, listener: (event: {text: string}) => void) => listeners.push(listener),
+		});
+		let current = create("first");
+		document.body.innerHTML = "";
+		globals.unsafeWindow = {ace: {edit: () => current}};
+		const found = new PageCodeEditorLocator().locate({...target, replacesEditor: true}, {timeoutMs: 1});
+		await new Promise((resolve) => setTimeout(resolve, 5));
+		document.body.innerHTML = '<div id="editor"></div>';
+		const editor = (await found)!;
+		const pasted: string[] = [];
+		editor.onPaste((text) => pasted.push(text));
+		current = create("second");
+		document.body.innerHTML = '<div id="editor"></div>';
+		await flush();
+		expect(editor.getValue()).toBe("second");
+		listeners.at(-1)!({text: "pasted"});
+		expect(pasted).toEqual(["pasted"]);
+		expect(listeners).toHaveLength(2);
+		document.body.innerHTML = "";
+	});
 });
 
 describe("WorkerTicker", () => {

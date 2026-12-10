@@ -13,15 +13,15 @@
 
 ## Supported sites
 
-| Site            | What starts tracking                                                       | Polling interval                       |
-|-----------------|----------------------------------------------------------------------------|----------------------------------------|
-| AtCoder         | A pending submission appears on My Submissions                             | Set by the site (at least one second)  |
-| Codeforces      | Your own pending submission appears in a submission list                   | 3 seconds                              |
-| AOJ             | You press the submit button on a problem page                              | 2 seconds                              |
-| yukicoder       | You view the details page of your own pending submission                   | 2 seconds                              |
-| Library Checker | You press the submit button on a problem page and reach the submission page | 2 seconds                              |
+| Site            | What starts tracking                                                        | Polling interval                      |
+|-----------------|-----------------------------------------------------------------------------|---------------------------------------|
+| AtCoder         | A pending submission appears on My Submissions                              | Set by the site (at least one second) |
+| Codeforces      | You press a submit button, or your pending submission is listed             | 3 seconds                             |
+| AOJ             | You press the submit button on a problem page                               | 2 seconds                             |
+| yukicoder       | You press the submit button, or you view your pending submission            | 2 seconds                             |
+| Library Checker | You press the submit button on a problem page and reach the submission page | 2 seconds                             |
 
-AOJ stays on the same page after submitting, so the script looks for the record created after you pressed the button. It gives up if none appears within three minutes.
+On AOJ and Codeforces, the script looks for the record created after you pressed the submit button, so you are notified even if judging has finished before the next page opens. It gives up if no record appears within three minutes. On yukicoder, your own submission page opened within one minute of pressing the button is reported even if it has already been judged.
 
 paiza is not supported. Sites other than AtCoder have not been verified with real submissions yet.
 
@@ -39,5 +39,5 @@ paiza is not supported. Sites other than AtCoder have not been verified with rea
 
 ## Pages
 
-- All AtCoder, Codeforces, and AOJ pages
-- Problem and submission pages on yukicoder and Library Checker
+- All AtCoder, Codeforces, AOJ, and Library Checker pages
+- Problem and submission pages on yukicoder

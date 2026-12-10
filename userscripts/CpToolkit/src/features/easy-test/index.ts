@@ -12,6 +12,7 @@ import {createDock, type Dock, type DockTab} from "@ui/dock/dock";
 import {h, injectStyle} from "@ui/element";
 import {showActionWarning} from "@ui/toast/toast";
 import {addTooltip} from "@ui/tooltip/tooltip";
+import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
 import css from "./easy-test.css" with {type: "text"};
 import resultRowCss from "./result-row.css" with {type: "text"};
 import {SavedCodes} from "./saved-code";
@@ -84,6 +85,7 @@ class EasyTest {
 		});
 		this.site.onLanguageChange(() => void this.refreshEnvironment());
 		void this.refreshEnvironment();
+		this.site.labelSourceInput?.(this.context.translate("easyTest.sourceInput"));
 		this.mount();
 		if (this.context.options.precompile) this.watchSource();
 		this.registerShortcuts();
@@ -115,7 +117,7 @@ class EasyTest {
 	private createButton(label: string, className: string, onClick: () => void): HTMLButtonElement {
 		const button = h("button", {
 			type: "button",
-			className: `btn ${className}`,
+			className: `btn ${className} ${PAGE_BUTTON_CLASS}`,
 			textContent: label,
 			onclick: onClick,
 		});
@@ -150,7 +152,7 @@ class EasyTest {
 		if (sideButtons instanceof Element) {
 			const restoreButton = h("button", {
 				type: "button",
-				className: "btn btn-danger btn-sm",
+				className: `btn btn-danger btn-sm ${PAGE_BUTTON_CLASS}`,
 				textContent: translate("easyTest.restore"),
 				onclick: () => this.restore(),
 			});

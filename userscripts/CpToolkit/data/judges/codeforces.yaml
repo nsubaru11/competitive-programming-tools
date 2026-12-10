@@ -12,6 +12,9 @@ routes:
   page: '^/'
   problem: '^/(contest/[^/]+/problem|gym/[^/]+/problem|problemset/problem|group/[^/]+/contest/[^/]+/problem)/'
 
+# Bootstrap が無いので、ページに置くボタンの見た目を足す
+plainButtons: true
+
 navigationLists: []
 
 submission:

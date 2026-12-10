@@ -1,9 +1,16 @@
 import {safeJsonParse} from "@atcoder-tools/shared";
+import type {SubmissionTarget} from "@domain/page/route";
+import {isNumber} from "@domain/validation/guards";
+import {type KeyValueStore, readStored} from "@application/ports/key-value-store";
 import type {HttpClient} from "@application/ports/services";
 import type {PendingSubmission} from "@application/submission/pending-submissions";
 import type {CheckOutcome, ResultSource, SubmissionResult} from "@application/submission/result-source";
+import {onSubmitClick} from "./submit-click";
 
 const SUBMISSION_PATH = /^\/submissions\/(\d+)\/?$/;
+const SUBMITTED_KEY = "result-notifier:yukicoder:submittedAt";
+/** 提出ボタンを押してから、提出のページが開くまでの時間。 */
+const REDIRECT_MS = 60_000;
 /** 判定が出る前の表示。ほかに「3/10」のような進み具合も出る。 */
 const PENDING_PATTERN = /^(?:|WJ|WJ_PURE|Judge|\d+\s*\/\s*\d+.*)$/;
 
@@ -23,21 +30,32 @@ export class YukicoderResultSource implements ResultSource {
 	readonly site = "yukicoder";
 	readonly intervalMs = 2000;
 	private readonly http: HttpClient;
+	private readonly state: KeyValueStore;
+	private readonly target: SubmissionTarget;
 
-	constructor(http: HttpClient) {
+	constructor(http: HttpClient, state: KeyValueStore, target: SubmissionTarget) {
 		this.http = http;
+		this.state = state;
+		this.target = target;
 	}
 
-	/** 提出すると詳細のページへ移るので、そのページが自分の判定中の提出なら登録する。 */
+	/**
+	 * 提出すると詳細のページへ移る。そのページが自分の提出で、判定中か、提出ボタンを押した直後なら登録する。
+	 * 判定が速く、開いたときに終わっていることがあるので、押した時刻を覚えておく。
+	 */
 	watch(found: (submissions: readonly PendingSubmission[]) => void): () => void {
 		const id = SUBMISSION_PATH.exec(location.pathname)?.[1];
 		const status = document.querySelector("#status")?.textContent?.trim();
 		const me = document.querySelector("#usermenu-btn")?.getAttribute("href");
-		const author = cellOf(document, "ユーザー")?.querySelector("a")?.getAttribute("href");
-		if (id && status !== undefined && PENDING_PATTERN.test(status) && me && me === author) {
-			found([{id, contestId: "", taskName: problemName(document), addedAt: Date.now()}]);
+		// 欄には、その人の提出の一覧へのリンクと、利用者のページへのリンクがある
+		const links = [...cellOf(document, "ユーザー")?.querySelectorAll("a") ?? []];
+		if (id && status !== undefined && me && links.some((link) => link.getAttribute("href") === me)) {
+			const justSubmitted = Date.now() - readStored(this.state, SUBMITTED_KEY, isNumber, 0) < REDIRECT_MS;
+			if (justSubmitted) this.state.set(SUBMITTED_KEY, 0);
+			if (justSubmitted || PENDING_PATTERN.test(status)) found([{id, contestId: "", taskName: problemName(document), addedAt: Date.now()}]);
 		}
-		return () => undefined;
+		const selector = this.target.submitButtons.join(",");
+		return onSubmitClick((clicked) => clicked.closest(selector) !== null, () => this.state.set(SUBMITTED_KEY, Date.now()));
 	}
 
 	async check(submissions: readonly PendingSubmission[]): Promise<CheckOutcome> {

@@ -2,6 +2,7 @@ import {sleep} from "@atcoder-tools/shared";
 import type {SubmissionTarget} from "@domain/page/route";
 import type {CodeEditor, CodeEditorLocator, EditorLookup} from "@application/ports/code-editor";
 import {type AceEditor, type AceFold, type CodeMirrorContent, type CodeMirrorView, type MonacoEditor, pageGlobals} from "./globals";
+import {followingEditor, liveEditor, type RichEditor} from "./live-editor";
 
 const EDITOR_FAMILIES: Readonly<Record<string, string>> = {
 	python: "python3", csharp: "csharp", sh: "bash", shell: "bash",
@@ -18,6 +19,8 @@ class AceCodeEditor implements CodeEditor {
 	constructor(editor: AceEditor) {
 		this.editor = editor;
 	}
+
+	get source(): object { return this.editor; }
 
 	getValue(): string {
 		return this.editor.getValue();
@@ -115,6 +118,8 @@ class MonacoCodeEditor implements CodeEditor {
 		this.editor = editor;
 	}
 
+	get source(): object { return this.editor; }
+
 	private get model() {
 		const model = this.editor.getModel();
 		if (!model) throw new Error("Monaco model is not available.");
@@ -184,7 +189,7 @@ class MonacoCodeEditor implements CodeEditor {
 	}
 }
 
-function richEditor(target: SubmissionTarget): CodeEditor | null {
+function richEditor(target: SubmissionTarget): RichEditor | null {
 	const page = pageGlobals();
 	if (target.editor === "monaco") {
 		const writable = (page.monaco?.editor.getEditors() ?? []).filter((editor) => editor.getModel() && !editor.getRawOptions?.().readOnly);
@@ -214,6 +219,8 @@ class NativeSourceEditor implements CodeEditor {
 	private readonly element: Element;
 	private readonly view: CodeMirrorView | undefined;
 
+	get source(): object { return this.view ?? this.element; }
+
 	getValue(): string {
 		return this.view?.state.doc.toString() ?? (this.element as HTMLTextAreaElement).value;
 	}
@@ -241,6 +248,7 @@ class NativeSourceEditor implements CodeEditor {
 
 /** リッチエディタとテキスト欄を切り替えられるページ。操作ごとに実際の入力先を読む。 */
 function findEditor(target: SubmissionTarget): CodeEditor | null {
+	if (target.replacesEditor) return followingEditor(() => richEditor(target));
 	if (!target.textarea) return richEditor(target);
 	const textareaSelector = target.textarea;
 	const selector = [...target.editorElements, textareaSelector].join(",");
@@ -251,19 +259,8 @@ function findEditor(target: SubmissionTarget): CodeEditor | null {
 		return richEditor(target) ?? (plain && new NativeSourceEditor(plain));
 	};
 	if (!current()) return null;
-	return {
-		getValue: () => current()?.getValue() ?? "",
-		setValue: (value) => current()?.setValue(value),
-		isJava: () => current()?.isJava() ?? false,
-		languageFamily: () => current()?.languageFamily?.() ?? null,
-		commentFamily: () => current()?.commentFamily?.() ?? null,
-		identity: () => current()?.identity?.() ?? null,
+	return liveEditor(current, {
 		onLanguageChange: (listener) => richEditor(target)?.onLanguageChange?.(listener),
-		isReadOnly: () => current()?.isReadOnly() ?? true,
-		setWritable: () => current()?.setWritable(),
-		foldTopLevel: () => current()?.foldTopLevel(),
-		foldAtCursor: () => current()?.foldAtCursor?.() ?? false,
-		unfoldAtCursor: () => current()?.unfoldAtCursor?.() ?? false,
 		onChange: (listener) => current()?.onChange(listener),
 		onPaste(listener) {
 			document.addEventListener("paste", (event) => {
@@ -272,7 +269,7 @@ function findEditor(target: SubmissionTarget): CodeEditor | null {
 				}
 			}, true);
 		},
-	};
+	});
 }
 
 export class PageCodeEditorLocator implements CodeEditorLocator {
@@ -305,7 +302,8 @@ export class PageCodeEditorLocator implements CodeEditorLocator {
 			if (found) resolve(found);
 		});
 		observer.observe(document.body, {childList: true, subtree: true});
-		const timer = setTimeout(() => resolve(null), timeoutMs);
+		// 問題のページ以外で読み込まれ、後から問題へ移るサイトでは、エディタが現れるまで待つ
+		const timer = target.replacesEditor ? undefined : setTimeout(() => resolve(null), timeoutMs);
 		const found = await promise;
 		observer.disconnect();
 		clearTimeout(timer);

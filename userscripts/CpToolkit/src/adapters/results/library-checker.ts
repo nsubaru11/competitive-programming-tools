@@ -44,7 +44,7 @@ export class LibraryCheckerResultSource implements ResultSource {
 			stopWaiting?.();
 			stopWaiting = null;
 		};
-		const unsubscribe = onSubmitClick(() => findSubmitButton(this.target), () => {
+		const unsubscribe = onSubmitClick((clicked) => findSubmitButton(this.target)?.contains(clicked) === true, () => {
 			stop();
 			const clickedAt = Date.now();
 			stopWaiting = this.ticker.start(URL_CHECK_INTERVAL_MS, () => {

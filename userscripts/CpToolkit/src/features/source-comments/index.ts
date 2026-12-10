@@ -49,9 +49,12 @@ export const sourceComments = defineFeature({
 		const lookup = {delayMs: EDITOR_SETUP_DELAY_MS};
 		const editor = await editors.locate(target, lookup);
 		if (!editor || editor.isReadOnly()) return;
-		const mount = document.querySelector(target.commentMount ?? ".editor-buttons");
-		const button = form.submitButton() as Element | null;
-		if (!mount && !button) return;
+		const findMount = () => ({
+			mount: document.querySelector(target.commentMount ?? ".editor-buttons"),
+			button: form.submitButton() as Element | null,
+		});
+		const first = findMount();
+		if (!target.replacesEditor && !first.mount && !first.button) return;
 		form.holdSubmitWhile(paste, () => showActionWarning({place: options.notification, title: translate("submissionHelper.submitChanged"), detail: ""}));
 		const comments = new SourceComments(state);
 		const defaultMultiline = options.style === "block";
@@ -178,10 +181,23 @@ export const sourceComments = defineFeature({
 			onChange: refresh,
 			onApply: () => { void paste.apply(editor, manual); },
 		});
-		if (mount && !mount.matches("button, input, a, select, textarea, label")) mount.append(panel.button);
-		else (mount ?? button)?.after(panel.button);
+		const attach = ({mount, button}: ReturnType<typeof findMount>): void => {
+			if (mount && !mount.matches("button, input, a, select, textarea, label")) mount.append(panel.button);
+			else (mount ?? button)?.after(panel.button);
+		};
+		attach(first);
+		let task = form.task();
 		form.observe(editor, () => {
+			// 問題を移って提出欄が作り直されたら、ボタンを置き直す
+			if (!panel.button.isConnected) attach(findMount());
 			panel.reload();
+			// 別の問題のエディタには、前の問題で入れた内容を引き継がない
+			if (target.replacesEditor && form.task() !== task) {
+				task = form.task();
+				inserted = {};
+				applied = false;
+				return;
+			}
 			// 空のコードには何も入れないので、ヘッダーを取りに行かない。取りに行くと、その間の提出を待たせて取り消してしまう
 			if (!editor.getValue().trim()) return;
 			if (applied && options.runnerHeader !== "none") {

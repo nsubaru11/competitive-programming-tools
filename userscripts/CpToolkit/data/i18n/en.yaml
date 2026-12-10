@@ -336,6 +336,7 @@ easyTest.savedCodeLimit: Number of tasks to keep code for
 easyTest.allowableError: Allowed error
 easyTest.invalidAllowableError: "Write the allowed error as a positive number such as 1e-6 or 0.001. Forms such as 10^-6 are not accepted."
 easyTest.run: Run
+easyTest.sourceInput: Code to test and submit with Easy Test+ (choosing a file fills it in)
 easyTest.testAndSubmit: Test & Submit
 easyTest.cancelSubmit: Cancel Submission
 easyTest.testAll: Test All Samples

@@ -21,6 +21,10 @@
 - 「提出結果の通知」が、AtCoder に加えて Codeforces、AOJ、yukicoder、Library Checker でも使えるようになりました。確認を始める操作はサイトごとに違います（[提出結果の通知](docs/features/result-notifier.md#対応サイト)）。AtCoder 以外は、実際の提出での確認が済んでいません。
 - Easy Test+ が AOJ と Library Checker でも使えるようになりました。既定は OFF で、Tampermonkey のメニューから設定画面を開いて有効にします（[Easy Test+](docs/features/easy-test.md#aoj-と-library-checker)）。この2サイトの「Test & Submit」は、提出までの確認が済んでいません。
 - 提出結果以外の画面内の通知は、左端の色の線をやめ、丸いアイコンで種類を示すようにしました。失敗は赤、完了は緑です。Clar と更新のお知らせは青になります。
+- Codeforces、AOJ、Library Checker のページに足すボタンが、ブラウザ標準の見た目になっていたのを、CP Toolkit のデザインにしました。
+- Library Checker で、トップページなどから問題へ移ると CP Toolkit のボタンが出ない不具合を修正しました。AOJ と Library Checker で別の問題へ移った後も、ボタンと貼り付けの処理が働きます。
+- Codeforces の問題ページの下に足す入力欄に、何の欄かを表示するようにしました。
+- 画面下部のパネルは、後ろの文字を透けにくくし、選んでいないタブを読みやすくしました。
 
 ### 3.5.0
 

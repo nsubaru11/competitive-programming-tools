@@ -214,7 +214,7 @@ Library Checker の判定の API は表示中のサイトとは別のホスト�
 
 画面は Shadow DOM の中に作り、ページの `window` には何も公開しません。Codeforces には Bootstrap を読み込みません。
 
-サイトごとの操作は `src/adapters/judges/` にあります。AOJ と Library Checker はページを読み込み直さずに問題が切り替わるので、`JudgeSite.onViewChange` で画面の変化を知り、ボタンを置き直します。AOJ の提出ボタンは、「Sign In」や「Clear」と同じクラスを持つので、文言で選びます。
+サイトごとの操作は `src/adapters/judges/` にあります。AOJ と Library Checker はページを読み込み直さずに問題が切り替わるので、`JudgeSite.onViewChange` で画面の変化を知り、ボタンを置き直します。この2サイトはエディタも作り直すので、`data/judges/` の `replacesEditor` で指定し、操作のたびに今のエディタを読みます。移動ではユーザースクリプトが読み込み直されないので、`matches` はサイト全体にします。Bootstrap の無いサイトは `plainButtons` を指定し、ページに置くボタンの見た目を `src/ui/button/` で足します。AOJ の提出ボタンは、「Sign In」や「Clear」と同じクラスを持つので、文言で選びます。
 
 ### 旧スクリプトとの違い
 
@@ -236,7 +236,7 @@ Local Runner の既定の URL は `http://localhost:8080` です。利用者に�
 | バーチャル参加             | 参加のページの開始時刻(`#main-container time.fixtime-second`)、ページの `getServerTime`                                                                                                  |
 | 問題の正誤の色             | AtCoder Problems の表の配色に近い、Bootstrap の `#c3e6cb` と `#f5c6cb`                                                                                                                   |
 
-提出結果の通知は、AtCoder 以外では次の仕組みに合わせています。サイトごとの処理は `src/adapters/results/` にあり、判定を待つ提出の記憶もサイトごとに分けます。
+提出結果の通知は、AtCoder 以外では次の仕組みに合わせています。サイトごとの処理は `src/adapters/results/` にあり、判定を待つ提出の記憶もサイトごとに分けます。AtCoder 以外は判定が速く、ページを開いた時点で終わっていることがあるので、提出ボタンのクリックを起点にします。番号がすぐに分からない AOJ と Codeforces は、押した後の記録を `after-submit.ts` で対応させます。
 
 | サイト          | 参照したもの                                                                                             |
 |-----------------|----------------------------------------------------------------------------------------------------------|
