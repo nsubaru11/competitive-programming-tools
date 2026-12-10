@@ -311,15 +311,17 @@ async function loadDataMeta(name: string): Promise<ScriptMeta> {
 	if (!(await pathExists(judgesDir))) return {};
 	const fileNames = (await readdir(judgesDir)).filter((fileName) => fileName.endsWith(".yaml")).sort();
 	const match: string[] = [];
+	const judgeConnect: string[] = [];
 	for (const fileName of fileNames) {
-		const judge = Bun.YAML.parse(await readFile(join(judgesDir, fileName), "utf8")) as {matches?: string[]};
+		const judge = Bun.YAML.parse(await readFile(join(judgesDir, fileName), "utf8")) as {matches?: string[]; connect?: string[]};
 		match.push(...(judge.matches ?? []));
+		judgeConnect.push(...(judge.connect ?? []));
 	}
 	const runnersPath = join(scriptDir, name, "data", "runners.yaml");
 	const runners = Bun.YAML.parse(await readFile(runnersPath, "utf8")) as {connect?: string[]};
 	const updatePath = join(scriptDir, name, "data", "update.yaml");
 	const update = Bun.YAML.parse(await readFile(updatePath, "utf8")) as {connect?: string[]};
-	return {match: unique(match), connect: unique([...(runners.connect ?? []), ...(update.connect ?? [])])};
+	return {match: unique(match), connect: unique([...judgeConnect, ...(runners.connect ?? []), ...(update.connect ?? [])])};
 }
 
 /** 配布物に含める第三者の表記。1ファイルで配布するので、ライセンスの全文も含める。 */

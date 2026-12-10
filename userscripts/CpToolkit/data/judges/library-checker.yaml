@@ -3,9 +3,15 @@ name: Library Checker
 
 matches:
   - https://judge.yosupo.jp/problem/*
+  - https://judge.yosupo.jp/submission/*
+
+# 提出結果を読む API のホスト。@connect に出力する
+connect:
+  - v3.api.judge.yosupo.jp
 
 routes:
   page: '^/problem/'
+  submission: '^/submission/\d+'
 
 navigationLists: []
 

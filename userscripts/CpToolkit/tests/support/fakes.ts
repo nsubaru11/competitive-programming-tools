@@ -11,6 +11,8 @@ import type {SubmissionForm} from "@application/ports/submission-form";
 import {ShortcutActions} from "@application/shortcuts/shortcut-actions";
 import type {SubmissionTarget} from "@domain/page/route";
 import {createSubmissionForm} from "@adapters/page/submission-form";
+import {createResultSource} from "@adapters/results/index";
+import atcoder from "@data/judges/atcoder.yaml";
 
 export class MemoryStore implements KeyValueStore {
 	private readonly values = new Map<string, unknown>();
@@ -145,6 +147,16 @@ export function createFakeServices(overrides: Partial<FeatureServices> = {}): Fe
 			}
 			return form;
 		};
+	}
+	// 提出結果の読み方も本物を組み立てる。サイトを渡さなければ AtCoder とする
+	if (!("resultSource" in services)) {
+		(services as {resultSource?: FeatureServices["resultSource"]}).resultSource = () => createResultSource(services.judge ?? atcoder, {
+			site: services.site!,
+			http: services.http!,
+			state: services.state!,
+			ticker: () => services.ticker!,
+			onAtCoderSubmissionList: () => services.isOnRoute?.("atcoder:submissions") ?? false,
+		});
 	}
 	return new Proxy(services, {
 		get(target, key) {

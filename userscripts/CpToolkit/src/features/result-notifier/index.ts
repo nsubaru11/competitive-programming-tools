@@ -1,49 +1,18 @@
-import {buildAtCoderSubmissionStatusJsonUrl, buildAtCoderSubmissionUrl, safeJsonParse} from "@atcoder-tools/shared";
-import {contestIdOf} from "@domain/page/route";
-import {isJudging} from "@domain/submission/status";
 import {option} from "@domain/settings/option";
 import {featureToastPlaceOption} from "@domain/settings/toast-place";
+import {type VerdictKind, verdictKind} from "@domain/submission/verdict";
 import {defineFeature} from "@application/feature/definition";
 import {type PendingSubmission, PendingSubmissions} from "@application/submission/pending-submissions";
+import type {CheckOutcome, SubmissionResult} from "@application/submission/result-source";
 import {showToast, type VerdictDesign} from "@ui/toast/toast";
 
-/** 確認の下限。判定中はサイトが返す間隔に従うので、これより速くは確認しない。 */
-const MIN_POLL_INTERVAL_MS = 1000;
 /** 確認の時刻を逃さないよう、間隔より短い周期で調べる。 */
 const TICK_INTERVAL_MS = 100;
 /** 確認に失敗したときの待ち時間。失敗が続くほど長くする。 */
 const FIRST_BACKOFF_MS = 5000;
 const MAX_BACKOFF_MS = 60_000;
 const TOAST_DURATION_MS = 10_000;
-const SUBMISSION_ID_PATTERN = /\/submissions\/(\d+)/;
-
-type StatusResponse = {
-	readonly Result?: Readonly<Record<string, {readonly Html: string}>>;
-	readonly Interval?: number;
-};
-
-type SubmissionResult = {
-	readonly status: string;
-	/** 実行時間やメモリなど、判定の後ろの欄。 */
-	readonly metrics: readonly string[];
-};
-
-function parseResult(html: string): SubmissionResult {
-	const page = new DOMParser().parseFromString(`<table><tr>${html}</tr></table>`, "text/html");
-	const status = page.querySelector(".label")?.textContent?.trim() ?? "";
-	const metrics = [...page.querySelectorAll("td")].slice(1).map((cell) => cell.textContent?.trim() ?? "");
-	return {status, metrics};
-}
-
-/** 自分の提出一覧から、判定中の提出を集める。 */
-function collectPending(contestId: string, now: number): PendingSubmission[] {
-	return [...document.querySelectorAll(".table-responsive > table > tbody > tr")].flatMap((row) => {
-		const status = row.querySelector(".label")?.textContent?.trim() ?? "";
-		const id = [...row.querySelectorAll("a")].map((link) => SUBMISSION_ID_PATTERN.exec(link.href)?.[1]).find(Boolean);
-		if (!id || !isJudging(status)) return [];
-		return [{id, contestId, taskName: row.querySelectorAll("td")[1]?.textContent?.trim() ?? "", addedAt: now}];
-	});
-}
+const TONES = {accepted: "success", rejected: "warning", other: "neutral"} as const satisfies Record<VerdictKind, string>;
 
 export const resultNotifier = defineFeature({
 	id: "result-notifier",
@@ -51,7 +20,10 @@ export const resultNotifier = defineFeature({
 	description: "resultNotifier.description",
 	category: "category.submission",
 	defaultEnabled: true,
-	routes: ["atcoder:page", "atcoder:home"],
+	routes: [
+		"atcoder:page", "atcoder:home", "codeforces:page", "aoj:page",
+		"libraryChecker:page", "libraryChecker:submission", "yukicoder:problem", "yukicoder:submission",
+	],
 	phase: "ready",
 	options: {
 		desktop: option.boolean(true, "resultNotifier.desktop"),
@@ -63,47 +35,39 @@ export const resultNotifier = defineFeature({
 		]),
 	},
 	live: true,
-	start({options, isOnRoute, notifier, site, state, ticker}) {
-		const pending = new PendingSubmissions(state);
-		const contestId = contestIdOf(location.pathname);
-		if (contestId && isOnRoute("atcoder:submissions") && location.pathname.includes("/submissions/me")) {
-			pending.add(collectPending(contestId, Date.now()), Date.now());
-		}
+	start({options, notifier, resultSource, state, ticker}) {
+		const source = resultSource();
+		if (!source) return () => undefined;
+		const pending = new PendingSubmissions(state, source.site);
 
-		const notify = (submission: PendingSubmission, {status, metrics}: SubmissionResult): void => {
-			const url = buildAtCoderSubmissionUrl(submission.contestId, submission.id);
-			const title = `${status}: ${submission.taskName}`;
+		const notify = (submission: PendingSubmission, {verdict, title, metrics, url}: SubmissionResult): void => {
+			const name = title ?? submission.taskName;
 			showToast({
 				place: options.notification,
-				title: submission.taskName,
+				title: name,
 				detail: metrics.filter(Boolean).join(" ・ "),
-				tone: status === "AC" ? "success" : "warning",
-				verdict: {status, design: options.design},
+				tone: TONES[verdictKind(verdict)],
+				verdict: {status: verdict, design: options.design},
 				href: url,
 				durationMs: TOAST_DURATION_MS,
 			});
-			if (options.desktop && !document.hasFocus()) notifier.notify({title, text: metrics.join("  "), url, tag: `result-notifier:${submission.id}`});
+			if (options.desktop && !document.hasFocus()) {
+				notifier.notify({title: `${verdict}: ${name}`, text: metrics.join("  "), url, tag: `result-notifier:${submission.id}`});
+			}
 		};
 
-		/** 結果を読めたら真を返す。ログインが切れると、ログインのページが 200 で返る。 */
-		const checkContest = async (id: string, submissions: readonly PendingSubmission[]): Promise<boolean> => {
-			const url = buildAtCoderSubmissionStatusJsonUrl(id, submissions.map((submission) => submission.id));
-			const response = await site.send({url});
-			const {Result: results, Interval: interval} = safeJsonParse<StatusResponse>(response.text, {});
-			if (response.status !== 200 || !results) return false;
+		const report = (submissions: readonly PendingSubmission[], {finished, dropped = [], nextIntervalMs}: CheckOutcome): void => {
 			const now = Date.now();
 			// 同時に確認した別のタブが先に通知していれば、重ねて通知しない
 			const waiting = new Set(pending.list(now).map((submission) => submission.id));
-			const finished = submissions.flatMap((submission) => {
-				const html = results[submission.id]?.Html;
-				const result = html === undefined ? null : parseResult(html);
-				if (!result || isJudging(result.status) || !waiting.has(submission.id)) return [];
+			const notified = submissions.flatMap((submission) => {
+				const result = finished.get(submission.id);
+				if (!result || !waiting.has(submission.id)) return [];
 				notify(submission, result);
 				return [submission.id];
 			});
-			pending.remove(finished, now);
-			if (typeof interval === "number") pending.postponePoll(now + interval);
-			return submissions.every((submission) => results[submission.id] !== undefined);
+			pending.remove([...notified, ...dropped], now);
+			if (nextIntervalMs !== undefined) pending.postponePoll(now + nextIntervalMs);
 		};
 
 		let checking = false;
@@ -120,13 +84,13 @@ export const resultNotifier = defineFeature({
 			}
 			if (document.hasFocus()) pending.markFocused(now);
 			else if (pending.isFocusedElsewhere(now)) return;
-			if (checking || !pending.claimPoll(now, MIN_POLL_INTERVAL_MS)) return;
+			if (checking || !pending.claimPoll(now, source.intervalMs)) return;
 			checking = true;
-			const groups = Map.groupBy(submissions, (submission) => submission.contestId);
-			const checks = [...groups].map(([id, contestSubmissions]) => checkContest(id, contestSubmissions));
-			void Promise.allSettled(checks).then((results) => {
+			void source.check(submissions).then((outcome) => {
+				report(submissions, outcome);
+				return outcome.ok;
+			}).catch(() => false).then((succeeded) => {
 				checking = false;
-				const succeeded = results.every((result) => result.status === "fulfilled" && result.value);
 				failures = succeeded ? 0 : failures + 1;
 				if (succeeded) return;
 				const backoff = Math.min(FIRST_BACKOFF_MS * 2 ** (failures - 1), MAX_BACKOFF_MS);
@@ -134,19 +98,25 @@ export const resultNotifier = defineFeature({
 			});
 		};
 
-		const watch = (): void => {
+		const schedule = (): void => {
 			stopTicker ??= ticker.start(TICK_INTERVAL_MS, poll);
 			poll();
 		};
 
 		const controller = new AbortController();
 		window.addEventListener("blur", () => pending.clearFocus(), {signal: controller.signal});
-		const unsubscribe = pending.subscribe(watch);
-		if (pending.list(Date.now()).length > 0) watch();
+		const unsubscribe = pending.subscribe(schedule);
+		const stopWatching = source.watch((submissions) => {
+			if (submissions.length === 0) return;
+			pending.add(submissions, Date.now());
+			schedule();
+		});
+		if (pending.list(Date.now()).length > 0) schedule();
 
 		return () => {
 			controller.abort();
 			unsubscribe();
+			stopWatching();
 			stopTicker?.();
 			stopTicker = null;
 		};

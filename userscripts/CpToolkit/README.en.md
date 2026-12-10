@@ -56,21 +56,23 @@ Choose “Open the changelog” at the bottom of settings to read the changes in
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>yukicoder&emsp;</td>
-<td>Easy Test+, Keyboard shortcuts, Submission helper, Code header and footer</td>
+<td>Easy Test+, Submission notifications, Keyboard shortcuts, Submission helper, Code header and footer</td>
 </tr>
 <tr>
 <td>Codeforces&emsp;</td>
-<td>Easy Test+, Keyboard shortcuts, Submission helper, Code header and footer</td>
+<td>Easy Test+, Submission notifications, Keyboard shortcuts, Submission helper, Code header and footer</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>AOJ, Library Checker&emsp;</td>
-<td>Keyboard shortcuts, Submission helper, Code header and footer</td>
+<td>Submission notifications, Keyboard shortcuts, Submission helper, Code header and footer</td>
 </tr>
 <tr>
 <td>paiza&emsp;</td>
 <td>Keyboard shortcuts, Submission helper, paiza language selection, Code header and footer</td>
 </tr>
 </tbody></table>
+
+Submission notifications have not been verified with real submissions on sites other than AtCoder.
 
 ## 4. Feature list
 
@@ -285,6 +287,7 @@ This script sends nothing to the author's servers. Besides the site you are view
 - **Local Runner** receives code for transformation or execution. With precompilation enabled, Easy Test+ also sends code as you edit.
 - **PaizaIO and Wandbox** receive code and input when you run code with that service selected. Easy Test+ never switches to either service after an internal error. When loading available environments, it fetches the Wandbox compiler list and caches it for 24 hours.
 - **jsDelivr**: KaTeX and Prettify for editorial math and code, Pyodide for running Python in the browser, and AtCoder Library for C++ on Wandbox are fetched only when needed
+- **Submission notifications** on Library Checker send the submission number to its judging API (v3.api.judge.yosupo.jp) to read the verdict. No solution code or cookies are sent.
 - **Update checks** fetch version information from GitHub or Greasy Fork, depending on where you installed the script. Automatic checks run once a day. They send no solution code or settings.
 
 KaTeX, Prettify, Pyodide and AtCoder Library are loaded at pinned versions. "Add to calendar" only places a link; the contest details reach Google when you open it.
@@ -292,7 +295,7 @@ KaTeX, Prettify, Pyodide and AtCoder Library are loaded at pinned versions. "Add
 <details>
 <summary><b>How often the script accesses AtCoder</b></summary>
 <ul>
-<li><strong>Submission notifications</strong>: Checks only while you have submissions being judged. The interval follows the site, at least 1 second, and checking stops after 30 minutes. Failed requests increase the polling interval.</li>
+<li><strong>Submission notifications</strong>: Checks only while you have submissions being judged. On AtCoder the interval follows the site, at least 1 second, and checking stops after 30 minutes. Failed requests increase the polling interval.</li>
 <li><strong>Clarification notifications</strong>: Checks once a minute during a contest, but not in the first 5 minutes</li>
 <li><strong>Task status colors</strong>: Fetches every page of your submissions in order when you open the task list or open the dropdown for the first time, but not in the first 5 minutes of a contest</li>
 <li><strong>Tasks dropdown</strong>: Fetches once per contest and remembers it for 10 days</li>

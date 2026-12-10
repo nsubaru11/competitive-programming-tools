@@ -6,9 +6,24 @@
 
 ## How it works
 
-- Tracking starts when a pending submission appears on My Submissions. Keep at least one AtCoder tab open to receive the verdict.
-- Results appear on the AtCoder page. If you switch tabs or apps, you can also receive a desktop notification.
-- Polling follows the interval supplied by AtCoder, with a minimum of one second. Tracking stops after 30 minutes.
+- Tracking starts when the script finds a submission waiting for judgement. How it finds one depends on the site (see [Supported sites](#supported-sites)). Keep at least one tab of that site open to receive the verdict.
+- Results appear on the site's page. If you switch tabs or apps, you can also receive a desktop notification.
+- AC is green, wrong verdicts such as WA and TLE are orange, and others such as partial scores or internal errors are gray.
+- Tracking stops after 30 minutes.
+
+## Supported sites
+
+| Site            | What starts tracking                                                       | Polling interval                       |
+|-----------------|----------------------------------------------------------------------------|----------------------------------------|
+| AtCoder         | A pending submission appears on My Submissions                             | Set by the site (at least one second)  |
+| Codeforces      | Your own pending submission appears in a submission list                   | 3 seconds                              |
+| AOJ             | You press the submit button on a problem page                              | 2 seconds                              |
+| yukicoder       | You view the details page of your own pending submission                   | 2 seconds                              |
+| Library Checker | You press the submit button on a problem page and reach the submission page | 2 seconds                              |
+
+AOJ stays on the same page after submitting, so the script looks for the record created after you pressed the button. It gives up if none appears within three minutes.
+
+paiza is not supported. Sites other than AtCoder have not been verified with real submissions yet.
 
 <p><img src="../images/result-notifier-toast.png" alt="Submission notification" width="480"><br><sub>An on-page notification. The task name links to the submission details.</sub></p>
 
@@ -16,7 +31,7 @@
 
 | Setting                                                   | Default                |
 |-----------------------------------------------------------|------------------------|
-| Use desktop notifications while you are away from AtCoder | On                     |
+| Use desktop notifications while you are away from the site | On                     |
 | On-page notifications                                     | Use the common setting |
 | Notification design (Tile, Badge, Band)                   | Tile                   |
 
@@ -24,4 +39,5 @@
 
 ## Pages
 
-- All AtCoder pages
+- All AtCoder, Codeforces, and AOJ pages
+- Problem and submission pages on yukicoder and Library Checker

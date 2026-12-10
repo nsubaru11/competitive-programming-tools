@@ -18,8 +18,10 @@
 // @match          https://m2.codeforces.com/*
 // @match          https://m3.codeforces.com/*
 // @match          https://judge.yosupo.jp/problem/*
+// @match          https://judge.yosupo.jp/submission/*
 // @match          https://paiza.jp/*
 // @match          https://yukicoder.me/problems/*
+// @match          https://yukicoder.me/submissions/*
 // @grant          unsafeWindow
 // @grant          GM_getValue
 // @grant          GM_setValue
@@ -30,6 +32,7 @@
 // @grant          GM_notification
 // @grant          GM_openInTab
 // @grant          GM_xmlhttpRequest
+// @connect        v3.api.judge.yosupo.jp
 // @connect        localhost
 // @connect        127.0.0.1
 // @connect        api.paiza.io
@@ -3272,6 +3275,10 @@ button:hover {
 	--toast-tone: var(--cp-warning);
 }
 
+.toast[data-design][data-tone="neutral"] {
+	--toast-tone: var(--cp-text-muted);
+}
+
 .toast[data-design] .toast-mark {
 	width: auto;
 	height: auto;
@@ -3359,7 +3366,7 @@ button:hover {
 		showToast({...warning, tone: "warning", durationMs: 15000});
 	}
 
-	var TONE_ICONS = {success: "✓", warning: "!", info: "i"};
+	var TONE_ICONS = {success: "✓", warning: "!", neutral: "-", info: "i"};
 	var DEFAULT_CONFIGURATION = {
 		region: "Notifications",
 		close: () => "Close",
@@ -3440,7 +3447,7 @@ ${verdict_default}`,
 		);
 		toast.dataset.tone = tone;
 		if (verdict) toast.dataset.design = verdict.design;
-		toast.setAttribute("role", tone === "warning" || urgent ? "alert" : "status");
+		toast.setAttribute("role", tone === "warning" || tone === "neutral" || urgent ? "alert" : "status");
 		let remainingMs = durationMs;
 		let startedAt = 0;
 		let timer;
@@ -3483,7 +3490,9 @@ ${verdict_default}`,
 		region.list.append(toast);
 		syncVisibility(region);
 		start();
-		if (tone !== "info" && (tone === "success" ? settings.successSound : settings.errorSound)) playToastSound(tone);
+		if (tone !== "info" && (tone === "success" ? settings.successSound : settings.errorSound)) {
+			playToastSound(tone === "success" ? "success" : "warning");
+		}
 	}
 
 	function isHeld() {
@@ -5093,9 +5102,11 @@ a:focus > .cp-settings-entry {
 	var library_checker_default = {
 		id: "libraryChecker",
 		name: "Library Checker",
-		matches: ["https://judge.yosupo.jp/problem/*"],
+		matches: ["https://judge.yosupo.jp/problem/*", "https://judge.yosupo.jp/submission/*"],
+		connect: ["v3.api.judge.yosupo.jp"],
 		routes: {
 			page: "^/problem/",
+			submission: "^/submission/\\d+",
 		},
 		navigationLists: [],
 		submission: {
@@ -5135,9 +5146,10 @@ a:focus > .cp-settings-entry {
 	var yukicoder_default = {
 		id: "yukicoder",
 		name: "yukicoder",
-		matches: ["https://yukicoder.me/problems/*"],
+		matches: ["https://yukicoder.me/problems/*", "https://yukicoder.me/submissions/*"],
 		routes: {
 			problem: "^/problems/",
+			submission: "^/submissions/\\d+",
 		},
 		navigationLists: [],
 		submission: {
@@ -5304,7 +5316,7 @@ a:focus > .cp-settings-entry {
 		"submissionShortcuts.byMemory": "Show the button sorted by memory",
 		"resultNotifier.title": "Submission notifications",
 		"resultNotifier.description": "Receive a notification when judging finishes.",
-		"resultNotifier.desktop": "Use desktop notifications while you are away from AtCoder",
+		"resultNotifier.desktop": "Use desktop notifications while you are away from the site",
 		"resultNotifier.design": "Notification design",
 		"resultNotifier.designTile": "Tile",
 		"resultNotifier.designBadge": "Badge",
@@ -5663,7 +5675,7 @@ a:focus > .cp-settings-entry {
 		"submissionShortcuts.byMemory": "メモリ順のボタンを出す",
 		"resultNotifier.title": "提出結果の通知",
 		"resultNotifier.description": "判定が終わると、提出結果を通知します。",
-		"resultNotifier.desktop": "AtCoder を操作していないときはデスクトップ通知も出す",
+		"resultNotifier.desktop": "このサイトを操作していないときはデスクトップ通知も出す",
 		"resultNotifier.design": "通知のデザイン",
 		"resultNotifier.designTile": "タイル",
 		"resultNotifier.designBadge": "バッジ",
@@ -7874,6 +7886,439 @@ ${reason}`
 		};
 	}
 
+	// CpToolkit/src/adapters/results/submit-click.ts
+	function onSubmitClick(target, listener) {
+		const handle = (event) => {
+			if (event.target instanceof Node && findSubmitButton(target)?.contains(event.target)) listener();
+		};
+		document.addEventListener("click", handle, true);
+		return () => document.removeEventListener("click", handle, true);
+	}
+
+	// CpToolkit/src/adapters/results/aoj.ts
+	var VERDICTS = {0: "CE", 1: "WA", 2: "TLE", 3: "MLE", 4: "AC", 6: "OLE", 7: "RE", 8: "PE"};
+	var LAST_KEY = "result-notifier:aoj:last";
+	var SAME_SUBMIT_MS = 5000;
+	var CLOCK_SKEW_MS = 1e4;
+	var GIVE_UP_MS = 3 * 60 * 1000;
+	var RECENT_COUNT = 10;
+
+	class AojResultSource {
+		site = "aoj";
+		intervalMs = 2000;
+		http;
+		state;
+		target;
+		userId = null;
+
+		constructor(http, state, target) {
+			this.http = http;
+			this.state = state;
+			this.target = target;
+		}
+
+		watch(found) {
+			let lastClick = 0;
+			return onSubmitClick(this.target, () => {
+				const now = Date.now();
+				if (now - lastClick < SAME_SUBMIT_MS) return;
+				lastClick = now;
+				found([{id: `after:${now}`, contestId: "", taskName: "", addedAt: now}]);
+			});
+		}
+
+		async check(submissions) {
+			const finished = new Map();
+			const userId = await this.loadUserId();
+			if (!userId) return {finished, ok: false};
+			const response = await this.http.send({
+				url: `${location.origin}/api/submission_records/users/${encodeURIComponent(userId)}?page=0&size=${RECENT_COUNT}`,
+			});
+			const records = safeJsonParse(response.text, null);
+			if (response.status !== 200 || !Array.isArray(records)) return {finished, ok: false};
+			const oldestFirst = records.toSorted((a, b) => a.judgeId - b.judgeId);
+			const last = readStored(this.state, LAST_KEY, isNumber, 0);
+			const claimed = new Set();
+			const dropped = [];
+			let newest = last;
+			for (const {id, addedAt} of submissions.toSorted((a, b) => a.addedAt - b.addedAt)) {
+				const record = oldestFirst.find(({judgeId, submissionDate}) => {
+					return judgeId > last && !claimed.has(judgeId) && submissionDate >= addedAt - CLOCK_SKEW_MS;
+				});
+				if (!record) {
+					if (Date.now() - addedAt > GIVE_UP_MS) dropped.push(id);
+					continue;
+				}
+				claimed.add(record.judgeId);
+				const verdict = VERDICTS[record.status];
+				if (!verdict) continue;
+				newest = Math.max(newest, record.judgeId);
+				finished.set(id, this.toResult(record, verdict, userId));
+			}
+			if (newest > last) this.state.set(LAST_KEY, newest);
+			return {finished, dropped, ok: true};
+		}
+
+		toResult(record, verdict, userId) {
+			const {judgeId, problemId, language, cpuTime, memory, accuracy} = record;
+			const cases = verdict !== "AC" && accuracy ? [accuracy] : [];
+			const path = [userId, "submissions", "1", problemId, "judge", judgeId, language]
+				.map((part) => encodeURIComponent(part))
+				.join("/");
+			return {
+				verdict,
+				title: problemId,
+				metrics: [...cases, `${cpuTime * 10} ms`, `${memory} KiB`],
+				url: `${location.origin}/status/users/${path}`,
+			};
+		}
+
+		async loadUserId() {
+			if (this.userId) return this.userId;
+			const response = await this.http.send({url: `${location.origin}/api/self`});
+			const {id} = safeJsonParse(response.text, {});
+			this.userId = response.status === 200 && typeof id === "string" ? id : null;
+			return this.userId;
+		}
+	}
+
+	// CpToolkit/src/domain/submission/status.ts
+	var JUDGING_PROGRESS_PATTERN = /^\d+\s*\/\s*\d+/;
+
+	function isJudging(status) {
+		return status === "" || status === "WJ" || status === "WR" || JUDGING_PROGRESS_PATTERN.test(status);
+	}
+
+	function summarizeJudgeCases(cases) {
+		const total = cases.length;
+		const sum = (select) => {
+			return cases.reduce((value, item) => value + select(item), 0);
+		};
+		return {
+			accepted: cases.filter(({status}) => status === "AC").length,
+			total,
+			averageTimeMs: Math.round((sum(({timeMs}) => timeMs) / total) * 10) / 10,
+			averageMemoryKb: Math.round(sum(({memoryKb}) => memoryKb) / total),
+			timeIsLowerBound: cases.some(({status}) => status === "TLE"),
+		};
+	}
+
+	// CpToolkit/src/adapters/results/atcoder.ts
+	var SUBMISSION_ID_PATTERN = /\/submissions\/(\d+)/;
+
+	function parseStatus(html) {
+		const page = new DOMParser().parseFromString(`<table><tr>${html}</tr></table>`, "text/html");
+		const status = page.querySelector(".label")?.textContent?.trim() ?? "";
+		const metrics = [...page.querySelectorAll("td")].slice(1).map((cell) => cell.textContent?.trim() ?? "");
+		return {status, metrics};
+	}
+
+	function collectPending(contestId, now) {
+		return [...document.querySelectorAll(".table-responsive > table > tbody > tr")].flatMap((row) => {
+			const status = row.querySelector(".label")?.textContent?.trim() ?? "";
+			const id = [...row.querySelectorAll("a")]
+				.map((link) => SUBMISSION_ID_PATTERN.exec(link.href)?.[1])
+				.find(Boolean);
+			if (!id || !isJudging(status)) return [];
+			return [{id, contestId, taskName: row.querySelectorAll("td")[1]?.textContent?.trim() ?? "", addedAt: now}];
+		});
+	}
+
+	class AtCoderResultSource {
+		site = "atcoder";
+		intervalMs = 1000;
+		http;
+		onSubmissionList;
+
+		constructor(http, onSubmissionList) {
+			this.http = http;
+			this.onSubmissionList = onSubmissionList;
+		}
+
+		watch(found) {
+			const contestId = contestIdOf(location.pathname);
+			if (contestId && this.onSubmissionList() && location.pathname.includes("/submissions/me")) {
+				found(collectPending(contestId, Date.now()));
+			}
+			return () => {
+				return;
+			};
+		}
+
+		async check(submissions) {
+			const finished = new Map();
+			let nextIntervalMs;
+			const checkContest = async (contestId, waiting) => {
+				const url = buildAtCoderSubmissionStatusJsonUrl(
+					contestId,
+					waiting.map((submission) => submission.id),
+				);
+				const response = await this.http.send({url});
+				const {Result: results, Interval: interval} = safeJsonParse(response.text, {});
+				if (response.status !== 200 || !results) return false;
+				for (const {id} of waiting) {
+					const html = results[id]?.Html;
+					const result = html === undefined ? null : parseStatus(html);
+					if (!result || isJudging(result.status)) continue;
+					finished.set(id, {
+						verdict: result.status,
+						metrics: result.metrics,
+						url: buildAtCoderSubmissionUrl(contestId, id),
+					});
+				}
+				if (typeof interval === "number") nextIntervalMs = Math.max(nextIntervalMs ?? 0, interval);
+				return waiting.every((submission) => results[submission.id] !== undefined);
+			};
+			const groups = Map.groupBy(submissions, (submission) => submission.contestId);
+			const checks = await Promise.allSettled(
+				[...groups].map(([contestId, waiting]) => checkContest(contestId, waiting)),
+			);
+			const ok = checks.every((result) => result.status === "fulfilled" && result.value);
+			return {finished, ok, nextIntervalMs};
+		}
+	}
+
+	// CpToolkit/src/adapters/results/codeforces.ts
+	var VERDICTS2 = {
+		OK: "AC",
+		WRONG_ANSWER: "WA",
+		TIME_LIMIT_EXCEEDED: "TLE",
+		MEMORY_LIMIT_EXCEEDED: "MLE",
+		RUNTIME_ERROR: "RE",
+		COMPILATION_ERROR: "CE",
+		IDLENESS_LIMIT_EXCEEDED: "ILE",
+		PRESENTATION_ERROR: "PE",
+		PARTIAL: "PT",
+		CHALLENGED: "HACK",
+		SKIPPED: "SKIP",
+		REJECTED: "REJ",
+		SECURITY_VIOLATED: "SV",
+		CRASHED: "IE",
+		INPUT_PREPARATION_CRASHED: "IE",
+		FAILED: "IE",
+	};
+	var PENDING_VERDICTS = new Set(["TESTING", "SUBMITTED"]);
+	var RECENT_COUNT2 = 50;
+	var FIRST_GYM_ID = 1e5;
+
+	function currentHandle() {
+		const href = document.querySelector('.lang-chooser a[href^="/profile/"]')?.getAttribute("href");
+		return href ? href.slice("/profile/".length) : null;
+	}
+
+	function collectPending2(handle, now) {
+		return [...document.querySelectorAll("tr[data-submission-id]")].flatMap((row) => {
+			const pending = row.querySelector(
+				'.status-verdict-cell[waiting="true"], .submissionVerdictWrapper[submissionverdict="TESTING"]',
+			);
+			const own = [...row.querySelectorAll(".status-party-cell a")].some(
+				(link) => link.getAttribute("href") === `/profile/${handle}`,
+			);
+			const id = row.dataset.submissionId;
+			if (!pending || !own || !id) return [];
+			return [{id, contestId: "", taskName: row.cells[3]?.textContent?.trim() ?? "", addedAt: now}];
+		});
+	}
+
+	function toResult(submission, verdict) {
+		const code = VERDICTS2[verdict] ?? verdict;
+		const notes = [];
+		if (code === "PT" && submission.points !== undefined) notes.push(`${submission.points} points`);
+		else if (code === "AC" && submission.testset === "PRETESTS") notes.push("pretests");
+		else if (code !== "AC" && code !== "CE" && code !== "SKIP")
+			notes.push(`test ${submission.passedTestCount + 1}`);
+		const {contestId = 0, id, problem} = submission;
+		const kind = contestId >= FIRST_GYM_ID ? "gym" : "contest";
+		return {
+			verdict: code,
+			title: `${problem.index} - ${problem.name}`,
+			metrics: [
+				...notes,
+				`${submission.timeConsumedMillis} ms`,
+				`${Math.round(submission.memoryConsumedBytes / 1024)} KiB`,
+			],
+			url: `${location.origin}/${kind}/${contestId}/submission/${id}`,
+		};
+	}
+
+	class CodeforcesResultSource {
+		site = "codeforces";
+		intervalMs = 3000;
+		http;
+
+		constructor(http) {
+			this.http = http;
+		}
+
+		watch(found) {
+			const handle = currentHandle();
+			if (handle) found(collectPending2(handle, Date.now()));
+			return () => {
+				return;
+			};
+		}
+
+		async check(submissions) {
+			const finished = new Map();
+			const handle = currentHandle();
+			if (!handle) return {finished, ok: false};
+			const url = `${location.origin}/api/user.status?handle=${encodeURIComponent(handle)}&from=1&count=${RECENT_COUNT2}`;
+			const response = await this.http.send({url});
+			const {status, result} = safeJsonParse(response.text, {});
+			if (response.status !== 200 || status !== "OK" || !result) return {finished, ok: false};
+			const waiting = new Set(submissions.map(({id}) => id));
+			for (const submission of result) {
+				const {verdict} = submission;
+				if (!waiting.has(String(submission.id)) || !verdict || PENDING_VERDICTS.has(verdict)) continue;
+				finished.set(String(submission.id), toResult(submission, verdict));
+			}
+			return {finished, ok: true};
+		}
+	}
+
+	// CpToolkit/src/adapters/results/library-checker.ts
+	var API_URL = "https://v3.api.judge.yosupo.jp";
+	var SUBMISSION_PATH = /^\/submission\/(\d+)\/?$/;
+	var PENDING_PATTERN = /^(?:|WJ|Fetching|Compiling|Judging|\d+\s*\/\s*\d+)$/;
+	var URL_CHECK_INTERVAL_MS = 500;
+	var NAVIGATION_TIMEOUT_MS = 60000;
+
+	class LibraryCheckerResultSource {
+		site = "libraryChecker";
+		intervalMs = 2000;
+		http;
+		ticker;
+		target;
+
+		constructor(http, ticker, target) {
+			this.http = http;
+			this.ticker = ticker;
+			this.target = target;
+		}
+
+		watch(found) {
+			let stopWaiting = null;
+			const stop = () => {
+				stopWaiting?.();
+				stopWaiting = null;
+			};
+			const unsubscribe = onSubmitClick(this.target, () => {
+				stop();
+				const clickedAt = Date.now();
+				stopWaiting = this.ticker.start(URL_CHECK_INTERVAL_MS, () => {
+					const id = SUBMISSION_PATH.exec(location.pathname)?.[1];
+					if (id) found([{id, contestId: "", taskName: "", addedAt: Date.now()}]);
+					if (id || Date.now() - clickedAt > NAVIGATION_TIMEOUT_MS) stop();
+				});
+			});
+			return () => {
+				unsubscribe();
+				stop();
+			};
+		}
+
+		async check(submissions) {
+			const finished = new Map();
+			const checkOne = async ({id}) => {
+				const response = await this.http.send({url: `${API_URL}/submissions/${encodeURIComponent(id)}`});
+				const {overview} = safeJsonParse(response.text, {});
+				if (response.status !== 200 || !overview) return false;
+				const {status = "", problem_title: title, time, memory} = overview;
+				if (PENDING_PATTERN.test(status)) return true;
+				finished.set(id, {
+					verdict: status,
+					...(title !== undefined && {title}),
+					metrics: [
+						...(time !== undefined && time >= 0 ? [`${Math.round(time * 1000)} ms`] : []),
+						...(memory !== undefined && memory >= 0 ? [`${Math.round(memory / 1024)} KiB`] : []),
+					],
+					url: `https://judge.yosupo.jp/submission/${encodeURIComponent(id)}`,
+				});
+				return true;
+			};
+			const checks = await Promise.allSettled(submissions.map(checkOne));
+			return {finished, ok: checks.every((result) => result.status === "fulfilled" && result.value)};
+		}
+	}
+
+	// CpToolkit/src/adapters/results/yukicoder.ts
+	var SUBMISSION_PATH2 = /^\/submissions\/(\d+)\/?$/;
+	var PENDING_PATTERN2 = /^(?:|WJ|WJ_PURE|Judge|\d+\s*\/\s*\d+.*)$/;
+
+	function cellOf(page, label) {
+		for (const row of page.querySelectorAll("#content table tr")) {
+			if (row.cells[0]?.textContent?.trim() === label) return row.cells[1] ?? null;
+		}
+		return null;
+	}
+
+	function problemName(page) {
+		return cellOf(page, "問題")?.textContent?.trim() ?? "";
+	}
+
+	class YukicoderResultSource {
+		site = "yukicoder";
+		intervalMs = 2000;
+		http;
+
+		constructor(http) {
+			this.http = http;
+		}
+
+		watch(found) {
+			const id = SUBMISSION_PATH2.exec(location.pathname)?.[1];
+			const status = document.querySelector("#status")?.textContent?.trim();
+			const me = document.querySelector("#usermenu-btn")?.getAttribute("href");
+			const author = cellOf(document, "ユーザー")?.querySelector("a")?.getAttribute("href");
+			if (id && status !== undefined && PENDING_PATTERN2.test(status) && me && me === author) {
+				found([{id, contestId: "", taskName: problemName(document), addedAt: Date.now()}]);
+			}
+			return () => {
+				return;
+			};
+		}
+
+		async check(submissions) {
+			const finished = new Map();
+			const checkOne = async ({id}) => {
+				const url = `${location.origin}/submissions/${encodeURIComponent(id)}`;
+				const response = await this.http.send({url: `${url}/status`});
+				const {status} = safeJsonParse(response.text, {});
+				if (response.status !== 200) return false;
+				if (typeof status !== "string" || PENDING_PATTERN2.test(status)) return true;
+				const detail = await this.http.send({url});
+				if (detail.status !== 200) return false;
+				const page = new DOMParser().parseFromString(detail.text, "text/html");
+				const time = cellOf(page, "実行時間")?.textContent?.split("/")[0]?.trim() ?? "";
+				const memory = cellOf(page, "実行使用メモリ")?.textContent?.trim() ?? "";
+				finished.set(id, {verdict: status, title: problemName(page), metrics: [time, memory], url});
+				return true;
+			};
+			const checks = await Promise.allSettled(submissions.map(checkOne));
+			return {finished, ok: checks.every((result) => result.status === "fulfilled" && result.value)};
+		}
+	}
+
+	// CpToolkit/src/adapters/results/index.ts
+	function createResultSource(judge, dependencies) {
+		const {site, http, state, ticker, onAtCoderSubmissionList} = dependencies;
+		const target = judge?.submission;
+		switch (judge?.id) {
+			case "atcoder":
+				return new AtCoderResultSource(site, onAtCoderSubmissionList);
+			case "codeforces":
+				return new CodeforcesResultSource(site);
+			case "yukicoder":
+				return new YukicoderResultSource(site);
+			case "aoj":
+				return target ? new AojResultSource(site, state, target) : null;
+			case "libraryChecker":
+				return target ? new LibraryCheckerResultSource(http, ticker(), target) : null;
+			default:
+				return null;
+		}
+	}
+
 	// CpToolkit/src/adapters/page/element-script-loader.ts
 	function waitForLoad(element, url) {
 		return new Promise((resolve, reject) => {
@@ -9940,6 +10385,15 @@ ${inner}
 		};
 		let converter = null;
 		let graph = null;
+		const ticker = new WorkerTicker();
+		const resultSource = () =>
+			createResultSource(page?.judge ?? null, {
+				site,
+				http,
+				state,
+				ticker: () => ticker,
+				onAtCoderSubmissionList: () => page?.routeIds.has("atcoder:submissions") ?? false,
+			});
 		return {
 			translate: createTranslate(),
 			isOnRoute: (route) => page?.routeIds.has(route) ?? false,
@@ -9947,7 +10401,7 @@ ${inner}
 			state,
 			clipboard: new GmClipboard(),
 			notifier: new GmNotifier(),
-			ticker: new WorkerTicker(),
+			ticker,
 			http,
 			site,
 			scripts,
@@ -9963,6 +10417,7 @@ ${inner}
 			),
 			judgeSite: getJudgeSite,
 			submissionForm: getSubmissionForm,
+			resultSource,
 			shortcuts: new ShortcutActions(),
 			samples: () => readPageSamples(page?.judge.id, getJudgeSite).catch(() => []),
 			contestTasks: getContestTasks,
@@ -9975,27 +10430,6 @@ ${inner}
 				graph ??= new CreateJsRatingGraph();
 				return graph;
 			},
-		};
-	}
-
-	// CpToolkit/src/domain/submission/status.ts
-	var JUDGING_PROGRESS_PATTERN = /^\d+\s*\/\s*\d+/;
-
-	function isJudging(status) {
-		return status === "" || status === "WJ" || status === "WR" || JUDGING_PROGRESS_PATTERN.test(status);
-	}
-
-	function summarizeJudgeCases(cases) {
-		const total = cases.length;
-		const sum = (select) => {
-			return cases.reduce((value, item) => value + select(item), 0);
-		};
-		return {
-			accepted: cases.filter(({status}) => status === "AC").length,
-			total,
-			averageTimeMs: Math.round((sum(({timeMs}) => timeMs) / total) * 10) / 10,
-			averageMemoryKb: Math.round(sum(({memoryKb}) => memoryKb) / total),
-			timeIsLowerBound: cases.some(({status}) => status === "TLE"),
 		};
 	}
 
@@ -12966,6 +13400,14 @@ ${efficient_layout_default}`);
 		},
 	});
 
+	// CpToolkit/src/domain/submission/verdict.ts
+	var REJECTED = new Set(["WA", "TLE", "MLE", "RE", "CE", "OLE", "QLE", "PE", "ILE", "J_TLE", "NoOut"]);
+
+	function verdictKind(code) {
+		if (code === "AC") return "accepted";
+		return REJECTED.has(code) ? "rejected" : "other";
+	}
+
 	// CpToolkit/src/application/submission/pending-submissions.ts
 	var isPendingList = isArrayOf(
 		isObjectOf({
@@ -12975,49 +13417,53 @@ ${efficient_layout_default}`);
 			addedAt: isNumber,
 		}),
 	);
-	var PENDING_KEY = "result-notifier:pending";
-	var NEXT_POLL_KEY = "result-notifier:nextPoll";
-	var LAST_FOCUS_KEY = "result-notifier:lastFocus";
 	var PENDING_LIFETIME_MS = 30 * 60 * 1000;
 	var FOCUS_REFRESH_MS = 1000;
 	var FOCUS_TIMEOUT_MS = 3000;
 
 	class PendingSubmissions {
 		state;
+		pendingKey;
+		nextPollKey;
+		lastFocusKey;
 
-		constructor(state) {
+		constructor(state, site = "atcoder") {
 			this.state = state;
+			const prefix = site === "atcoder" ? "result-notifier" : `result-notifier:${site}`;
+			this.pendingKey = `${prefix}:pending`;
+			this.nextPollKey = `${prefix}:nextPoll`;
+			this.lastFocusKey = `${prefix}:lastFocus`;
 		}
 
 		list(now) {
-			const pending = readStored(this.state, PENDING_KEY, isPendingList, []);
+			const pending = readStored(this.state, this.pendingKey, isPendingList, []);
 			return pending.filter(({addedAt}) => now - addedAt < PENDING_LIFETIME_MS);
 		}
 
 		add(submissions, now) {
 			const current = this.list(now);
 			const known = new Set(current.map(({id}) => id));
-			this.state.set(PENDING_KEY, [...current, ...submissions.filter(({id}) => !known.has(id))]);
+			this.state.set(this.pendingKey, [...current, ...submissions.filter(({id}) => !known.has(id))]);
 		}
 
 		remove(ids, now) {
 			const removed = new Set(ids);
 			this.state.set(
-				PENDING_KEY,
+				this.pendingKey,
 				this.list(now).filter(({id}) => !removed.has(id)),
 			);
 		}
 
 		subscribe(listener) {
-			return this.state.subscribeRemote(PENDING_KEY, listener);
+			return this.state.subscribeRemote(this.pendingKey, listener);
 		}
 
 		markFocused(now) {
-			if (now - this.lastFocus() >= FOCUS_REFRESH_MS) this.state.set(LAST_FOCUS_KEY, now);
+			if (now - this.lastFocus() >= FOCUS_REFRESH_MS) this.state.set(this.lastFocusKey, now);
 		}
 
 		clearFocus() {
-			this.state.set(LAST_FOCUS_KEY, 0);
+			this.state.set(this.lastFocusKey, 0);
 		}
 
 		isFocusedElsewhere(now) {
@@ -13026,56 +13472,45 @@ ${efficient_layout_default}`);
 
 		claimPoll(now, intervalMs) {
 			if (now < this.nextPoll()) return false;
-			this.state.set(NEXT_POLL_KEY, now + intervalMs);
+			this.state.set(this.nextPollKey, now + intervalMs);
 			return true;
 		}
 
 		postponePoll(until) {
-			if (until > this.nextPoll()) this.state.set(NEXT_POLL_KEY, until);
+			if (until > this.nextPoll()) this.state.set(this.nextPollKey, until);
 		}
 
 		lastFocus() {
-			return readStored(this.state, LAST_FOCUS_KEY, isNumber, 0);
+			return readStored(this.state, this.lastFocusKey, isNumber, 0);
 		}
 
 		nextPoll() {
-			return readStored(this.state, NEXT_POLL_KEY, isNumber, 0);
+			return readStored(this.state, this.nextPollKey, isNumber, 0);
 		}
 	}
 
 	// CpToolkit/src/features/result-notifier/index.ts
-	var MIN_POLL_INTERVAL_MS = 1000;
 	var TICK_INTERVAL_MS2 = 100;
 	var FIRST_BACKOFF_MS = 5000;
 	var MAX_BACKOFF_MS = 60000;
 	var TOAST_DURATION_MS2 = 1e4;
-	var SUBMISSION_ID_PATTERN = /\/submissions\/(\d+)/;
-
-	function parseResult(html) {
-		const page = new DOMParser().parseFromString(`<table><tr>${html}</tr></table>`, "text/html");
-		const status = page.querySelector(".label")?.textContent?.trim() ?? "";
-		const metrics = [...page.querySelectorAll("td")].slice(1).map((cell) => cell.textContent?.trim() ?? "");
-		return {status, metrics};
-	}
-
-	function collectPending(contestId, now) {
-		return [...document.querySelectorAll(".table-responsive > table > tbody > tr")].flatMap((row) => {
-			const status = row.querySelector(".label")?.textContent?.trim() ?? "";
-			const id = [...row.querySelectorAll("a")]
-				.map((link) => SUBMISSION_ID_PATTERN.exec(link.href)?.[1])
-				.find(Boolean);
-			if (!id || !isJudging(status)) return [];
-			return [{id, contestId, taskName: row.querySelectorAll("td")[1]?.textContent?.trim() ?? "", addedAt: now}];
-		});
-	}
-
+	var TONES = {accepted: "success", rejected: "warning", other: "neutral"};
 	var resultNotifier = defineFeature({
 		id: "result-notifier",
 		title: "resultNotifier.title",
 		description: "resultNotifier.description",
 		category: "category.submission",
 		defaultEnabled: true,
-		routes: ["atcoder:page", "atcoder:home"],
+		routes: [
+			"atcoder:page",
+			"atcoder:home",
+			"codeforces:page",
+			"aoj:page",
+			"libraryChecker:page",
+			"libraryChecker:submission",
+			"yukicoder:problem",
+			"yukicoder:submission",
+		],
 		phase: "ready",
 		options: {
 			desktop: option.boolean(true, "resultNotifier.desktop"),
@@ -13087,47 +13522,44 @@ ${efficient_layout_default}`);
 			]),
 		},
 		live: true,
-		start({options, isOnRoute, notifier, site, state, ticker}) {
-			const pending = new PendingSubmissions(state);
-			const contestId = contestIdOf(location.pathname);
-			if (contestId && isOnRoute("atcoder:submissions") && location.pathname.includes("/submissions/me")) {
-				pending.add(collectPending(contestId, Date.now()), Date.now());
-			}
-			const notify = (submission, {status, metrics}) => {
-				const url = buildAtCoderSubmissionUrl(submission.contestId, submission.id);
-				const title = `${status}: ${submission.taskName}`;
+		start({options, notifier, resultSource, state, ticker}) {
+			const source = resultSource();
+			if (!source)
+				return () => {
+					return;
+				};
+			const pending = new PendingSubmissions(state, source.site);
+			const notify = (submission, {verdict, title, metrics, url}) => {
+				const name = title ?? submission.taskName;
 				showToast({
 					place: options.notification,
-					title: submission.taskName,
+					title: name,
 					detail: metrics.filter(Boolean).join(" ・ "),
-					tone: status === "AC" ? "success" : "warning",
-					verdict: {status, design: options.design},
+					tone: TONES[verdictKind(verdict)],
+					verdict: {status: verdict, design: options.design},
 					href: url,
 					durationMs: TOAST_DURATION_MS2,
 				});
-				if (options.desktop && !document.hasFocus())
-					notifier.notify({title, text: metrics.join("  "), url, tag: `result-notifier:${submission.id}`});
+				if (options.desktop && !document.hasFocus()) {
+					notifier.notify({
+						title: `${verdict}: ${name}`,
+						text: metrics.join("  "),
+						url,
+						tag: `result-notifier:${submission.id}`,
+					});
+				}
 			};
-			const checkContest = async (id, submissions) => {
-				const url = buildAtCoderSubmissionStatusJsonUrl(
-					id,
-					submissions.map((submission) => submission.id),
-				);
-				const response = await site.send({url});
-				const {Result: results, Interval: interval} = safeJsonParse(response.text, {});
-				if (response.status !== 200 || !results) return false;
+			const report = (submissions, {finished, dropped = [], nextIntervalMs}) => {
 				const now = Date.now();
 				const waiting = new Set(pending.list(now).map((submission) => submission.id));
-				const finished = submissions.flatMap((submission) => {
-					const html = results[submission.id]?.Html;
-					const result = html === undefined ? null : parseResult(html);
-					if (!result || isJudging(result.status) || !waiting.has(submission.id)) return [];
+				const notified = submissions.flatMap((submission) => {
+					const result = finished.get(submission.id);
+					if (!result || !waiting.has(submission.id)) return [];
 					notify(submission, result);
 					return [submission.id];
 				});
-				pending.remove(finished, now);
-				if (typeof interval === "number") pending.postponePoll(now + interval);
-				return submissions.every((submission) => results[submission.id] !== undefined);
+				pending.remove([...notified, ...dropped], now);
+				if (nextIntervalMs !== undefined) pending.postponePoll(now + nextIntervalMs);
 			};
 			let checking = false;
 			let failures = 0;
@@ -13142,30 +13574,40 @@ ${efficient_layout_default}`);
 				}
 				if (document.hasFocus()) pending.markFocused(now);
 				else if (pending.isFocusedElsewhere(now)) return;
-				if (checking || !pending.claimPoll(now, MIN_POLL_INTERVAL_MS)) return;
+				if (checking || !pending.claimPoll(now, source.intervalMs)) return;
 				checking = true;
-				const groups = Map.groupBy(submissions, (submission) => submission.contestId);
-				const checks = [...groups].map(([id, contestSubmissions]) => checkContest(id, contestSubmissions));
-				Promise.allSettled(checks).then((results) => {
-					checking = false;
-					const succeeded = results.every((result) => result.status === "fulfilled" && result.value);
-					failures = succeeded ? 0 : failures + 1;
-					if (succeeded) return;
-					const backoff = Math.min(FIRST_BACKOFF_MS * 2 ** (failures - 1), MAX_BACKOFF_MS);
-					pending.postponePoll(Date.now() + backoff);
-				});
+				source
+					.check(submissions)
+					.then((outcome) => {
+						report(submissions, outcome);
+						return outcome.ok;
+					})
+					.catch(() => false)
+					.then((succeeded) => {
+						checking = false;
+						failures = succeeded ? 0 : failures + 1;
+						if (succeeded) return;
+						const backoff = Math.min(FIRST_BACKOFF_MS * 2 ** (failures - 1), MAX_BACKOFF_MS);
+						pending.postponePoll(Date.now() + backoff);
+					});
 			};
-			const watch = () => {
+			const schedule = () => {
 				stopTicker ??= ticker.start(TICK_INTERVAL_MS2, poll);
 				poll();
 			};
 			const controller = new AbortController();
 			window.addEventListener("blur", () => pending.clearFocus(), {signal: controller.signal});
-			const unsubscribe = pending.subscribe(watch);
-			if (pending.list(Date.now()).length > 0) watch();
+			const unsubscribe = pending.subscribe(schedule);
+			const stopWatching = source.watch((submissions) => {
+				if (submissions.length === 0) return;
+				pending.add(submissions, Date.now());
+				schedule();
+			});
+			if (pending.list(Date.now()).length > 0) schedule();
 			return () => {
 				controller.abort();
 				unsubscribe();
+				stopWatching();
 				stopTicker?.();
 				stopTicker = null;
 			};

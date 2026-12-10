@@ -18,6 +18,7 @@ import {createJudgeSite, readPageSamples} from "@adapters/judges/index";
 import {parseAtCoderTaskPage, parseCodeforcesContestPage} from "@adapters/page/contest-tasks";
 import {PageCodeEditorLocator} from "@adapters/page/code-editors";
 import {createSubmissionForm} from "@adapters/page/submission-form";
+import {createResultSource} from "@adapters/results/index";
 import {ElementScriptLoader} from "@adapters/page/element-script-loader";
 import {detectLocale} from "@adapters/page/locale";
 import {UnsafeWindowPageBridge} from "@adapters/page/page-bridge";
@@ -109,6 +110,15 @@ export function createServices(
 	let converter: TurndownStatementConverter | null = null;
 	let graph: CreateJsRatingGraph | null = null;
 
+	const ticker = new WorkerTicker();
+	const resultSource = () => createResultSource(page?.judge ?? null, {
+		site,
+		http,
+		state,
+		ticker: () => ticker,
+		onAtCoderSubmissionList: () => page?.routeIds.has("atcoder:submissions") ?? false,
+	});
+
 	return {
 		translate: createTranslate(),
 		isOnRoute: (route: RouteId) => page?.routeIds.has(route) ?? false,
@@ -116,7 +126,7 @@ export function createServices(
 		state,
 		clipboard: new GmClipboard(),
 		notifier: new GmNotifier(),
-		ticker: new WorkerTicker(),
+		ticker,
 		http,
 		site,
 		scripts,
@@ -127,6 +137,7 @@ export function createServices(
 		runners: new RunnerCatalogService(getProviders, runnerCatalog.order, runnerCatalog.maxRetry, runnerCatalog.external),
 		judgeSite: getJudgeSite,
 		submissionForm: getSubmissionForm,
+		resultSource,
 		shortcuts: new ShortcutActions(),
 		samples: () => readPageSamples(page?.judge.id, getJudgeSite).catch(() => []),
 		contestTasks: getContestTasks,

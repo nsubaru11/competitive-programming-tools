@@ -15,8 +15,8 @@ export type Toast = {
 	readonly place: ToastPlace | "inherit";
 	readonly title: string;
 	readonly detail: string;
-	/** info は更新や Clar などのお知らせで、音を付けない。 */
-	readonly tone: "success" | "warning" | "info";
+	/** info は更新や Clar などのお知らせで、音を付けない。neutral は、正解とも不正解とも言えない判定。 */
+	readonly tone: "success" | "warning" | "neutral" | "info";
 	/** お知らせでも、読み上げ中の内容に割り込ませる。警告は指定しなくても割り込む。 */
 	readonly urgent?: boolean;
 	/** 提出の判定。指定すると、アイコンの代わりに判定の文字を、選んだ配置で表示する。 */
@@ -49,7 +49,7 @@ type ToastConfiguration = {
 type Region = {readonly host: HTMLElement; readonly list: HTMLElement};
 type PlacedToast = Toast & {readonly place: ToastPosition};
 
-const TONE_ICONS = {success: "✓", warning: "!", info: "i"} as const;
+const TONE_ICONS = {success: "✓", warning: "!", neutral: "-", info: "i"} as const;
 
 const DEFAULT_CONFIGURATION: ToastConfiguration = {
 	region: "Notifications",
@@ -134,7 +134,7 @@ function present(placed: PlacedToast): void {
 	toast.dataset.tone = tone;
 	if (verdict) toast.dataset.design = verdict.design;
 	// 追加した時点で読み上げさせる。注意を促すものは、読み上げ中の内容に割り込ませる
-	toast.setAttribute("role", tone === "warning" || urgent ? "alert" : "status");
+	toast.setAttribute("role", tone === "warning" || tone === "neutral" || urgent ? "alert" : "status");
 
 	let remainingMs = durationMs;
 	let startedAt = 0;
@@ -182,7 +182,9 @@ function present(placed: PlacedToast): void {
 	region.list.append(toast);
 	syncVisibility(region);
 	start();
-	if (tone !== "info" && (tone === "success" ? settings.successSound : settings.errorSound)) void playToastSound(tone);
+	if (tone !== "info" && (tone === "success" ? settings.successSound : settings.errorSound)) {
+		void playToastSound(tone === "success" ? "success" : "warning");
+	}
 }
 
 /** 表示を止めている条件が残っているか。成り立たなくなった条件は、ここで外す。 */

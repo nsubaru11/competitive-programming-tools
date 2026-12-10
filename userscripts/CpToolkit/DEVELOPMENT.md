@@ -146,7 +146,7 @@ YAML の型は `scripts/gen-data-types.ts` が `<name>.d.yaml.ts` として生�
 
 機能が記憶する値は、以前の版が書いた形のまま残ることがあります。`KeyValueStore` の値はキャストせず、`readStored` と `domain/validation/guards.ts` で形を確かめて読みます。
 
-`@match` は `data/judges/*.yaml` の `matches` から、`@connect` は `data/runners.yaml` と `data/update.yaml` の `connect` から生成するので、`meta.json` には書きません。
+`@match` は `data/judges/*.yaml` の `matches` から、`@connect` は `data/judges/*.yaml`、`data/runners.yaml`、`data/update.yaml` の `connect` から生成するので、`meta.json` には書きません。
 
 コメントの書き方は `data/languages.yaml` にあります。
 
@@ -180,7 +180,9 @@ YAML の型は `scripts/gen-data-types.ts` が `<name>.d.yaml.ts` として生�
 
 ### 通信
 
-`SameOriginHttpClient` は表示中のサイトにしか送りません。外部のサービスは `data/runners.yaml` の `external` に書き、利用者が選んだときだけ使います。内部エラーで次の候補へ切り替わるときも、`external` の実行環境は選びません。
+`SameOriginHttpClient` は表示中のサイトにしか送りません。外部の実行環境は `data/runners.yaml` の `external` に書き、利用者が選んだときだけ使います。内部エラーで次の候補へ切り替わるときも、`external` の実行環境は選びません。
+
+Library Checker の判定の API は表示中のサイトとは別のホストにあるので、`data/judges/library-checker.yaml` の `connect` に書きます。「提出結果の通知」が ON(既定)なら、提出のたびに使います。送るのは提出番号だけで、Cookie は付けません。
 
 ページの文脈で動くライブラリ(KaTeX、Prettify、Pyodide)は `data/libraries.yaml` と `data/runners.yaml` に置き、npm の版番号か GitHub のコミットの SHA で固定して、integrity で検証します。読み込んだ先でさらに別のファイルを検証なしで読むもの(Prettify の `run_prettify.js` など)は使いません。Pyodide は AtCoder と同じ Python の版の系列から選びます。
 
@@ -229,6 +231,15 @@ Local Runner の既定の URL は `http://localhost:8080` です。利用者に�
 | 順位表のラップタイム       | 順位表の `#standings-tbody` の行と、`td.standings-result` の最後の段落(先頭の列は合計)                                                                                                   |
 | バーチャル参加             | 参加のページの開始時刻(`#main-container time.fixtime-second`)、ページの `getServerTime`                                                                                                  |
 | 問題の正誤の色             | AtCoder Problems の表の配色に近い、Bootstrap の `#c3e6cb` と `#f5c6cb`                                                                                                                   |
+
+提出結果の通知は、AtCoder 以外では次の仕組みに合わせています。サイトごとの処理は `src/adapters/results/` にあり、判定を待つ提出の記憶もサイトごとに分けます。
+
+| サイト          | 参照したもの                                                                                             |
+|-----------------|----------------------------------------------------------------------------------------------------------|
+| Codeforces      | 提出の一覧の `tr[data-submission-id]`、公開 API の `user.status`（2秒に1回までの制限がある）             |
+| AOJ             | ページが使う API の `self` と `submission_records`。`status` は番号で、`cpuTime` は100分の1秒の単位      |
+| yukicoder       | 提出の詳細ページの表と、ページの処理が使う `/submissions/<id>/status`                                    |
+| Library Checker | 公開 API の `submissions/<id>`（別のホストなので `GM_xmlhttpRequest` で読む。`time` は秒の単位）         |
 
 ## 統合しないスクリプト
 

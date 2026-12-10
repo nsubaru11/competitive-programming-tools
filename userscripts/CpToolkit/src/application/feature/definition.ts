@@ -19,6 +19,7 @@ import type {
 	Ticker
 } from "@application/ports/services";
 import type {SubmissionForm} from "@application/ports/submission-form";
+import type {ResultSource} from "@application/submission/result-source";
 import type {ShortcutActions} from "@application/shortcuts/shortcut-actions";
 import type {ContestTask} from "@application/contest/task-list";
 import type {TestCase} from "@domain/execution/result";
@@ -55,6 +56,8 @@ export type FeatureServices = {
 	readonly judgeSite: () => Promise<JudgeSite | null>;
 	/** 提出欄の操作。同じ提出欄なら同じものを返す。 */
 	readonly submissionForm: (target: SubmissionTarget) => Promise<SubmissionForm>;
+	/** 提出結果を確かめられるサイトなら、その読み方を返す。 */
+	readonly resultSource: () => ResultSource | null;
 	/** 機能が持つ操作と、割り当てたショートカットキー。 */
 	readonly shortcuts: ShortcutActions;
 	/** 表示中の問題の入出力例。読めなければ空。Codeforces でも Easy Test+ の画面は作らない。 */

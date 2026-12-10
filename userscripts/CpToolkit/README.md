@@ -56,21 +56,23 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>yukicoder&emsp;</td>
-<td>Easy Test+、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
+<td>Easy Test+、提出結果の通知、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
 </tr>
 <tr>
 <td>Codeforces&emsp;</td>
-<td>Easy Test+、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
+<td>Easy Test+、提出結果の通知、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>AOJ、Library Checker&emsp;</td>
-<td>ショートカットキー、提出補助、コードのヘッダーとフッター</td>
+<td>提出結果の通知、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
 </tr>
 <tr>
 <td>paiza&emsp;</td>
 <td>ショートカットキー、提出補助、paiza の言語選択、コードのヘッダーとフッター</td>
 </tr>
 </tbody></table>
+
+提出結果の通知は、AtCoder 以外では実際の提出での確認が済んでいません。
 
 ## 4. 機能一覧
 
@@ -285,6 +287,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 - **Local Runner** は、コードの変換・実行に使う接続先です。Easy Test+ で事前コンパイルが有効な場合は、編集中のコードも送ります。
 - **PaizaIO・Wandbox** で実行すると、そのサービスにコードと入力を送ります。内部エラー時にこれらのサービスへ自動で切り替えることはありません。Wandbox のコンパイラ一覧は、実行環境の候補を表示するときに取得し、24時間保存します。
 - **jsDelivr** から、解説の数式とコードの表示に使う KaTeX と Prettify、ブラウザでの Python の実行に使う Pyodide、Wandbox の C++ で使う AtCoder Library を、必要なときだけ取得します。
+- **提出結果の通知**は、Library Checker では判定の API（v3.api.judge.yosupo.jp）へ提出番号を送って結果を読みます。解答コードや Cookie は送りません。
 - **更新確認**では、導入元の GitHub または Greasy Fork からバージョン情報を取得します。自動確認は1日1回です。解答コードや設定は送信しません。
 
 KaTeX、Prettify、Pyodide、AtCoder Library は、版を固定して読み込みます。「カレンダーへの登録」はリンクを置くだけで、開いたときにコンテストの情報が Google へ渡ります。
@@ -292,7 +295,7 @@ KaTeX、Prettify、Pyodide、AtCoder Library は、版を固定して読み込�
 <details>
 <summary><b>AtCoder への通信の頻度</b></summary>
 <ul>
-<li><strong>提出結果の通知</strong>: 判定中の提出があるときだけ確認します。間隔はサイトの指定に従い、下限は1秒、最長30分で打ち切ります。通信に失敗すると確認間隔を延ばします。</li>
+<li><strong>提出結果の通知</strong>: 判定中の提出があるときだけ確認します。AtCoder ではサイトの指定に従った間隔（下限は1秒）で確認し、最長30分で打ち切ります。通信に失敗すると確認間隔を延ばします。</li>
 <li><strong>Clar の通知</strong>: コンテスト中に1分に1回確認します。開始から5分は確認しません。</li>
 <li><strong>提出結果による問題の色分け</strong>: 問題一覧を開いたときと、ドロップダウンを初めて開いたときに、自分の提出一覧を全ページ順に取得します。開始から5分は取得しません。</li>
 <li><strong>問題のドロップダウン</strong>: コンテストごとに1回取得し、10日間記憶します。</li>

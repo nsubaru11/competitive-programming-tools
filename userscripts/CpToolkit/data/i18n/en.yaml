@@ -145,7 +145,7 @@ submissionShortcuts.byMemory: Show the button sorted by memory
 
 resultNotifier.title: Submission notifications
 resultNotifier.description: Receive a notification when judging finishes.
-resultNotifier.desktop: Use desktop notifications while you are away from AtCoder
+resultNotifier.desktop: Use desktop notifications while you are away from the site
 resultNotifier.design: Notification design
 resultNotifier.designTile: Tile
 resultNotifier.designBadge: Badge

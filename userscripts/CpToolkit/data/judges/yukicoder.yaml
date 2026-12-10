@@ -3,9 +3,11 @@ name: yukicoder
 
 matches:
   - https://yukicoder.me/problems/*
+  - https://yukicoder.me/submissions/*
 
 routes:
   problem: '^/problems/'
+  submission: '^/submissions/\d+'
 
 navigationLists: []
 

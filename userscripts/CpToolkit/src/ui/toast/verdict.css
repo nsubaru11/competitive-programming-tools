@@ -3,6 +3,10 @@
 	--toast-tone: var(--cp-warning);
 }
 
+.toast[data-design][data-tone="neutral"] {
+	--toast-tone: var(--cp-text-muted);
+}
+
 .toast[data-design] .toast-mark {
 	width: auto;
 	height: auto;
