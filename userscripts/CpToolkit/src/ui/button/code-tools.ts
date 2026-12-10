@@ -5,6 +5,8 @@ export type CodeToolPlace = {readonly selector: string; readonly before?: boolea
 const DEFAULT_PLACE: CodeToolPlace = {selector: ".editor-buttons"};
 
 const ROW_ATTRIBUTE = "data-cp-code-tools";
+/** ほかのコード用ボタンより後ろに並べるボタンの印。 */
+const LAST_ATTRIBUTE = "data-cp-code-tool-last";
 
 export function codeToolAnchor(place: CodeToolPlace = DEFAULT_PLACE): Element | null {
 	return document.querySelector(place.selector);
@@ -12,14 +14,21 @@ export function codeToolAnchor(place: CodeToolPlace = DEFAULT_PLACE): Element | 
 
 /**
  * 整形や復元など、コードを扱うボタンを、エディタの側に置く。テストや提出のボタンとは場所を分ける。
- * 置き場所が見つからなければ false。
+ * 置き場所が見つからなければ false。置く順は読み込みで変わるので、last のボタンは常に後ろに並べる。
  */
-export function placeCodeTool(button: Element, place: CodeToolPlace = DEFAULT_PLACE): boolean {
+export function placeCodeTool(button: Element, place: CodeToolPlace = DEFAULT_PLACE, {last = false} = {}): boolean {
 	const anchor = codeToolAnchor(place);
 	if (!anchor) return false;
-	if (place.before) rowBefore(anchor).append(button);
-	else if (anchor.matches("button, input, a, select, textarea, label")) anchor.after(button);
-	else anchor.append(button);
+	const beside = !place.before && anchor.matches("button, input, a, select, textarea, label");
+	const container = place.before ? rowBefore(anchor) : beside ? anchor.parentElement : anchor;
+	if (!container) return false;
+	const end = container.querySelector(`:scope > [${LAST_ATTRIBUTE}]`);
+	if (last) {
+		button.setAttribute(LAST_ATTRIBUTE, "");
+		container.append(button);
+	} else if (beside) anchor.after(button);
+	else if (end) end.before(button);
+	else container.append(button);
 	return true;
 }
 

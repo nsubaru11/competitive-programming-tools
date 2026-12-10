@@ -113,7 +113,7 @@ export class SiteButtons {
 			textContent: translate("easyTest.restore"),
 			onclick: () => actions.restore(),
 		});
-		if (placeCodeTool(button, target.codeTools)) this.placed.push(button);
+		if (placeCodeTool(button, target.codeTools, {last: true})) this.placed.push(button);
 	}
 
 	placeSampleButtons(): void {

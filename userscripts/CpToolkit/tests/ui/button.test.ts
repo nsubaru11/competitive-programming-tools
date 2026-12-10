@@ -14,6 +14,25 @@ describe("placeCodeTool", () => {
 		expect(document.querySelector("#editor")!.previousElementSibling!.textContent).toBe("ab");
 	});
 
+	test("後ろに並べるボタンは、先に置いても後ろになる", () => {
+		for (const place of [{selector: "#tools"}, {selector: "#tools", before: true}]) {
+			document.body.innerHTML = '<div><div id="tools"></div></div>';
+			placeCodeTool(button("restore"), place, {last: true});
+			placeCodeTool(button("comments"), place);
+			const labels = [...document.querySelectorAll("button")].map(({textContent}) => textContent);
+			expect(labels).toEqual(["comments", "restore"]);
+		}
+	});
+
+	test("ボタンの隣に置くサイトでは、後ろに並べるボタンを親の末尾に置く", () => {
+		document.body.innerHTML = '<div><button id="toggle"></button><span></span></div>';
+		placeCodeTool(button("restore"), {selector: "#toggle"}, {last: true});
+		placeCodeTool(button("comments"), {selector: "#toggle"});
+		const parent = document.querySelector("#toggle")!.parentElement!;
+		expect(parent.children[1]!.textContent).toBe("comments");
+		expect(parent.lastElementChild!.textContent).toBe("restore");
+	});
+
 	test("置き場所が無ければ置かない", () => {
 		document.body.innerHTML = "";
 		expect(placeCodeTool(button("a"), {selector: "#editor"})).toBe(false);

@@ -11805,17 +11805,25 @@ summary {
 	// CpToolkit/src/ui/button/code-tools.ts
 	var DEFAULT_PLACE = {selector: ".editor-buttons"};
 	var ROW_ATTRIBUTE = "data-cp-code-tools";
+	var LAST_ATTRIBUTE = "data-cp-code-tool-last";
 
 	function codeToolAnchor(place = DEFAULT_PLACE) {
 		return document.querySelector(place.selector);
 	}
 
-	function placeCodeTool(button, place = DEFAULT_PLACE) {
+	function placeCodeTool(button, place = DEFAULT_PLACE, {last = false} = {}) {
 		const anchor = codeToolAnchor(place);
 		if (!anchor) return false;
-		if (place.before) rowBefore(anchor).append(button);
-		else if (anchor.matches("button, input, a, select, textarea, label")) anchor.after(button);
-		else anchor.append(button);
+		const beside = !place.before && anchor.matches("button, input, a, select, textarea, label");
+		const container = place.before ? rowBefore(anchor) : beside ? anchor.parentElement : anchor;
+		if (!container) return false;
+		const end = container.querySelector(`:scope > [${LAST_ATTRIBUTE}]`);
+		if (last) {
+			button.setAttribute(LAST_ATTRIBUTE, "");
+			container.append(button);
+		} else if (beside) anchor.after(button);
+		else if (end) end.before(button);
+		else container.append(button);
 		return true;
 	}
 
@@ -11988,7 +11996,7 @@ ${tooltip_default}`,
 				textContent: translate("easyTest.restore"),
 				onclick: () => actions.restore(),
 			});
-			if (placeCodeTool(button, target.codeTools)) this.placed.push(button);
+			if (placeCodeTool(button, target.codeTools, {last: true})) this.placed.push(button);
 		}
 
 		placeSampleButtons() {
