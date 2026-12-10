@@ -86,6 +86,38 @@ describe("easyTest", () => {
 		await start(site, run, {shortcuts});
 	}
 
+	test("画面が作り直されるサイトでは、問題の画面が現れてから置き、変わるたびに置き直す", async () => {
+		let change = (): void => undefined;
+		let shown = false;
+		const base = createSite();
+		const site: JudgeSite = {
+			...base,
+			get mounts() {
+				return shown ? base.mounts : {testButtons: null, sideButtons: null, results: null};
+			},
+			onViewChange: (listener) => {
+				change = listener;
+			},
+		};
+		await start(site, echo);
+		expect(dock()).toBeUndefined();
+
+		shown = true;
+		change();
+		await wait();
+		change();
+		await wait();
+		const labels = () => [...document.querySelectorAll("button")].map(({textContent}) => textContent);
+		expect(labels().filter((label) => label === "Test All Samples")).toHaveLength(1);
+		expect(labels().filter((label) => label === "Run")).toHaveLength(2);
+
+		shown = false;
+		change();
+		await wait();
+		expect(labels()).not.toContain("Test All Samples");
+		expect((dock()?.host as HTMLElement).style.display).toBe("none");
+	});
+
 	describe("ショートカット", () => {
 		test("ショートカットキーの機能で決めたキーで実行する", async () => {
 			const site = createSite();

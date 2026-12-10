@@ -4,6 +4,10 @@ name: AIZU ONLINE JUDGE
 matches:
   - https://onlinejudge.u-aizu.ac.jp/*
 
+# Easy Test+ が入出力例を取得する API のホスト。@connect に出力する
+connect:
+  - judgedat.u-aizu.ac.jp
+
 routes:
   page: '^/'
 

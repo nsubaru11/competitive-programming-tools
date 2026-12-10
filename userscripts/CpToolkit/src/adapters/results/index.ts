@@ -31,7 +31,7 @@ export function createResultSource(judge: JudgeDefinition | null, dependencies: 
 		case "yukicoder":
 			return new YukicoderResultSource(site);
 		case "aoj":
-			return target ? new AojResultSource(site, state, target) : null;
+			return new AojResultSource(site, state);
 		case "libraryChecker":
 			return target ? new LibraryCheckerResultSource(http, ticker(), target) : null;
 		default:

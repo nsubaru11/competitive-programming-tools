@@ -12,8 +12,8 @@ const pendingOf = (id: string, addedAt = Date.now()): PendingSubmission => ({id,
 const SUBMIT_TARGET = {editor: "ace", editorElements: [], submitButtons: ["#submit"]} as const;
 
 /** ページに提出ボタンを置き、見つかった提出を集める。 */
-function watchClicks(source: {watch(found: (submissions: readonly PendingSubmission[]) => void): () => void}) {
-	document.body.innerHTML = `<button id="submit" type="button">Submit</button>`;
+function watchClicks(source: {watch(found: (submissions: readonly PendingSubmission[]) => void): () => void}, buttons = `<button id="submit" type="button">Submit</button>`) {
+	document.body.innerHTML = buttons;
 	const found: PendingSubmission[] = [];
 	const stop = source.watch((submissions) => found.push(...submissions));
 	const click = () => document.querySelector<HTMLElement>("#submit")!.click();
@@ -65,8 +65,10 @@ describe("AOJ の提出結果", () => {
 	const respond = (records: unknown[]) => new FakeHttpClient(({url}) => (url.endsWith("/api/self") ? ok({id: "me"}) : ok(records)));
 
 	test("提出ボタンを押した時刻を、判定を待つ提出にする", () => {
-		const source = new AojResultSource(respond([]), new MemoryStore(), SUBMIT_TARGET);
-		const {found, stop, click} = watchClicks(source);
+		const source = new AojResultSource(respond([]), new MemoryStore());
+		const {found, stop, click} = watchClicks(source, `<div class="editorFooter"><button class="submitBtn">Sign In</button><button class="submitBtn" id="submit">Submit</button></div>`);
+		document.querySelector<HTMLElement>(".submitBtn")!.click();
+		expect(found).toHaveLength(0);
 		click();
 		click();
 		stop();
@@ -77,7 +79,7 @@ describe("AOJ の提出結果", () => {
 
 	test("押した後の記録を結果にし、前の提出は使わない", async () => {
 		const now = Date.now();
-		const source = new AojResultSource(respond([record(11, 1, now + 1000), record(10, 4, now - 60_000)]), new MemoryStore(), SUBMIT_TARGET);
+		const source = new AojResultSource(respond([record(11, 1, now + 1000), record(10, 4, now - 60_000)]), new MemoryStore());
 		const {finished} = await source.check([pendingOf("after:1", now)]);
 		expect(finished.get("after:1")).toMatchObject({verdict: "WA", title: "ITP1_1_A", metrics: ["1/2", "30 ms", "24000 KiB"]});
 		expect(finished.get("after:1")?.url).toEndWith("/status/users/me/submissions/1/ITP1_1_A/judge/11/JAVA");
@@ -85,11 +87,11 @@ describe("AOJ の提出結果", () => {
 
 	test("判定中は待ち、記録が現れないまま時間が経ったら諦める", async () => {
 		const now = Date.now();
-		const source = new AojResultSource(respond([record(11, 5, now)]), new MemoryStore(), SUBMIT_TARGET);
+		const source = new AojResultSource(respond([record(11, 5, now)]), new MemoryStore());
 		const outcome = await source.check([pendingOf("after:1", now), pendingOf("after:2", now - 600_000)]);
 		expect(outcome.finished.size).toBe(0);
 		expect(outcome.dropped).toEqual([]);
-		const empty = new AojResultSource(respond([]), new MemoryStore(), SUBMIT_TARGET);
+		const empty = new AojResultSource(respond([]), new MemoryStore());
 		expect((await empty.check([pendingOf("after:2", now - 600_000)])).dropped).toEqual(["after:2"]);
 	});
 });

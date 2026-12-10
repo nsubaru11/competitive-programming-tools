@@ -1,9 +1,11 @@
 import type {JudgeSite} from "@application/ports/judge-site";
 import type {PageBridge} from "@application/ports/page-bridge";
 import type {HttpClient} from "@application/ports/services";
+import {AojSite} from "./aoj";
 import {AtCoderSite} from "./atcoder";
 import type {TestCase} from "@domain/execution/result";
 import {CodeforcesMobileSite, CodeforcesSite, readCodeforcesSamples} from "./codeforces";
+import {LibraryCheckerSite} from "./library-checker";
 import {YukicoderSite} from "./yukicoder";
 
 const CODEFORCES_MOBILE_HOST = /^m[1-3]\.codeforces\.com$/;
@@ -12,8 +14,13 @@ export async function createJudgeSite(
 	judgeId: string | undefined,
 	bridge: PageBridge,
 	site: HttpClient,
+	http: HttpClient,
 ): Promise<JudgeSite | null> {
 	switch (judgeId) {
+		case "aoj":
+			return new AojSite(http);
+		case "libraryChecker":
+			return new LibraryCheckerSite();
 		case "atcoder":
 			return new AtCoderSite(bridge, site);
 		case "yukicoder":

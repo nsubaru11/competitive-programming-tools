@@ -28,6 +28,9 @@ export interface JudgeSite {
 
 	onSourceChange(listener: () => void): void;
 
+	/** ページを読み込み直さずに問題が切り替わるサイトだけが持つ。問題の画面が現れたり変わったりしたら listener を呼ぶ。 */
+	onViewChange?(listener: () => void): void;
+
 	sourceCode(): string;
 
 	setSourceCode(code: string): void;

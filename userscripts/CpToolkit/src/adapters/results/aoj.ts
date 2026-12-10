@@ -1,10 +1,10 @@
 import {safeJsonParse} from "@atcoder-tools/shared";
-import type {SubmissionTarget} from "@domain/page/route";
 import {type KeyValueStore, readStored} from "@application/ports/key-value-store";
 import type {HttpClient} from "@application/ports/services";
 import type {PendingSubmission} from "@application/submission/pending-submissions";
 import type {CheckOutcome, ResultSource, SubmissionResult} from "@application/submission/result-source";
 import {isNumber} from "@domain/validation/guards";
+import {aojSubmitButton} from "@adapters/judges/aoj";
 import {onSubmitClick} from "./submit-click";
 
 /** API の判定の番号。載っていない番号(5 と 9)は、判定中として扱う。 */
@@ -35,19 +35,17 @@ export class AojResultSource implements ResultSource {
 	readonly intervalMs = 2000;
 	private readonly http: HttpClient;
 	private readonly state: KeyValueStore;
-	private readonly target: SubmissionTarget;
 	private userId: string | null = null;
 
-	constructor(http: HttpClient, state: KeyValueStore, target: SubmissionTarget) {
+	constructor(http: HttpClient, state: KeyValueStore) {
 		this.http = http;
 		this.state = state;
-		this.target = target;
 	}
 
 	/** 提出してもページが変わらず、提出の ID も分からないので、押した時刻を覚えて後で記録を探す。 */
 	watch(found: (submissions: readonly PendingSubmission[]) => void): () => void {
 		let lastClick = 0;
-		return onSubmitClick(this.target, () => {
+		return onSubmitClick(aojSubmitButton, () => {
 			const now = Date.now();
 			if (now - lastClick < SAME_SUBMIT_MS) return;
 			lastClick = now;

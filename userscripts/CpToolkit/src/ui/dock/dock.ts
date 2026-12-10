@@ -21,6 +21,8 @@ export type DockTab = {
 export type Dock = {
 	addTab(label: string, content: HTMLElement, options?: {closable?: boolean}): DockTab;
 	toggle(): void;
+	/** 開閉の状態やタブは残したまま、画面から隠す。 */
+	setHidden(hidden: boolean): void;
 	remove(): void;
 };
 
@@ -121,6 +123,9 @@ export function createDock({css, toggleLabel, closeLabel}: DockOptions): Dock {
 			};
 		},
 		toggle,
+		setHidden(hidden) {
+			host.style.display = hidden ? "none" : "";
+		},
 		remove: () => host.remove(),
 	};
 }

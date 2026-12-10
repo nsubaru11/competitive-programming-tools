@@ -59,7 +59,7 @@ export function createServices(
 
 	let judgeSite: Promise<JudgeSite | null> | null = null;
 	const getJudgeSite = (): Promise<JudgeSite | null> => {
-		judgeSite ??= createJudgeSite(page?.judge.id, bridge, site);
+		judgeSite ??= createJudgeSite(page?.judge.id, bridge, site, http);
 		return judgeSite;
 	};
 

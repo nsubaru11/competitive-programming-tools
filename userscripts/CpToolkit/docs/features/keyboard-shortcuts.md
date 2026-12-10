@@ -65,20 +65,20 @@
 
 Easy Test+ と入出力例のコピーは、AtCoder の提出ページでも動きます。
 
-| 項目                                            | 既定値               | サイト                         |
-|-------------------------------------------------|----------------------|--------------------------------|
-| Easy Test+ でテストしてから提出する             | Ctrl+Enter           | AtCoder、Codeforces、yukicoder |
-| Easy Test+ ですべての入出力例をテストする       | Alt+Enter            | AtCoder、Codeforces、yukicoder |
-| Easy Test+ の画面を開閉する                     | Ctrl+Shift+Alt+D     | AtCoder、Codeforces、yukicoder |
-| 入力例をコピーする（この修飾キーと番号の 1〜9） | Ctrl+Alt             | AtCoder、Codeforces、yukicoder |
-| 出力例をコピーする（この修飾キーと番号の 1〜9） | Ctrl+Shift+Alt       | AtCoder、Codeforces、yukicoder |
-| 問題文をすべてコピーする                        | Ctrl+Shift+Alt+P     | AtCoder                        |
-| 前の問題を開く                                  | Ctrl+Shift+Alt+Left  | AtCoder、Codeforces            |
-| 次の問題を開く                                  | Ctrl+Shift+Alt+Right | AtCoder、Codeforces            |
-| AC の提出を実行時間順に開く                     | Ctrl+Shift+Alt+F     | AtCoder                        |
-| AC の提出をコード長順に開く                     | Ctrl+Shift+Alt+L     | AtCoder                        |
-| AC の提出を提出日時順に開く                     | Ctrl+Shift+Alt+N     | AtCoder                        |
-| AC の提出をメモリ順に開く                       | Ctrl+Shift+Alt+M     | AtCoder                        |
+| 項目                                            | 既定値               | サイト                                               |
+|-------------------------------------------------|----------------------|------------------------------------------------------|
+| Easy Test+ でテストしてから提出する             | Ctrl+Enter           | AtCoder、Codeforces、yukicoder、AOJ、Library Checker |
+| Easy Test+ ですべての入出力例をテストする       | Alt+Enter            | AtCoder、Codeforces、yukicoder、AOJ、Library Checker |
+| Easy Test+ の画面を開閉する                     | Ctrl+Shift+Alt+D     | AtCoder、Codeforces、yukicoder、AOJ、Library Checker |
+| 入力例をコピーする（この修飾キーと番号の 1〜9） | Ctrl+Alt             | AtCoder、Codeforces、yukicoder                       |
+| 出力例をコピーする（この修飾キーと番号の 1〜9） | Ctrl+Shift+Alt       | AtCoder、Codeforces、yukicoder                       |
+| 問題文をすべてコピーする                        | Ctrl+Shift+Alt+P     | AtCoder                                              |
+| 前の問題を開く                                  | Ctrl+Shift+Alt+Left  | AtCoder、Codeforces                                  |
+| 次の問題を開く                                  | Ctrl+Shift+Alt+Right | AtCoder、Codeforces                                  |
+| AC の提出を実行時間順に開く                     | Ctrl+Shift+Alt+F     | AtCoder                                              |
+| AC の提出をコード長順に開く                     | Ctrl+Shift+Alt+L     | AtCoder                                              |
+| AC の提出を提出日時順に開く                     | Ctrl+Shift+Alt+N     | AtCoder                                              |
+| AC の提出をメモリ順に開く                       | Ctrl+Shift+Alt+M     | AtCoder                                              |
 
 ### コンテストのページ
 

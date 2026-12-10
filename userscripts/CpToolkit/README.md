@@ -64,7 +64,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>AOJ、Library Checker&emsp;</td>
-<td>提出結果の通知、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
+<td>Easy Test+、提出結果の通知、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
 </tr>
 <tr>
 <td>paiza&emsp;</td>
@@ -287,6 +287,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 - **Local Runner** は、コードの変換・実行に使う接続先です。Easy Test+ で事前コンパイルが有効な場合は、編集中のコードも送ります。
 - **PaizaIO・Wandbox** で実行すると、そのサービスにコードと入力を送ります。内部エラー時にこれらのサービスへ自動で切り替えることはありません。Wandbox のコンパイラ一覧は、実行環境の候補を表示するときに取得し、24時間保存します。
 - **jsDelivr** から、解説の数式とコードの表示に使う KaTeX と Prettify、ブラウザでの Python の実行に使う Pyodide、Wandbox の C++ で使う AtCoder Library を、必要なときだけ取得します。
+- **Easy Test+** は、AOJ では入出力例を取得するために、問題の番号をサンプルの API（judgedat.u-aizu.ac.jp）へ送ります。
 - **提出結果の通知**は、Library Checker では判定の API（v3.api.judge.yosupo.jp）へ提出番号を送って結果を読みます。解答コードや Cookie は送りません。
 - **更新確認**では、導入元の GitHub または Greasy Fork からバージョン情報を取得します。自動確認は1日1回です。解答コードや設定は送信しません。
 

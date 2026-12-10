@@ -48,8 +48,10 @@ const PAGE_KEYS = {
 
 /** 項目を表示するサイト。動かないサイトの設定画面には出さない。 */
 const NOT_YUKICODER = ["atcoder", "codeforces", "aoj", "libraryChecker", "paiza"];
-/** Easy Test+ と入出力例の読み取りが動くサイト。 */
-const EASY_TEST_SITES = ["atcoder", "codeforces", "yukicoder"];
+/** 入出力例をコピーできるサイト。SAMPLE_ROUTES のあるサイトに合わせる。 */
+const SAMPLE_SITES = ["atcoder", "codeforces", "yukicoder"];
+/** Easy Test+ が動くサイト。 */
+const EASY_TEST_SITES = [...SAMPLE_SITES, "aoj", "libraryChecker"];
 const ATCODER = ["atcoder"];
 /** 問題の一覧とコンテストのページがあるサイト。 */
 const CONTEST_SITES = ["atcoder", "codeforces"];
@@ -63,8 +65,8 @@ const featureOptions = {
 	testAndSubmit: onSites(shortcutOption("Ctrl+Enter", "keyboardShortcuts.testAndSubmit", PROBLEM), EASY_TEST_SITES),
 	testAll: onSites(shortcutOption("Alt+Enter", "keyboardShortcuts.testAll", PROBLEM), EASY_TEST_SITES),
 	toggleEasyTest: onSites(shortcutOption("Ctrl+Shift+Alt+D", "keyboardShortcuts.toggleEasyTest", PROBLEM), EASY_TEST_SITES),
-	copyInput: onSites(modifierOption("Ctrl+Alt", "keyboardShortcuts.copyInput", PROBLEM, SAMPLE_NUMBERS), EASY_TEST_SITES),
-	copyOutput: onSites(modifierOption("Ctrl+Shift+Alt", "keyboardShortcuts.copyOutput", PROBLEM, SAMPLE_NUMBERS), EASY_TEST_SITES),
+	copyInput: onSites(modifierOption("Ctrl+Alt", "keyboardShortcuts.copyInput", PROBLEM, SAMPLE_NUMBERS), SAMPLE_SITES),
+	copyOutput: onSites(modifierOption("Ctrl+Shift+Alt", "keyboardShortcuts.copyOutput", PROBLEM, SAMPLE_NUMBERS), SAMPLE_SITES),
 	copyStatement: onSites(shortcutOption("Ctrl+Shift+Alt+P", "keyboardShortcuts.copyStatement", PROBLEM), ATCODER),
 	previousTask: onSites(shortcutOption("Ctrl+Shift+Alt+Left", "keyboardShortcuts.previousTask", PROBLEM), CONTEST_SITES),
 	nextTask: onSites(shortcutOption("Ctrl+Shift+Alt+Right", "keyboardShortcuts.nextTask", PROBLEM), CONTEST_SITES),

@@ -20,6 +20,14 @@ Easy Test+ is based on [AtCoder Easy Test v2](https://greasyfork.org/scripts/433
 - When Local Runner truncates the output at its limit, the result is `OLE` even if the beginning matches.
 - When Local Runner transforms the code (for example, adds imports for a Java library) and line numbers in errors are shifted from the editor, the error field starts with the number of shifted lines. This also applies to compile errors.
 
+### AOJ and Library Checker
+
+- On these two sites, open the settings screen from the Tampermonkey menu and turn the feature on. The buttons are placed again when you move to another problem without reloading the page.
+- AOJ samples come from AOJ's sample API. They are not available on pages whose URL has no problem number, such as the Arena.
+- On Library Checker, choose a language first.
+- Output is compared as text with the allowable error, so a correct answer can show `WA` on problems that accept several outputs.
+- Submitting with "Test & Submit" has not been verified on these two sites.
+
 ### Comparing output
 
 - Enter a positive tolerance such as `1e-6` or `0.001`. An invalid value such as `10^-6` blocks testing and submission.
@@ -55,3 +63,5 @@ Easy Test+ is based on [AtCoder Easy Test v2](https://greasyfork.org/scripts/433
 - Submit page
 - yukicoder problem pages
 - Codeforces problem pages
+- AOJ problem pages
+- Library Checker problem pages

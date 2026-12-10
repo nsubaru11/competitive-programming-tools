@@ -1,6 +1,7 @@
 import {safeJsonParse} from "@atcoder-tools/shared";
 import type {SubmissionTarget} from "@domain/page/route";
 import type {HttpClient, Ticker} from "@application/ports/services";
+import {findSubmitButton} from "@adapters/page/submission-form";
 import type {PendingSubmission} from "@application/submission/pending-submissions";
 import type {CheckOutcome, ResultSource, SubmissionResult} from "@application/submission/result-source";
 import {onSubmitClick} from "./submit-click";
@@ -43,7 +44,7 @@ export class LibraryCheckerResultSource implements ResultSource {
 			stopWaiting?.();
 			stopWaiting = null;
 		};
-		const unsubscribe = onSubmitClick(this.target, () => {
+		const unsubscribe = onSubmitClick(() => findSubmitButton(this.target), () => {
 			stop();
 			const clickedAt = Date.now();
 			stopWaiting = this.ticker.start(URL_CHECK_INTERVAL_MS, () => {

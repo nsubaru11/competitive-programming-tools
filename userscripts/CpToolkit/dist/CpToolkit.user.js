@@ -32,6 +32,7 @@
 // @grant          GM_notification
 // @grant          GM_openInTab
 // @grant          GM_xmlhttpRequest
+// @connect        judgedat.u-aizu.ac.jp
 // @connect        v3.api.judge.yosupo.jp
 // @connect        localhost
 // @connect        127.0.0.1
@@ -4990,6 +4991,7 @@ a:focus > .cp-settings-entry {
 		id: "aoj",
 		name: "AIZU ONLINE JUDGE",
 		matches: ["https://onlinejudge.u-aizu.ac.jp/*"],
+		connect: ["judgedat.u-aizu.ac.jp"],
 		routes: {
 			page: "^/",
 		},
@@ -6840,6 +6842,161 @@ ${reason}`
 		}
 	}
 
+	// CpToolkit/src/adapters/judges/view-watch.ts
+	function watchView(read, listener) {
+		let current = [];
+		const check = () => {
+			const next = read();
+			if (next.length === current.length && next.every((value, index) => value === current[index])) return;
+			current = next;
+			listener();
+		};
+		new MutationObserver(check).observe(document.body, {childList: true, subtree: true});
+		check();
+	}
+
+	function onOptionClick(selector, listener) {
+		document.addEventListener(
+			"click",
+			(event) => {
+				if (event.target instanceof Element && event.target.closest(selector)) setTimeout(listener);
+			},
+			true,
+		);
+	}
+
+	function onEditorInput(selector, listener) {
+		for (const type of ["input", "keyup", "paste", "cut"]) {
+			document.addEventListener(
+				type,
+				(event) => {
+					if (event.target instanceof Element && event.target.closest(selector)) listener();
+				},
+				true,
+			);
+		}
+	}
+
+	// CpToolkit/src/adapters/judges/aoj.ts
+	var SAMPLE_API_URL = "https://judgedat.u-aizu.ac.jp/testcases/samples/";
+	var PROBLEM_ID_PATTERN = /\/(\d{4}|[A-Z]+\d*_\d+_[A-Z])\/?$/;
+	var FOOTER = ".editorFooter";
+	var LANGUAGE_INPUT = "#editorTop .el-select input";
+	var LANGUAGE_LABELS = {JAVA: "Java", Python: "Python 2"};
+
+	function sampleHeadings() {
+		return [...document.querySelectorAll(".problemBody h2, .problemBody h3")].filter((heading) => {
+			const text = heading.textContent ?? "";
+			return /sample|example|例|サンプル/i.test(text) && /input|入力/i.test(text) && !/output|出力/i.test(text);
+		});
+	}
+
+	function aojSubmitButton() {
+		const buttons = [...document.querySelectorAll(`${FOOTER} .submitBtn`)];
+		return buttons.find((button) => button.textContent?.trim() === "Submit") ?? null;
+	}
+
+	class AojSite {
+		id = "aoj";
+		http;
+		cache = new Map();
+
+		constructor(http) {
+			this.http = http;
+		}
+
+		get mounts() {
+			const footer = document.querySelector(FOOTER);
+			return {
+				testButtons: footer,
+				sideButtons: footer && document.querySelector("#editorTop"),
+				results: footer?.closest(".wrapper") ?? null,
+			};
+		}
+
+		get editor() {
+			const element = pageGlobals().document?.querySelector("#editor");
+			return element ? (pageGlobals().ace?.edit(element) ?? null) : null;
+		}
+
+		taskUri() {
+			return location.href;
+		}
+
+		language() {
+			const value = document.querySelector(LANGUAGE_INPUT)?.value;
+			if (!value) return null;
+			const label = LANGUAGE_LABELS[value] ?? value;
+			return {id: value, label, family: resolveFamily(languageCatalog, label)};
+		}
+
+		languages() {
+			const language = this.language();
+			return language ? [language] : [];
+		}
+
+		selectLanguage(_id) {
+		}
+
+		onLanguageChange(listener) {
+			onOptionClick(".el-select-dropdown__item", listener);
+		}
+
+		onSourceChange(listener) {
+			onEditorInput("#editor", listener);
+		}
+
+		onViewChange(listener) {
+			watchView(() => {
+				const footer = document.querySelector(FOOTER);
+				return footer ? [location.pathname, footer, ...sampleHeadings()] : [];
+			}, listener);
+		}
+
+		sourceCode() {
+			return this.editor?.getValue() ?? "";
+		}
+
+		setSourceCode(code) {
+			this.editor?.getSession().setValue(code);
+		}
+
+		submit() {
+			aojSubmitButton()?.click();
+		}
+
+		async samples() {
+			const problemId = PROBLEM_ID_PATTERN.exec(location.pathname)?.[1];
+			if (!problemId) return [];
+			const samples = await this.fetchSamples(problemId);
+			const headings = sampleHeadings();
+			return samples.map((sample, index) => {
+				const heading = headings.length === samples.length ? headings[index] : undefined;
+				return {
+					title: `Sample ${index + 1}`,
+					input: sample.in,
+					output: sample.out,
+					anchors: heading ? [heading] : [],
+				};
+			});
+		}
+
+		fetchSamples(problemId) {
+			let samples = this.cache.get(problemId);
+			if (!samples) {
+				samples = this.http.send({url: `${SAMPLE_API_URL}${problemId}`}).then(({status, text}) => {
+					const list = safeJsonParse(text, null);
+					if (status !== 200 || !Array.isArray(list))
+						throw new Error(`Samples are not available: ${problemId}`);
+					return list.toSorted((a, b) => a.serial - b.serial);
+				});
+				this.cache.set(problemId, samples);
+				samples.catch(() => this.cache.delete(problemId));
+			}
+			return samples;
+		}
+	}
+
 	// CpToolkit/src/adapters/page/pre-text.ts
 	function preText(node, render = () => null) {
 		if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";
@@ -7279,6 +7436,114 @@ ${reason}`
 		}
 	}
 
+	// CpToolkit/src/adapters/judges/library-checker.ts
+	function submitForm() {
+		return document.querySelector("form .monaco-editor")?.closest("form") ?? null;
+	}
+
+	function submitButton() {
+		return submitForm()?.querySelector('button[type="submit"]') ?? null;
+	}
+
+	function sampleHeadings2() {
+		return [...document.querySelectorAll("h3")].filter((heading) =>
+			/^#\d+$/.test(heading.textContent?.trim() ?? ""),
+		);
+	}
+
+	function nextPre(element) {
+		let next = element.nextElementSibling;
+		while (next && next.tagName !== "PRE" && !/^H\d$/.test(next.tagName)) next = next.nextElementSibling;
+		return next?.tagName === "PRE" ? next : null;
+	}
+
+	class LibraryCheckerSite {
+		id = "libraryChecker";
+
+		get mounts() {
+			const buttons = submitButton()?.parentElement ?? null;
+			return {
+				testButtons: buttons,
+				sideButtons: buttons,
+				results: submitForm()?.parentElement ?? null,
+			};
+		}
+
+		get editor() {
+			const editors = pageGlobals().monaco?.editor.getEditors() ?? [];
+			return (
+				editors.find(
+					(editor) =>
+						editor.getModel() &&
+						!editor.getRawOptions?.().readOnly &&
+						editor.getDomNode?.()?.closest("form"),
+				) ?? null
+			);
+		}
+
+		taskUri() {
+			return location.href;
+		}
+
+		language() {
+			const selected = submitForm()?.querySelector('[role="combobox"]');
+			const id = selected?.parentElement?.querySelector("input")?.value;
+			const label = selected?.textContent?.trim();
+			return id && label ? {id, label, family: resolveFamily(languageCatalog, label)} : null;
+		}
+
+		languages() {
+			const language = this.language();
+			return language ? [language] : [];
+		}
+
+		selectLanguage(_id) {
+		}
+
+		onLanguageChange(listener) {
+			onOptionClick('[role="option"]', listener);
+		}
+
+		onSourceChange(listener) {
+			onEditorInput(".monaco-editor", listener);
+		}
+
+		onViewChange(listener) {
+			watchView(() => {
+				const button = submitButton();
+				return button ? [location.pathname, button, ...sampleHeadings2()] : [];
+			}, listener);
+		}
+
+		sourceCode() {
+			return this.editor?.getModel()?.getValue() ?? "";
+		}
+
+		setSourceCode(code) {
+			this.editor?.getModel()?.setValue(code);
+		}
+
+		submit() {
+			submitButton()?.click();
+		}
+
+		async samples() {
+			const samples = [];
+			for (const heading of sampleHeadings2()) {
+				const input = nextPre(heading);
+				const output = input && nextPre(input);
+				if (!input || !output) return [];
+				samples.push({
+					title: `Sample ${samples.length + 1}`,
+					input: input.textContent ?? "",
+					output: output.textContent ?? "",
+					anchors: [heading],
+				});
+			}
+			return samples;
+		}
+	}
+
 	// CpToolkit/src/adapters/judges/yukicoder.ts
 	var EDITOR_CONTENT = ".cm-source-editor .cm-content";
 
@@ -7360,8 +7625,12 @@ ${reason}`
 	// CpToolkit/src/adapters/judges/index.ts
 	var CODEFORCES_MOBILE_HOST = /^m[1-3]\.codeforces\.com$/;
 
-	async function createJudgeSite(judgeId, bridge, site) {
+	async function createJudgeSite(judgeId, bridge, site, http) {
 		switch (judgeId) {
+			case "aoj":
+				return new AojSite(http);
+			case "libraryChecker":
+				return new LibraryCheckerSite();
 			case "atcoder":
 				return new AtCoderSite(bridge, site);
 			case "yukicoder":
@@ -7887,9 +8156,9 @@ ${reason}`
 	}
 
 	// CpToolkit/src/adapters/results/submit-click.ts
-	function onSubmitClick(target, listener) {
+	function onSubmitClick(button, listener) {
 		const handle = (event) => {
-			if (event.target instanceof Node && findSubmitButton(target)?.contains(event.target)) listener();
+			if (event.target instanceof Node && button()?.contains(event.target)) listener();
 		};
 		document.addEventListener("click", handle, true);
 		return () => document.removeEventListener("click", handle, true);
@@ -7908,18 +8177,16 @@ ${reason}`
 		intervalMs = 2000;
 		http;
 		state;
-		target;
 		userId = null;
 
-		constructor(http, state, target) {
+		constructor(http, state) {
 			this.http = http;
 			this.state = state;
-			this.target = target;
 		}
 
 		watch(found) {
 			let lastClick = 0;
-			return onSubmitClick(this.target, () => {
+			return onSubmitClick(aojSubmitButton, () => {
 				const now = Date.now();
 				if (now - lastClick < SAME_SUBMIT_MS) return;
 				lastClick = now;
@@ -8202,15 +8469,18 @@ ${reason}`
 				stopWaiting?.();
 				stopWaiting = null;
 			};
-			const unsubscribe = onSubmitClick(this.target, () => {
-				stop();
-				const clickedAt = Date.now();
-				stopWaiting = this.ticker.start(URL_CHECK_INTERVAL_MS, () => {
-					const id = SUBMISSION_PATH.exec(location.pathname)?.[1];
-					if (id) found([{id, contestId: "", taskName: "", addedAt: Date.now()}]);
-					if (id || Date.now() - clickedAt > NAVIGATION_TIMEOUT_MS) stop();
-				});
-			});
+			const unsubscribe = onSubmitClick(
+				() => findSubmitButton(this.target),
+				() => {
+					stop();
+					const clickedAt = Date.now();
+					stopWaiting = this.ticker.start(URL_CHECK_INTERVAL_MS, () => {
+						const id = SUBMISSION_PATH.exec(location.pathname)?.[1];
+						if (id) found([{id, contestId: "", taskName: "", addedAt: Date.now()}]);
+						if (id || Date.now() - clickedAt > NAVIGATION_TIMEOUT_MS) stop();
+					});
+				},
+			);
 			return () => {
 				unsubscribe();
 				stop();
@@ -8311,7 +8581,7 @@ ${reason}`
 			case "yukicoder":
 				return new YukicoderResultSource(site);
 			case "aoj":
-				return target ? new AojResultSource(site, state, target) : null;
+				return new AojResultSource(site, state);
 			case "libraryChecker":
 				return target ? new LibraryCheckerResultSource(http, ticker(), target) : null;
 			default:
@@ -10335,7 +10605,7 @@ ${inner}
 		const localRunner2 = new LocalRunnerClient(http, localRunnerEndpoint);
 		let judgeSite = null;
 		const getJudgeSite = () => {
-			judgeSite ??= createJudgeSite(page?.judge.id, bridge, site);
+			judgeSite ??= createJudgeSite(page?.judge.id, bridge, site, http);
 			return judgeSite;
 		};
 		const forms = new Map();
@@ -10995,6 +11265,9 @@ ${css}`,
 				};
 			},
 			toggle,
+			setHidden(hidden) {
+				host.style.display = hidden ? "none" : "";
+			},
 			remove: () => host.remove(),
 		};
 	}
@@ -11636,6 +11909,9 @@ summary {
 			show: (candidates, selected) => this.showEnvironment(candidates, selected),
 		};
 		submitButton;
+		placed = [];
+		generation = 0;
+		task = "";
 		activeRuns = 0;
 		runnable = false;
 		currentRunner = "";
@@ -11672,10 +11948,28 @@ summary {
 			});
 			this.site.onLanguageChange(() => void this.refreshEnvironment());
 			this.refreshEnvironment();
-			this.placeButtons();
-			this.placeSampleButtons();
+			this.mount();
 			if (this.context.options.precompile) this.watchSource();
 			this.registerShortcuts();
+		}
+
+		mount() {
+			for (const element of this.placed.splice(0)) element.remove();
+			this.buttons.length = 0;
+			this.submitButton = undefined;
+			this.resultList.remove();
+			const task = this.site.taskUri();
+			if (task !== this.task) this.resultList.replaceChildren();
+			this.task = task;
+			this.placeButtons();
+			this.placeSampleButtons();
+		}
+
+		remount() {
+			const visible = this.site.mounts.testButtons !== null;
+			this.dock.setHidden(!visible);
+			this.mount();
+			if (visible) this.refreshEnvironment();
 		}
 
 		createButton(label, className, onClick) {
@@ -11708,31 +12002,33 @@ summary {
 					if (this.session.submitPending) this.session.cancelSubmit();
 					else this.testAndSubmit();
 				});
-				testButtons.append(
-					this.submitButton,
-					this.createTestButton(
-						"easyTest.testAll",
-						"btn-default btn-sm",
-						() => shortcuts.keyOf(SHORTCUT_ACTIONS.testAll),
-						() => void this.testAll(),
-					),
+				const testAllButton = this.createTestButton(
+					"easyTest.testAll",
+					"btn-default btn-sm",
+					() => shortcuts.keyOf(SHORTCUT_ACTIONS.testAll),
+					() => void this.testAll(),
 				);
+				testButtons.append(this.submitButton, testAllButton);
+				this.placed.push(this.submitButton, testAllButton);
+				this.showSubmitState();
 			}
 			if (sideButtons instanceof Element) {
-				sideButtons.append(
-					h("button", {
-						type: "button",
-						className: "btn btn-danger btn-sm",
-						textContent: translate("easyTest.restore"),
-						onclick: () => this.restore(),
-					}),
-				);
+				const restoreButton = h("button", {
+					type: "button",
+					className: "btn btn-danger btn-sm",
+					textContent: translate("easyTest.restore"),
+					onclick: () => this.restore(),
+				});
+				sideButtons.append(restoreButton);
+				this.placed.push(restoreButton);
 			}
 			if (results instanceof Element) results.append(this.resultList);
 		}
 
 		placeSampleButtons() {
+			const generation = ++this.generation;
 			this.readSamples().then((samples) => {
+				if (generation !== this.generation) return;
 				const label = this.context.translate("easyTest.run");
 				for (const sample of samples) {
 					for (const anchor of sample.anchors) {
@@ -11745,6 +12041,7 @@ summary {
 						button.style.verticalAlign = "top";
 						button.style.marginLeft = "0.5em";
 						anchor.after(button);
+						this.placed.push(button);
 					}
 				}
 			});
@@ -11771,6 +12068,7 @@ summary {
 		registerShortcuts() {
 			const {shortcuts} = this.context;
 			const handled = (action) => () => {
+				if (this.site.onViewChange && this.site.mounts.testButtons === null) return false;
 				action();
 				return true;
 			};
@@ -12003,12 +12301,33 @@ summary {
 		description: "easyTest.description",
 		category: "category.execution",
 		defaultEnabled: false,
-		routes: ["atcoder:task", "atcoder:submit", "yukicoder:problem", "codeforces:problem"],
+		routes: [
+			"atcoder:task",
+			"atcoder:submit",
+			"yukicoder:problem",
+			"codeforces:problem",
+			"aoj:page",
+			"libraryChecker:page",
+			"libraryChecker:submission",
+		],
 		phase: "ready",
 		options: featureOptions2,
 		async start(context) {
 			const site = await context.judgeSite();
-			if (site) new EasyTest(site, context).start();
+			if (!site) return;
+			if (!site.onViewChange) {
+				new EasyTest(site, context).start();
+				return;
+			}
+			let easyTest = null;
+			site.onViewChange(() => {
+				if (easyTest) {
+					easyTest.remount();
+				} else if (site.mounts.testButtons !== null) {
+					easyTest = new EasyTest(site, context);
+					easyTest.start();
+				}
+			});
 		},
 	});
 
@@ -12467,7 +12786,8 @@ ${efficient_layout_default}`);
 		openCustomTest: "customTest",
 	};
 	var NOT_YUKICODER = ["atcoder", "codeforces", "aoj", "libraryChecker", "paiza"];
-	var EASY_TEST_SITES = ["atcoder", "codeforces", "yukicoder"];
+	var SAMPLE_SITES = ["atcoder", "codeforces", "yukicoder"];
+	var EASY_TEST_SITES = [...SAMPLE_SITES, "aoj", "libraryChecker"];
 	var ATCODER = ["atcoder"];
 	var CONTEST_SITES = ["atcoder", "codeforces"];
 	var featureOptions3 = {
@@ -12486,11 +12806,11 @@ ${efficient_layout_default}`);
 		),
 		copyInput: onSites(
 			modifierOption("Ctrl+Alt", "keyboardShortcuts.copyInput", PROBLEM, SAMPLE_NUMBERS),
-			EASY_TEST_SITES,
+			SAMPLE_SITES,
 		),
 		copyOutput: onSites(
 			modifierOption("Ctrl+Shift+Alt", "keyboardShortcuts.copyOutput", PROBLEM, SAMPLE_NUMBERS),
-			EASY_TEST_SITES,
+			SAMPLE_SITES,
 		),
 		copyStatement: onSites(shortcutOption("Ctrl+Shift+Alt+P", "keyboardShortcuts.copyStatement", PROBLEM), ATCODER),
 		previousTask: onSites(

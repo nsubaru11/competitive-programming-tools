@@ -182,6 +182,8 @@ YAML の型は `scripts/gen-data-types.ts` が `<name>.d.yaml.ts` として生�
 
 `SameOriginHttpClient` は表示中のサイトにしか送りません。外部の実行環境は `data/runners.yaml` の `external` に書き、利用者が選んだときだけ使います。内部エラーで次の候補へ切り替わるときも、`external` の実行環境は選びません。
 
+AOJ の入出力例の API(`judgedat.u-aizu.ac.jp`)は、`data/judges/aoj.yaml` の `connect` に書きます。送るのは問題の番号だけです。
+
 Library Checker の判定の API は表示中のサイトとは別のホストにあるので、`data/judges/library-checker.yaml` の `connect` に書きます。「提出結果の通知」が ON(既定)なら、提出のたびに使います。送るのは提出番号だけで、Cookie は付けません。
 
 ページの文脈で動くライブラリ(KaTeX、Prettify、Pyodide)は `data/libraries.yaml` と `data/runners.yaml` に置き、npm の版番号か GitHub のコミットの SHA で固定して、integrity で検証します。読み込んだ先でさらに別のファイルを検証なしで読むもの(Prettify の `run_prettify.js` など)は使いません。Pyodide は AtCoder と同じ Python の版の系列から選びます。
@@ -211,6 +213,8 @@ Library Checker の判定の API は表示中のサイトとは別のホスト�
 ### Easy Test+
 
 画面は Shadow DOM の中に作り、ページの `window` には何も公開しません。Codeforces には Bootstrap を読み込みません。
+
+サイトごとの操作は `src/adapters/judges/` にあります。AOJ と Library Checker はページを読み込み直さずに問題が切り替わるので、`JudgeSite.onViewChange` で画面の変化を知り、ボタンを置き直します。AOJ の提出ボタンは、「Sign In」や「Clear」と同じクラスを持つので、文言で選びます。
 
 ### 旧スクリプトとの違い
 

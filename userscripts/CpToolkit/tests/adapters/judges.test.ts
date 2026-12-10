@@ -1,7 +1,9 @@
 import {afterEach, describe, expect, mock, test} from "bun:test";
+import {AojSite} from "@adapters/judges/aoj";
 import {AtCoderSite} from "@adapters/judges/atcoder";
 import {CodeforcesSite, readCodeforcesSamples} from "@adapters/judges/codeforces";
 import {languagesOf} from "@adapters/judges/languages";
+import {LibraryCheckerSite} from "@adapters/judges/library-checker";
 import {YukicoderSite} from "@adapters/judges/yukicoder";
 import {parseCodeforcesContestPage} from "@adapters/page/contest-tasks";
 import {createFakePage, FakeHttpClient} from "../support/fakes";
@@ -310,5 +312,149 @@ describe("CodeforcesSite", () => {
 			{url: "/contest/2000/problem/A", label: "A", name: "Alpha"},
 			{url: "/contest/2000/problem/C1", label: "C1", name: "Gamma"},
 		]);
+	});
+});
+
+describe("AOJ", () => {
+	const page = `<div class="problemBody"><h2>Sample Input 1</h2><pre>2</pre><h2>Output for the Sample Input 1</h2><pre>8</pre></div>
+		<div class="wrapper"><div id="editorTop"><div class="el-select"><input value="Python"></div></div><div class="editorFooter"></div></div>`;
+	const api = () => new FakeHttpClient(() => ({status: 200, text: JSON.stringify([{serial: 1, in: "2\n", out: "8\n"}])}));
+
+	afterEach(() => {
+		document.body.innerHTML = "";
+		history.replaceState(null, "", "/");
+	});
+
+	test("入出力例は API から取得し、入力の見出しにボタンを置く", async () => {
+		history.replaceState(null, "", "/courses/lesson/2/ITP1/1/ITP1_1_B");
+		document.body.innerHTML = page;
+		const http = api();
+		const samples = await new AojSite(http).samples();
+		expect(http.requests[0]?.url).toBe("https://judgedat.u-aizu.ac.jp/testcases/samples/ITP1_1_B");
+		expect(samples.map(({input, output}) => [input, output])).toEqual([["2\n", "8\n"]]);
+		expect(samples[0]?.anchors).toEqual([document.querySelector("h2")!]);
+	});
+
+	test("問題の番号が URL に無ければ、取得しない", async () => {
+		history.replaceState(null, "", "/courses/lesson/2/ITP1/1");
+		const http = api();
+		expect(await new AojSite(http).samples()).toEqual([]);
+		expect(http.requests).toHaveLength(0);
+	});
+
+	test("言語の表記は、種類を判定できる形にする", () => {
+		document.body.innerHTML = page;
+		const site = new AojSite(api());
+		expect(site.language()).toMatchObject({id: "Python", family: "python2"});
+		document.querySelector("input")!.value = "JAVA";
+		expect(site.language()).toMatchObject({id: "JAVA", family: "java"});
+	});
+});
+
+describe("Library Checker", () => {
+	afterEach(() => {
+		document.body.innerHTML = "";
+	});
+
+	test("入出力例は「#1」の見出しの後ろの2つから読み、言語は選択欄の表示から決める", async () => {
+		document.body.innerHTML = `<h3>#1</h3><pre>1 2</pre><pre>3</pre>
+			<div><form><div><div role="combobox">PyPy3</div><input value="pypy3"></div><div class="monaco-editor"></div>
+			<div><button type="submit">提出</button></div></form></div>`;
+		const site = new LibraryCheckerSite();
+		expect(site.language()).toMatchObject({id: "pypy3", label: "PyPy3", family: "python3"});
+		document.querySelector("input")!.value = "";
+		expect(site.language()).toBeNull();
+		expect(await site.samples()).toMatchObject([{title: "Sample 1", input: "1 2", output: "3"}]);
+		// Run ボタンを置いた後も、同じように読める
+		document.querySelector("h3")!.after(document.createElement("button"));
+		expect(await site.samples()).toMatchObject([{input: "1 2", output: "3"}]);
+		expect(site.mounts.testButtons).toBe(document.querySelector("form button")!.parentElement!);
+	});
+});
+
+describe("アプリ内で画面が切り替わるサイト", () => {
+	const globals = globalThis as {unsafeWindow?: unknown};
+	const flush = () => new Promise((resolve) => setTimeout(resolve));
+
+	afterEach(() => {
+		delete globals.unsafeWindow;
+		document.body.innerHTML = "";
+		history.replaceState(null, "", "/");
+	});
+
+	test("AOJ はエディタを読み書きし、「Submit」だけを押し、画面と言語の変化を知らせる", async () => {
+		let source = "int main() {}";
+		globals.unsafeWindow = {
+			document,
+			ace: {edit: () => ({getValue: () => source, getSession: () => ({setValue: (value: string) => source = value})})},
+		};
+		const site = new AojSite(noHttp);
+		const views = mock(), edits = mock(), languages = mock();
+		site.onViewChange(views);
+		site.onSourceChange(edits);
+		site.onLanguageChange(languages);
+		expect(views).not.toHaveBeenCalled();
+
+		document.body.innerHTML = `<div id="editor"><textarea></textarea></div><li class="el-select-dropdown__item">JAVA</li>
+			<div class="editorFooter"><button class="submitBtn">Sign In</button><button class="submitBtn">Submit</button></div>`;
+		await flush();
+		expect(views).toHaveBeenCalledTimes(1);
+		expect(site.mounts.testButtons).toBe(document.querySelector(".editorFooter"));
+		expect(site.languages()).toEqual([]);
+		const clicked: string[] = [];
+		document.addEventListener("click", (event) => clicked.push((event.target as Element).textContent!), {once: true});
+		site.submit();
+		expect(clicked).toEqual(["Submit"]);
+
+		expect(site.sourceCode()).toBe("int main() {}");
+		site.setSourceCode("fn main() {}");
+		expect(source).toBe("fn main() {}");
+		document.querySelector("textarea")!.dispatchEvent(new Event("input", {bubbles: true}));
+		document.querySelector("li")!.click();
+		await flush();
+		expect(edits).toHaveBeenCalledTimes(1);
+		expect(languages).toHaveBeenCalledTimes(1);
+	});
+
+	test("Library Checker は提出欄のエディタを読み書きし、画面の変化を知らせる", async () => {
+		let source = "print()";
+		document.body.innerHTML = `<form><div class="monaco-editor"></div><button type="submit">提出</button></form>`;
+		const editorElement = document.querySelector<HTMLElement>(".monaco-editor")!;
+		const editor = (readOnly: boolean, element: HTMLElement) => ({
+			getModel: () => ({getValue: () => source, setValue: (value: string) => source = value}),
+			getRawOptions: () => ({readOnly}),
+			getDomNode: () => element,
+		});
+		// 読み取り専用の表示と、提出欄の外のエディタは使わない
+		globals.unsafeWindow = {monaco: {editor: {getEditors: () => [editor(true, editorElement), editor(false, editorElement)]}}};
+		const site = new LibraryCheckerSite();
+		const views = mock();
+		site.onViewChange(views);
+		expect(views).toHaveBeenCalledTimes(1);
+		expect(site.sourceCode()).toBe("print()");
+		site.setSourceCode("pass");
+		expect(source).toBe("pass");
+
+		const submit = mock((event: Event) => event.preventDefault());
+		document.querySelector("form")!.addEventListener("submit", submit);
+		site.submit();
+		expect(submit).toHaveBeenCalledTimes(1);
+
+		const edits = mock(), selections = mock();
+		site.onSourceChange(edits);
+		site.onLanguageChange(selections);
+		document.querySelector(".monaco-editor")!.dispatchEvent(new Event("keyup", {bubbles: true}));
+		document.body.insertAdjacentHTML("beforeend", `<ul><li role="option">C++</li></ul>`);
+		document.querySelector("li")!.click();
+		await flush();
+		expect(edits).toHaveBeenCalledTimes(1);
+		expect(selections).toHaveBeenCalledTimes(1);
+		expect(site.languages()).toEqual([]);
+		document.querySelector("form")!.insertAdjacentHTML("afterbegin", `<div><div role="combobox">C++</div><input value="cpp"></div>`);
+		expect(site.languages()).toMatchObject([{id: "cpp"}]);
+		document.body.innerHTML = "";
+		await flush();
+		expect(views).toHaveBeenCalledTimes(2);
+		expect(site.mounts).toEqual({testButtons: null, sideButtons: null, results: null});
 	});
 });

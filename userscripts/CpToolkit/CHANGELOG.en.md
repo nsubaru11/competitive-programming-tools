@@ -19,6 +19,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 - Redesigned submission notifications so the verdict is visible at a glance. Under “Notification design” in the advanced settings of “Submission notifications”, choose Tile (default), Badge, or Band. AC is green, wrong verdicts such as WA and TLE are orange, and others such as partial scores or internal errors are gray.
 - “Submission notifications” now works on Codeforces, AOJ, yukicoder, and Library Checker as well as AtCoder. What starts tracking depends on the site (see [Submission notifications](docs/features/result-notifier.en.md#supported-sites)). Sites other than AtCoder have not been verified with real submissions yet.
+- Easy Test+ now works on AOJ and Library Checker. It is off by default; open the settings screen from the Tampermonkey menu to turn it on (see [Easy Test+](docs/features/easy-test.en.md#aoj-and-library-checker)). Submitting with “Test & Submit” has not been verified on these two sites.
 - Other on-page notifications now show their kind with a round icon instead of a colored left edge: red for failures and green for completed actions. Clarification and update notices are now blue.
 
 ### 3.5.0

@@ -64,7 +64,7 @@ Choose “Open the changelog” at the bottom of settings to read the changes in
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>AOJ, Library Checker&emsp;</td>
-<td>Submission notifications, Keyboard shortcuts, Submission helper, Code header and footer</td>
+<td>Easy Test+, Submission notifications, Keyboard shortcuts, Submission helper, Code header and footer</td>
 </tr>
 <tr>
 <td>paiza&emsp;</td>
@@ -287,6 +287,7 @@ This script sends nothing to the author's servers. Besides the site you are view
 - **Local Runner** receives code for transformation or execution. With precompilation enabled, Easy Test+ also sends code as you edit.
 - **PaizaIO and Wandbox** receive code and input when you run code with that service selected. Easy Test+ never switches to either service after an internal error. When loading available environments, it fetches the Wandbox compiler list and caches it for 24 hours.
 - **jsDelivr**: KaTeX and Prettify for editorial math and code, Pyodide for running Python in the browser, and AtCoder Library for C++ on Wandbox are fetched only when needed
+- **Easy Test+** on AOJ sends the problem number to the sample API (judgedat.u-aizu.ac.jp) to fetch the samples.
 - **Submission notifications** on Library Checker send the submission number to its judging API (v3.api.judge.yosupo.jp) to read the verdict. No solution code or cookies are sent.
 - **Update checks** fetch version information from GitHub or Greasy Fork, depending on where you installed the script. Automatic checks run once a day. They send no solution code or settings.
 

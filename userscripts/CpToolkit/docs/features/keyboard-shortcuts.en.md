@@ -65,20 +65,20 @@ Under “On-page notifications” in the detailed settings, choose where this fe
 
 Easy Test+ and sample copying also work on the AtCoder submit page.
 
-| Setting                                                         | Default              | Sites                          |
-|-----------------------------------------------------------------|----------------------|--------------------------------|
-| Test with Easy Test+, then submit                               | Ctrl+Enter           | AtCoder, Codeforces, yukicoder |
-| Test all samples with Easy Test+                                | Alt+Enter            | AtCoder, Codeforces, yukicoder |
-| Open or close the Easy Test+ panel                              | Ctrl+Shift+Alt+D     | AtCoder, Codeforces, yukicoder |
-| Copy a sample input (these modifiers and a number from 1 to 9)  | Ctrl+Alt             | AtCoder, Codeforces, yukicoder |
-| Copy a sample output (these modifiers and a number from 1 to 9) | Ctrl+Shift+Alt       | AtCoder, Codeforces, yukicoder |
-| Copy the whole statement                                        | Ctrl+Shift+Alt+P     | AtCoder                        |
-| Open the previous task                                          | Ctrl+Shift+Alt+Left  | AtCoder, Codeforces            |
-| Open the next task                                              | Ctrl+Shift+Alt+Right | AtCoder, Codeforces            |
-| Open AC submissions by execution time                           | Ctrl+Shift+Alt+F     | AtCoder                        |
-| Open AC submissions by code length                              | Ctrl+Shift+Alt+L     | AtCoder                        |
-| Open AC submissions by submission time                          | Ctrl+Shift+Alt+N     | AtCoder                        |
-| Open AC submissions by memory                                   | Ctrl+Shift+Alt+M     | AtCoder                        |
+| Setting                                                         | Default              | Sites                                                |
+|-----------------------------------------------------------------|----------------------|------------------------------------------------------|
+| Test with Easy Test+, then submit                               | Ctrl+Enter           | AtCoder, Codeforces, yukicoder, AOJ, Library Checker |
+| Test all samples with Easy Test+                                | Alt+Enter            | AtCoder, Codeforces, yukicoder, AOJ, Library Checker |
+| Open or close the Easy Test+ panel                              | Ctrl+Shift+Alt+D     | AtCoder, Codeforces, yukicoder, AOJ, Library Checker |
+| Copy a sample input (these modifiers and a number from 1 to 9)  | Ctrl+Alt             | AtCoder, Codeforces, yukicoder                       |
+| Copy a sample output (these modifiers and a number from 1 to 9) | Ctrl+Shift+Alt       | AtCoder, Codeforces, yukicoder                       |
+| Copy the whole statement                                        | Ctrl+Shift+Alt+P     | AtCoder                                              |
+| Open the previous task                                          | Ctrl+Shift+Alt+Left  | AtCoder, Codeforces                                  |
+| Open the next task                                              | Ctrl+Shift+Alt+Right | AtCoder, Codeforces                                  |
+| Open AC submissions by execution time                           | Ctrl+Shift+Alt+F     | AtCoder                                              |
+| Open AC submissions by code length                              | Ctrl+Shift+Alt+L     | AtCoder                                              |
+| Open AC submissions by submission time                          | Ctrl+Shift+Alt+N     | AtCoder                                              |
+| Open AC submissions by memory                                   | Ctrl+Shift+Alt+M     | AtCoder                                              |
 
 ### Contest Pages
 
