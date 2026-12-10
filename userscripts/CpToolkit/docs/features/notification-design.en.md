@@ -4,14 +4,18 @@
 
 > Replace the verdict notification the site itself shows with the CP Toolkit design.
 
+<p><img src="../images/notification-design-before.png" alt="The notification yukicoder shows"><br><sub>The notification yukicoder shows on its own.</sub></p>
+
+<p><img src="../images/notification-design-after.png" alt="The replaced notification"><br><sub>The replaced notification (Tile design). It also shows the running time and memory.</sub></p>
+
 ## How it works
 
 - Codeforces and yukicoder show their own verdict notifications. When this feature is on, it hides them and shows the same content in the design of [Submission notifications](result-notifier.en.md). It is off by default, and the site's notification is left as it is while it is off.
 - Notifications appear when the site's own notification does. Nothing appears where the site shows none. For example, yukicoder reloads the page instead of notifying you while the submission's own page is open.
-- To add the task name, running time and memory, the script reads the submission record once when a notification appears. If it cannot, only what the notification said is shown.
+- To add the task name, running time and memory, the script reads the submission record when a notification appears. On Codeforces it reads your submission list, up to three times with short pauses while the verdict is still pending there. On yukicoder it reads the submission's page once. If it cannot, only what the notification said is shown.
 - Notifications it cannot read, such as announcements, are left as the site shows them.
 - If the site shows the same notification in several tabs, a tab you are not using may send a desktop notification.
-- Setting “On-page notifications” to “Do not show” also hides the site's notification. Desktop notifications have their own setting.
+- Setting “On-page notifications” to “Keep the site's notification” leaves the site's notification visible and shows no CP Toolkit notification on the page. The same applies with “Use the common setting” while the common setting is “Do not show”. Desktop notifications have their own setting.
 
 ## Supported sites
 
@@ -30,6 +34,8 @@ Neither site has been verified with real submissions yet.
 | On-page notifications                                      | Use the common setting |
 | Notification size                                          | Use the common setting |
 | Notification design (Tile, Badge, Band)                    | Tile                   |
+
+<p><img src="../images/notification-design.png" alt="Detailed settings of Submission notification design"><br><sub>The detailed settings of Submission notification design.</sub></p>
 
 ## Pages
 

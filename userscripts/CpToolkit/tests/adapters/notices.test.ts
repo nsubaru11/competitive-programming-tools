@@ -1,4 +1,5 @@
 import {afterEach, describe, expect, test} from "bun:test";
+import {CodeforcesNoticeSource} from "@adapters/notices/codeforces";
 import {createSiteNoticeSource} from "@adapters/notices/index";
 import type {SubmissionResult} from "@application/submission/result-source";
 import type {SiteNoticeSource} from "@application/submission/site-notice";
@@ -9,9 +10,9 @@ const ok = (value: unknown) => ({status: 200, text: JSON.stringify(value)});
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 const stops: (() => void)[] = [];
 
-function watch(source: SiteNoticeSource | null) {
+function watch(source: SiteNoticeSource | null, replace = true) {
 	const results: SubmissionResult[] = [];
-	stops.push(source!.watch((result) => void result.then((value) => results.push(value))));
+	stops.push(source!.watch((result) => void result.then((value) => results.push(value)), () => replace));
 	return results;
 }
 
@@ -38,23 +39,24 @@ test("通知の無いサイトでは、読み方を返さない", () => {
 describe("Codeforces の通知", () => {
 	const header = `<div class="lang-chooser"><a href="/profile/me">me</a></div>`;
 	const notice = (text: string) => `<div class="jGrowl-notification"><div class="close">×</div><div class="header"></div><div class="message">${text}</div></div>`;
-	const submission = (id: number, verdict: string | undefined) => ({
-		id, contestId: 1, problem: {index: "A", name: "Square"}, ...(verdict && {verdict}),
-		testset: "TESTS", passedTestCount: 4, timeConsumedMillis: 15, memoryConsumedBytes: 2048,
-	});
-	const source = (...submissions: unknown[]) => {
+	const row = (id: number, verdict: string) => `<tr data-submission-id="${id}"><td class="id-cell"><a href="/contest/1/submission/${id}">${id}</a></td>
+		<td></td><td></td><td data-problemid="1"><a href="/contest/1/problem/A">A - Square</a></td><td></td>
+		<td class="status-verdict-cell"><span class="submissionVerdictWrapper" submissionverdict="${verdict}"></span></td>
+		<td class="time-consumed-cell">15&nbsp;ms</td><td class="memory-consumed-cell">2&nbsp;KB</td></tr>`;
+	/** 読むたびに、次の一覧を返す。 */
+	const source = (...pages: string[]) => {
 		document.body.innerHTML = header;
-		const http = new FakeHttpClient(() => ok({status: "OK", result: submissions}));
-		return {http, results: watch(createSiteNoticeSource("codeforces", http))};
+		const http = new FakeHttpClient(() => ({status: 200, text: `<table>${pages.length > 1 ? pages.shift() : pages[0] ?? ""}</table>`}));
+		return {http, results: watch(new CodeforcesNoticeSource(http, [0, 0]))};
 	};
 
 	test("判定の通知を隠して、同じ判定の提出の問題名と実行時間を返す", async () => {
-		const {http, results} = source(submission(9, "OK"), submission(8, "WRONG_ANSWER"));
+		const {http, results} = source(row(9, "OK") + row(8, "WRONG_ANSWER"));
 		const shown = add(notice("Wrong answer on test 5"));
 		await flush();
 		expect(hidden(shown)).toBe(true);
-		expect(http.requests[0]?.url).toContain("/api/user.status?handle=me");
-		expect(results).toMatchObject([{verdict: "WA", title: "A - Square", metrics: ["test 5", "15 ms", "2 KiB"]}]);
+		expect(http.requests[0]?.url).toEndWith("/submissions/me");
+		expect(results).toMatchObject([{verdict: "WA", title: "A - Square", metrics: ["test 5", "15 ms", "2 KB"]}]);
 		expect(results[0]?.url).toEndWith("/contest/1/submission/8");
 	});
 
@@ -67,23 +69,32 @@ describe("Codeforces の通知", () => {
 		expect(results).toHaveLength(0);
 	});
 
-	test("新しい提出が判定中なら取り違えず、通知の内容だけを返す", async () => {
-		const {results} = source(submission(9, "TESTING"), submission(8, "OK"));
+	test("一覧がまだ判定中なら、読み直す", async () => {
+		const {http, results} = source(row(9, "TESTING"), row(9, "OK"));
 		add(notice("Accepted"));
+		await flush();
+		await flush();
+		expect(http.requests).toHaveLength(2);
+		expect(results).toMatchObject([{verdict: "AC", title: "A - Square", metrics: ["15 ms", "2 KB"]}]);
+	});
+
+	test("読み直しても判定中なら取り違えず、通知の内容だけを返す", async () => {
+		const {results} = source(row(9, "TESTING") + row(8, "OK"));
+		add(notice("Accepted"));
+		await flush();
 		await flush();
 		expect(results).toMatchObject([{verdict: "AC", title: "Accepted", metrics: []}]);
 		expect(results[0]?.url).toEndWith("/submissions/me");
 	});
 
 	test("見張るのをやめると隠す指定を外し、見張り直しても同じ通知は渡さない", async () => {
-		source(submission(9, "OK"));
+		source(row(9, "OK"));
 		add(notice("Accepted"));
 		await flush();
 		stops.splice(0).forEach((stop) => stop());
 		expect(document.head.textContent).not.toContain("data-cp-replaced-notice");
 
-		const http = new FakeHttpClient(() => ok({}));
-		const again = watch(createSiteNoticeSource("codeforces", http));
+		const again = watch(createSiteNoticeSource("codeforces", new FakeHttpClient(() => ok({}))));
 		await flush();
 		expect(again).toHaveLength(0);
 		expect(document.head.textContent).toContain("data-cp-replaced-notice");
@@ -111,6 +122,14 @@ describe("yukicoder の通知", () => {
 		add(judged);
 		await flush();
 		expect(results).toMatchObject([{verdict: "AC", title: "No.1 道", metrics: []}]);
+	});
+
+	test("置き換えない指定なら、サイトの通知を残して、内容は渡す", async () => {
+		const results = watch(createSiteNoticeSource("yukicoder", new FakeHttpClient(() => ({status: 200, text: detail}))), false);
+		const shown = add(judged);
+		await flush();
+		expect(hidden(shown)).toBe(false);
+		expect(results).toMatchObject([{verdict: "AC", title: "No.1 道"}]);
 	});
 
 	test("提出以外の通知は、そのまま残す", async () => {

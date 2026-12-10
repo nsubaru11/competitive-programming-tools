@@ -2962,6 +2962,11 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		{value: "inherit", label: "toast.inherit"},
 		...PLACES,
 	]);
+	var replacedToastPlaceOption = option.select("inherit", "toast.place", [
+		{value: "inherit", label: "toast.inherit"},
+		...PLACES.filter(({value}) => value !== "off"),
+		{value: "off", label: "toast.keepSite"},
+	]);
 	var featureToastSizeOption = option.select("inherit", "toast.size", [
 		{value: "inherit", label: "toast.inherit"},
 		...SIZES,
@@ -3532,8 +3537,12 @@ ${verdict_default}`,
 		};
 	}
 
+	function resolveToastPlace(place) {
+		return place === "inherit" ? configuration.settings().place : place;
+	}
+
 	function showToast(toast) {
-		const place = toast.place === "inherit" ? configuration.settings().place : toast.place;
+		const place = resolveToastPlace(toast.place);
 		if (place === "off") return;
 		waiting.push({...toast, place});
 		flush();
@@ -5342,6 +5351,7 @@ button.cp-button.disabled {
 		"toast.bottomLeft": "Show at bottom left",
 		"toast.bottomRight": "Show at bottom right",
 		"toast.off": "Do not show",
+		"toast.keepSite": "Keep the site's notification",
 		"toast.size": "Notification size",
 		"toast.small": "Small",
 		"toast.normal": "Standard",
@@ -5709,6 +5719,7 @@ button.cp-button.disabled {
 		"toast.bottomLeft": "左下に表示",
 		"toast.bottomRight": "右下に表示",
 		"toast.off": "表示しない",
+		"toast.keepSite": "サイトの通知のまま",
 		"toast.size": "通知のサイズ",
 		"toast.small": "小",
 		"toast.normal": "標準",
@@ -7754,7 +7765,8 @@ ${reason}`
 
 	// CpToolkit/src/adapters/notices/observe.ts
 	var HIDDEN_ATTRIBUTE = "data-cp-replaced-notice";
-	var DETAIL_TIMEOUT_MS = 5000;
+	var TAKEN_ATTRIBUTE = "data-cp-taken-notice";
+	var DETAIL_TIMEOUT_MS = 8000;
 
 	function withFallback(detail, fallback) {
 		return new Promise((resolve) => {
@@ -7768,7 +7780,7 @@ ${reason}`
 		});
 	}
 
-	function watchNotices(selector, read, found) {
+	function watchNotices(selector, read, found, replaces) {
 		const style = document.createElement("style");
 		style.textContent = `[${HIDDEN_ATTRIBUTE}] { display: none !important; }`;
 		document.head.append(style);
@@ -7776,10 +7788,11 @@ ${reason}`
 		const take = (notice) => {
 			if (seen.has(notice)) return;
 			seen.add(notice);
-			if (notice.hasAttribute(HIDDEN_ATTRIBUTE)) return;
+			if (notice.hasAttribute(TAKEN_ATTRIBUTE)) return;
 			const result = read(notice);
 			if (!result) return;
-			notice.setAttribute(HIDDEN_ATTRIBUTE, "");
+			notice.setAttribute(TAKEN_ATTRIBUTE, "");
+			if (replaces()) notice.setAttribute(HIDDEN_ATTRIBUTE, "");
 			found(result);
 		};
 		const scan = (root) => {
@@ -7831,42 +7844,43 @@ ${reason}`
 		SECURITY_VIOLATED: "SV",
 	};
 	var PENDING_VERDICTS = new Set(["TESTING", "SUBMITTED"]);
-	var RECENT_COUNT = 10;
-	var FIRST_GYM_ID = 1e5;
+	var RETRY_DELAYS_MS = [0, 1500, 3000];
 
 	function currentHandle() {
 		const href = document.querySelector('.lang-chooser a[href^="/profile/"]')?.getAttribute("href");
 		return href ? href.slice("/profile/".length) : null;
 	}
 
-	function toResult(submission, verdict) {
-		const notes = [];
-		if (verdict === "PT" && submission.points !== undefined) notes.push(`${submission.points} points`);
-		else if (verdict === "AC" && submission.testset === "PRETESTS") notes.push("pretests");
-		else if (verdict !== "AC" && verdict !== "CE" && verdict !== "SKIP")
-			notes.push(`test ${submission.passedTestCount + 1}`);
-		const {contestId = 0, id, problem} = submission;
-		const kind = contestId >= FIRST_GYM_ID ? "gym" : "contest";
-		return {
-			verdict,
-			title: `${problem.index} - ${problem.name}`,
-			metrics: [
-				...notes,
-				`${submission.timeConsumedMillis} ms`,
-				`${Math.round(submission.memoryConsumedBytes / 1024)} KiB`,
-			],
-			url: `${location.origin}/${kind}/${contestId}/submission/${id}`,
-		};
+	function noteOf(notice) {
+		const test = /on (pre)?test (\d+)/i.exec(notice);
+		if (test) return `${test[1] ? "pretest" : "test"} ${test[2]}`;
+		if (/^pretests passed/i.test(notice)) return "pretests";
+		return /\d+ points?/i.exec(notice)?.[0] ?? "";
+	}
+
+	function textOf(row, selector) {
+		return row.querySelector(selector)?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+	}
+
+	function findRow(page, verdict) {
+		for (const row of page.querySelectorAll("tr[data-submission-id]")) {
+			const code = row.querySelector(".submissionVerdictWrapper")?.getAttribute("submissionverdict");
+			if (!code || PENDING_VERDICTS.has(code)) return null;
+			if ((VERDICTS[code] ?? code) === verdict) return row;
+		}
+		return null;
 	}
 
 	class CodeforcesNoticeSource {
 		http;
+		retryDelays;
 
-		constructor(http) {
+		constructor(http, retryDelays = RETRY_DELAYS_MS) {
 			this.http = http;
+			this.retryDelays = retryDelays;
 		}
 
-		watch(found) {
+		watch(found, replaces) {
 			return watchNotices(
 				".jGrowl-notification",
 				(notice) => {
@@ -7880,21 +7894,33 @@ ${reason}`
 						metrics: [],
 						url: `${location.origin}/submissions/${handle ?? ""}`,
 					};
-					return withFallback(handle ? this.read(handle, verdict) : Promise.resolve(null), fallback);
+					return withFallback(
+						handle ? this.read(handle, verdict, noteOf(text)) : Promise.resolve(null),
+						fallback,
+					);
 				},
 				found,
+				replaces,
 			);
 		}
 
-		async read(handle, verdict) {
-			const url = `${location.origin}/api/user.status?handle=${encodeURIComponent(handle)}&from=1&count=${RECENT_COUNT}`;
-			const response = await this.http.send({url});
-			const {status, result} = safeJsonParse(response.text, {});
-			if (response.status !== 200 || status !== "OK" || !result) return null;
-			for (const submission of result) {
-				if (!submission.verdict || PENDING_VERDICTS.has(submission.verdict)) return null;
-				if ((VERDICTS[submission.verdict] ?? submission.verdict) === verdict)
-					return toResult(submission, verdict);
+		async read(handle, verdict, note) {
+			const url = `${location.origin}/submissions/${encodeURIComponent(handle)}`;
+			for (const delay of this.retryDelays) {
+				if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
+				const response = await this.http.send({url});
+				if (response.status !== 200) continue;
+				const row = findRow(new DOMParser().parseFromString(response.text, "text/html"), verdict);
+				if (!row) continue;
+				const link = row.querySelector(".id-cell a")?.getAttribute("href");
+				return {
+					verdict,
+					title: textOf(row, "td[data-problemid]"),
+					metrics: [note, textOf(row, ".time-consumed-cell"), textOf(row, ".memory-consumed-cell")].filter(
+						Boolean,
+					),
+					url: link ? new URL(link, location.origin).href : url,
+				};
 			}
 			return null;
 		}
@@ -7917,7 +7943,7 @@ ${reason}`
 			this.http = http;
 		}
 
-		watch(found) {
+		watch(found, replaces) {
 			return watchNotices(
 				".noty_bar",
 				(notice) => {
@@ -7933,6 +7959,7 @@ ${reason}`
 					return withFallback(this.read(url, verdict), {verdict, title: name, metrics: [], url});
 				},
 				found,
+				replaces,
 			);
 		}
 
@@ -8585,7 +8612,7 @@ ${reason}`
 
 	// CpToolkit/src/adapters/results/aoj.ts
 	var VERDICTS2 = {0: "CE", 1: "WA", 2: "TLE", 3: "MLE", 4: "AC", 6: "OLE", 7: "RE", 8: "PE"};
-	var RECENT_COUNT2 = 10;
+	var RECENT_COUNT = 10;
 
 	class AojResultSource {
 		site = "aoj";
@@ -8608,7 +8635,7 @@ ${reason}`
 			const userId = await this.loadUserId();
 			if (!userId) return unread;
 			const response = await this.http.send({
-				url: `${location.origin}/api/submission_records/users/${encodeURIComponent(userId)}?page=0&size=${RECENT_COUNT2}`,
+				url: `${location.origin}/api/submission_records/users/${encodeURIComponent(userId)}?page=0&size=${RECENT_COUNT}`,
 			});
 			const records = safeJsonParse(response.text, null);
 			if (response.status !== 200 || !Array.isArray(records)) return unread;
@@ -14083,7 +14110,7 @@ ${efficient_layout_default}`);
 		defaultEnabled: false,
 		routes: ["codeforces:page", "yukicoder:problem", "yukicoder:submission"],
 		phase: "ready",
-		options: announceOptions,
+		options: {...announceOptions, notification: replacedToastPlaceOption},
 		live: true,
 		start({options, notifier, siteNotice}) {
 			const source = siteNotice();
@@ -14097,6 +14124,7 @@ ${efficient_layout_default}`);
 					void result.then((value) => {
 						if (active) announceResult(value, options, notifier, `notification-design:${value.url}`);
 					}),
+				() => resolveToastPlace(options.notification) !== "off",
 			);
 			return () => {
 				active = false;

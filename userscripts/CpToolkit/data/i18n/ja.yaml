@@ -58,6 +58,7 @@ toast.topRight: 右上に表示
 toast.bottomLeft: 左下に表示
 toast.bottomRight: 右下に表示
 toast.off: 表示しない
+toast.keepSite: サイトの通知のまま
 toast.size: 通知のサイズ
 toast.small: 小
 toast.normal: 標準

@@ -217,9 +217,14 @@ export function holdToastsWhile(isBlocking: () => boolean): () => void {
 	};
 }
 
+/** 機能の指定と全体の設定から、通知を出す位置を決める。 */
+export function resolveToastPlace(place: Toast["place"]): ToastPlace {
+	return place === "inherit" ? configuration.settings().place : place;
+}
+
 /** 画面の隅に通知を表示する。クリックするか時間が経つと消える。カーソルやフォーカスがある間は消えない。 */
 export function showToast(toast: Toast): void {
-	const place = toast.place === "inherit" ? configuration.settings().place : toast.place;
+	const place = resolveToastPlace(toast.place);
 	if (place === "off") return;
 	waiting.push({...toast, place});
 	flush();

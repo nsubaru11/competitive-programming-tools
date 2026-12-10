@@ -31,6 +31,13 @@ export const featureToastPlaceOption = option.select<ToastPlace | "inherit", (ty
 	[{value: "inherit", label: "toast.inherit"}, ...PLACES],
 );
 
+/** サイトの通知を置き換える機能の位置。off は置き換えないことを表し、サイトの通知がそのまま出る。 */
+export const replacedToastPlaceOption = option.select<ToastPlace | "inherit", (typeof PLACES)[number]["label"] | "toast.place" | "toast.inherit" | "toast.keepSite">(
+	"inherit",
+	"toast.place",
+	[{value: "inherit", label: "toast.inherit"}, ...PLACES.filter(({value}) => value !== "off"), {value: "off", label: "toast.keepSite"}],
+);
+
 /** 通知を出す機能ごとのサイズ。既定では全体の設定に従う。 */
 export const featureToastSizeOption = option.select<ToastSize | "inherit", (typeof SIZES)[number]["label"] | "toast.size" | "toast.inherit">(
 	"inherit",

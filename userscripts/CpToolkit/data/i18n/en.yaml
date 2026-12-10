@@ -57,6 +57,7 @@ toast.topRight: Show at top right
 toast.bottomLeft: Show at bottom left
 toast.bottomRight: Show at bottom right
 toast.off: Do not show
+toast.keepSite: Keep the site's notification
 toast.size: Notification size
 toast.small: Small
 toast.normal: Standard

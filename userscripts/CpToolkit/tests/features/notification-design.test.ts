@@ -14,16 +14,18 @@ const toast = () => document.body.lastElementChild?.shadowRoot?.querySelector<HT
 async function start(options?: unknown) {
 	const sent: Notification[] = [];
 	let emit: (result: Promise<SubmissionResult>) => void = () => undefined;
+	let replaces: () => boolean = () => false;
 	const stop = await notificationDesign.run(options, createFakeServices({
 		notifier: {notify: (notification) => sent.push(notification)},
 		siteNotice: () => ({
-			watch: (found) => {
+			watch: (found, hides) => {
 				emit = found;
+				replaces = hides;
 				return () => undefined;
 			},
 		}),
 	}));
-	return {sent, stop: stop!, emit: (value: SubmissionResult) => emit(Promise.resolve(value))};
+	return {sent, stop: stop!, replaces: () => replaces(), emit: (value: SubmissionResult) => emit(Promise.resolve(value))};
 }
 
 afterEach(() => {
@@ -40,6 +42,16 @@ describe("notificationDesign", () => {
 		expect(toast()?.dataset.size).toBe("large");
 		expect(toast()?.querySelector(".toast-title")?.textContent).toBe("A - Square");
 		expect(sent).toHaveLength(0);
+	});
+
+	test("位置を「サイトの通知のまま」にすると、サイトの通知を隠さず、画面内の通知も出さない", async () => {
+		const {replaces, emit} = await start({notification: "off"});
+		const before = document.body.lastElementChild;
+		emit(result);
+		await flush();
+		expect(replaces()).toBe(false);
+		expect(document.body.lastElementChild).toBe(before);
+		expect((await start({notification: "top-right"})).replaces()).toBe(true);
 	});
 
 	test("離席中はデスクトップにも通知し、止めた後は出さない", async () => {

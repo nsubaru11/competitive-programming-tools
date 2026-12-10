@@ -23,7 +23,7 @@ export class YukicoderNoticeSource implements SiteNoticeSource {
 		this.http = http;
 	}
 
-	watch(found: (result: Promise<SubmissionResult>) => void): () => void {
+	watch(found: (result: Promise<SubmissionResult>) => void, replaces: () => boolean): () => void {
 		return watchNotices(".noty_bar", (notice) => {
 			const body = notice.querySelector(".noty_body");
 			const href = body?.querySelector(SUBMISSION_LINK)?.getAttribute("href");
@@ -34,7 +34,7 @@ export class YukicoderNoticeSource implements SiteNoticeSource {
 			if (!verdict) return null;
 			const url = new URL(href, location.origin).href;
 			return withFallback(this.read(url, verdict), {verdict, title: name, metrics: [], url});
-		}, found);
+		}, found, replaces);
 	}
 
 	private async read(url: string, verdict: string): Promise<SubmissionResult | null> {

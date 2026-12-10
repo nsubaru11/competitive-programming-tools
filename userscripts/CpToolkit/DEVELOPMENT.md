@@ -238,14 +238,14 @@ Local Runner の既定の URL は `http://localhost:8080` です。利用者に�
 | バーチャル参加             | 参加のページの開始時刻(`#main-container time.fixtime-second`)、ページの `getServerTime`                                                                                                  |
 | 問題の正誤の色             | AtCoder Problems の表の配色に近い、Bootstrap の `#c3e6cb` と `#f5c6cb`                                                                                                                   |
 
-提出結果の通知は、AtCoder 以外では次の仕組みに合わせています。判定の通知が無いサイトの処理は `src/adapters/results/` にあり、判定を待つ提出の記憶もサイトごとに分けます。判定が速く、ページを開いた時点で終わっていることがあるので、提出ボタンのクリックを起点にします。番号がすぐに分からない AOJ は、押した後の記録を `after-submit.ts` で対応させます。判定の通知をもともと出すサイトの処理は `src/adapters/notices/` にあり、サイトの通知の要素を読み取って隠します。
+提出結果の通知は、AtCoder 以外では次の仕組みに合わせています。判定の通知が無いサイトの処理は `src/adapters/results/` にあり、判定を待つ提出の記憶もサイトごとに分けます。判定が速く、ページを開いた時点で終わっていることがあるので、提出ボタンのクリックを起点にします。番号がすぐに分からない AOJ は、押した後の記録を `after-submit.ts` で対応させます。判定の通知をもともと出すサイトの処理は `src/adapters/notices/` にあり、サイトの通知の要素を読み取り、置き換えるときは隠します。
 
-| サイト          | 参照したもの                                                                                                                                                                      |
-|-----------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Codeforces      | 通知の `.jGrowl-notification`（`.message` は判定の文だけ）と、公開 API の `user.status`（2秒に1回までの制限がある）                                                        |
-| yukicoder       | 通知（Noty）の `.noty_bar`。`.noty_body` は、問題名、`/submissions/<id>` へのリンク、判定の順。提出の詳細ページの表から実行時間とメモリを読む                                     |
-| AOJ             | ページが使う API の `self` と `submission_records`。`status` は番号で、`cpuTime` は100分の1秒の単位                                                                               |
-| Library Checker | 公開 API の `submissions/<id>`（別のホストなので `GM_xmlhttpRequest` で読む。`time` は秒の単位）                                                                                  |
+| サイト          | 参照したもの                                                                                                                                                                                                                          |
+|-----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Codeforces      | 通知の `.jGrowl-notification`（`.message` は判定の文だけ）と、自分の提出一覧 `/submissions/<handle>` の `tr[data-submission-id]`。判定は `submissionverdict` 属性（公開 API の `user.status` は2秒に1回までの制限があるので使わない） |
+| yukicoder       | 通知（Noty）の `.noty_bar`。`.noty_body` は、問題名、`/submissions/<id>` へのリンク、判定の順。提出の詳細ページの表から実行時間とメモリを読む                                                                                         |
+| AOJ             | ページが使う API の `self` と `submission_records`。`status` は番号で、`cpuTime` は100分の1秒の単位                                                                                                                                   |
+| Library Checker | 公開 API の `submissions/<id>`（別のホストなので `GM_xmlhttpRequest` で読む。`time` は秒の単位）                                                                                                                                      |
 
 ## 統合しないスクリプト
 
