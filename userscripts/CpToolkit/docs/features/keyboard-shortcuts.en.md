@@ -42,7 +42,7 @@ Keys are set per site, and only the actions that work on that site are shown, gr
 
 Choose “Find by shortcut” at the top right of the list and press keys to show only the actions that use them. Actions that combine modifiers with a number or letter are found by the modifiers alone or by the whole combination. “Remove” clears the search.
 
-<p><img src="../images/keyboard-shortcuts-settings.png" alt="Keyboard shortcut settings"><br><sub>The detailed settings on the Library Checker tab. Only the five keys that work on that site are listed.</sub></p>
+<p><img src="../images/keyboard-shortcuts-settings.png" alt="Keyboard shortcut settings"><br><sub>The detailed settings on the Library Checker tab. Only the eight keys that work on that site are listed.</sub></p>
 
 Under “On-page notifications” in the detailed settings, choose where this feature shows its notifications. The default is “Use the common setting”.
 

@@ -347,7 +347,6 @@ AtCoder Custom Default Submissions, AtCoder Easy Test for Java, AtCoder Highligh
 <li>&quot;recent&quot; on the rating graph shows the specified range. The default is the last 20 contests</li>
 <li>Shortcuts work only when the modifier keys match exactly</li>
 <li>The settings button on the bottom panel of Easy Test+ opens the CP Toolkit settings</li>
-<li>On Codeforces, the Easy Test+ buttons are shown without decoration</li>
 </ul>
 </details>
 

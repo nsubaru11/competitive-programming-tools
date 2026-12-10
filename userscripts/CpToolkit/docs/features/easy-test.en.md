@@ -28,6 +28,8 @@ Easy Test+ is based on [AtCoder Easy Test v2](https://greasyfork.org/scripts/433
 - Output is compared as text with the allowable error, so a correct answer can show `WA` on problems that accept several outputs.
 - Submitting with "Test & Submit" has not been verified on these two sites.
 
+<p><img src="../images/easy-test-aoj.png" alt="Buttons added to the AOJ editor"><br><sub>A problem page on AOJ. The code buttons are above the editor, and “Test &amp; Submit” and “Test All Samples” are below it.</sub></p>
+
 ### Comparing output
 
 - Enter a positive tolerance such as `1e-6` or `0.001`. An invalid value such as `10^-6` blocks testing and submission.

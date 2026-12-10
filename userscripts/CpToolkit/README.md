@@ -347,7 +347,6 @@ AtCoder Custom Default Submissions、AtCoder Easy Test for Java、AtCoder Highli
 <li>レーティンググラフの recent は、指定した範囲を表示します。既定は直近20回です。</li>
 <li>ショートカットは、修飾キーまで完全に一致したときだけ動きます。</li>
 <li>Easy Test+ の下部のパネルの設定ボタンは、CP Toolkit の設定画面を開きます。</li>
-<li>Codeforces では、Easy Test+ のボタンは飾りのない表示になります。</li>
 </ul>
 </details>
 
