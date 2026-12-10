@@ -93,7 +93,6 @@ export class AtCoderSite extends JudgeSiteBase {
 	get mounts(): JudgeMounts {
 		return {
 			testButtons: document.querySelector("#submit")?.parentElement ?? null,
-			sideButtons: document.querySelector(".editor-buttons"),
 			results: document.querySelector(".form-code-submit"),
 		};
 	}

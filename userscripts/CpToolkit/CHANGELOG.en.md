@@ -24,6 +24,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 - The buttons added to Codeforces, AOJ, and Library Checker pages now use CP Toolkit’s design instead of the browser’s default look.
 - Fixed CP Toolkit’s buttons not appearing on Library Checker after moving to a problem from the top page or another page. Buttons and paste handling now keep working after you move to another problem on AOJ and Library Checker.
 - The input box added below Codeforces problem pages now says what it is for.
+- Buttons that work on your code (“Header and footer” and “Restore Last Code”) are now grouped next to the editor, apart from the test and submit buttons. Their positions on AtCoder and yukicoder are unchanged.
 - The panel at the bottom of the page now lets less of the text behind it show through, and unselected tabs are easier to read.
 
 ### 3.5.0

@@ -11,6 +11,7 @@ import {EDITOR_SETUP_DELAY_MS} from "@application/ports/code-editor";
 import type {PasteContext, PasteStep} from "@application/source/paste-pipeline";
 import {type CommentSlot, SourceComments} from "@application/source/source-comments";
 import {showActionWarning} from "@ui/toast/toast";
+import {codeToolAnchor, placeCodeTool} from "@ui/button/code-tools";
 import {createCommentPanel} from "./panel";
 
 type Slot = CommentSlot | "runner";
@@ -49,12 +50,8 @@ export const sourceComments = defineFeature({
 		const lookup = {delayMs: EDITOR_SETUP_DELAY_MS};
 		const editor = await editors.locate(target, lookup);
 		if (!editor || editor.isReadOnly()) return;
-		const findMount = () => ({
-			mount: document.querySelector(target.commentMount ?? ".editor-buttons"),
-			button: form.submitButton() as Element | null,
-		});
-		const first = findMount();
-		if (!target.replacesEditor && !first.mount && !first.button) return;
+		const submitButton = () => form.submitButton() as Element | null;
+		if (!target.replacesEditor && !codeToolAnchor(target.codeTools) && !submitButton()) return;
 		form.holdSubmitWhile(paste, () => showActionWarning({place: options.notification, title: translate("submissionHelper.submitChanged"), detail: ""}));
 		const comments = new SourceComments(state);
 		const defaultMultiline = options.style === "block";
@@ -181,15 +178,14 @@ export const sourceComments = defineFeature({
 			onChange: refresh,
 			onApply: () => { void paste.apply(editor, manual); },
 		});
-		const attach = ({mount, button}: ReturnType<typeof findMount>): void => {
-			if (mount && !mount.matches("button, input, a, select, textarea, label")) mount.append(panel.button);
-			else (mount ?? button)?.after(panel.button);
+		const attach = (): void => {
+			if (!placeCodeTool(panel.button, target.codeTools)) submitButton()?.after(panel.button);
 		};
-		attach(first);
+		attach();
 		let task = form.task();
 		form.observe(editor, () => {
 			// 問題を移って提出欄が作り直されたら、ボタンを置き直す
-			if (!panel.button.isConnected) attach(findMount());
+			if (!panel.button.isConnected) attach();
 			panel.reload();
 			// 別の問題のエディタには、前の問題で入れた内容を引き継がない
 			if (target.replacesEditor && form.task() !== task) {

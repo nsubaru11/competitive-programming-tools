@@ -32,7 +32,7 @@ submission:
   editor: ace
   editorElements: ['#editor']
   textarea: '#plain-textarea'
-  commentMount: '.editor-buttons'
+  codeTools: {selector: '.editor-buttons'}
   taskSelect: '#select-task'
   submitButtons: ['#submit']
 

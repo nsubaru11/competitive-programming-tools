@@ -21,6 +21,9 @@ navigationLists: []
 submission:
   editor: monaco
   replacesEditor: true
+  codeTools:
+    selector: 'form div:has(> section > div > .monaco-editor)'
+    before: true
   editorElements: []
   submitButtons: []
   labeledSubmit:

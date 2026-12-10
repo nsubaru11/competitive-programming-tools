@@ -455,6 +455,6 @@ describe("アプリ内で画面が切り替わるサイト", () => {
 		document.body.innerHTML = "";
 		await flush();
 		expect(views).toHaveBeenCalledTimes(2);
-		expect(site.mounts).toEqual({testButtons: null, sideButtons: null, results: null});
+		expect(site.mounts).toEqual({testButtons: null, results: null});
 	});
 });

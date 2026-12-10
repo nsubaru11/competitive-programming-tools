@@ -7,7 +7,6 @@ export type SampleCase = TestCase & {
 
 export type JudgeMounts = {
 	readonly testButtons: object | null;
-	readonly sideButtons: object | null;
 	readonly results: object | null;
 };
 

@@ -30,10 +30,8 @@ export class LibraryCheckerSite implements JudgeSite {
 	readonly id = "libraryChecker";
 
 	get mounts(): JudgeMounts {
-		const buttons = submitButton()?.parentElement ?? null;
 		return {
-			testButtons: buttons,
-			sideButtons: buttons,
+			testButtons: submitButton()?.parentElement ?? null,
 			results: submitForm()?.parentElement ?? null,
 		};
 	}

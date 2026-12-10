@@ -70,7 +70,7 @@ export class CodeforcesSite extends JudgeSiteBase {
 	}
 
 	get mounts(): JudgeMounts {
-		return {testButtons: this.buttons, sideButtons: this.buttons, results: document.getElementById("pageContent")};
+		return {testButtons: this.buttons, results: document.getElementById("pageContent")};
 	}
 
 	labelSourceInput(label: string): void {
@@ -133,7 +133,7 @@ export class CodeforcesMobileSite extends JudgeSiteBase {
 	}
 
 	get mounts(): JudgeMounts {
-		return {testButtons: this.main, sideButtons: this.main, results: this.main};
+		return {testButtons: this.main, results: this.main};
 	}
 
 	protected get languageSelect(): HTMLSelectElement | null {

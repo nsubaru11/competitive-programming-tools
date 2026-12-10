@@ -15,7 +15,6 @@ export class YukicoderSite extends JudgeSiteBase {
 	get mounts(): JudgeMounts {
 		return {
 			testButtons: document.querySelector("#submit_form"),
-			sideButtons: document.querySelector("#toggle_source_editor")?.parentElement ?? null,
 			results: document.querySelector("#content"),
 		};
 	}

@@ -45,7 +45,6 @@ export class AojSite implements JudgeSite {
 		const footer = document.querySelector(FOOTER);
 		return {
 			testButtons: footer,
-			sideButtons: footer && document.querySelector("#editorTop"),
 			results: footer?.closest(".wrapper") ?? null,
 		};
 	}

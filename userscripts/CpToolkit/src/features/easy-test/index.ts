@@ -13,6 +13,7 @@ import {h, injectStyle} from "@ui/element";
 import {showActionWarning} from "@ui/toast/toast";
 import {addTooltip} from "@ui/tooltip/tooltip";
 import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
+import {placeCodeTool} from "@ui/button/code-tools";
 import css from "./easy-test.css" with {type: "text"};
 import resultRowCss from "./result-row.css" with {type: "text"};
 import {SavedCodes} from "./saved-code";
@@ -135,7 +136,7 @@ class EasyTest {
 
 	private placeButtons(): void {
 		const {translate} = this.context;
-		const {testButtons, sideButtons, results} = this.site.mounts;
+		const {testButtons, results} = this.site.mounts;
 		if (testButtons instanceof Element) {
 			// 中止のボタンの間は、ショートカットでは中止できない
 			const {shortcuts} = this.context;
@@ -149,15 +150,15 @@ class EasyTest {
 			this.placed.push(this.submitButton, testAllButton);
 			this.showSubmitState();
 		}
-		if (sideButtons instanceof Element) {
+		const target = this.context.judge?.submission;
+		if (target) {
 			const restoreButton = h("button", {
 				type: "button",
 				className: `btn btn-danger btn-sm ${PAGE_BUTTON_CLASS}`,
 				textContent: translate("easyTest.restore"),
 				onclick: () => this.restore(),
 			});
-			sideButtons.append(restoreButton);
-			this.placed.push(restoreButton);
+			if (placeCodeTool(restoreButton, target.codeTools)) this.placed.push(restoreButton);
 		}
 		if (results instanceof Element) results.append(this.resultList);
 	}

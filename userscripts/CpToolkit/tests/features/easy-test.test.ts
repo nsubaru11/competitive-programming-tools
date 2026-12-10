@@ -30,7 +30,7 @@ describe("easyTest", () => {
 		];
 		return {
 			id: "atcoder",
-			mounts: {testButtons: buttons, sideButtons: buttons, results},
+			mounts: {testButtons: buttons, results},
 			taskUri: () => "https://atcoder.jp/contests/abc1/tasks/abc1_a",
 			languages: () => [java],
 			language: () => java,
@@ -60,7 +60,12 @@ describe("easyTest", () => {
 	const echo = async (_code: string, input: string): Promise<RunResult> => ({status: "OK", input, output: input});
 
 	async function start(site: JudgeSite, run: CodeRunner["run"], extra = {}) {
+		// 呼び戻すボタンは、エディタの側（このテストではページの末尾の欄）に置く
+		const codeTools = document.createElement("div");
+		codeTools.id = "code-tools";
+		document.body.append(codeTools);
 		await easyTest.run(undefined, createFakeServices({
+			judge: {submission: {editor: "ace", editorElements: [], submitButtons: [], codeTools: {selector: "#code-tools"}}} as never,
 			judgeSite: async () => site,
 			paste: new PastePipeline({locate: async () => null}),
 			openSettings: () => undefined,
@@ -93,7 +98,7 @@ describe("easyTest", () => {
 		const site: JudgeSite = {
 			...base,
 			get mounts() {
-				return shown ? base.mounts : {testButtons: null, sideButtons: null, results: null};
+				return shown ? base.mounts : {testButtons: null, results: null};
 			},
 			onViewChange: (listener) => {
 				change = listener;

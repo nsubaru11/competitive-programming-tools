@@ -9,7 +9,7 @@
 ## How it works
 
 - Adds comments you put in every solution, such as attached reference URLs, automatically.
-- Open the input screen from the "Header and footer" button near the editor or submit button. The button changes color when it has content.
+- Open the input screen from the "Header and footer" button near the editor. The button changes color when it has content.
 - The header and the footer each have "Use a multi-line comment". Without it, single-line comments are used. The initial state follows "Default comment style" in the detailed settings.
 - When pasting replaces the whole code, the header is added to the top and the footer to the bottom. Pasting part of the code adds nothing.
 - The content is saved when you leave the input field and is used for the next task too. Choose "This task only" to save it for that task alone.

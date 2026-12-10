@@ -5072,6 +5072,9 @@ button.cp-button.disabled {
 		submission: {
 			editor: "ace",
 			replacesEditor: true,
+			codeTools: {
+				selector: "#editorTop",
+			},
 			editorElements: ["#editor", "#editor-div"],
 			submitButtons: [".editorFooter .submitBtn", "#submit_button"],
 		},
@@ -5103,7 +5106,9 @@ button.cp-button.disabled {
 			editor: "ace",
 			editorElements: ["#editor"],
 			textarea: "#plain-textarea",
-			commentMount: ".editor-buttons",
+			codeTools: {
+				selector: ".editor-buttons",
+			},
 			taskSelect: "#select-task",
 			submitButtons: ["#submit"],
 		},
@@ -5166,6 +5171,10 @@ button.cp-button.disabled {
 			editorElements: ["#editor"],
 			textarea:
 				'.submit-form textarea[name="source"], .submitForm textarea[name="source"], form._SubmitPage_submitForm textarea[name="source"], textarea[data-cp-easy-test-source]',
+			codeTools: {
+				selector: '#editor, textarea[name="source"], textarea[data-cp-easy-test-source]',
+				before: true,
+			},
 			taskSelect: '[name="submittedProblemIndex"], [name="problemIndex"]',
 			submitButtons: [
 				".submit-form .submit",
@@ -5190,6 +5199,10 @@ button.cp-button.disabled {
 		submission: {
 			editor: "monaco",
 			replacesEditor: true,
+			codeTools: {
+				selector: "form div:has(> section > div > .monaco-editor)",
+				before: true,
+			},
 			editorElements: [],
 			submitButtons: [],
 			labeledSubmit: {
@@ -5235,7 +5248,9 @@ button.cp-button.disabled {
 			editor: "codemirror",
 			editorElements: [".cm-source-editor .cm-content"],
 			textarea: "#source",
-			commentMount: "#toggle_source_editor",
+			codeTools: {
+				selector: "#toggle_source_editor",
+			},
 			submitButtons: ['#submit_form input[type="submit"]'],
 		},
 	};
@@ -6988,7 +7003,6 @@ ${reason}`
 			const footer = document.querySelector(FOOTER);
 			return {
 				testButtons: footer,
-				sideButtons: footer && document.querySelector("#editorTop"),
 				results: footer?.closest(".wrapper") ?? null,
 			};
 		}
@@ -7238,7 +7252,6 @@ ${reason}`
 		get mounts() {
 			return {
 				testButtons: document.querySelector("#submit")?.parentElement ?? null,
-				sideButtons: document.querySelector(".editor-buttons"),
 				results: document.querySelector(".form-code-submit"),
 			};
 		}
@@ -7398,11 +7411,7 @@ ${reason}`
 		}
 
 		get mounts() {
-			return {
-				testButtons: this.buttons,
-				sideButtons: this.buttons,
-				results: document.getElementById("pageContent"),
-			};
+			return {testButtons: this.buttons, results: document.getElementById("pageContent")};
 		}
 
 		labelSourceInput(label) {
@@ -7462,7 +7471,7 @@ ${reason}`
 		}
 
 		get mounts() {
-			return {testButtons: this.main, sideButtons: this.main, results: this.main};
+			return {testButtons: this.main, results: this.main};
 		}
 
 		get languageSelect() {
@@ -7556,10 +7565,8 @@ ${reason}`
 		id = "libraryChecker";
 
 		get mounts() {
-			const buttons = submitButton()?.parentElement ?? null;
 			return {
-				testButtons: buttons,
-				sideButtons: buttons,
+				testButtons: submitButton()?.parentElement ?? null,
 				results: submitForm()?.parentElement ?? null,
 			};
 		}
@@ -7652,7 +7659,6 @@ ${reason}`
 		get mounts() {
 			return {
 				testButtons: document.querySelector("#submit_form"),
-				sideButtons: document.querySelector("#toggle_source_editor")?.parentElement ?? null,
 				results: document.querySelector("#content"),
 			};
 		}
@@ -11571,6 +11577,32 @@ ${tooltip_default}`,
 		tooltips.push({anchor, text});
 	}
 
+	// CpToolkit/src/ui/button/code-tools.ts
+	var DEFAULT_PLACE = {selector: ".editor-buttons"};
+	var ROW_ATTRIBUTE = "data-cp-code-tools";
+
+	function codeToolAnchor(place = DEFAULT_PLACE) {
+		return document.querySelector(place.selector);
+	}
+
+	function placeCodeTool(button, place = DEFAULT_PLACE) {
+		const anchor = codeToolAnchor(place);
+		if (!anchor) return false;
+		if (place.before) rowBefore(anchor).append(button);
+		else if (anchor.matches("button, input, a, select, textarea, label")) anchor.after(button);
+		else anchor.append(button);
+		return true;
+	}
+
+	function rowBefore(anchor) {
+		const previous = anchor.previousElementSibling;
+		if (previous?.hasAttribute(ROW_ATTRIBUTE)) return previous;
+		const row = document.createElement("div");
+		row.setAttribute(ROW_ATTRIBUTE, "");
+		anchor.before(row);
+		return row;
+	}
+
 	// CpToolkit/src/features/easy-test/easy-test.css
 	var easy_test_default = `select,
 textarea,
@@ -12218,7 +12250,7 @@ summary {
 
 		placeButtons() {
 			const {translate} = this.context;
-			const {testButtons, sideButtons, results} = this.site.mounts;
+			const {testButtons, results} = this.site.mounts;
 			if (testButtons instanceof Element) {
 				const {shortcuts} = this.context;
 				const submitKey = () =>
@@ -12237,15 +12269,15 @@ summary {
 				this.placed.push(this.submitButton, testAllButton);
 				this.showSubmitState();
 			}
-			if (sideButtons instanceof Element) {
+			const target = this.context.judge?.submission;
+			if (target) {
 				const restoreButton = h("button", {
 					type: "button",
 					className: `btn btn-danger btn-sm ${PAGE_BUTTON_CLASS}`,
 					textContent: translate("easyTest.restore"),
 					onclick: () => this.restore(),
 				});
-				sideButtons.append(restoreButton);
-				this.placed.push(restoreButton);
+				if (placeCodeTool(restoreButton, target.codeTools)) this.placed.push(restoreButton);
 			}
 			if (results instanceof Element) results.append(this.resultList);
 		}
@@ -14526,12 +14558,8 @@ ${efficient_layout_default}`);
 			const lookup = {delayMs: EDITOR_SETUP_DELAY_MS};
 			const editor = await editors.locate(target, lookup);
 			if (!editor || editor.isReadOnly()) return;
-			const findMount = () => ({
-				mount: document.querySelector(target.commentMount ?? ".editor-buttons"),
-				button: form.submitButton(),
-			});
-			const first = findMount();
-			if (!target.replacesEditor && !first.mount && !first.button) return;
+			const submitButton = () => form.submitButton();
+			if (!target.replacesEditor && !codeToolAnchor(target.codeTools) && !submitButton()) return;
 			form.holdSubmitWhile(paste, () =>
 				showActionWarning({
 					place: options.notification,
@@ -14696,14 +14724,13 @@ ${efficient_layout_default}`);
 					paste.apply(editor, manual);
 				},
 			});
-			const attach = ({mount, button}) => {
-				if (mount && !mount.matches("button, input, a, select, textarea, label")) mount.append(panel.button);
-				else (mount ?? button)?.after(panel.button);
+			const attach = () => {
+				if (!placeCodeTool(panel.button, target.codeTools)) submitButton()?.after(panel.button);
 			};
-			attach(first);
+			attach();
 			let task = form.task();
 			form.observe(editor, () => {
-				if (!panel.button.isConnected) attach(findMount());
+				if (!panel.button.isConnected) attach();
 				panel.reload();
 				if (target.replacesEditor && form.task() !== task) {
 					task = form.task();

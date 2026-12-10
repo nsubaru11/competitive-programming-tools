@@ -61,7 +61,7 @@ function createContext(localRunner: LocalRunnerClient = offline) {
 	};
 	const site = {
 		id: "atcoder",
-		mounts: {testButtons: null, sideButtons: null, results: null},
+		mounts: {testButtons: null, results: null},
 		taskUri: () => task,
 		languages: () => [],
 		language: () => language,

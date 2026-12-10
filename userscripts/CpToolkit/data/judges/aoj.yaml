@@ -19,6 +19,7 @@ navigationLists: []
 submission:
   editor: ace
   replacesEditor: true
+  codeTools: {selector: '#editorTop'}
   editorElements: ['#editor', '#editor-div']
   submitButtons:
     - '.editorFooter .submitBtn'

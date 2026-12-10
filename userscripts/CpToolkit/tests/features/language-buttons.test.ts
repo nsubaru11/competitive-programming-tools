@@ -14,7 +14,7 @@ function createSite(initial: readonly JudgeLanguage[] = [java, python]) {
 	let onLanguageChange = (): void => undefined;
 	const site: JudgeSite = {
 		id: "atcoder",
-		mounts: {testButtons: null, sideButtons: null, results: null},
+		mounts: {testButtons: null, results: null},
 		taskUri: () => "",
 		languages: () => languages,
 		language: () => current,
