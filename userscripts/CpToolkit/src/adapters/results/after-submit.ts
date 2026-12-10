@@ -53,23 +53,14 @@ export class SubmissionMatcher {
 		return {finished, dropped, ok: true};
 	}
 
-	/** 番号で待つ提出はその記録に、時刻で待つ提出は、通知した記録より新しい、押した後の記録に古い順で対応させる。 */
+	/** 待っている提出を、押した順に、通知した記録より新しい、押した後の記録に古い順で対応させる。 */
 	private match<T extends SubmissionRecord>(submissions: readonly PendingSubmission[], records: readonly T[]): {matched: Map<string, T>; dropped: string[]} {
 		const oldestFirst = records.toSorted((a, b) => a.id - b.id);
 		const matched = new Map<string, T>();
-		const numbered = new Set<string>();
-		for (const {id} of submissions) {
-			if (id.startsWith(PREFIX)) continue;
-			numbered.add(id);
-			const record = oldestFirst.find((candidate) => String(candidate.id) === id);
-			if (record) matched.set(id, record);
-		}
-
 		const last = readStored(this.state, this.lastKey, isNumber, 0);
 		const claimed = new Set<number>();
 		const dropped: string[] = [];
-		const timed = submissions.filter(({id}) => id.startsWith(PREFIX)).toSorted((a, b) => a.addedAt - b.addedAt);
-		for (const {id, addedAt} of timed) {
+		for (const {id, addedAt} of submissions.toSorted((a, b) => a.addedAt - b.addedAt)) {
 			const record = oldestFirst.find((candidate) => {
 				return candidate.id > last && !claimed.has(candidate.id) && candidate.submittedAt >= addedAt - CLOCK_SKEW_MS;
 			});
@@ -78,9 +69,7 @@ export class SubmissionMatcher {
 				continue;
 			}
 			claimed.add(record.id);
-			// 同じ提出を番号でも待っていれば、番号のほうに任せる
-			if (numbered.has(String(record.id))) dropped.push(id);
-			else matched.set(id, record);
+			matched.set(id, record);
 		}
 		return {matched, dropped};
 	}

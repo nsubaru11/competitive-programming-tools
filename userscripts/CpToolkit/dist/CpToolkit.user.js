@@ -8555,18 +8555,10 @@ ${reason}`
 		match(submissions, records) {
 			const oldestFirst = records.toSorted((a, b) => a.id - b.id);
 			const matched = new Map();
-			const numbered = new Set();
-			for (const {id} of submissions) {
-				if (id.startsWith(PREFIX)) continue;
-				numbered.add(id);
-				const record = oldestFirst.find((candidate) => String(candidate.id) === id);
-				if (record) matched.set(id, record);
-			}
 			const last = readStored(this.state, this.lastKey, isNumber, 0);
 			const claimed = new Set();
 			const dropped = [];
-			const timed = submissions.filter(({id}) => id.startsWith(PREFIX)).toSorted((a, b) => a.addedAt - b.addedAt);
-			for (const {id, addedAt} of timed) {
+			for (const {id, addedAt} of submissions.toSorted((a, b) => a.addedAt - b.addedAt)) {
 				const record = oldestFirst.find((candidate) => {
 					return (
 						candidate.id > last &&
@@ -8579,8 +8571,7 @@ ${reason}`
 					continue;
 				}
 				claimed.add(record.id);
-				if (numbered.has(String(record.id))) dropped.push(id);
-				else matched.set(id, record);
+				matched.set(id, record);
 			}
 			return {matched, dropped};
 		}

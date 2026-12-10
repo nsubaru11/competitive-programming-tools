@@ -52,6 +52,8 @@ describe("AOJ の提出結果", () => {
 		const {finished} = await source.check([pendingOf("after:1", now)]);
 		expect(finished.get("after:1")).toMatchObject({verdict: "WA", title: "ITP1_1_A", metrics: ["1/2", "30 ms", "24000 KiB"]});
 		expect(finished.get("after:1")?.url).toEndWith("/status/users/me/submissions/1/ITP1_1_A/judge/11/JAVA");
+		// 通知した記録は、次に押した分には使わない
+		expect((await source.check([pendingOf("after:next")])).finished.size).toBe(0);
 	});
 
 	test("判定中は待ち、記録が現れないまま時間が経ったら諦める", async () => {
