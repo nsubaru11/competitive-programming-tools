@@ -2,28 +2,14 @@
 :host {
 	position: fixed;
 	z-index: 2147483000;
-	--toast-width: 400px;
-	--toast-title-size: 16px;
-	--toast-detail-size: 14px;
-	width: min(var(--toast-width), calc(100vw - 40px));
+	width: max-content;
+	max-width: calc(100vw - 40px);
 	height: auto;
 	margin: 0;
 	padding: 0;
 	border: 0;
 	background: transparent;
 	overflow: visible;
-}
-
-:host([data-size="small"]) {
-	--toast-width: 360px;
-	--toast-title-size: 14px;
-	--toast-detail-size: 13px;
-}
-
-:host([data-size="large"]) {
-	--toast-width: 460px;
-	--toast-title-size: 18px;
-	--toast-detail-size: 16px;
 }
 
 :host([data-position="top-left"]) {
@@ -44,10 +30,21 @@
 
 .toasts {
 	display: grid;
+	justify-items: start;
 	gap: 8px;
 }
 
+:host([data-position$="right"]) .toasts {
+	justify-items: end;
+}
+
+/* 大きさは機能ごとに選べるので、領域ではなく通知ごとに決める */
 .toast {
+	--toast-width: 400px;
+	--toast-title-size: 16px;
+	--toast-detail-size: 14px;
+	width: min(var(--toast-width), calc(100vw - 40px));
+	box-sizing: border-box;
 	position: relative;
 	display: flex;
 	align-items: flex-start;
@@ -61,6 +58,18 @@
 	color: var(--cp-text);
 	cursor: pointer;
 	animation: toast-in 150ms ease-out;
+}
+
+.toast[data-size="small"] {
+	--toast-width: 360px;
+	--toast-title-size: 14px;
+	--toast-detail-size: 13px;
+}
+
+.toast[data-size="large"] {
+	--toast-width: 460px;
+	--toast-title-size: 18px;
+	--toast-detail-size: 16px;
 }
 
 .toast[data-tone="success"] {

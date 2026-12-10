@@ -146,6 +146,8 @@ submissionShortcuts.byMemory: メモリ順のボタンを出す
 
 resultNotifier.title: 提出結果の通知
 resultNotifier.description: 判定が終わると、提出結果を通知します。
+notificationDesign.title: 提出結果の通知デザイン
+notificationDesign.description: サイトがもともと出す判定の通知を、CP Toolkit のデザインに置き換えます。
 resultNotifier.desktop: このサイトを操作していないときはデスクトップ通知も出す
 resultNotifier.design: 通知のデザイン
 resultNotifier.designTile: タイル

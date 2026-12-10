@@ -145,6 +145,8 @@ submissionShortcuts.byMemory: Show the button sorted by memory
 
 resultNotifier.title: Submission notifications
 resultNotifier.description: Receive a notification when judging finishes.
+notificationDesign.title: Submission notification design
+notificationDesign.description: Replace the verdict notification the site itself shows with the CP Toolkit design.
 resultNotifier.desktop: Use desktop notifications while you are away from the site
 resultNotifier.design: Notification design
 resultNotifier.designTile: Tile

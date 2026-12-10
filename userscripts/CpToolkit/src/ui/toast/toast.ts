@@ -7,12 +7,15 @@ import verdictCss from "./verdict.css" with {type: "text"};
 export type ToastPosition = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 /** 通知を出す位置。off は表示しない。 */
 export type ToastPlace = ToastPosition | "off";
+export type ToastSize = "small" | "normal" | "large";
 /** 判定の通知の配置。 */
 export type VerdictDesign = "tile" | "badge" | "band";
 
 export type Toast = {
 	/** 出す側の機能の設定。inherit は全体の設定に従う。指定を忘れないよう、省略できない。 */
 	readonly place: ToastPlace | "inherit";
+	/** 省略するか inherit なら、全体の設定の大きさにする。 */
+	readonly size?: ToastSize | "inherit";
 	readonly title: string;
 	readonly detail: string;
 	/** info は更新や Clar などのお知らせで、音を付けない。neutral は、正解とも不正解とも言えない判定。 */
@@ -40,7 +43,7 @@ type ToastConfiguration = {
 	/** サイトごとの設定の変更を、次の通知から反映する。 */
 	readonly settings: () => {
 		readonly place: ToastPlace;
-		readonly size: "small" | "normal" | "large";
+		readonly size: ToastSize;
 		readonly successSound: boolean;
 		readonly errorSound: boolean;
 	};
@@ -132,6 +135,7 @@ function present(placed: PlacedToast): void {
 		closeButton,
 	);
 	toast.dataset.tone = tone;
+	toast.dataset.size = placed.size === undefined || placed.size === "inherit" ? settings.size : placed.size;
 	if (verdict) toast.dataset.design = verdict.design;
 	// 追加した時点で読み上げさせる。注意を促すものは、読み上げ中の内容に割り込ませる
 	toast.setAttribute("role", tone === "warning" || tone === "neutral" || urgent ? "alert" : "status");
@@ -177,7 +181,6 @@ function present(placed: PlacedToast): void {
 		dismiss();
 	});
 
-	region.host.dataset.size = settings.size;
 	region.list.setAttribute("aria-label", configuration.region);
 	region.list.append(toast);
 	syncVisibility(region);

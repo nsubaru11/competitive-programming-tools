@@ -10,7 +10,7 @@ CP Toolkit の機能の出典をまとめます。各機能は元のスクリプ
 | 参照 | 類似する公開スクリプト。動作や実装を読み比べました。                                                       |
 | 独自 | 手本がありません。                                                                                         |
 
-作者とライセンスの欄は Greasy Fork と GitHub の表記です(2026-11-01 に確認。文字列・数値・変数のコピー、解説のドロップダウン、タブのタイトルにコンテスト名、順位表のラップタイムは 2026-11-30。提出結果の通知の GitHub の4件は 2026-12-11)。「記載なし」は表記がないもの、「不明」は確認できなかったものです。模倣と参照ではコードを含めないので、配布物のライセンスには影響しません。
+作者とライセンスの欄は Greasy Fork と GitHub の表記です(2026-11-01 に確認。文字列・数値・変数のコピー、解説のドロップダウン、タブのタイトルにコンテスト名、順位表のラップタイムは 2026-11-30。提出結果の通知と通知デザインの GitHub の4件は 2026-12-11)。「記載なし」は表記がないもの、「不明」は確認できなかったものです。模倣と参照ではコードを含めないので、配布物のライセンスには影響しません。
 
 ## 機能ごとの出典
 
@@ -51,7 +51,7 @@ CP Toolkit の機能の出典をまとめます。各機能は元のスクリプ
 |                            | 参照 | [AtCoder Code Template](https://greasyfork.org/scripts/584183)(名前付きの保存、挿入内容の記憶) | kirameku      | MIT          |
 | 提出結果の通知             | 模倣 | [AtCoderResultNotifier](https://greasyfork.org/scripts/371225)                                 | satanic0258   | MIT          |
 |                            | 参照 | [comfortable-atcoder](https://github.com/urneighbor1/comfortable-atcoder)(判定の監視)          | urneighbor1   | 記載なし     |
-|                            | 参照 | [Codeforces-Verdict-Notifier](https://github.com/kothawade29/Codeforces-Verdict-Notifier)      | kothawade29   | 記載なし     |
+| 提出結果の通知デザイン     | 参照 | [Codeforces-Verdict-Notifier](https://github.com/kothawade29/Codeforces-Verdict-Notifier)      | kothawade29   | 記載なし     |
 |                            | 参照 | [cf-live-verdict](https://github.com/Manu2005/cf-live-verdict)                                 | Manu2005      | 記載なし     |
 |                            | 参照 | [codeforces-verdict-alerts](https://github.com/rudra4365/codeforces-verdict-alerts)            | rudra4365     | MIT          |
 |                            | 参照 | [GifForces](https://github.com/Solai-Adithya/GifForces)（Firefox の拡張機能）                  | Solai-Adithya | 記載なし     |

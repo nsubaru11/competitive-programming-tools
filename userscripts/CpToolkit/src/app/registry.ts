@@ -15,6 +15,7 @@ import {latestContests} from "@features/latest-contests/index";
 import {localRunner} from "@features/local-runner/index";
 import {paizaLanguage} from "@features/paiza-language/index";
 import {ratingGraph} from "@features/rating-graph/index";
+import {notificationDesign} from "@features/result-notifier/design";
 import {resultNotifier} from "@features/result-notifier/index";
 import {sourceComments} from "@features/source-comments/index";
 import {standingsLap} from "@features/standings-lap/index";
@@ -47,6 +48,7 @@ export const features: readonly Feature[] = [
 	languageButtons,
 	sourceComments,
 	resultNotifier,
+	notificationDesign,
 	clarNotifier,
 	averageResult,
 	submissionTimer,

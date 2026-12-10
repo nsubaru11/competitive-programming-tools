@@ -1,6 +1,6 @@
 <div align="center">
 <h1>CP Toolkit</h1>
-<p><strong>32の機能を1本にまとめた競技プログラミング用 UserScript</strong></p>
+<p><strong>33の機能を1本にまとめた競技プログラミング用 UserScript</strong></p>
 <p>AtCoder の入出力例を横に並べる、提出結果を通知する、「問題」タブから各問題へ移動するなど、使いたい機能だけを有効にできます。</p>
 <p><a href="https://greasyfork.org/scripts/603262-cp-toolkit"><img src="https://img.shields.io/greasyfork/v/603262?label=Greasy%20Fork&color=670000" alt="Greasy Fork の版"></a>
 <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/THIRD_PARTY_NOTICES.md"><img src="https://img.shields.io/greasyfork/l/603262" alt="ライセンス"></a></p>
@@ -56,11 +56,11 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>yukicoder&emsp;</td>
-<td>Easy Test+、提出結果の通知、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
+<td>Easy Test+、提出結果の通知デザイン、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
 </tr>
 <tr>
 <td>Codeforces&emsp;</td>
-<td>Easy Test+、提出結果の通知、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
+<td>Easy Test+、提出結果の通知デザイン、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>AOJ、Library Checker&emsp;</td>
@@ -72,7 +72,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 </tr>
 </tbody></table>
 
-提出結果の通知は、AtCoder 以外では実際の提出での確認が済んでいません。
+提出結果の通知と通知デザインは、AtCoder 以外では実際の提出での確認が済んでいません。
 
 ## 4. 機能一覧
 
@@ -139,7 +139,11 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 </thead>
 <tbody><tr>
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/result-notifier.md"><strong>提出結果の通知</strong></a>&emsp;</td>
-<td>判定が終わると、提出結果を通知します。</td>
+<td>判定が終わると、提出結果を通知します。AtCoder 以外では既定で OFF です。</td>
+</tr>
+<tr>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/notification-design.md"><strong>提出結果の通知デザイン</strong></a> <sub>既定で OFF</sub>&emsp;</td>
+<td>Codeforces と yukicoder がもともと出す判定の通知を、CP Toolkit のデザインに置き換えます。</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/language-buttons.md"><strong>言語の切り替えボタン</strong></a>&emsp;</td>

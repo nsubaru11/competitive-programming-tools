@@ -18,7 +18,9 @@
 2026-12-11
 
 - 提出結果の通知を、判定がひと目で分かるデザインにしました。「提出結果の通知」の詳細設定の「通知のデザイン」で、タイル（既定）、バッジ、帯を選べます。AC は緑、WA や TLE などの不正解は橙、部分点や内部エラーなどは灰色で表示します。
-- 「提出結果の通知」が、AtCoder に加えて Codeforces、AOJ、yukicoder、Library Checker でも使えるようになりました。確認を始める操作はサイトごとに違います（[提出結果の通知](docs/features/result-notifier.md#対応サイト)）。AtCoder 以外は、実際の提出での確認が済んでいません。
+- 「提出結果の通知」が、AtCoder に加えて AOJ と Library Checker でも使えるようになりました。この2サイトは既定で OFF です。確認を始める操作はサイトごとに違います（[提出結果の通知](docs/features/result-notifier.md#対応サイト)）。AtCoder 以外は、実際の提出での確認が済んでいません。
+- 「提出結果の通知デザイン」を追加しました。Codeforces と yukicoder がもともと出す判定の通知を、CP Toolkit のデザインに置き換えます。既定は OFF です（[提出結果の通知デザイン](docs/features/notification-design.md)）。実際の提出での確認が済んでいません。
+- 提出の通知は、「詳細設定」の「通知のサイズ」で、ほかの通知と別の大きさにできます。
 - Easy Test+ が AOJ と Library Checker でも使えるようになりました。既定は OFF で、Tampermonkey のメニューから設定画面を開いて有効にします（[Easy Test+](docs/features/easy-test.md#aoj-と-library-checker)）。この2サイトの「Test & Submit」は、提出までの確認が済んでいません。
 - 提出結果以外の画面内の通知は、左端の色の線をやめ、丸いアイコンで種類を示すようにしました。失敗は赤、完了は緑です。Clar と更新のお知らせは青になります。
 - Codeforces、AOJ、Library Checker のページに足すボタンが、ブラウザ標準の見た目になっていたのを、CP Toolkit のデザインにしました。

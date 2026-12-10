@@ -82,11 +82,14 @@ describe("通知", () => {
 		let stored: unknown = {place: "bottom-right"};
 		configureToasts({region: "CP Toolkit", close: () => "閉じる", settings: () => readToastSettings(stored)});
 		showToast(base);
-		const host = document.body.querySelector<HTMLElement>('[data-position="bottom-right"]');
-		expect(host?.dataset.size).toBe("normal");
+		const sizes = () => [...document.body.querySelector('[data-position="bottom-right"]')!.shadowRoot!.querySelectorAll<HTMLElement>(".toast")]
+			.map((toast) => toast.dataset.size);
+		expect(sizes()).toEqual(["normal"]);
 		stored = {place: "bottom-right", size: "large"};
 		showToast(base);
-		expect(host?.dataset.size).toBe("large");
+		showToast({...base, size: "small"});
+		showToast({...base, size: "inherit"});
+		expect(sizes()).toEqual(["normal", "large", "small", "large"]);
 	});
 
 	test("表示しない指定は出さない。全体が表示しないでも、位置の指定があれば出す", () => {

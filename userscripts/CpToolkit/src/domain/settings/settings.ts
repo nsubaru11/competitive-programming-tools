@@ -100,11 +100,15 @@ export function updateSiteFeatureSettings(settings: Settings, featureId: string,
 	return {...settings, features: {...settings.features, [featureId]: next}};
 }
 
+/** 機能の初期状態。サイトの ID の一覧なら、そのサイトだけで ON にする。 */
+export type DefaultEnabled = boolean | readonly string[];
+
 /** サイトでの ON/OFF。サイトの値が無ければ、分ける前の値、既定値の順に使う。 */
-export function isFeatureEnabled(settings: Settings, featureId: string, site: string | null, defaultEnabled: boolean): boolean {
+export function isFeatureEnabled(settings: Settings, featureId: string, site: string | null, defaultEnabled: DefaultEnabled): boolean {
 	const feature = settings.features[featureId];
 	const own = site === null ? undefined : feature?.sites?.[site]?.enabled;
-	return own ?? feature?.enabled ?? defaultEnabled;
+	const fallback = typeof defaultEnabled === "boolean" ? defaultEnabled : site !== null && defaultEnabled.includes(site);
+	return own ?? feature?.enabled ?? fallback;
 }
 
 /** サイトでの値。サイトの値を、全サイト共通の値と分ける前の値に重ねる。 */

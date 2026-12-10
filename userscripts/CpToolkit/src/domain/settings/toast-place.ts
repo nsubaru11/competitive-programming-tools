@@ -13,6 +13,14 @@ const PLACES = [
 
 type ToastPlace = (typeof PLACES)[number]["value"];
 
+const SIZES = [
+	{value: "small", label: "toast.small"},
+	{value: "normal", label: "toast.normal"},
+	{value: "large", label: "toast.large"},
+] as const;
+
+type ToastSize = (typeof SIZES)[number]["value"];
+
 /** 全体の設定。 */
 const toastPlaceOption = option.select<ToastPlace, (typeof PLACES)[number]["label"] | "toast.place">("top-left", "toast.place", PLACES);
 
@@ -23,13 +31,16 @@ export const featureToastPlaceOption = option.select<ToastPlace | "inherit", (ty
 	[{value: "inherit", label: "toast.inherit"}, ...PLACES],
 );
 
+/** 通知を出す機能ごとのサイズ。既定では全体の設定に従う。 */
+export const featureToastSizeOption = option.select<ToastSize | "inherit", (typeof SIZES)[number]["label"] | "toast.size" | "toast.inherit">(
+	"inherit",
+	"toast.size",
+	[{value: "inherit", label: "toast.inherit"}, ...SIZES],
+);
+
 export const toastSettingsOptions = {
 	place: toastPlaceOption,
-	size: option.select("normal", "toast.size", [
-		{value: "small", label: "toast.small"},
-		{value: "normal", label: "toast.normal"},
-		{value: "large", label: "toast.large"},
-	]),
+	size: option.select<ToastSize, (typeof SIZES)[number]["label"] | "toast.size">("normal", "toast.size", SIZES),
 	successSound: option.boolean(false, "toast.successSound"),
 	errorSound: option.boolean(false, "toast.errorSound"),
 };

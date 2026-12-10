@@ -3,9 +3,9 @@
 // @name:en        CP Toolkit
 // @namespace      https://github.com/nsubaru11
 // @version        3.6.0
-// @description    入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全32機能をまとめた UserScript です。機能ごとに ON/OFF できます。
-// @description:en 32 individually configurable features for competitive programming, primarily on AtCoder, including side-by-side samples, verdict notifications and a Tasks dropdown.
-// @description:ja 入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全32機能をまとめた UserScript です。機能ごとに ON/OFF できます。
+// @description    入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全33機能をまとめた UserScript です。機能ごとに ON/OFF できます。
+// @description:en 33 individually configurable features for competitive programming, primarily on AtCoder, including side-by-side samples, verdict notifications and a Tasks dropdown.
+// @description:ja 入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全33機能をまとめた UserScript です。機能ごとに ON/OFF できます。
 // @author         nsubaru
 // @license        MIT AND Apache-2.0 AND 0BSD
 // @homepageURL    https://github.com/nsubaru11/competitive-programming-tools/tree/main/userscripts/CpToolkit
@@ -1480,7 +1480,9 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	function isFeatureEnabled(settings, featureId, site, defaultEnabled) {
 		const feature = settings.features[featureId];
 		const own = site === null ? undefined : feature?.sites?.[site]?.enabled;
-		return own ?? feature?.enabled ?? defaultEnabled;
+		const fallback =
+			typeof defaultEnabled === "boolean" ? defaultEnabled : site !== null && defaultEnabled.includes(site);
+		return own ?? feature?.enabled ?? fallback;
 	}
 
 	function featureOptions(settings, featureId, site) {
@@ -1527,7 +1529,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		}
 
 		isEnabled(featureId, defaultEnabled) {
-			return this.settings.features[featureId]?.enabled ?? defaultEnabled;
+			return isFeatureEnabled(this.settings, featureId, null, defaultEnabled);
 		}
 
 		hasEnabledChoice(featureId) {
@@ -2950,18 +2952,23 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		{value: "bottom-right", label: "toast.bottomRight"},
 		{value: "off", label: "toast.off"},
 	];
+	var SIZES = [
+		{value: "small", label: "toast.small"},
+		{value: "normal", label: "toast.normal"},
+		{value: "large", label: "toast.large"},
+	];
 	var toastPlaceOption = option.select("top-left", "toast.place", PLACES);
 	var featureToastPlaceOption = option.select("inherit", "toast.place", [
 		{value: "inherit", label: "toast.inherit"},
 		...PLACES,
 	]);
+	var featureToastSizeOption = option.select("inherit", "toast.size", [
+		{value: "inherit", label: "toast.inherit"},
+		...SIZES,
+	]);
 	var toastSettingsOptions = {
 		place: toastPlaceOption,
-		size: option.select("normal", "toast.size", [
-			{value: "small", label: "toast.small"},
-			{value: "normal", label: "toast.normal"},
-			{value: "large", label: "toast.large"},
-		]),
+		size: option.select("normal", "toast.size", SIZES),
 		successSound: option.boolean(false, "toast.successSound"),
 		errorSound: option.boolean(false, "toast.errorSound"),
 	};
@@ -3095,28 +3102,14 @@ button:hover {
 :host {
 	position: fixed;
 	z-index: 2147483000;
-	--toast-width: 400px;
-	--toast-title-size: 16px;
-	--toast-detail-size: 14px;
-	width: min(var(--toast-width), calc(100vw - 40px));
+	width: max-content;
+	max-width: calc(100vw - 40px);
 	height: auto;
 	margin: 0;
 	padding: 0;
 	border: 0;
 	background: transparent;
 	overflow: visible;
-}
-
-:host([data-size="small"]) {
-	--toast-width: 360px;
-	--toast-title-size: 14px;
-	--toast-detail-size: 13px;
-}
-
-:host([data-size="large"]) {
-	--toast-width: 460px;
-	--toast-title-size: 18px;
-	--toast-detail-size: 16px;
 }
 
 :host([data-position="top-left"]) {
@@ -3137,10 +3130,21 @@ button:hover {
 
 .toasts {
 	display: grid;
+	justify-items: start;
 	gap: 8px;
 }
 
+:host([data-position$="right"]) .toasts {
+	justify-items: end;
+}
+
+/* 大きさは機能ごとに選べるので、領域ではなく通知ごとに決める */
 .toast {
+	--toast-width: 400px;
+	--toast-title-size: 16px;
+	--toast-detail-size: 14px;
+	width: min(var(--toast-width), calc(100vw - 40px));
+	box-sizing: border-box;
 	position: relative;
 	display: flex;
 	align-items: flex-start;
@@ -3154,6 +3158,18 @@ button:hover {
 	color: var(--cp-text);
 	cursor: pointer;
 	animation: toast-in 150ms ease-out;
+}
+
+.toast[data-size="small"] {
+	--toast-width: 360px;
+	--toast-title-size: 14px;
+	--toast-detail-size: 13px;
+}
+
+.toast[data-size="large"] {
+	--toast-width: 460px;
+	--toast-title-size: 18px;
+	--toast-detail-size: 16px;
 }
 
 .toast[data-tone="success"] {
@@ -3446,6 +3462,7 @@ ${verdict_default}`,
 			closeButton,
 		);
 		toast.dataset.tone = tone;
+		toast.dataset.size = placed.size === undefined || placed.size === "inherit" ? settings.size : placed.size;
 		if (verdict) toast.dataset.design = verdict.design;
 		toast.setAttribute("role", tone === "warning" || tone === "neutral" || urgent ? "alert" : "status");
 		let remainingMs = durationMs;
@@ -3485,7 +3502,6 @@ ${verdict_default}`,
 			event.preventDefault();
 			dismiss();
 		});
-		region.host.dataset.size = settings.size;
 		region.list.setAttribute("aria-label", configuration.region);
 		region.list.append(toast);
 		syncVisibility(region);
@@ -5410,6 +5426,9 @@ button.cp-button.disabled {
 		"submissionShortcuts.byMemory": "Show the button sorted by memory",
 		"resultNotifier.title": "Submission notifications",
 		"resultNotifier.description": "Receive a notification when judging finishes.",
+		"notificationDesign.title": "Submission notification design",
+		"notificationDesign.description":
+			"Replace the verdict notification the site itself shows with the CP Toolkit design.",
 		"resultNotifier.desktop": "Use desktop notifications while you are away from the site",
 		"resultNotifier.design": "Notification design",
 		"resultNotifier.designTile": "Tile",
@@ -5770,6 +5789,8 @@ button.cp-button.disabled {
 		"submissionShortcuts.byMemory": "メモリ順のボタンを出す",
 		"resultNotifier.title": "提出結果の通知",
 		"resultNotifier.description": "判定が終わると、提出結果を通知します。",
+		"notificationDesign.title": "提出結果の通知デザイン",
+		"notificationDesign.description": "サイトがもともと出す判定の通知を、CP Toolkit のデザインに置き換えます。",
 		"resultNotifier.desktop": "このサイトを操作していないときはデスクトップ通知も出す",
 		"resultNotifier.design": "通知のデザイン",
 		"resultNotifier.designTile": "タイル",
@@ -7731,6 +7752,213 @@ ${reason}`
 		return site ? await site.samples() : [];
 	}
 
+	// CpToolkit/src/adapters/notices/observe.ts
+	var HIDDEN_ATTRIBUTE = "data-cp-replaced-notice";
+	var DETAIL_TIMEOUT_MS = 5000;
+
+	function withFallback(detail, fallback) {
+		return new Promise((resolve) => {
+			const timer = setTimeout(() => resolve(fallback), DETAIL_TIMEOUT_MS);
+			detail
+				.catch(() => null)
+				.then((result) => {
+					clearTimeout(timer);
+					resolve(result ?? fallback);
+				});
+		});
+	}
+
+	function watchNotices(selector, read, found) {
+		const style = document.createElement("style");
+		style.textContent = `[${HIDDEN_ATTRIBUTE}] { display: none !important; }`;
+		document.head.append(style);
+		const seen = new WeakSet();
+		const take = (notice) => {
+			if (seen.has(notice)) return;
+			seen.add(notice);
+			if (notice.hasAttribute(HIDDEN_ATTRIBUTE)) return;
+			const result = read(notice);
+			if (!result) return;
+			notice.setAttribute(HIDDEN_ATTRIBUTE, "");
+			found(result);
+		};
+		const scan = (root) => {
+			if (root.matches(selector)) take(root);
+			root.querySelectorAll(selector).forEach(take);
+		};
+		const observer = new MutationObserver((records) => {
+			for (const {addedNodes} of records) {
+				for (const node of addedNodes) if (node instanceof Element) scan(node);
+			}
+		});
+		observer.observe(document.body, {childList: true, subtree: true});
+		scan(document.body);
+		return () => {
+			observer.disconnect();
+			style.remove();
+		};
+	}
+
+	// CpToolkit/src/adapters/notices/codeforces.ts
+	var NOTICE_TEXTS = [
+		[/^(?:accepted|perfect result|happy new year|pretests passed)/i, "AC"],
+		[/^(?:partial|\d+ points?\b)/i, "PT"],
+		[/^wrong answer/i, "WA"],
+		[/^time limit exceeded/i, "TLE"],
+		[/^memory limit exceeded/i, "MLE"],
+		[/^runtime error/i, "RE"],
+		[/^compilation error/i, "CE"],
+		[/^idleness limit exceeded/i, "ILE"],
+		[/^presentation error/i, "PE"],
+		[/^hacked/i, "HACK"],
+		[/^skipped/i, "SKIP"],
+		[/^rejected/i, "REJ"],
+		[/^security violated/i, "SV"],
+	];
+	var VERDICTS = {
+		OK: "AC",
+		WRONG_ANSWER: "WA",
+		TIME_LIMIT_EXCEEDED: "TLE",
+		MEMORY_LIMIT_EXCEEDED: "MLE",
+		RUNTIME_ERROR: "RE",
+		COMPILATION_ERROR: "CE",
+		IDLENESS_LIMIT_EXCEEDED: "ILE",
+		PRESENTATION_ERROR: "PE",
+		PARTIAL: "PT",
+		CHALLENGED: "HACK",
+		SKIPPED: "SKIP",
+		REJECTED: "REJ",
+		SECURITY_VIOLATED: "SV",
+	};
+	var PENDING_VERDICTS = new Set(["TESTING", "SUBMITTED"]);
+	var RECENT_COUNT = 10;
+	var FIRST_GYM_ID = 1e5;
+
+	function currentHandle() {
+		const href = document.querySelector('.lang-chooser a[href^="/profile/"]')?.getAttribute("href");
+		return href ? href.slice("/profile/".length) : null;
+	}
+
+	function toResult(submission, verdict) {
+		const notes = [];
+		if (verdict === "PT" && submission.points !== undefined) notes.push(`${submission.points} points`);
+		else if (verdict === "AC" && submission.testset === "PRETESTS") notes.push("pretests");
+		else if (verdict !== "AC" && verdict !== "CE" && verdict !== "SKIP")
+			notes.push(`test ${submission.passedTestCount + 1}`);
+		const {contestId = 0, id, problem} = submission;
+		const kind = contestId >= FIRST_GYM_ID ? "gym" : "contest";
+		return {
+			verdict,
+			title: `${problem.index} - ${problem.name}`,
+			metrics: [
+				...notes,
+				`${submission.timeConsumedMillis} ms`,
+				`${Math.round(submission.memoryConsumedBytes / 1024)} KiB`,
+			],
+			url: `${location.origin}/${kind}/${contestId}/submission/${id}`,
+		};
+	}
+
+	class CodeforcesNoticeSource {
+		http;
+
+		constructor(http) {
+			this.http = http;
+		}
+
+		watch(found) {
+			return watchNotices(
+				".jGrowl-notification",
+				(notice) => {
+					const text = notice.querySelector(".message")?.textContent?.trim() ?? "";
+					const verdict = NOTICE_TEXTS.find(([pattern]) => pattern.test(text))?.[1];
+					if (!verdict) return null;
+					const handle = currentHandle();
+					const fallback = {
+						verdict,
+						title: text,
+						metrics: [],
+						url: `${location.origin}/submissions/${handle ?? ""}`,
+					};
+					return withFallback(handle ? this.read(handle, verdict) : Promise.resolve(null), fallback);
+				},
+				found,
+			);
+		}
+
+		async read(handle, verdict) {
+			const url = `${location.origin}/api/user.status?handle=${encodeURIComponent(handle)}&from=1&count=${RECENT_COUNT}`;
+			const response = await this.http.send({url});
+			const {status, result} = safeJsonParse(response.text, {});
+			if (response.status !== 200 || status !== "OK" || !result) return null;
+			for (const submission of result) {
+				if (!submission.verdict || PENDING_VERDICTS.has(submission.verdict)) return null;
+				if ((VERDICTS[submission.verdict] ?? submission.verdict) === verdict)
+					return toResult(submission, verdict);
+			}
+			return null;
+		}
+	}
+
+	// CpToolkit/src/adapters/notices/yukicoder.ts
+	var SUBMISSION_LINK = 'a[href^="/submissions/"]';
+
+	function cellOf(page, label) {
+		for (const row of page.querySelectorAll("#content table tr")) {
+			if (row.cells[0]?.textContent?.trim() === label) return row.cells[1]?.textContent?.trim() ?? "";
+		}
+		return "";
+	}
+
+	class YukicoderNoticeSource {
+		http;
+
+		constructor(http) {
+			this.http = http;
+		}
+
+		watch(found) {
+			return watchNotices(
+				".noty_bar",
+				(notice) => {
+					const body = notice.querySelector(".noty_body");
+					const href = body?.querySelector(SUBMISSION_LINK)?.getAttribute("href");
+					if (!body || !href) return null;
+					const [name = "", ...rest] = [...body.childNodes]
+						.filter((node) => node.nodeName !== "BR")
+						.map((node) => node.textContent?.trim() ?? "");
+					const verdict = rest.at(-1);
+					if (!verdict) return null;
+					const url = new URL(href, location.origin).href;
+					return withFallback(this.read(url, verdict), {verdict, title: name, metrics: [], url});
+				},
+				found,
+			);
+		}
+
+		async read(url, verdict) {
+			const response = await this.http.send({url});
+			if (response.status !== 200) return null;
+			const page = new DOMParser().parseFromString(response.text, "text/html");
+			const title = cellOf(page, "問題");
+			if (!title) return null;
+			const time = cellOf(page, "実行時間").split("/")[0]?.trim() ?? "";
+			return {verdict, title, metrics: [time, cellOf(page, "実行使用メモリ")], url};
+		}
+	}
+
+	// CpToolkit/src/adapters/notices/index.ts
+	function createSiteNoticeSource(judgeId, site) {
+		switch (judgeId) {
+			case "codeforces":
+				return new CodeforcesNoticeSource(site);
+			case "yukicoder":
+				return new YukicoderNoticeSource(site);
+			default:
+				return null;
+		}
+	}
+
 	// CpToolkit/src/adapters/page/contest-tasks.ts
 	function parseAtCoderTaskPage(html) {
 		const page = new DOMParser().parseFromString(html, "text/html");
@@ -8365,8 +8593,8 @@ ${reason}`
 	}
 
 	// CpToolkit/src/adapters/results/aoj.ts
-	var VERDICTS = {0: "CE", 1: "WA", 2: "TLE", 3: "MLE", 4: "AC", 6: "OLE", 7: "RE", 8: "PE"};
-	var RECENT_COUNT = 10;
+	var VERDICTS2 = {0: "CE", 1: "WA", 2: "TLE", 3: "MLE", 4: "AC", 6: "OLE", 7: "RE", 8: "PE"};
+	var RECENT_COUNT2 = 10;
 
 	class AojResultSource {
 		site = "aoj";
@@ -8389,13 +8617,13 @@ ${reason}`
 			const userId = await this.loadUserId();
 			if (!userId) return unread;
 			const response = await this.http.send({
-				url: `${location.origin}/api/submission_records/users/${encodeURIComponent(userId)}?page=0&size=${RECENT_COUNT}`,
+				url: `${location.origin}/api/submission_records/users/${encodeURIComponent(userId)}?page=0&size=${RECENT_COUNT2}`,
 			});
 			const records = safeJsonParse(response.text, null);
 			if (response.status !== 200 || !Array.isArray(records)) return unread;
 			const found = records.map((record) => ({id: record.judgeId, submittedAt: record.submissionDate, record}));
 			return this.matcher.settle(submissions, found, ({record}) => {
-				const verdict = VERDICTS[record.status];
+				const verdict = VERDICTS2[record.status];
 				return verdict ? this.toResult(record, verdict, userId) : null;
 			});
 		}
@@ -8522,115 +8750,6 @@ ${reason}`
 		}
 	}
 
-	// CpToolkit/src/adapters/results/codeforces.ts
-	var VERDICTS2 = {
-		OK: "AC",
-		WRONG_ANSWER: "WA",
-		TIME_LIMIT_EXCEEDED: "TLE",
-		MEMORY_LIMIT_EXCEEDED: "MLE",
-		RUNTIME_ERROR: "RE",
-		COMPILATION_ERROR: "CE",
-		IDLENESS_LIMIT_EXCEEDED: "ILE",
-		PRESENTATION_ERROR: "PE",
-		PARTIAL: "PT",
-		CHALLENGED: "HACK",
-		SKIPPED: "SKIP",
-		REJECTED: "REJ",
-		SECURITY_VIOLATED: "SV",
-		CRASHED: "IE",
-		INPUT_PREPARATION_CRASHED: "IE",
-		FAILED: "IE",
-	};
-	var PENDING_VERDICTS = new Set(["TESTING", "SUBMITTED"]);
-	var RECENT_COUNT2 = 50;
-	var FIRST_GYM_ID = 1e5;
-
-	function currentHandle() {
-		const href = document.querySelector('.lang-chooser a[href^="/profile/"]')?.getAttribute("href");
-		return href ? href.slice("/profile/".length) : null;
-	}
-
-	function collectPending2(handle, now) {
-		return [...document.querySelectorAll("tr[data-submission-id]")].flatMap((row) => {
-			const pending = row.querySelector(
-				'.status-verdict-cell[waiting="true"], .submissionVerdictWrapper[submissionverdict="TESTING"]',
-			);
-			const own = [...row.querySelectorAll(".status-party-cell a")].some(
-				(link) => link.getAttribute("href") === `/profile/${handle}`,
-			);
-			const id = row.dataset.submissionId;
-			if (!pending || !own || !id) return [];
-			return [{id, contestId: "", taskName: row.cells[3]?.textContent?.trim() ?? "", addedAt: now}];
-		});
-	}
-
-	function isCodeSubmit(clicked) {
-		const button = clicked.closest('input[type="submit"], button[type="submit"]');
-		return button?.closest("form")?.querySelector('[name="source"], [name="sourceFile"]') != null;
-	}
-
-	function toResult(submission, verdict) {
-		const code = VERDICTS2[verdict] ?? verdict;
-		const notes = [];
-		if (code === "PT" && submission.points !== undefined) notes.push(`${submission.points} points`);
-		else if (code === "AC" && submission.testset === "PRETESTS") notes.push("pretests");
-		else if (code !== "AC" && code !== "CE" && code !== "SKIP")
-			notes.push(`test ${submission.passedTestCount + 1}`);
-		const {contestId = 0, id, problem} = submission;
-		const kind = contestId >= FIRST_GYM_ID ? "gym" : "contest";
-		return {
-			verdict: code,
-			title: `${problem.index} - ${problem.name}`,
-			metrics: [
-				...notes,
-				`${submission.timeConsumedMillis} ms`,
-				`${Math.round(submission.memoryConsumedBytes / 1024)} KiB`,
-			],
-			url: `${location.origin}/${kind}/${contestId}/submission/${id}`,
-		};
-	}
-
-	class CodeforcesResultSource {
-		site = "codeforces";
-		intervalMs = 3000;
-		http;
-		matcher;
-
-		constructor(http, state) {
-			this.http = http;
-			this.matcher = new SubmissionMatcher(state, "codeforces");
-		}
-
-		watch(found) {
-			const handle = currentHandle();
-			if (!handle)
-				return () => {
-					return;
-				};
-			found(collectPending2(handle, Date.now()));
-			return watchSubmits(isCodeSubmit, found);
-		}
-
-		async check(submissions) {
-			const unread = {finished: new Map(), ok: false};
-			const handle = currentHandle();
-			if (!handle) return unread;
-			const url = `${location.origin}/api/user.status?handle=${encodeURIComponent(handle)}&from=1&count=${RECENT_COUNT2}`;
-			const response = await this.http.send({url});
-			const {status, result} = safeJsonParse(response.text, {});
-			if (response.status !== 200 || status !== "OK" || !result) return unread;
-			const found = result.map((submission) => ({
-				id: submission.id,
-				submittedAt: submission.creationTimeSeconds * 1000,
-				submission,
-			}));
-			return this.matcher.settle(submissions, found, ({submission}) => {
-				const {verdict} = submission;
-				return !verdict || PENDING_VERDICTS.has(verdict) ? null : toResult(submission, verdict);
-			});
-		}
-	}
-
 	// CpToolkit/src/adapters/results/library-checker.ts
 	var API_URL = "https://v3.api.judge.yosupo.jp";
 	var SUBMISSION_PATH = /^\/submission\/(\d+)\/?$/;
@@ -8698,74 +8817,6 @@ ${reason}`
 		}
 	}
 
-	// CpToolkit/src/adapters/results/yukicoder.ts
-	var SUBMISSION_PATH2 = /^\/submissions\/(\d+)\/?$/;
-	var SUBMITTED_KEY = "result-notifier:yukicoder:submittedAt";
-	var REDIRECT_MS = 60000;
-	var PENDING_PATTERN2 = /^(?:|WJ|WJ_PURE|Judge|\d+\s*\/\s*\d+.*)$/;
-
-	function cellOf(page, label) {
-		for (const row of page.querySelectorAll("#content table tr")) {
-			if (row.cells[0]?.textContent?.trim() === label) return row.cells[1] ?? null;
-		}
-		return null;
-	}
-
-	function problemName(page) {
-		return cellOf(page, "問題")?.textContent?.trim() ?? "";
-	}
-
-	class YukicoderResultSource {
-		site = "yukicoder";
-		intervalMs = 2000;
-		http;
-		state;
-		target;
-
-		constructor(http, state, target) {
-			this.http = http;
-			this.state = state;
-			this.target = target;
-		}
-
-		watch(found) {
-			const id = SUBMISSION_PATH2.exec(location.pathname)?.[1];
-			const status = document.querySelector("#status")?.textContent?.trim();
-			const me = document.querySelector("#usermenu-btn")?.getAttribute("href");
-			const links = [...(cellOf(document, "ユーザー")?.querySelectorAll("a") ?? [])];
-			if (id && status !== undefined && me && links.some((link) => link.getAttribute("href") === me)) {
-				const justSubmitted = Date.now() - readStored(this.state, SUBMITTED_KEY, isNumber, 0) < REDIRECT_MS;
-				if (justSubmitted) this.state.set(SUBMITTED_KEY, 0);
-				if (justSubmitted || PENDING_PATTERN2.test(status))
-					found([{id, contestId: "", taskName: problemName(document), addedAt: Date.now()}]);
-			}
-			const selector = this.target.submitButtons.join(",");
-			return onSubmitClick(
-				(clicked) => clicked.closest(selector) !== null,
-				() => this.state.set(SUBMITTED_KEY, Date.now()),
-			);
-		}
-
-		async check(submissions) {
-			const finished = new Map();
-			const checkOne = async ({id}) => {
-				const url = `${location.origin}/submissions/${encodeURIComponent(id)}`;
-				const response = await this.http.send({url: `${url}/status`});
-				const {status} = safeJsonParse(response.text, {});
-				if (response.status !== 200) return false;
-				if (typeof status !== "string" || PENDING_PATTERN2.test(status)) return true;
-				const detail = await this.http.send({url});
-				if (detail.status !== 200) return false;
-				const page = new DOMParser().parseFromString(detail.text, "text/html");
-				const time = cellOf(page, "実行時間")?.textContent?.split("/")[0]?.trim() ?? "";
-				const memory = cellOf(page, "実行使用メモリ")?.textContent?.trim() ?? "";
-				finished.set(id, {verdict: status, title: problemName(page), metrics: [time, memory], url});
-				return true;
-			};
-			return {finished, ok: await readAll(submissions, checkOne)};
-		}
-	}
-
 	// CpToolkit/src/adapters/results/index.ts
 	function createResultSource(judge, dependencies) {
 		const {site, http, state, ticker, onAtCoderSubmissionList} = dependencies;
@@ -8773,10 +8824,6 @@ ${reason}`
 		switch (judge?.id) {
 			case "atcoder":
 				return new AtCoderResultSource(site, onAtCoderSubmissionList);
-			case "codeforces":
-				return new CodeforcesResultSource(site, state);
-			case "yukicoder":
-				return target ? new YukicoderResultSource(site, state, target) : null;
 			case "aoj":
 				return new AojResultSource(site, state);
 			case "libraryChecker":
@@ -10885,6 +10932,7 @@ ${inner}
 			judgeSite: getJudgeSite,
 			submissionForm: getSubmissionForm,
 			resultSource,
+			siteNotice: () => createSiteNoticeSource(page?.judge.id, site),
 			shortcuts: new ShortcutActions(),
 			samples: () => readPageSamples(page?.judge.id, getJudgeSite).catch(() => []),
 			contestTasks: getContestTasks,
@@ -14005,6 +14053,67 @@ ${efficient_layout_default}`);
 		return REJECTED.has(code) ? "rejected" : "other";
 	}
 
+	// CpToolkit/src/features/result-notifier/announce.ts
+	var TOAST_DURATION_MS2 = 1e4;
+	var TONES = {accepted: "success", rejected: "warning", other: "neutral"};
+	var announceOptions = {
+		desktop: option.boolean(true, "resultNotifier.desktop"),
+		notification: featureToastPlaceOption,
+		size: featureToastSizeOption,
+		design: option.select("tile", "resultNotifier.design", [
+			{value: "tile", label: "resultNotifier.designTile"},
+			{value: "badge", label: "resultNotifier.designBadge"},
+			{value: "band", label: "resultNotifier.designBand"},
+		]),
+	};
+
+	function announceResult({verdict, title = "", metrics, url}, options, notifier, tag) {
+		showToast({
+			place: options.notification,
+			size: options.size,
+			title,
+			detail: metrics.filter(Boolean).join(" ・ "),
+			tone: TONES[verdictKind(verdict)],
+			verdict: {status: verdict, design: options.design},
+			href: url,
+			durationMs: TOAST_DURATION_MS2,
+		});
+		if (options.desktop && !document.hasFocus()) {
+			notifier.notify({title: `${verdict}: ${title}`, text: metrics.join("  "), url, tag});
+		}
+	}
+
+	// CpToolkit/src/features/result-notifier/design.ts
+	var notificationDesign = defineFeature({
+		id: "notification-design",
+		title: "notificationDesign.title",
+		description: "notificationDesign.description",
+		category: "category.submission",
+		defaultEnabled: false,
+		routes: ["codeforces:page", "yukicoder:problem", "yukicoder:submission"],
+		phase: "ready",
+		options: announceOptions,
+		live: true,
+		start({options, notifier, siteNotice}) {
+			const source = siteNotice();
+			if (!source)
+				return () => {
+					return;
+				};
+			let active = true;
+			const stop = source.watch(
+				(result) =>
+					void result.then((value) => {
+						if (active) announceResult(value, options, notifier, `notification-design:${value.url}`);
+					}),
+			);
+			return () => {
+				active = false;
+				stop();
+			};
+		},
+	});
+
 	// CpToolkit/src/application/submission/pending-submissions.ts
 	var isPendingList = isArrayOf(
 		isObjectOf({
@@ -14090,34 +14199,15 @@ ${efficient_layout_default}`);
 	var TICK_INTERVAL_MS2 = 100;
 	var FIRST_BACKOFF_MS = 5000;
 	var MAX_BACKOFF_MS = 60000;
-	var TOAST_DURATION_MS2 = 1e4;
-	var TONES = {accepted: "success", rejected: "warning", other: "neutral"};
 	var resultNotifier = defineFeature({
 		id: "result-notifier",
 		title: "resultNotifier.title",
 		description: "resultNotifier.description",
 		category: "category.submission",
-		defaultEnabled: true,
-		routes: [
-			"atcoder:page",
-			"atcoder:home",
-			"codeforces:page",
-			"aoj:page",
-			"libraryChecker:page",
-			"libraryChecker:submission",
-			"yukicoder:problem",
-			"yukicoder:submission",
-		],
+		defaultEnabled: ["atcoder"],
+		routes: ["atcoder:page", "atcoder:home", "aoj:page", "libraryChecker:page", "libraryChecker:submission"],
 		phase: "ready",
-		options: {
-			desktop: option.boolean(true, "resultNotifier.desktop"),
-			notification: featureToastPlaceOption,
-			design: option.select("tile", "resultNotifier.design", [
-				{value: "tile", label: "resultNotifier.designTile"},
-				{value: "badge", label: "resultNotifier.designBadge"},
-				{value: "band", label: "resultNotifier.designBand"},
-			]),
-		},
+		options: announceOptions,
 		live: true,
 		start({options, notifier, resultSource, state, ticker}) {
 			const source = resultSource();
@@ -14126,25 +14216,13 @@ ${efficient_layout_default}`);
 					return;
 				};
 			const pending = new PendingSubmissions(state, source.site);
-			const notify = (submission, {verdict, title, metrics, url}) => {
-				const name = title ?? submission.taskName;
-				showToast({
-					place: options.notification,
-					title: name,
-					detail: metrics.filter(Boolean).join(" ・ "),
-					tone: TONES[verdictKind(verdict)],
-					verdict: {status: verdict, design: options.design},
-					href: url,
-					durationMs: TOAST_DURATION_MS2,
-				});
-				if (options.desktop && !document.hasFocus()) {
-					notifier.notify({
-						title: `${verdict}: ${name}`,
-						text: metrics.join("  "),
-						url,
-						tag: `result-notifier:${submission.id}`,
-					});
-				}
+			const notify = (submission, result) => {
+				announceResult(
+					{...result, title: result.title ?? submission.taskName},
+					options,
+					notifier,
+					`result-notifier:${submission.id}`,
+				);
 			};
 			const report = (submissions, {finished, dropped = [], nextIntervalMs}) => {
 				const now = Date.now();
@@ -16688,6 +16766,7 @@ ${wide_layout_default}`);
 		languageButtons,
 		sourceComments,
 		resultNotifier,
+		notificationDesign,
 		clarNotifier,
 		averageResult,
 		submissionTimer,

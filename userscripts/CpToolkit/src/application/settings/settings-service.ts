@@ -1,6 +1,7 @@
 import {safeJsonParse} from "@atcoder-tools/shared";
 import {
 	createDefaultSettings,
+	type DefaultEnabled,
 	featureOptions,
 	isFeatureEnabled,
 	isSettingsBackup,
@@ -18,7 +19,7 @@ export interface FeatureSettingsStore {
 	/** 対象のサイト。サイトの外のページなら null。 */
 	readonly site: string | null;
 
-	isEnabled(featureId: string, defaultEnabled: boolean): boolean;
+	isEnabled(featureId: string, defaultEnabled: DefaultEnabled): boolean;
 
 	storedOptions(featureId: string): unknown;
 
@@ -68,8 +69,8 @@ export class SettingsService implements FeatureSettingsStore {
 		};
 	}
 
-	isEnabled(featureId: string, defaultEnabled: boolean): boolean {
-		return this.settings.features[featureId]?.enabled ?? defaultEnabled;
+	isEnabled(featureId: string, defaultEnabled: DefaultEnabled): boolean {
+		return isFeatureEnabled(this.settings, featureId, null, defaultEnabled);
 	}
 
 	/** 機能の ON/OFF が保存されているか。既定値のままなら偽。 */

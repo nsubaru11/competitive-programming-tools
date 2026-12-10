@@ -1,6 +1,6 @@
 <div align="center">
 <h1>CP Toolkit</h1>
-<p><strong>32 competitive programming features in one userscript</strong></p>
+<p><strong>33 competitive programming features in one userscript</strong></p>
 <p>View samples side by side, get verdict notifications and jump between tasks on AtCoder. Turn on just the features you want.</p>
 <p><a href="https://greasyfork.org/scripts/603262-cp-toolkit"><img src="https://img.shields.io/greasyfork/v/603262?label=Greasy%20Fork&color=670000" alt="Greasy Fork version"></a>
 <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/THIRD_PARTY_NOTICES.md"><img src="https://img.shields.io/greasyfork/l/603262" alt="License"></a></p>
@@ -56,11 +56,11 @@ Choose “Open the changelog” at the bottom of settings to read the changes in
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>yukicoder&emsp;</td>
-<td>Easy Test+, Submission notifications, Keyboard shortcuts, Submission helper, Code header and footer</td>
+<td>Easy Test+, Submission notification design, Keyboard shortcuts, Submission helper, Code header and footer</td>
 </tr>
 <tr>
 <td>Codeforces&emsp;</td>
-<td>Easy Test+, Submission notifications, Keyboard shortcuts, Submission helper, Code header and footer</td>
+<td>Easy Test+, Submission notification design, Keyboard shortcuts, Submission helper, Code header and footer</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>AOJ, Library Checker&emsp;</td>
@@ -72,7 +72,7 @@ Choose “Open the changelog” at the bottom of settings to read the changes in
 </tr>
 </tbody></table>
 
-Submission notifications have not been verified with real submissions on sites other than AtCoder.
+Submission notifications and their design have not been verified with real submissions on sites other than AtCoder.
 
 ## 4. Feature list
 
@@ -139,7 +139,11 @@ All features are enabled from the start, except those marked <sub>off by default
 </thead>
 <tbody><tr>
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/result-notifier.en.md"><strong>Submission notifications</strong></a>&emsp;</td>
-<td>Receive a notification when judging finishes.</td>
+<td>Receive a notification when judging finishes. Off by default except on AtCoder.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/notification-design.en.md"><strong>Submission notification design</strong></a> <sub>off by default</sub>&emsp;</td>
+<td>Replace the verdict notification Codeforces and yukicoder show themselves with the CP Toolkit design.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/language-buttons.en.md"><strong>Language switch buttons</strong></a>&emsp;</td>
