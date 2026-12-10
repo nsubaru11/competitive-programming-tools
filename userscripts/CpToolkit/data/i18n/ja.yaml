@@ -147,6 +147,10 @@ submissionShortcuts.byMemory: メモリ順のボタンを出す
 resultNotifier.title: 提出結果の通知
 resultNotifier.description: 判定が終わると、提出結果を通知します。
 resultNotifier.desktop: AtCoder を操作していないときはデスクトップ通知も出す
+resultNotifier.design: 通知のデザイン
+resultNotifier.designTile: タイル
+resultNotifier.designBadge: バッジ
+resultNotifier.designBand: 帯
 clarNotifier.title: Clar の通知
 clarNotifier.description: コンテスト中に運営からの回答や訂正が届くと通知します。
 clarNotifier.desktop: AtCoder を操作していないときはデスクトップ通知も出す

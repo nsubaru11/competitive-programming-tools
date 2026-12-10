@@ -11,8 +11,7 @@ export function notifyUpdate(scriptName: string, status: UpdateStatus, translate
 		place: "inherit",
 		title: `${scriptName} v${status.latest}`,
 		detail: translate("update.notice"),
-		tone: "success",
-		silent: true,
+		tone: "info",
 		href: status.downloadUrl,
 		durationMs: NOTICE_DURATION_MS,
 	});

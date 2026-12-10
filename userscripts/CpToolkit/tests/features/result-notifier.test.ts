@@ -65,6 +65,15 @@ describe("resultNotifier", () => {
 		}]);
 	});
 
+	test("画面内の通知は、選んだデザインで出す", async () => {
+		setFocus(true);
+		const {services} = openSubmissions(() => statusJson("AC"));
+		await run(resultNotifier, services, {design: "badge"});
+		await flush();
+
+		expect(document.body.lastElementChild?.shadowRoot?.querySelector<HTMLElement>(".toast")?.dataset.design).toBe("badge");
+	});
+
 	test("AtCoder を操作中は画面の内側だけに通知する", async () => {
 		setFocus(true);
 		const {services, sent} = openSubmissions(() => statusJson("WA"));
@@ -72,7 +81,10 @@ describe("resultNotifier", () => {
 		await flush();
 
 		expect(sent).toHaveLength(0);
-		expect(document.body.lastElementChild?.shadowRoot?.textContent).toContain("WA: A - Sum");
+		const toast = document.body.lastElementChild?.shadowRoot?.querySelector<HTMLElement>(".toast");
+		expect(toast?.dataset.design).toBe("tile");
+		expect(toast?.querySelector(".toast-mark")?.textContent).toBe("WA");
+		expect(toast?.querySelector(".toast-title")?.textContent).toBe("A - Sum");
 	});
 
 	test("デスクトップ通知を切れる", async () => {

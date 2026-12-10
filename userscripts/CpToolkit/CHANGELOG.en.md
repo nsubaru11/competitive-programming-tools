@@ -13,6 +13,13 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 ## 3.x
 
+### 3.6.0
+
+2026-12-11
+
+- Redesigned submission notifications so the verdict is visible at a glance. Under “Notification design” in the advanced settings of “Submission notifications”, choose Tile (default), Badge, or Band. AC is green and other verdicts are orange.
+- Other on-page notifications now show their kind with a round icon instead of a colored left edge: red for failures and green for completed actions. Clarification and update notices are now blue.
+
 ### 3.5.0
 
 2026-12-07

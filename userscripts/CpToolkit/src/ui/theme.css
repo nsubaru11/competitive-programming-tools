@@ -10,6 +10,7 @@
 	--cp-on-accent: #ffffff;
 	--cp-success: #1a7f37;
 	--cp-danger: #cf222e;
+	--cp-warning: #b45f06;
 	--cp-notice-surface: #fff8c5;
 	--cp-notice-text: #6c5400;
 	font: 14px/1.5 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
@@ -27,6 +28,7 @@
 		--cp-on-accent: #0d1117;
 		--cp-success: #3fb950;
 		--cp-danger: #f85149;
+		--cp-warning: #f0883e;
 		--cp-notice-surface: #3a2f0b;
 		--cp-notice-text: #e3b341;
 	}

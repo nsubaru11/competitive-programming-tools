@@ -19,7 +19,7 @@
 - 提出用のヘッダーは[コードのヘッダーとフッター](source-comments.md)が付けます。
 - 変換やヘッダーの取得の途中で提出すると、終わるまで待ってから提出します。待つ間に問題・言語・コードが変わったときや、変換に失敗したときは提出しません。失敗したときは、見つからない import の名前か最初のエラーを通知します。
 
-<p><img src="../images/submission-helper-imports.png" alt="見つからない import の通知"><br><sub>見つからない import があると、名前を通知します。「診断の全文」で詳細を開けます。</sub></p>
+<p><img src="../images/submission-helper-imports.png" width="424" alt="見つからない import の通知"><br><sub>見つからない import があると、名前を通知します。「診断の全文」で詳細を開けます。</sub></p>
 
 ## Java
 

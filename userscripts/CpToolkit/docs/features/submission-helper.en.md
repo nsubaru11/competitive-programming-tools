@@ -19,7 +19,7 @@
 - The submission header is added by [Code header and footer](source-comments.en.md).
 - If you submit while the code is being transformed or the header is being fetched, the submission waits until they finish. It is not submitted if the task, language or code changes while waiting, or if the transform fails. A failed transform shows the imports that could not be found or the first error.
 
-<p><img src="../images/submission-helper-imports.png" alt="Notification for imports that could not be found"><br><sub>Imports that could not be found are listed in a notification. Open “Full diagnostics” for details.</sub></p>
+<p><img src="../images/submission-helper-imports.png" width="424" alt="Notification for imports that could not be found"><br><sub>Imports that could not be found are listed in a notification. Open “Full diagnostics” for details.</sub></p>
 
 ## Java
 

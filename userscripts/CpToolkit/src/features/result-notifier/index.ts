@@ -5,7 +5,7 @@ import {option} from "@domain/settings/option";
 import {featureToastPlaceOption} from "@domain/settings/toast-place";
 import {defineFeature} from "@application/feature/definition";
 import {type PendingSubmission, PendingSubmissions} from "@application/submission/pending-submissions";
-import {showToast} from "@ui/toast/toast";
+import {showToast, type VerdictDesign} from "@ui/toast/toast";
 
 /** 確認の下限。判定中はサイトが返す間隔に従うので、これより速くは確認しない。 */
 const MIN_POLL_INTERVAL_MS = 1000;
@@ -24,14 +24,15 @@ type StatusResponse = {
 
 type SubmissionResult = {
 	readonly status: string;
-	readonly detail: string;
+	/** 実行時間やメモリなど、判定の後ろの欄。 */
+	readonly metrics: readonly string[];
 };
 
 function parseResult(html: string): SubmissionResult {
 	const page = new DOMParser().parseFromString(`<table><tr>${html}</tr></table>`, "text/html");
 	const status = page.querySelector(".label")?.textContent?.trim() ?? "";
-	const detail = [...page.querySelectorAll("td")].slice(1).map((cell) => cell.textContent?.trim()).join("  ");
-	return {status, detail};
+	const metrics = [...page.querySelectorAll("td")].slice(1).map((cell) => cell.textContent?.trim() ?? "");
+	return {status, metrics};
 }
 
 /** 自分の提出一覧から、判定中の提出を集める。 */
@@ -55,6 +56,11 @@ export const resultNotifier = defineFeature({
 	options: {
 		desktop: option.boolean(true, "resultNotifier.desktop"),
 		notification: featureToastPlaceOption,
+		design: option.select<VerdictDesign, "resultNotifier.design" | "resultNotifier.designTile" | "resultNotifier.designBadge" | "resultNotifier.designBand">("tile", "resultNotifier.design", [
+			{value: "tile", label: "resultNotifier.designTile"},
+			{value: "badge", label: "resultNotifier.designBadge"},
+			{value: "band", label: "resultNotifier.designBand"},
+		]),
 	},
 	live: true,
 	start({options, isOnRoute, notifier, site, state, ticker}) {
@@ -64,18 +70,19 @@ export const resultNotifier = defineFeature({
 			pending.add(collectPending(contestId, Date.now()), Date.now());
 		}
 
-		const notify = (submission: PendingSubmission, {status, detail}: SubmissionResult): void => {
+		const notify = (submission: PendingSubmission, {status, metrics}: SubmissionResult): void => {
 			const url = buildAtCoderSubmissionUrl(submission.contestId, submission.id);
 			const title = `${status}: ${submission.taskName}`;
 			showToast({
 				place: options.notification,
-				title,
-				detail,
+				title: submission.taskName,
+				detail: metrics.filter(Boolean).join(" ・ "),
 				tone: status === "AC" ? "success" : "warning",
+				verdict: {status, design: options.design},
 				href: url,
 				durationMs: TOAST_DURATION_MS,
 			});
-			if (options.desktop && !document.hasFocus()) notifier.notify({title, text: detail, url, tag: `result-notifier:${submission.id}`});
+			if (options.desktop && !document.hasFocus()) notifier.notify({title, text: metrics.join("  "), url, tag: `result-notifier:${submission.id}`});
 		};
 
 		/** 結果を読めたら真を返す。ログインが切れると、ログインのページが 200 で返る。 */

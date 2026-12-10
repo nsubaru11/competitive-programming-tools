@@ -2,7 +2,7 @@
 // @name           CP Toolkit
 // @name:en        CP Toolkit
 // @namespace      https://github.com/nsubaru11
-// @version        3.5.0
+// @version        3.6.0
 // @description    入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全32機能をまとめた UserScript です。機能ごとに ON/OFF できます。
 // @description:en 32 individually configurable features for competitive programming, primarily on AtCoder, including side-by-side samples, verdict notifications and a Tasks dropdown.
 // @description:ja 入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全32機能をまとめた UserScript です。機能ごとに ON/OFF できます。
@@ -2994,6 +2994,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	--cp-on-accent: #ffffff;
 	--cp-success: #1a7f37;
 	--cp-danger: #cf222e;
+	--cp-warning: #b45f06;
 	--cp-notice-surface: #fff8c5;
 	--cp-notice-text: #6c5400;
 	font: 14px/1.5 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
@@ -3011,6 +3012,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		--cp-on-accent: #0d1117;
 		--cp-success: #3fb950;
 		--cp-danger: #f85149;
+		--cp-warning: #f0883e;
 		--cp-notice-surface: #3a2f0b;
 		--cp-notice-text: #e3b341;
 	}
@@ -3137,9 +3139,12 @@ button:hover {
 
 .toast {
 	position: relative;
-	padding: 8px 32px 8px 12px;
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 12px 36px 12px 12px;
+	overflow: hidden;
 	border: 1px solid var(--cp-border);
-	border-left-width: 4px;
 	border-radius: 8px;
 	background: var(--cp-surface);
 	box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
@@ -3149,11 +3154,34 @@ button:hover {
 }
 
 .toast[data-tone="success"] {
-	border-left-color: var(--cp-success);
+	--toast-tone: var(--cp-success);
 }
 
 .toast[data-tone="warning"] {
-	border-left-color: var(--cp-danger);
+	--toast-tone: var(--cp-danger);
+}
+
+.toast[data-tone="info"] {
+	--toast-tone: var(--cp-accent);
+}
+
+.toast-mark {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	background: var(--toast-tone);
+	color: var(--cp-on-accent);
+	font-size: 13px;
+	font-weight: 700;
+}
+
+.toast-body {
+	flex: 1;
+	min-width: 0;
 }
 
 .toast-title {
@@ -3195,6 +3223,11 @@ button:hover {
 
 .toast a {
 	color: var(--cp-accent);
+	text-decoration: none;
+}
+
+.toast a:hover {
+	text-decoration: underline;
 }
 
 .toast-close {
@@ -3233,11 +3266,100 @@ button:hover {
 }
 `;
 
+	// CpToolkit/src/ui/toast/verdict.css
+	var verdict_default = `/* 提出の判定の通知。要素は共通で、data-design ごとに並べ方だけを変える */
+.toast[data-design][data-tone="warning"] {
+	--toast-tone: var(--cp-warning);
+}
+
+.toast[data-design] .toast-mark {
+	width: auto;
+	height: auto;
+}
+
+.toast[data-design] .toast-title a {
+	color: inherit;
+}
+
+/* タイル: 判定を左の全高の区画に出す */
+.toast[data-design="tile"] {
+	align-items: stretch;
+	gap: 0;
+	padding: 0;
+}
+
+.toast[data-design="tile"] .toast-mark {
+	min-width: 68px;
+	padding: 0 8px;
+	border-radius: 0;
+	font-size: calc(var(--toast-title-size) + 6px);
+}
+
+.toast[data-design="tile"] .toast-body {
+	padding: 10px 36px 10px 14px;
+}
+
+/* バッジ: 判定を問題名の前に置き、時間とメモリは下の行に出す */
+.toast[data-design="badge"] {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	gap: 0 8px;
+}
+
+.toast[data-design="badge"] .toast-mark {
+	padding: 0 8px;
+	border-radius: 4px;
+	font-size: var(--toast-detail-size);
+}
+
+.toast[data-design="badge"] .toast-body {
+	display: contents;
+}
+
+.toast[data-design="badge"] .toast-detail {
+	grid-column: 1 / -1;
+	margin-top: 4px;
+}
+
+/* CE のように時間とメモリが無い判定では、空の行を作らない */
+.toast[data-design="badge"] .toast-detail:empty {
+	display: none;
+}
+
+/* 帯: 判定を上端の帯に出す */
+.toast[data-design="band"] {
+	display: block;
+	padding: 0;
+}
+
+.toast[data-design="band"] .toast-mark {
+	justify-content: flex-start;
+	padding: 4px 14px;
+	border-radius: 0;
+	font-size: calc(var(--toast-title-size) + 2px);
+}
+
+.toast[data-design="band"] .toast-body {
+	padding: 8px 14px 10px;
+}
+
+.toast[data-design="band"] .toast-close {
+	color: var(--cp-on-accent);
+}
+
+.toast[data-design="band"] .toast-close:hover,
+.toast[data-design="band"] .toast-close:focus-visible {
+	color: var(--cp-text);
+}
+`;
+
 	// CpToolkit/src/ui/toast/toast.ts
 	function showActionWarning(warning) {
 		showToast({...warning, tone: "warning", durationMs: 15000});
 	}
 
+	var TONE_ICONS = {success: "✓", warning: "!", info: "i"};
 	var DEFAULT_CONFIGURATION = {
 		region: "Notifications",
 		close: () => "Close",
@@ -3263,7 +3385,8 @@ button:hover {
 		element.attachShadow({mode: "open"}).append(
 			h("style", {
 				textContent: `${theme_default}
-${toast_default}`,
+${toast_default}
+${verdict_default}`,
 			}),
 			list,
 		);
@@ -3290,7 +3413,14 @@ ${toast_default}`,
 		);
 	}
 
-	function present({title, detail, tone, href, durationMs, more, place, silent}) {
+	function markElement({tone, verdict}) {
+		const mark = h("span", {className: "toast-mark", textContent: verdict?.status ?? TONE_ICONS[tone]});
+		if (!verdict) mark.setAttribute("aria-hidden", "true");
+		return mark;
+	}
+
+	function present(placed) {
+		const {title, detail, tone, urgent, href, durationMs, more, place, verdict} = placed;
 		const settings = configuration.settings();
 		const heading = href ? h("a", {href, target: "_blank", rel: "noopener", textContent: title}) : title;
 		const closeButton = h("button", {type: "button", className: "toast-close", textContent: "×"});
@@ -3298,13 +3428,19 @@ ${toast_default}`,
 		const toast = h(
 			"div",
 			{className: "toast"},
-			h("div", {className: "toast-title"}, heading),
-			h("div", {className: "toast-detail", textContent: detail}),
-			...(more ? [moreElement(more)] : []),
+			markElement(placed),
+			h(
+				"div",
+				{className: "toast-body"},
+				h("div", {className: "toast-title"}, heading),
+				h("div", {className: "toast-detail", textContent: detail}),
+				...(more ? [moreElement(more)] : []),
+			),
 			closeButton,
 		);
 		toast.dataset.tone = tone;
-		toast.setAttribute("role", tone === "warning" ? "alert" : "status");
+		if (verdict) toast.dataset.design = verdict.design;
+		toast.setAttribute("role", tone === "warning" || urgent ? "alert" : "status");
 		let remainingMs = durationMs;
 		let startedAt = 0;
 		let timer;
@@ -3347,7 +3483,7 @@ ${toast_default}`,
 		region.list.append(toast);
 		syncVisibility(region);
 		start();
-		if (!silent && (tone === "success" ? settings.successSound : settings.errorSound)) playToastSound(tone);
+		if (tone !== "info" && (tone === "success" ? settings.successSound : settings.errorSound)) playToastSound(tone);
 	}
 
 	function isHeld() {
@@ -4834,8 +4970,7 @@ a:focus > .cp-settings-entry {
 			place: "inherit",
 			title: `${scriptName} v${status.latest}`,
 			detail: translate("update.notice"),
-			tone: "success",
-			silent: true,
+			tone: "info",
 			href: status.downloadUrl,
 			durationMs: NOTICE_DURATION_MS,
 		});
@@ -5170,6 +5305,10 @@ a:focus > .cp-settings-entry {
 		"resultNotifier.title": "Submission notifications",
 		"resultNotifier.description": "Receive a notification when judging finishes.",
 		"resultNotifier.desktop": "Use desktop notifications while you are away from AtCoder",
+		"resultNotifier.design": "Notification design",
+		"resultNotifier.designTile": "Tile",
+		"resultNotifier.designBadge": "Badge",
+		"resultNotifier.designBand": "Band",
 		"clarNotifier.title": "Clarification notifications",
 		"clarNotifier.description": "Receive a notification when the organizers post a clarification during a contest.",
 		"clarNotifier.desktop": "Use desktop notifications while you are away from AtCoder",
@@ -5525,6 +5664,10 @@ a:focus > .cp-settings-entry {
 		"resultNotifier.title": "提出結果の通知",
 		"resultNotifier.description": "判定が終わると、提出結果を通知します。",
 		"resultNotifier.desktop": "AtCoder を操作していないときはデスクトップ通知も出す",
+		"resultNotifier.design": "通知のデザイン",
+		"resultNotifier.designTile": "タイル",
+		"resultNotifier.designBadge": "バッジ",
+		"resultNotifier.designBand": "帯",
 		"clarNotifier.title": "Clar の通知",
 		"clarNotifier.description": "コンテスト中に運営からの回答や訂正が届くと通知します。",
 		"clarNotifier.desktop": "AtCoder を操作していないときはデスクトップ通知も出す",
@@ -9985,8 +10128,8 @@ ${inner}
 					place: options.notification,
 					title,
 					detail: text,
-					tone: "warning",
-					silent: true,
+					tone: "info",
+					urgent: true,
 					href: url,
 					durationMs: TOAST_DURATION_MS,
 				});
@@ -12911,11 +13054,8 @@ ${efficient_layout_default}`);
 	function parseResult(html) {
 		const page = new DOMParser().parseFromString(`<table><tr>${html}</tr></table>`, "text/html");
 		const status = page.querySelector(".label")?.textContent?.trim() ?? "";
-		const detail = [...page.querySelectorAll("td")]
-			.slice(1)
-			.map((cell) => cell.textContent?.trim())
-			.join("  ");
-		return {status, detail};
+		const metrics = [...page.querySelectorAll("td")].slice(1).map((cell) => cell.textContent?.trim() ?? "");
+		return {status, metrics};
 	}
 
 	function collectPending(contestId, now) {
@@ -12940,6 +13080,11 @@ ${efficient_layout_default}`);
 		options: {
 			desktop: option.boolean(true, "resultNotifier.desktop"),
 			notification: featureToastPlaceOption,
+			design: option.select("tile", "resultNotifier.design", [
+				{value: "tile", label: "resultNotifier.designTile"},
+				{value: "badge", label: "resultNotifier.designBadge"},
+				{value: "band", label: "resultNotifier.designBand"},
+			]),
 		},
 		live: true,
 		start({options, isOnRoute, notifier, site, state, ticker}) {
@@ -12948,19 +13093,20 @@ ${efficient_layout_default}`);
 			if (contestId && isOnRoute("atcoder:submissions") && location.pathname.includes("/submissions/me")) {
 				pending.add(collectPending(contestId, Date.now()), Date.now());
 			}
-			const notify = (submission, {status, detail}) => {
+			const notify = (submission, {status, metrics}) => {
 				const url = buildAtCoderSubmissionUrl(submission.contestId, submission.id);
 				const title = `${status}: ${submission.taskName}`;
 				showToast({
 					place: options.notification,
-					title,
-					detail,
+					title: submission.taskName,
+					detail: metrics.filter(Boolean).join(" ・ "),
 					tone: status === "AC" ? "success" : "warning",
+					verdict: {status, design: options.design},
 					href: url,
 					durationMs: TOAST_DURATION_MS2,
 				});
 				if (options.desktop && !document.hasFocus())
-					notifier.notify({title, text: detail, url, tag: `result-notifier:${submission.id}`});
+					notifier.notify({title, text: metrics.join("  "), url, tag: `result-notifier:${submission.id}`});
 			};
 			const checkContest = async (id, submissions) => {
 				const url = buildAtCoderSubmissionStatusJsonUrl(

@@ -2,19 +2,25 @@ import {h} from "@ui/element";
 import themeCss from "@ui/theme.css" with {type: "text"};
 import {playToastSound} from "./sound";
 import toastCss from "./toast.css" with {type: "text"};
+import verdictCss from "./verdict.css" with {type: "text"};
 
 export type ToastPosition = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 /** 通知を出す位置。off は表示しない。 */
 export type ToastPlace = ToastPosition | "off";
+/** 判定の通知の配置。 */
+export type VerdictDesign = "tile" | "badge" | "band";
 
 export type Toast = {
 	/** 出す側の機能の設定。inherit は全体の設定に従う。指定を忘れないよう、省略できない。 */
 	readonly place: ToastPlace | "inherit";
 	readonly title: string;
 	readonly detail: string;
-	readonly tone: "success" | "warning";
-	/** 更新や Clar などのお知らせには音を付けない。 */
-	readonly silent?: boolean;
+	/** info は更新や Clar などのお知らせで、音を付けない。 */
+	readonly tone: "success" | "warning" | "info";
+	/** お知らせでも、読み上げ中の内容に割り込ませる。警告は指定しなくても割り込む。 */
+	readonly urgent?: boolean;
+	/** 提出の判定。指定すると、アイコンの代わりに判定の文字を、選んだ配置で表示する。 */
+	readonly verdict?: {readonly status: string; readonly design: VerdictDesign};
 	readonly href?: string;
 	readonly durationMs: number;
 	/** 閉じた状態で添える詳しい内容。開くと全文を読める。 */
@@ -42,6 +48,8 @@ type ToastConfiguration = {
 
 type Region = {readonly host: HTMLElement; readonly list: HTMLElement};
 type PlacedToast = Toast & {readonly place: ToastPosition};
+
+const TONE_ICONS = {success: "✓", warning: "!", info: "i"} as const;
 
 const DEFAULT_CONFIGURATION: ToastConfiguration = {
 	region: "Notifications",
@@ -77,7 +85,7 @@ function ensureRegion(position: ToastPosition): Region {
 	element.dataset.position = position;
 	// サイトの重なりより前に出すため、最前面の層(popover)に置く。対応していないブラウザでは、CSS の z-index で前に出す
 	if (typeof element.showPopover === "function") element.setAttribute("popover", "manual");
-	element.attachShadow({mode: "open"}).append(h("style", {textContent: `${themeCss}\n${toastCss}`}), list);
+	element.attachShadow({mode: "open"}).append(h("style", {textContent: `${themeCss}\n${toastCss}\n${verdictCss}`}), list);
 	document.body.append(element);
 	const region = {host: element, list};
 	regions.set(position, region);
@@ -97,7 +105,15 @@ function moreElement({label, text}: NonNullable<Toast["more"]>): HTMLElement {
 	return h("details", {className: "toast-more"}, h("summary", {textContent: label}), h("pre", {textContent: text}));
 }
 
-function present({title, detail, tone, href, durationMs, more, place, silent}: PlacedToast): void {
+/** 左に置く目印。判定は文字を読み上げ、それ以外のアイコンは飾りとして扱う。 */
+function markElement({tone, verdict}: PlacedToast): HTMLElement {
+	const mark = h("span", {className: "toast-mark", textContent: verdict?.status ?? TONE_ICONS[tone]});
+	if (!verdict) mark.setAttribute("aria-hidden", "true");
+	return mark;
+}
+
+function present(placed: PlacedToast): void {
+	const {title, detail, tone, urgent, href, durationMs, more, place, verdict} = placed;
 	const settings = configuration.settings();
 	const heading = href ? h("a", {href, target: "_blank", rel: "noopener", textContent: title}) : title;
 	const closeButton = h("button", {type: "button", className: "toast-close", textContent: "×"});
@@ -105,14 +121,20 @@ function present({title, detail, tone, href, durationMs, more, place, silent}: P
 	const toast = h(
 		"div",
 		{className: "toast"},
-		h("div", {className: "toast-title"}, heading),
-		h("div", {className: "toast-detail", textContent: detail}),
-		...(more ? [moreElement(more)] : []),
+		markElement(placed),
+		h(
+			"div",
+			{className: "toast-body"},
+			h("div", {className: "toast-title"}, heading),
+			h("div", {className: "toast-detail", textContent: detail}),
+			...(more ? [moreElement(more)] : []),
+		),
 		closeButton,
 	);
 	toast.dataset.tone = tone;
+	if (verdict) toast.dataset.design = verdict.design;
 	// 追加した時点で読み上げさせる。注意を促すものは、読み上げ中の内容に割り込ませる
-	toast.setAttribute("role", tone === "warning" ? "alert" : "status");
+	toast.setAttribute("role", tone === "warning" || urgent ? "alert" : "status");
 
 	let remainingMs = durationMs;
 	let startedAt = 0;
@@ -160,7 +182,7 @@ function present({title, detail, tone, href, durationMs, more, place, silent}: P
 	region.list.append(toast);
 	syncVisibility(region);
 	start();
-	if (!silent && (tone === "success" ? settings.successSound : settings.errorSound)) void playToastSound(tone);
+	if (tone !== "info" && (tone === "success" ? settings.successSound : settings.errorSound)) void playToastSound(tone);
 }
 
 /** 表示を止めている条件が残っているか。成り立たなくなった条件は、ここで外す。 */

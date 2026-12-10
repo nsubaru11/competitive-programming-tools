@@ -1,0 +1,85 @@
+/* 提出の判定の通知。要素は共通で、data-design ごとに並べ方だけを変える */
+.toast[data-design][data-tone="warning"] {
+	--toast-tone: var(--cp-warning);
+}
+
+.toast[data-design] .toast-mark {
+	width: auto;
+	height: auto;
+}
+
+.toast[data-design] .toast-title a {
+	color: inherit;
+}
+
+/* タイル: 判定を左の全高の区画に出す */
+.toast[data-design="tile"] {
+	align-items: stretch;
+	gap: 0;
+	padding: 0;
+}
+
+.toast[data-design="tile"] .toast-mark {
+	min-width: 68px;
+	padding: 0 8px;
+	border-radius: 0;
+	font-size: calc(var(--toast-title-size) + 6px);
+}
+
+.toast[data-design="tile"] .toast-body {
+	padding: 10px 36px 10px 14px;
+}
+
+/* バッジ: 判定を問題名の前に置き、時間とメモリは下の行に出す */
+.toast[data-design="badge"] {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	gap: 0 8px;
+}
+
+.toast[data-design="badge"] .toast-mark {
+	padding: 0 8px;
+	border-radius: 4px;
+	font-size: var(--toast-detail-size);
+}
+
+.toast[data-design="badge"] .toast-body {
+	display: contents;
+}
+
+.toast[data-design="badge"] .toast-detail {
+	grid-column: 1 / -1;
+	margin-top: 4px;
+}
+
+/* CE のように時間とメモリが無い判定では、空の行を作らない */
+.toast[data-design="badge"] .toast-detail:empty {
+	display: none;
+}
+
+/* 帯: 判定を上端の帯に出す */
+.toast[data-design="band"] {
+	display: block;
+	padding: 0;
+}
+
+.toast[data-design="band"] .toast-mark {
+	justify-content: flex-start;
+	padding: 4px 14px;
+	border-radius: 0;
+	font-size: calc(var(--toast-title-size) + 2px);
+}
+
+.toast[data-design="band"] .toast-body {
+	padding: 8px 14px 10px;
+}
+
+.toast[data-design="band"] .toast-close {
+	color: var(--cp-on-accent);
+}
+
+.toast[data-design="band"] .toast-close:hover,
+.toast[data-design="band"] .toast-close:focus-visible {
+	color: var(--cp-text);
+}

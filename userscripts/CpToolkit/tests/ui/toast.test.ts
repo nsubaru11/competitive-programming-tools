@@ -40,6 +40,24 @@ describe("通知", () => {
 		expect(warning!.getAttribute("role")).toBe("alert");
 	});
 
+	test("お知らせは、割り込ませずに読み上げる", () => {
+		showToast({...base, tone: "info"});
+		showToast({...base, tone: "info", urgent: true});
+		expect(toasts().map((toast) => toast.getAttribute("role"))).toEqual(["status", "alert"]);
+	});
+
+	test("通常の通知はアイコンを飾りとして添え、判定の通知は文字と配置を持つ", () => {
+		showToast({...base, tone: "warning"});
+		showToast({...base, title: "A - Problem", verdict: {status: "AC", design: "band"}});
+		const [plain, verdict] = toasts();
+		expect(plain!.querySelector(".toast-mark")?.textContent).toBe("!");
+		expect(plain!.querySelector(".toast-mark")?.getAttribute("aria-hidden")).toBe("true");
+		expect(plain!.dataset.design).toBeUndefined();
+		expect(verdict!.querySelector(".toast-mark")?.textContent).toBe("AC");
+		expect(verdict!.querySelector(".toast-mark")?.hasAttribute("aria-hidden")).toBe(false);
+		expect(verdict!.dataset.design).toBe("band");
+	});
+
 	test("閉じるボタンと、通知のクリックで消える", () => {
 		showToast(base);
 		showToast({...base, title: "second"});
