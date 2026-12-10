@@ -14,6 +14,7 @@
 - Local Runner を配布する版は、`local-runner/package.json` の `version` を上げ、`local-runner-v<版>` のタグを push する。手順は [local-runner/docs/DEVELOPMENT.md](local-runner/docs/DEVELOPMENT.md) の「配布」に従う。
 - 判断済みの事項は [docs/DECISIONS.md](docs/DECISIONS.md) にある。提案の前に確かめ、覆す根拠があるときだけ理由を添えて示す。
 - コードと文書が食い違うときは、コードを正とし、文書を直す。
+- 大きな変更をした作業では、終える前に、変更した範囲の重複と役割の混ざったファイルを見直し、挙動を変えないリファクタリングを別のコミットにする。
 - パッケージの導入・更新は、利用者と合意してから行う。
 - `SCRIPT_NAMESPACE`（`userscripts/build.ts`）は `https://github.com/nsubaru11` のまま変えない。変えると、インストール済みの UserScript が別物として扱われるおそれがある。
 
