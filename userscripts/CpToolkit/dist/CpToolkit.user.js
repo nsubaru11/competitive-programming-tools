@@ -7896,6 +7896,7 @@ ${reason}`
 	};
 	var PENDING_VERDICTS = new Set(["TESTING", "SUBMITTED"]);
 	var RETRY_DELAYS_MS = [0, 1500, 3000];
+	var RECENT_ROWS = 5;
 
 	function currentHandle() {
 		const href = document.querySelector('.lang-chooser a[href^="/profile/"]')?.getAttribute("href");
@@ -7913,11 +7914,15 @@ ${reason}`
 		return row.querySelector(selector)?.textContent?.replace(/\s+/g, " ").trim() ?? "";
 	}
 
-	function findRow(page, verdict) {
-		for (const row of page.querySelectorAll("tr[data-submission-id]")) {
-			const code = row.querySelector(".submissionVerdictWrapper")?.getAttribute("submissionverdict");
+	function findRow(page, verdict, note, used) {
+		const notePattern = note ? new RegExp(`\\b${note}\\b`, "i") : null;
+		for (const row of [...page.querySelectorAll("tr[data-submission-id]")].slice(0, RECENT_ROWS)) {
+			const wrapper = row.querySelector(".submissionVerdictWrapper");
+			const code = wrapper?.getAttribute("submissionverdict");
 			if (!code || PENDING_VERDICTS.has(code)) return null;
-			if ((VERDICTS[code] ?? code) === verdict) return row;
+			if (used.has(row.getAttribute("data-submission-id") ?? "") || (VERDICTS[code] ?? code) !== verdict)
+				continue;
+			if (!notePattern || notePattern.test(wrapper?.textContent ?? "")) return row;
 		}
 		return null;
 	}
@@ -7925,6 +7930,7 @@ ${reason}`
 	class CodeforcesNoticeSource {
 		http;
 		retryDelays;
+		used = new Set();
 
 		constructor(http, retryDelays = RETRY_DELAYS_MS) {
 			this.http = http;
@@ -7961,8 +7967,14 @@ ${reason}`
 				if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
 				const response = await this.http.send({url});
 				if (response.status !== 200) continue;
-				const row = findRow(new DOMParser().parseFromString(response.text, "text/html"), verdict);
+				const row = findRow(
+					new DOMParser().parseFromString(response.text, "text/html"),
+					verdict,
+					note,
+					this.used,
+				);
 				if (!row) continue;
+				this.used.add(row.getAttribute("data-submission-id") ?? "");
 				const link = row.querySelector(".id-cell a")?.getAttribute("href");
 				return {
 					verdict,

@@ -42,6 +42,8 @@ const VERDICTS: Readonly<Record<string, string>> = {
 const PENDING_VERDICTS = new Set(["TESTING", "SUBMITTED"]);
 /** 通知が出てから読むまでの待ち時間。一覧がまだ判定中のことがあるので、間を空けて読み直す。 */
 const RETRY_DELAYS_MS = [0, 1500, 3000];
+/** 通知と対応させるのは、一覧の新しい方からこの件数まで。それより前の提出は、通知の提出とみなさない。 */
+const RECENT_ROWS = 5;
 
 /** ログイン中の利用者の名前。ログインしていなければ null。 */
 function currentHandle(): string | null {
@@ -62,14 +64,19 @@ function textOf(row: Element, selector: string): string {
 }
 
 /**
- * 通知と同じ判定の、いちばん新しい提出の行を返す。それより新しい提出が判定中なら、
- * 一覧がまだ追いついていない可能性があるので、取り違えないように null を返す。
+ * 通知と同じ判定の、いちばん新しい提出の行を返す。見るのは新しい方から RECENT_ROWS 件で、通知に使った提出は飛ばす。
+ * 通知の文にテストの番号や得点(note)があれば、行の判定の文にも同じものがある行に限る。
+ * それより新しい提出が判定中なら、一覧がまだ追いついていない可能性があるので、取り違えないように null を返す。
  */
-function findRow(page: Document, verdict: string): Element | null {
-	for (const row of page.querySelectorAll("tr[data-submission-id]")) {
-		const code = row.querySelector(".submissionVerdictWrapper")?.getAttribute("submissionverdict");
+function findRow(page: Document, verdict: string, note: string, used: ReadonlySet<string>): Element | null {
+	// note は英字、数字、空白だけなので、そのまま正規表現にできる。「test 5」が「pretest 5」や「test 50」に当たらないようにする
+	const notePattern = note ? new RegExp(`\\b${note}\\b`, "i") : null;
+	for (const row of [...page.querySelectorAll("tr[data-submission-id]")].slice(0, RECENT_ROWS)) {
+		const wrapper = row.querySelector(".submissionVerdictWrapper");
+		const code = wrapper?.getAttribute("submissionverdict");
 		if (!code || PENDING_VERDICTS.has(code)) return null;
-		if ((VERDICTS[code] ?? code) === verdict) return row;
+		if (used.has(row.getAttribute("data-submission-id") ?? "") || (VERDICTS[code] ?? code) !== verdict) continue;
+		if (!notePattern || notePattern.test(wrapper?.textContent ?? "")) return row;
 	}
 	return null;
 }
@@ -77,6 +84,8 @@ function findRow(page: Document, verdict: string): Element | null {
 export class CodeforcesNoticeSource implements SiteNoticeSource {
 	private readonly http: HttpClient;
 	private readonly retryDelays: readonly number[];
+	/** 通知に使った提出の番号。同じ判定が続いても、同じ提出を二度使わない。 */
+	private readonly used = new Set<string>();
 
 	constructor(http: HttpClient, retryDelays: readonly number[] = RETRY_DELAYS_MS) {
 		this.http = http;
@@ -100,8 +109,9 @@ export class CodeforcesNoticeSource implements SiteNoticeSource {
 			if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
 			const response = await this.http.send({url});
 			if (response.status !== 200) continue;
-			const row = findRow(new DOMParser().parseFromString(response.text, "text/html"), verdict);
+			const row = findRow(new DOMParser().parseFromString(response.text, "text/html"), verdict, note, this.used);
 			if (!row) continue;
+			this.used.add(row.getAttribute("data-submission-id") ?? "");
 			const link = row.querySelector(".id-cell a")?.getAttribute("href");
 			return {
 				verdict,

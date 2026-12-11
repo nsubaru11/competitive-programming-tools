@@ -39,9 +39,9 @@ test("通知の無いサイトでは、読み方を返さない", () => {
 describe("Codeforces の通知", () => {
 	const header = `<div class="lang-chooser"><a href="/profile/me">me</a></div>`;
 	const notice = (text: string) => `<div class="jGrowl-notification"><div class="close">×</div><div class="header"></div><div class="message">${text}</div></div>`;
-	const row = (id: number, verdict: string) => `<tr data-submission-id="${id}"><td class="id-cell"><a href="/contest/1/submission/${id}">${id}</a></td>
+	const row = (id: number, verdict: string, text = "") => `<tr data-submission-id="${id}"><td class="id-cell"><a href="/contest/1/submission/${id}">${id}</a></td>
 		<td></td><td></td><td data-problemid="1"><a href="/contest/1/problem/A">A - Square</a></td><td></td>
-		<td class="status-verdict-cell"><span class="submissionVerdictWrapper" submissionverdict="${verdict}"></span></td>
+		<td class="status-verdict-cell"><span class="submissionVerdictWrapper" submissionverdict="${verdict}">${text}</span></td>
 		<td class="time-consumed-cell">15&nbsp;ms</td><td class="memory-consumed-cell">2&nbsp;KB</td></tr>`;
 	/** 読むたびに、次の一覧を返す。 */
 	const source = (...pages: string[]) => {
@@ -51,7 +51,7 @@ describe("Codeforces の通知", () => {
 	};
 
 	test("判定の通知を隠して、同じ判定の提出の問題名と実行時間を返す", async () => {
-		const {http, results} = source(row(9, "OK") + row(8, "WRONG_ANSWER"));
+		const {http, results} = source(row(9, "OK") + row(8, "WRONG_ANSWER", "Wrong answer on test 5"));
 		const shown = add(notice("Wrong answer on test 5"));
 		await flush();
 		expect(hidden(shown)).toBe(true);
@@ -85,6 +85,25 @@ describe("Codeforces の通知", () => {
 		await flush();
 		expect(results).toMatchObject([{verdict: "AC", title: "Accepted", metrics: []}]);
 		expect(results[0]?.url).toEndWith("/submissions/me");
+	});
+
+	test("テストの番号が違う提出や、新しい方から6件目より前の提出は使わない", async () => {
+		const older = [10, 11, 12, 13].map((id) => row(id, "OK")).join("");
+		const {results} = source(row(20, "WRONG_ANSWER", "Wrong answer on pretest 5") + older + row(1, "WRONG_ANSWER", "Wrong answer on test 5"));
+		add(notice("Wrong answer on test 5"));
+		await flush();
+		await flush();
+		expect(results).toMatchObject([{verdict: "WA", title: "Wrong answer on test 5", metrics: []}]);
+	});
+
+	test("同じ判定が続いても、通知に使った提出は二度使わない", async () => {
+		const {results} = source(row(9, "OK", "Accepted"));
+		add(notice("Accepted"));
+		await flush();
+		add(notice("Accepted"));
+		await flush();
+		await flush();
+		expect(results.map(({url}) => url.replace(location.origin, ""))).toEqual(["/contest/1/submission/9", "/submissions/me"]);
 	});
 
 	test("見張るのをやめると隠す指定を外し、見張り直しても同じ通知は渡さない", async () => {
