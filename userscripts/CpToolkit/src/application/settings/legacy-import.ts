@@ -13,8 +13,10 @@ export function importLegacySettings(inbox: LegacySettingsInbox, settings: Setti
 	for (const [scriptId, migrate] of Object.entries(LEGACY_SCRIPTS)) {
 		const stored = inbox.take(scriptId);
 		if (stored === undefined) continue;
-		for (const {featureId, options, enable} of migrate(parseStoredObject<Record<string, unknown>>(stored))) {
-			if (enable && !settings.hasEnabledChoice(featureId)) settings.setEnabled(featureId, true);
+		for (const {featureId, options, enableOn = []} of migrate(parseStoredObject<Record<string, unknown>>(stored))) {
+			for (const site of enableOn) {
+				if (!settings.hasEnabledChoice(featureId, site)) settings.forSite(site).setEnabled(featureId, true);
+			}
 			if (Object.keys(parseStoredObject(settings.storedOptions(featureId))).length > 0) continue;
 			for (const [key, value] of Object.entries(options)) settings.setOption(featureId, key, value);
 		}

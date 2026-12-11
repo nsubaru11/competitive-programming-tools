@@ -1,8 +1,8 @@
 import {parseStoredObject} from "@atcoder-tools/shared";
 
-import {migrateToVersion2} from "./migrations";
+import {migrateToVersion2, migrateToVersion3} from "./migrations";
 
-export const CURRENT_SETTINGS_VERSION = 2;
+export const CURRENT_SETTINGS_VERSION = 3;
 
 /** 1つのサイトでの ON/OFF と値。 */
 export type SiteFeatureSettings = {
@@ -12,7 +12,8 @@ export type SiteFeatureSettings = {
 
 /**
  * 機能の設定。ON/OFF と値はサイトごとに持つ(sites)。
- * enabled と options は、全サイトで同じ値を使う項目と、サイトごとに分ける前の設定。サイトの値が無ければこれを使う。
+ * options は、全サイトで同じ値を使う項目と、サイトごとに分ける前の値。サイトの値が無ければこれを使う。
+ * enabled は、サイトの外のページでの ON/OFF。版 2 までは分ける前の ON/OFF で、版 3 への移行でサイトの値に写した。
  */
 export type FeatureSettings = SiteFeatureSettings & {
 	readonly sites?: Readonly<Record<string, SiteFeatureSettings>>;
@@ -26,7 +27,7 @@ export type Settings = {
 type SettingsMigration = (settings: Settings) => Settings;
 
 /** キーの版から次の版へ移行する処理。保存形式を変えるたびに追加する。 */
-const MIGRATIONS: Readonly<Record<number, SettingsMigration>> = {1: migrateToVersion2};
+const MIGRATIONS: Readonly<Record<number, SettingsMigration>> = {1: migrateToVersion2, 2: migrateToVersion3};
 
 export function createDefaultSettings(): Settings {
 	return {version: CURRENT_SETTINGS_VERSION, features: {}};
@@ -103,12 +104,14 @@ export function updateSiteFeatureSettings(settings: Settings, featureId: string,
 /** 機能の初期状態。サイトの ID の一覧なら、そのサイトだけで ON にする。 */
 export type DefaultEnabled = boolean | readonly string[];
 
-/** サイトでの ON/OFF。サイトの値が無ければ、分ける前の値、既定値の順に使う。 */
+/**
+ * サイトでの ON/OFF。サイトの値が無ければ既定値を使う。サイトの外のページ(null)では、サイトに属さない値を使う。
+ * サイトに属さない値をサイトで使わないので、機能を新しいサイトに広げても、そのサイトでは既定値から始まる。
+ */
 export function isFeatureEnabled(settings: Settings, featureId: string, site: string | null, defaultEnabled: DefaultEnabled): boolean {
 	const feature = settings.features[featureId];
-	const own = site === null ? undefined : feature?.sites?.[site]?.enabled;
-	const fallback = typeof defaultEnabled === "boolean" ? defaultEnabled : site !== null && defaultEnabled.includes(site);
-	return own ?? feature?.enabled ?? fallback;
+	if (site === null) return feature?.enabled ?? defaultEnabled === true;
+	return feature?.sites?.[site]?.enabled ?? (typeof defaultEnabled === "boolean" ? defaultEnabled : defaultEnabled.includes(site));
 }
 
 /** サイトでの値。サイトの値を、全サイト共通の値と分ける前の値に重ねる。 */

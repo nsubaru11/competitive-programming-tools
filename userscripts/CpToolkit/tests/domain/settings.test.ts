@@ -130,7 +130,7 @@ describe("updateFeatureSettings", () => {
 describe("3.0 への移行", () => {
 	test("Easy Test+ のショートカットを OFF にしていた人は、Easy Test+ のキーを使わないままにする", () => {
 		const migrated = parseSettings({version: 1, features: {"easy-test": {enabled: true, options: {keyboardShortcuts: false, precompile: false}}}});
-		expect(migrated.features["easy-test"]).toEqual({enabled: true, options: {precompile: false}});
+		expect(migrated.features["easy-test"]?.options).toEqual({precompile: false});
 		expect(migrated.features["keyboard-shortcuts"]?.options).toEqual({testAndSubmit: "", testAll: "", toggleEasyTest: ""});
 		const kept = parseSettings({version: 1, features: {"easy-test": {options: {keyboardShortcuts: true}}}});
 		expect(kept.features["keyboard-shortcuts"]).toBeUndefined();
@@ -141,12 +141,31 @@ describe("3.0 への移行", () => {
 
 });
 
+describe("3.6 への移行", () => {
+	test("分ける前の ON/OFF は、3.5 で機能が動いたサイトの値に写し、後から広げたサイトでは既定値にする", () => {
+		const migrated = parseSettings({version: 2, features: {
+			"easy-test": {enabled: true, options: {precompile: false}, sites: {codeforces: {enabled: false}}},
+			"wide-layout": {enabled: false},
+			"local-runner": {options: {url: "http://localhost:9000"}},
+		}});
+		const easyTest = migrated.features["easy-test"];
+		expect(easyTest?.enabled).toBeUndefined();
+		expect(easyTest?.options).toEqual({precompile: false});
+		expect(["atcoder", "codeforces", "yukicoder", "aoj", "libraryChecker"].map((site) => isFeatureEnabled(migrated, "easy-test", site, false)))
+			.toEqual([true, false, true, false, false]);
+		expect(migrated.features["wide-layout"]?.sites).toEqual({atcoder: {enabled: false}});
+		expect(migrated.features["local-runner"]).toEqual({options: {url: "http://localhost:9000"}});
+	});
+});
+
 describe("サイトごとの設定", () => {
-	test("サイトの値が無ければ、分ける前の値、既定値の順に使う", () => {
-		const settings = parseSettings({version: 2, features: {a: {enabled: false, options: {x: 1, y: 2}, sites: {atcoder: {enabled: true, options: {x: 3}}}}}});
+	test("ON/OFF はサイトの値が無ければ既定値を使い、値は分ける前の値に重ねる", () => {
+		const settings = parseSettings({version: 3, features: {a: {enabled: false, options: {x: 1, y: 2}, sites: {atcoder: {enabled: true, options: {x: 3}}}}}});
 		expect(isFeatureEnabled(settings, "a", "atcoder", false)).toBe(true);
-		expect(isFeatureEnabled(settings, "a", "codeforces", true)).toBe(false);
-		expect(isFeatureEnabled(settings, "b", "codeforces", true)).toBe(true);
+		expect(isFeatureEnabled(settings, "a", "codeforces", true)).toBe(true);
+		expect(isFeatureEnabled(settings, "a", null, true)).toBe(false);
+		expect(isFeatureEnabled(settings, "b", "aoj", ["atcoder"])).toBe(false);
+		expect(isFeatureEnabled(settings, "b", "atcoder", ["atcoder"])).toBe(true);
 		expect(featureOptions(settings, "a", "atcoder")).toEqual({x: 3, y: 2});
 		expect(featureOptions(settings, "a", "codeforces")).toEqual({x: 1, y: 2});
 	});

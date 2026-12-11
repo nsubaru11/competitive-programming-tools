@@ -5,8 +5,8 @@ import {EASY_TEST_KEYS_OFF} from "./migrations";
 export type MigratedOptions = {
 	readonly featureId: string;
 	readonly options: Readonly<Record<string, unknown>>;
-	/** 既定で OFF の機能を、旧スクリプトの利用者には有効にする。 */
-	readonly enable?: boolean;
+	/** 既定で OFF の機能を、旧スクリプトの利用者には、旧スクリプトが動いたサイトで有効にする。 */
+	readonly enableOn?: readonly string[];
 };
 
 type Stored = Record<string, unknown>;
@@ -48,7 +48,7 @@ export const LEGACY_SCRIPTS: Readonly<Record<string, (stored: Stored) => readonl
 			{featureId: "local-runner", options: defined({url: config["codeRunner.localRunnerURL"] || undefined})},
 			{
 				featureId: "easy-test",
-				enable: true,
+				enableOn: ["atcoder", "codeforces", "yukicoder"],
 				options: defined({
 					precompile: parseFlag(config["codeRunner.precompile.enable"]),
 				}),

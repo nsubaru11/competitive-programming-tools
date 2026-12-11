@@ -33,7 +33,7 @@ export interface FeatureSettingsStore {
 	subscribe(listener: () => void): void;
 }
 
-/** 保存した設定の全体。サイトを指定しない操作は、全サイトで同じ値と、サイトごとに分ける前の値を扱う。 */
+/** 保存した設定の全体。サイトを指定しない操作は、全サイトで同じ値と、サイトの外のページでの値を扱う。 */
 export class SettingsService implements FeatureSettingsStore {
 	readonly site = null;
 	private settings: Settings;
@@ -53,7 +53,7 @@ export class SettingsService implements FeatureSettingsStore {
 		store.subscribeRemote(STORAGE_KEY, (value) => this.replace(parseSettings(value)));
 	}
 
-	/** サイトから見た設定。サイトの外のページ(null)では、サイトごとに分ける前の値を使う。 */
+	/** サイトから見た設定。サイトの外のページ(null)では、サイトに属さない値を使う。 */
 	forSite(site: string | null): FeatureSettingsStore {
 		if (site === null) return this;
 		return {
@@ -73,9 +73,9 @@ export class SettingsService implements FeatureSettingsStore {
 		return isFeatureEnabled(this.settings, featureId, null, defaultEnabled);
 	}
 
-	/** 機能の ON/OFF が保存されているか。既定値のままなら偽。 */
-	hasEnabledChoice(featureId: string): boolean {
-		return this.settings.features[featureId]?.enabled !== undefined;
+	/** サイトで機能の ON/OFF を選んだか。既定値のままなら偽。 */
+	hasEnabledChoice(featureId: string, site: string): boolean {
+		return this.settings.features[featureId]?.sites?.[site]?.enabled !== undefined;
 	}
 
 	storedOptions(featureId: string): unknown {

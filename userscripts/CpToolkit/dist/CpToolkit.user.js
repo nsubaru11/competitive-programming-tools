@@ -1312,6 +1312,15 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 
 	// CpToolkit/src/domain/settings/migrations.ts
 	var EASY_TEST_KEYS_OFF = {testAndSubmit: "", testAll: "", toggleEasyTest: ""};
+	var ALL_SITES = ["atcoder", "codeforces", "yukicoder", "aoj", "libraryChecker", "paiza"];
+	var VERSION_2_SITES = {
+		"easy-test": ["atcoder", "codeforces", "yukicoder"],
+		"keyboard-shortcuts": ALL_SITES,
+		"local-runner": ALL_SITES,
+		"source-comments": ALL_SITES,
+		"submission-helper": ALL_SITES,
+		"paiza-language": ["paiza"],
+	};
 
 	function migrateToVersion2(settings) {
 		const easyTest = settings.features["easy-test"];
@@ -1323,6 +1332,19 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 			features["keyboard-shortcuts"] = {...shortcuts, options: {...EASY_TEST_KEYS_OFF, ...shortcuts?.options}};
 		}
 		return {...settings, features};
+	}
+
+	function migrateToVersion3(settings) {
+		const features = Object.entries(settings.features).map(([id, feature]) => {
+			const {enabled, ...rest} = feature;
+			if (enabled === undefined) return [id, feature];
+			const sites = {...rest.sites};
+			for (const site of VERSION_2_SITES[id] ?? ["atcoder"]) {
+				sites[site] = {...sites[site], enabled: sites[site]?.enabled ?? enabled};
+			}
+			return [id, {...rest, sites}];
+		});
+		return {...settings, features: Object.fromEntries(features)};
 	}
 
 	// CpToolkit/src/domain/settings/legacy.ts
@@ -1368,7 +1390,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 				{featureId: "local-runner", options: defined({url: config["codeRunner.localRunnerURL"] || undefined})},
 				{
 					featureId: "easy-test",
-					enable: true,
+					enableOn: ["atcoder", "codeforces", "yukicoder"],
 					options: defined({
 						precompile: parseFlag(config["codeRunner.precompile.enable"]),
 					}),
@@ -1383,8 +1405,10 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		for (const [scriptId, migrate] of Object.entries(LEGACY_SCRIPTS)) {
 			const stored = inbox.take(scriptId);
 			if (stored === undefined) continue;
-			for (const {featureId, options, enable} of migrate(parseStoredObject(stored))) {
-				if (enable && !settings.hasEnabledChoice(featureId)) settings.setEnabled(featureId, true);
+			for (const {featureId, options, enableOn = []} of migrate(parseStoredObject(stored))) {
+				for (const site of enableOn) {
+					if (!settings.hasEnabledChoice(featureId, site)) settings.forSite(site).setEnabled(featureId, true);
+				}
 				if (Object.keys(parseStoredObject(settings.storedOptions(featureId))).length > 0) continue;
 				for (const [key, value] of Object.entries(options)) settings.setOption(featureId, key, value);
 			}
@@ -1392,8 +1416,8 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	}
 
 	// CpToolkit/src/domain/settings/settings.ts
-	var CURRENT_SETTINGS_VERSION = 2;
-	var MIGRATIONS = {1: migrateToVersion2};
+	var CURRENT_SETTINGS_VERSION = 3;
+	var MIGRATIONS = {1: migrateToVersion2, 2: migrateToVersion3};
 
 	function createDefaultSettings() {
 		return {version: CURRENT_SETTINGS_VERSION, features: {}};
@@ -1479,10 +1503,11 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 
 	function isFeatureEnabled(settings, featureId, site, defaultEnabled) {
 		const feature = settings.features[featureId];
-		const own = site === null ? undefined : feature?.sites?.[site]?.enabled;
-		const fallback =
-			typeof defaultEnabled === "boolean" ? defaultEnabled : site !== null && defaultEnabled.includes(site);
-		return own ?? feature?.enabled ?? fallback;
+		if (site === null) return feature?.enabled ?? defaultEnabled === true;
+		return (
+			feature?.sites?.[site]?.enabled ??
+			(typeof defaultEnabled === "boolean" ? defaultEnabled : defaultEnabled.includes(site))
+		);
 	}
 
 	function featureOptions(settings, featureId, site) {
@@ -1532,8 +1557,8 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 			return isFeatureEnabled(this.settings, featureId, null, defaultEnabled);
 		}
 
-		hasEnabledChoice(featureId) {
-			return this.settings.features[featureId]?.enabled !== undefined;
+		hasEnabledChoice(featureId, site) {
+			return this.settings.features[featureId]?.sites?.[site]?.enabled !== undefined;
 		}
 
 		storedOptions(featureId) {

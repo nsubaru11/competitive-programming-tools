@@ -26,7 +26,7 @@ describe("旧スクリプトの設定の引き継ぎ", () => {
 		expect(settings.storedOptions("wide-layout")).toEqual({width: "80%"});
 		expect(settings.storedOptions("paiza-language")).toEqual({language: "java"});
 		expect(settings.storedOptions("local-runner")).toEqual({url: "http://localhost:9000"});
-		expect(settings.storedOptions("easy-test")).toEqual({});
+		expect(settings.storedOptions("easy-test")).toBeUndefined();
 		expect(settings.storedOptions("keyboard-shortcuts")).toEqual({testAndSubmit: "", testAll: "", toggleEasyTest: ""});
 		expect(localStorage.getItem("cp-toolkit:legacy:AtCoderHighlighter")).toBeNull();
 	});
@@ -39,16 +39,17 @@ describe("旧スクリプトの設定の引き継ぎ", () => {
 		expect(settings.storedOptions("wide-layout")).toEqual({width: "60%"});
 	});
 
-	test("旧 Easy Test の利用者には Easy Test を有効にし、選び直した ON/OFF は変えない", () => {
+	test("旧 Easy Test の利用者には、旧スクリプトが動いたサイトで Easy Test を有効にし、選び直した ON/OFF は変えない", () => {
 		const settings = new SettingsService(new MemoryStore());
+		const enabledOn = (site: string) => settings.forSite(site).isEnabled("easy-test", false);
 		write("AtCoderEasyTestForJava", {});
 		importLegacySettings(new LocalStorageLegacyInbox(), settings);
-		expect(settings.isEnabled("easy-test", false)).toBe(true);
+		expect(["atcoder", "codeforces", "yukicoder", "aoj"].map(enabledOn)).toEqual([true, true, true, false]);
 
-		settings.setEnabled("easy-test", false);
+		settings.forSite("atcoder").setEnabled("easy-test", false);
 		write("AtCoderEasyTestForJava", {});
 		importLegacySettings(new LocalStorageLegacyInbox(), settings);
-		expect(settings.isEnabled("easy-test", true)).toBe(false);
+		expect(enabledOn("atcoder")).toBe(false);
 	});
 
 	test("書き出しがなければ何もしない", () => {
@@ -88,7 +89,7 @@ describe("SettingsService", () => {
 		store.set("settings", JSON.stringify({version: 1, features: {"easy-test": {options: {keyboardShortcuts: false}}}}));
 		new SettingsService(store);
 		const migrated = store.get("settings");
-		expect(migrated).toMatchObject({version: 2, features: {"keyboard-shortcuts": {options: {testAll: ""}}}});
+		expect(migrated).toMatchObject({version: 3, features: {"keyboard-shortcuts": {options: {testAll: ""}}}});
 		new SettingsService(store);
 		expect(store.get("settings")).toBe(migrated);
 	});
@@ -96,7 +97,7 @@ describe("SettingsService", () => {
 	test("設定を保存していなければ今の既定値で始め、その形式で保存する", () => {
 		const fresh = new MemoryStore();
 		expect(new SettingsService(fresh).isEnabled("submission-helper", false)).toBe(false);
-		expect(fresh.get("settings")).toEqual({version: 2, features: {}});
+		expect(fresh.get("settings")).toEqual({version: 3, features: {}});
 	});
 
 	test("他のタブでの変更を反映する", () => {
@@ -104,7 +105,7 @@ describe("SettingsService", () => {
 		settings.subscribe(listener);
 		store.changeRemotely("settings", {version: 1, features: {a: {enabled: true}}});
 
-		expect(settings.isEnabled("a", false)).toBe(true);
+		expect(settings.forSite("atcoder").isEnabled("a", false)).toBe(true);
 		expect(listener).toHaveBeenCalledTimes(1);
 	});
 
@@ -136,6 +137,7 @@ describe("SettingsService", () => {
 
 	test("前の版で書き出した設定は読み込める", () => {
 		expect(settings.importJson('{"version": 1, "features": {"a": {"enabled": true, "sites": {"atcoder": {"options": {"width": "80%"}}}}}}')).toBe(true);
-		expect(settings.isEnabled("a", false)).toBe(true);
+		expect(settings.forSite("atcoder").isEnabled("a", false)).toBe(true);
+		expect(settings.forSite("atcoder").storedOptions("a")).toEqual({width: "80%"});
 	});
 });
