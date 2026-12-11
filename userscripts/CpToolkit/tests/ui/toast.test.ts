@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "bun:test";
 import {readToastSettings} from "@domain/settings/toast-place";
-import {configureToasts, showToast, type Toast, type ToastPlace} from "@ui/toast/toast";
+import {configureToasts, holdToastsWhile, showToast, type Toast, type ToastPlace} from "@ui/toast/toast";
 import {wait} from "../support/dom";
 
 function toasts(): HTMLElement[] {
@@ -56,6 +56,22 @@ describe("通知", () => {
 		expect(verdict!.querySelector(".toast-mark")?.textContent).toBe("AC");
 		expect(verdict!.querySelector(".toast-mark")?.hasAttribute("aria-hidden")).toBe(false);
 		expect(verdict!.dataset.design).toBe("band");
+	});
+
+	test("出した通知は、表示を待っている間も表示した後も書き換えられる", () => {
+		const release = holdToastsWhile(() => true);
+		const waiting = showToast({...base, title: "waiting"});
+		waiting.update({title: "rewritten", detail: "15 ms", href: "https://example.invalid/submissions/1"});
+		expect(toasts()).toHaveLength(0);
+		release();
+		const shown = showToast({...base, title: "shown", verdict: {status: "AC", design: "tile"}});
+		shown.update({title: "A - Problem", detail: "2 KB"});
+		const [first, second] = toasts();
+		expect(first?.querySelector(".toast-title a")?.textContent).toBe("rewritten");
+		expect(first?.querySelector(".toast-detail")?.textContent).toBe("15 ms");
+		expect(second?.querySelector(".toast-title")?.textContent).toBe("A - Problem");
+		expect(second?.querySelector<HTMLElement>(".toast-title")?.title).toBe("A - Problem");
+		expect(showToast({...base, place: "off"}).update).toBeFunction();
 	});
 
 	test("閉じるボタンと、通知のクリックで消える", () => {

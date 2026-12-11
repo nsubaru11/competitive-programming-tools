@@ -1,5 +1,6 @@
 import {afterEach, describe, expect, test} from "bun:test";
 import type {SubmissionResult} from "@application/submission/result-source";
+import type {SiteNotice} from "@application/submission/site-notice";
 import type {Notification} from "@application/ports/services";
 import {notificationDesign} from "@features/result-notifier/design";
 import {resultNotifier} from "@features/result-notifier/index";
@@ -13,7 +14,7 @@ const toast = () => document.body.lastElementChild?.shadowRoot?.querySelector<HT
 /** サイトの通知を1件出せる代役を渡して、機能を動かす。 */
 async function start(options?: unknown) {
 	const sent: Notification[] = [];
-	let emit: (result: Promise<SubmissionResult>) => void = () => undefined;
+	let emit: (notice: SiteNotice) => void = () => undefined;
 	let replaces: () => boolean = () => false;
 	const stop = await notificationDesign.run(options, createFakeServices({
 		notifier: {notify: (notification) => sent.push(notification)},
@@ -25,7 +26,13 @@ async function start(options?: unknown) {
 			},
 		}),
 	}));
-	return {sent, stop: stop!, replaces: () => replaces(), emit: (value: SubmissionResult) => emit(Promise.resolve(value))};
+	return {
+		sent,
+		stop: stop!,
+		replaces: () => replaces(),
+		emit: (value: SubmissionResult) => emit({summary: value, detail: Promise.resolve(value)}),
+		emitNotice: (notice: SiteNotice) => emit(notice),
+	};
 }
 
 afterEach(() => {
@@ -42,6 +49,25 @@ describe("notificationDesign", () => {
 		expect(toast()?.dataset.size).toBe("large");
 		expect(toast()?.querySelector(".toast-title")?.textContent).toBe("A - Square");
 		expect(sent).toHaveLength(0);
+	});
+
+	test("通知の文だけで先に出し、詳しい結果が読めたら同じ通知を書き換えて、デスクトップ通知はその後に出す", async () => {
+		document.hasFocus = () => false;
+		const {emitNotice, sent} = await start();
+		const {promise: detail, resolve} = Promise.withResolvers<SubmissionResult>();
+		emitNotice({summary: {verdict: "AC", title: "Accepted", metrics: [], url: "https://codeforces.com/submissions/me"}, detail});
+		await flush();
+		const shown = toast();
+		expect(shown?.querySelector(".toast-title")?.textContent).toBe("Accepted");
+		expect(sent).toHaveLength(0);
+
+		resolve(result);
+		await flush();
+		expect(toast()).toBe(shown);
+		expect(shown?.querySelector(".toast-title a")?.getAttribute("href")).toBe(result.url);
+		expect(shown?.querySelector(".toast-title")?.textContent).toBe("A - Square");
+		expect(shown?.querySelector(".toast-detail")?.textContent).toBe("15 ms ・ 2 KiB");
+		expect(sent.map(({title}) => title)).toEqual(["AC: A - Square"]);
 	});
 
 	test("位置を「サイトの通知のまま」にすると、サイトの通知を隠さず、画面内の通知も出さない", async () => {

@@ -3,7 +3,7 @@
 
 import type {HttpClient} from "@application/ports/services";
 import type {SubmissionResult} from "@application/submission/result-source";
-import type {SiteNoticeSource} from "@application/submission/site-notice";
+import type {SiteNotice, SiteNoticeSource} from "@application/submission/site-notice";
 import {watchNotices, withFallback} from "./observe";
 
 /** 通知の文(英語の表示)の始まりと、短い形の判定。当てはまらない通知は、判定の通知ではないとみなす。 */
@@ -92,7 +92,7 @@ export class CodeforcesNoticeSource implements SiteNoticeSource {
 		this.retryDelays = retryDelays;
 	}
 
-	watch(found: (result: Promise<SubmissionResult>) => void, replaces: () => boolean): () => void {
+	watch(found: (notice: SiteNotice) => void, replaces: () => boolean): () => void {
 		return watchNotices(".jGrowl-notification", (notice) => {
 			const text = notice.querySelector(".message")?.textContent?.trim() ?? "";
 			const verdict = NOTICE_TEXTS.find(([pattern]) => pattern.test(text))?.[1];

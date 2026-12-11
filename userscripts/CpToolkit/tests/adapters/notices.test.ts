@@ -12,7 +12,7 @@ const stops: (() => void)[] = [];
 
 function watch(source: SiteNoticeSource | null, replace = true) {
 	const results: SubmissionResult[] = [];
-	stops.push(source!.watch((result) => void result.then((value) => results.push(value)), () => replace));
+	stops.push(source!.watch(({detail}) => void detail.then((value) => results.push(value)), () => replace));
 	return results;
 }
 

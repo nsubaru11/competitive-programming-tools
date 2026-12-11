@@ -3,7 +3,7 @@
 
 import type {HttpClient} from "@application/ports/services";
 import type {SubmissionResult} from "@application/submission/result-source";
-import type {SiteNoticeSource} from "@application/submission/site-notice";
+import type {SiteNotice, SiteNoticeSource} from "@application/submission/site-notice";
 import {watchNotices, withFallback} from "./observe";
 
 const SUBMISSION_LINK = 'a[href^="/submissions/"]';
@@ -23,7 +23,7 @@ export class YukicoderNoticeSource implements SiteNoticeSource {
 		this.http = http;
 	}
 
-	watch(found: (result: Promise<SubmissionResult>) => void, replaces: () => boolean): () => void {
+	watch(found: (notice: SiteNotice) => void, replaces: () => boolean): () => void {
 		return watchNotices(".noty_bar", (notice) => {
 			const body = notice.querySelector(".noty_body");
 			const href = body?.querySelector(SUBMISSION_LINK)?.getAttribute("href");

@@ -5,7 +5,7 @@ import {featureToastPlaceOption, featureToastSizeOption} from "@domain/settings/
 import {type VerdictKind, verdictKind} from "@domain/submission/verdict";
 import type {Notifier} from "@application/ports/services";
 import type {SubmissionResult} from "@application/submission/result-source";
-import {showToast, type VerdictDesign} from "@ui/toast/toast";
+import {showToast, type ToastUpdate, type VerdictDesign} from "@ui/toast/toast";
 
 const TOAST_DURATION_MS = 10_000;
 const TONES = {accepted: "success", rejected: "warning", other: "neutral"} as const satisfies Record<VerdictKind, string>;
@@ -21,24 +21,35 @@ export const announceOptions = {
 	]),
 };
 
-/** 画面内の通知を出す。このサイトを操作していないときは、設定に応じてデスクトップ通知も出す。 */
-export function announceResult(
-	{verdict, title = "", metrics, url}: SubmissionResult,
-	options: OptionValues<typeof announceOptions>,
-	notifier: Notifier,
-	tag: string,
-): void {
-	showToast({
+type AnnounceOptions = OptionValues<typeof announceOptions>;
+
+/** 通知の題名、説明、リンク。 */
+function toastContent({title = "", metrics, url}: SubmissionResult): ToastUpdate {
+	return {title, detail: metrics.filter(Boolean).join(" ・ "), href: url};
+}
+
+/** 画面内の通知を出す。返す関数で、同じ通知を判定の同じ別の内容(詳しい結果)に書き換える。 */
+export function showResultToast(result: SubmissionResult, options: AnnounceOptions): (next: SubmissionResult) => void {
+	const toast = showToast({
 		place: options.notification,
 		size: options.size,
-		title,
-		detail: metrics.filter(Boolean).join(" ・ "),
-		tone: TONES[verdictKind(verdict)],
-		verdict: {status: verdict, design: options.design},
-		href: url,
+		...toastContent(result),
+		tone: TONES[verdictKind(result.verdict)],
+		verdict: {status: result.verdict, design: options.design},
 		durationMs: TOAST_DURATION_MS,
 	});
+	return (next) => toast.update(toastContent(next));
+}
+
+/** このサイトを操作していないときは、設定に応じてデスクトップ通知を出す。 */
+export function notifyDesktop({verdict, title = "", metrics, url}: SubmissionResult, options: AnnounceOptions, notifier: Notifier, tag: string): void {
 	if (options.desktop && !document.hasFocus()) {
 		notifier.notify({title: `${verdict}: ${title}`, text: metrics.join("  "), url, tag});
 	}
+}
+
+/** 画面内の通知を出し、このサイトを操作していないときは、設定に応じてデスクトップ通知も出す。 */
+export function announceResult(result: SubmissionResult, options: AnnounceOptions, notifier: Notifier, tag: string): void {
+	showResultToast(result, options);
+	notifyDesktop(result, options, notifier, tag);
 }

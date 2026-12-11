@@ -3482,22 +3482,25 @@ ${verdict_default}`,
 	}
 
 	function present(placed) {
-		const {title, detail, tone, urgent, href, durationMs, more, place, verdict} = placed;
+		const {tone, urgent, durationMs, more, place, verdict} = placed;
 		const settings = configuration.settings();
-		const heading = href ? h("a", {href, target: "_blank", rel: "noopener", textContent: title}) : title;
+		const titleElement = h("div", {className: "toast-title"});
+		const detailElement = h("div", {className: "toast-detail"});
+		const render = ({title, detail, href}) => {
+			titleElement.replaceChildren(
+				href ? h("a", {href, target: "_blank", rel: "noopener", textContent: title}) : title,
+			);
+			if (verdict) titleElement.title = title;
+			detailElement.textContent = detail;
+		};
+		render(placed);
 		const closeButton = h("button", {type: "button", className: "toast-close", textContent: "×"});
 		closeButton.setAttribute("aria-label", configuration.close());
 		const toast = h(
 			"div",
 			{className: "toast"},
 			markElement(placed),
-			h(
-				"div",
-				{className: "toast-body"},
-				h("div", {className: "toast-title", ...(verdict && {title})}, heading),
-				h("div", {className: "toast-detail", textContent: detail}),
-				...(more ? [moreElement(more)] : []),
-			),
+			h("div", {className: "toast-body"}, titleElement, detailElement, ...(more ? [moreElement(more)] : [])),
 			closeButton,
 		);
 		toast.dataset.tone = tone;
@@ -3548,6 +3551,7 @@ ${verdict_default}`,
 		if (tone !== "info" && (tone === "success" ? settings.successSound : settings.errorSound)) {
 			playToastSound(tone === "success" ? "success" : "warning");
 		}
+		return render;
 	}
 
 	function isHeld() {
@@ -3560,7 +3564,7 @@ ${verdict_default}`,
 
 	function flush() {
 		if (isHeld()) return;
-		for (const toast of waiting.splice(0)) present(toast);
+		for (const entry of waiting.splice(0)) entry.rewrite = present(entry.placed);
 	}
 
 	function holdToastsWhile(isBlocking) {
@@ -3577,9 +3581,21 @@ ${verdict_default}`,
 
 	function showToast(toast) {
 		const place = resolveToastPlace(toast.place);
-		if (place === "off") return;
-		waiting.push({...toast, place});
+		if (place === "off")
+			return {
+				update: () => {
+					return;
+				},
+			};
+		const entry = {placed: {...toast, place}, rewrite: null};
+		waiting.push(entry);
 		flush();
+		return {
+			update(changes) {
+				entry.placed = {...entry.placed, ...changes};
+				entry.rewrite?.(entry.placed);
+			},
+		};
 	}
 
 	// CpToolkit/src/ui/dialog/modal.css
@@ -7865,16 +7881,19 @@ ${reason}`
 	var TAKEN_ATTRIBUTE = "data-cp-taken-notice";
 	var DETAIL_TIMEOUT_MS = 8000;
 
-	function withFallback(detail, fallback) {
-		return new Promise((resolve) => {
-			const timer = setTimeout(() => resolve(fallback), DETAIL_TIMEOUT_MS);
-			detail
-				.catch(() => null)
-				.then((result) => {
-					clearTimeout(timer);
-					resolve(result ?? fallback);
-				});
-		});
+	function withFallback(detail, summary) {
+		return {
+			summary,
+			detail: new Promise((resolve) => {
+				const timer = setTimeout(() => resolve(summary), DETAIL_TIMEOUT_MS);
+				detail
+					.catch(() => null)
+					.then((result) => {
+						clearTimeout(timer);
+						resolve(result ?? summary);
+					});
+			}),
+		};
 	}
 
 	function watchNotices(selector, read, found, replaces) {
@@ -14223,20 +14242,31 @@ ${efficient_layout_default}`);
 		]),
 	};
 
-	function announceResult({verdict, title = "", metrics, url}, options, notifier, tag) {
-		showToast({
+	function toastContent({title = "", metrics, url}) {
+		return {title, detail: metrics.filter(Boolean).join(" ・ "), href: url};
+	}
+
+	function showResultToast(result, options) {
+		const toast = showToast({
 			place: options.notification,
 			size: options.size,
-			title,
-			detail: metrics.filter(Boolean).join(" ・ "),
-			tone: TONES[verdictKind(verdict)],
-			verdict: {status: verdict, design: options.design},
-			href: url,
+			...toastContent(result),
+			tone: TONES[verdictKind(result.verdict)],
+			verdict: {status: result.verdict, design: options.design},
 			durationMs: TOAST_DURATION_MS2,
 		});
+		return (next) => toast.update(toastContent(next));
+	}
+
+	function notifyDesktop({verdict, title = "", metrics, url}, options, notifier, tag) {
 		if (options.desktop && !document.hasFocus()) {
 			notifier.notify({title: `${verdict}: ${title}`, text: metrics.join("  "), url, tag});
 		}
+	}
+
+	function announceResult(result, options, notifier, tag) {
+		showResultToast(result, options);
+		notifyDesktop(result, options, notifier, tag);
 	}
 
 	// CpToolkit/src/features/result-notifier/design.ts
@@ -14258,10 +14288,15 @@ ${efficient_layout_default}`);
 				};
 			let active = true;
 			const stop = source.watch(
-				(result) =>
-					void result.then((value) => {
-						if (active) announceResult(value, options, notifier, `notification-design:${value.url}`);
-					}),
+				({summary, detail}) => {
+					if (!active) return;
+					const rewrite = showResultToast(summary, options);
+					detail.then((result) => {
+						if (!active) return;
+						rewrite(result);
+						notifyDesktop(result, options, notifier, `notification-design:${result.url}`);
+					});
+				},
 				() => resolveToastPlace(options.notification) !== "off",
 			);
 			return () => {

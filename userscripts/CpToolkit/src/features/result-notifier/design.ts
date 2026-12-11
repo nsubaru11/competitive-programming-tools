@@ -1,7 +1,7 @@
 import {replacedToastPlaceOption} from "@domain/settings/toast-place";
 import {defineFeature} from "@application/feature/definition";
 import {resolveToastPlace} from "@ui/toast/toast";
-import {announceOptions, announceResult} from "./announce";
+import {announceOptions, notifyDesktop, showResultToast} from "./announce";
 
 export const notificationDesign = defineFeature({
 	id: "notification-design",
@@ -19,9 +19,17 @@ export const notificationDesign = defineFeature({
 		const source = siteNotice();
 		if (!source) return () => undefined;
 		let active = true;
-		const stop = source.watch((result) => void result.then((value) => {
-			if (active) announceResult(value, options, notifier, `notification-design:${value.url}`);
-		}), () => resolveToastPlace(options.notification) !== "off");
+		// サイトの通知を隠したらすぐに通知の文だけで出し、問題名や時間が読めたら同じ通知を書き換える。
+		// デスクトップ通知は書き換えられないので、詳しい結果を待って出す
+		const stop = source.watch(({summary, detail}) => {
+			if (!active) return;
+			const rewrite = showResultToast(summary, options);
+			void detail.then((result) => {
+				if (!active) return;
+				rewrite(result);
+				notifyDesktop(result, options, notifier, `notification-design:${result.url}`);
+			});
+		}, () => resolveToastPlace(options.notification) !== "off");
 		return () => {
 			active = false;
 			stop();

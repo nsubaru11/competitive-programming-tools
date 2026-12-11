@@ -30,6 +30,15 @@ export type Toast = {
 	readonly more?: {readonly label: string; readonly text: string};
 };
 
+/** 通知を出した後で書き換えられる内容。 */
+export type ToastUpdate = Pick<Toast, "title" | "detail" | "href">;
+
+/** 出した通知。表示を待っている間も、表示した後も書き換えられる。 */
+export type ToastHandle = {
+	/** 題名、説明、リンクを書き換える。消えた後は何もしない。 */
+	readonly update: (changes: ToastUpdate) => void;
+};
+
 /** 設定や変換の失敗など、利用者の対処が要る警告を長めに表示する。 */
 export function showActionWarning(warning: Omit<Toast, "durationMs" | "tone">): void {
 	showToast({...warning, tone: "warning", durationMs: 15_000});
@@ -51,6 +60,8 @@ type ToastConfiguration = {
 
 type Region = {readonly host: HTMLElement; readonly list: HTMLElement};
 type PlacedToast = Toast & {readonly place: ToastPosition};
+/** 表示を待っている通知。表示した後は、rewrite で書き換える。 */
+type ToastEntry = {placed: PlacedToast; rewrite: ((changes: ToastUpdate) => void) | null};
 
 const TONE_ICONS = {success: "✓", warning: "!", neutral: "-", info: "i"} as const;
 
@@ -63,7 +74,7 @@ const DEFAULT_CONFIGURATION: ToastConfiguration = {
 let configuration = DEFAULT_CONFIGURATION;
 const regions = new Map<ToastPosition, Region>();
 const blockers = new Set<() => boolean>();
-const waiting: PlacedToast[] = [];
+const waiting: ToastEntry[] = [];
 
 /** 表示中と待たせている通知、待たせる条件、文言の設定を捨てる。テストで、前のテストの状態を持ち越さないために使う。 */
 export function clearToasts(): void {
@@ -115,10 +126,19 @@ function markElement({tone, verdict}: PlacedToast): HTMLElement {
 	return mark;
 }
 
-function present(placed: PlacedToast): void {
-	const {title, detail, tone, urgent, href, durationMs, more, place, verdict} = placed;
+/** 通知を表示し、内容を書き換える関数を返す。 */
+function present(placed: PlacedToast): (changes: ToastUpdate) => void {
+	const {tone, urgent, durationMs, more, place, verdict} = placed;
 	const settings = configuration.settings();
-	const heading = href ? h("a", {href, target: "_blank", rel: "noopener", textContent: title}) : title;
+	const titleElement = h("div", {className: "toast-title"});
+	const detailElement = h("div", {className: "toast-detail"});
+	const render = ({title, detail, href}: ToastUpdate): void => {
+		titleElement.replaceChildren(href ? h("a", {href, target: "_blank", rel: "noopener", textContent: title}) : title);
+		// 判定の配置では題名を2行で切るので、全文をツールチップで読めるようにする
+		if (verdict) titleElement.title = title;
+		detailElement.textContent = detail;
+	};
+	render(placed);
 	const closeButton = h("button", {type: "button", className: "toast-close", textContent: "×"});
 	closeButton.setAttribute("aria-label", configuration.close());
 	const toast = h(
@@ -128,8 +148,8 @@ function present(placed: PlacedToast): void {
 		h(
 			"div",
 			{className: "toast-body"},
-			h("div", {className: "toast-title", ...(verdict && {title})}, heading),
-			h("div", {className: "toast-detail", textContent: detail}),
+			titleElement,
+			detailElement,
 			...(more ? [moreElement(more)] : []),
 		),
 		closeButton,
@@ -188,6 +208,7 @@ function present(placed: PlacedToast): void {
 	if (tone !== "info" && (tone === "success" ? settings.successSound : settings.errorSound)) {
 		void playToastSound(tone === "success" ? "success" : "warning");
 	}
+	return render;
 }
 
 /** 表示を止めている条件が残っているか。成り立たなくなった条件は、ここで外す。 */
@@ -201,7 +222,7 @@ function isHeld(): boolean {
 
 function flush(): void {
 	if (isHeld()) return;
-	for (const toast of waiting.splice(0)) present(toast);
+	for (const entry of waiting.splice(0)) entry.rewrite = present(entry.placed);
 }
 
 /**
@@ -223,9 +244,16 @@ export function resolveToastPlace(place: Toast["place"]): ToastPlace {
 }
 
 /** 画面の隅に通知を表示する。クリックするか時間が経つと消える。カーソルやフォーカスがある間は消えない。 */
-export function showToast(toast: Toast): void {
+export function showToast(toast: Toast): ToastHandle {
 	const place = resolveToastPlace(toast.place);
-	if (place === "off") return;
-	waiting.push({...toast, place});
+	if (place === "off") return {update: () => undefined};
+	const entry: ToastEntry = {placed: {...toast, place}, rewrite: null};
+	waiting.push(entry);
 	flush();
+	return {
+		update(changes) {
+			entry.placed = {...entry.placed, ...changes};
+			entry.rewrite?.(entry.placed);
+		},
+	};
 }
