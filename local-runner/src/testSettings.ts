@@ -10,7 +10,6 @@ import path from "node:path";
 function testSettingsFile(): string {
 	// 利用者が環境変数で指定していても、そのファイルには書き込まない。このモジュールは1つのプロセスで1回だけ動く
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "local-runner-test-settings-"));
-	process.once("exit", () => fs.rmSync(dir, {recursive: true, force: true}));
 	return process.env.LOCAL_RUNNER_SETTINGS_FILE = path.join(dir, "local-runner.settings.json");
 }
 
