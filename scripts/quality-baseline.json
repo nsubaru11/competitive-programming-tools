@@ -1,6 +1,6 @@
 {
 	"platform": "win32",
-	"userscriptLines": 94.59,
+	"userscriptLines": 94.1,
 	"runnerLines": 58.62,
 	"runnerSkipped": 29,
 	"flakyTests": [],
@@ -10,20 +10,20 @@
 		"local-runner noUncheckedIndexedAccess": 126,
 		"local-runner exactOptionalPropertyTypes": 12
 	},
-	"distBytes": 457883,
+	"distBytes": 520304,
 	"distByArea": {
-		"header": 14705,
-		"domain": 29993,
-		"application": 35873,
+		"header": 14793,
+		"domain": 34316,
+		"application": 37480,
 		"shared": 27363,
-		"data": 61690,
+		"data": 67096,
 		"catalog": 883,
-		"adapters": 69411,
-		"ui": 14798,
-		"css": 31369,
-		"features": 141978,
+		"adapters": 96236,
+		"ui": 22521,
+		"css": 39473,
+		"features": 149884,
 		"libraries": 24153,
-		"app": 5621,
+		"app": 6060,
 		"main": 47
 	},
 	"vulnerabilities": 0
