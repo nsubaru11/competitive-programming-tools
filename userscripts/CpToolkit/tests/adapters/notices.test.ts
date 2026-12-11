@@ -107,6 +107,13 @@ describe("yukicoder の通知", () => {
 		<tr><td>実行時間</td><td>13 ms / 2,000 ms</td></tr><tr><td>実行使用メモリ</td><td>6,400 KB</td></tr></table></div>`;
 	const judged = bar(`No.1 道<br><a target="_blank" href="/submissions/9">#9</a><br>AC`);
 
+	test("実行時間の欄が「-」なら、時間を出さない", async () => {
+		const results = watch(createSiteNoticeSource("yukicoder", new FakeHttpClient(() => ({status: 200, text: detail.replace("13 ms / 2,000 ms", "-")}))));
+		add(judged);
+		await flush();
+		expect(results).toMatchObject([{metrics: ["6,400 KB"]}]);
+	});
+
 	test("提出の通知を隠して、詳細のページから時間とメモリを読む", async () => {
 		const http = new FakeHttpClient(() => ({status: 200, text: detail}));
 		const results = watch(createSiteNoticeSource("yukicoder", http));

@@ -44,6 +44,7 @@ export class YukicoderNoticeSource implements SiteNoticeSource {
 		const title = cellOf(page, "問題");
 		if (!title) return null;
 		const time = cellOf(page, "実行時間").split("/")[0]?.trim() ?? "";
-		return {verdict, title, metrics: [time, cellOf(page, "実行使用メモリ")], url};
+		// AC でない提出は、実行時間の欄が「-」になる
+		return {verdict, title, metrics: [time, cellOf(page, "実行使用メモリ")].filter((value) => value && value !== "-"), url};
 	}
 }
