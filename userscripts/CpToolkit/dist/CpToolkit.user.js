@@ -7004,6 +7004,52 @@ ${reason}`
 		}
 	}
 
+	// CpToolkit/src/adapters/page/dom-changes.ts
+	var listeners = new Set();
+	var observer = null;
+	var frame = null;
+
+	function notify() {
+		frame = null;
+		for (const listener of [...listeners]) {
+			if (!listeners.has(listener)) continue;
+			try {
+				listener();
+			} catch (error) {
+				queueMicrotask(() => {
+					throw error;
+				});
+			}
+		}
+	}
+
+	function stopObserving() {
+		observer?.disconnect();
+		observer = null;
+		if (frame !== null) cancelAnimationFrame(frame);
+		frame = null;
+	}
+
+	function watchDomChanges(listener, signal) {
+		if (signal?.aborted) return () => {
+		};
+		const wrapped = () => listener();
+		listeners.add(wrapped);
+		if (!observer) {
+			observer = new MutationObserver(() => {
+				frame ??= requestAnimationFrame(notify);
+			});
+			observer.observe(document.body, {childList: true, subtree: true});
+		}
+		const stop = () => {
+			signal?.removeEventListener("abort", stop);
+			listeners.delete(wrapped);
+			if (listeners.size === 0) stopObserving();
+		};
+		signal?.addEventListener("abort", stop, {once: true});
+		return stop;
+	}
+
 	// CpToolkit/src/adapters/judges/single-page-site.ts
 	function nextPre(element) {
 		let next = element.nextElementSibling;
@@ -7076,7 +7122,7 @@ ${reason}`
 				current = next;
 				listener();
 			};
-			new MutationObserver(check).observe(document.body, {childList: true, subtree: true});
+			watchDomChanges(check);
 			check();
 		}
 	}
@@ -8095,7 +8141,7 @@ ${reason}`
 		};
 	}
 
-	function followingEditor(current) {
+	function followingEditor(current, signal) {
 		if (!current()) return null;
 		const follow = (attach) => {
 			const attached = new WeakSet();
@@ -8106,7 +8152,7 @@ ${reason}`
 				attach(editor);
 			};
 			check();
-			new MutationObserver(check).observe(document.body, {childList: true, subtree: true});
+			watchDomChanges(check, signal);
 		};
 		return liveEditor(current, {
 			onLanguageChange: (listener) => follow((editor) => editor.onLanguageChange?.(listener)),
@@ -8408,8 +8454,8 @@ ${reason}`
 		}
 	}
 
-	function findEditor(target) {
-		if (target.replacesEditor) return followingEditor(() => richEditor(target));
+	function findEditor(target, signal) {
+		if (target.replacesEditor) return followingEditor(() => richEditor(target), signal);
 		if (!target.textarea) return richEditor(target);
 		const textareaSelector = target.textarea;
 		const selector = [...target.editorElements, textareaSelector].join(",");
@@ -8444,6 +8490,7 @@ ${reason}`
 
 	class PageCodeEditorLocator {
 		lookups = new Map();
+		disposal = new AbortController();
 
 		locate(target, {timeoutMs = DEFAULT_TIMEOUT_MS, delayMs = 0} = {}) {
 			const key = JSON.stringify([target, timeoutMs, delayMs]);
@@ -8457,19 +8504,27 @@ ${reason}`
 			return pending;
 		}
 
+		dispose() {
+			this.disposal.abort();
+		}
+
 		async search(target, timeoutMs, delayMs) {
 			if (delayMs > 0) await sleep(delayMs);
-			const editor = findEditor(target);
-			if (editor) return editor;
+			const {signal} = this.disposal;
+			const find = () => (signal.aborted ? null : findEditor(target, signal));
+			const editor = find();
+			if (editor || signal.aborted) return editor;
 			const {promise, resolve} = Promise.withResolvers();
-			const observer = new MutationObserver(() => {
-				const found = findEditor(target);
+			const stop = watchDomChanges(() => {
+				const found = find();
 				if (found) resolve(found);
-			});
-			observer.observe(document.body, {childList: true, subtree: true});
-			const timer = target.replacesEditor ? undefined : setTimeout(() => resolve(null), timeoutMs);
+			}, signal);
+			const abort = () => resolve(null);
+			signal.addEventListener("abort", abort, {once: true});
+			const timer = target.replacesEditor ? undefined : setTimeout(() => resolve(find()), timeoutMs);
 			const found = await promise;
-			observer.disconnect();
+			stop();
+			signal.removeEventListener("abort", abort);
 			clearTimeout(timer);
 			return found;
 		}

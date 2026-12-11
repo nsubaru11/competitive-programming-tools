@@ -1,5 +1,6 @@
 import {beforeEach} from "bun:test";
 import {GlobalRegistrator} from "@happy-dom/global-registrator";
+import {clearDomChanges} from "@adapters/page/dom-changes";
 import {clearShortcuts} from "@ui/shortcuts";
 import {clearToasts} from "@ui/toast/toast";
 import {clearTooltips} from "@ui/tooltip/tooltip";
@@ -10,6 +11,8 @@ GlobalRegistrator.register({url: INITIAL_URL});
 
 // テストファイルの実行順は OS によって変わるので、前のテストの DOM、保存した値、URL を持ち越さない
 beforeEach(() => {
+	// ページ全体の監視は1つを共有するので、前のテストの受け取り口を持ち越さない
+	clearDomChanges();
 	document.head.replaceChildren();
 	document.body.replaceChildren();
 	localStorage.clear();

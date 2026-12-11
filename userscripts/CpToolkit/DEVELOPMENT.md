@@ -214,7 +214,7 @@ Library Checker の判定の API は表示中のサイトとは別のホスト�
 
 画面は Shadow DOM の中に作り、ページの `window` には何も公開しません。Codeforces には Bootstrap を読み込みません。
 
-サイトごとの操作は `src/adapters/judges/` にあります。AOJ と Library Checker はページを読み込み直さずに問題が切り替わるので、`JudgeSite.onViewChange` で画面の変化を知り、ボタンを置き直します。この2サイトはエディタも作り直すので、`data/judges/` の `replacesEditor` で指定し、操作のたびに今のエディタを読みます。移動ではユーザースクリプトが読み込み直されないので、`matches` はサイト全体にします。Bootstrap の無いサイトは `plainButtons` を指定し、ページに置くボタンの見た目を `src/ui/button/` で足します。
+サイトごとの操作は `src/adapters/judges/` にあります。AOJ と Library Checker はページを読み込み直さずに問題が切り替わるので、`JudgeSite.onViewChange` で画面の変化を知り、ボタンを置き直します。この2サイトはエディタも作り直すので、`data/judges/` の `replacesEditor` で指定し、操作のたびに今のエディタを読みます。画面の切り替わり、エディタの出現と作り直しは、`src/adapters/page/dom-changes.ts` の1つの監視でまとめて受け取ります。エディタは入力のたびに DOM を書き換えるので、ページ全体を見る監視を足すときは、別に作らずこれを使います。移動ではユーザースクリプトが読み込み直されないので、`matches` はサイト全体にします。Bootstrap の無いサイトは `plainButtons` を指定し、ページに置くボタンの見た目を `src/ui/button/` で足します。
 
 ページに置くボタンは、テストと提出に関するものを提出ボタンの側（`JudgeSite.mounts.testButtons`）に、コードを扱うもの（整形や復元）をエディタの側に置きます。後者の場所は `data/judges/` の `codeTools` で指定し、`placeCodeTool` で足します。AOJ の提出ボタンは、「Sign In」や「Clear」と同じクラスを持つので、文言で選びます。
 

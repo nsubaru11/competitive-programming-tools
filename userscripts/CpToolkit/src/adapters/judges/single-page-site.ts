@@ -1,3 +1,4 @@
+import {watchDomChanges} from "@adapters/page/dom-changes";
 import {languageCatalog} from "@catalog/tables";
 import {resolveFamily} from "@domain/execution/language";
 import type {JudgeLanguage} from "@domain/execution/result";
@@ -97,7 +98,7 @@ export abstract class SinglePageSite implements JudgeSite {
 			current = next;
 			listener();
 		};
-		new MutationObserver(check).observe(document.body, {childList: true, subtree: true});
+		watchDomChanges(check);
 		check();
 	}
 }

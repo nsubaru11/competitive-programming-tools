@@ -1,5 +1,6 @@
-import {afterEach, describe, expect, test} from "bun:test";
+import {afterEach, describe, expect, mock, test} from "bun:test";
 import {PageCodeEditorLocator} from "@adapters/page/code-editors";
+import {watchDomChanges} from "@adapters/page/dom-changes";
 import {DocumentLifecycle} from "@adapters/page/document-lifecycle";
 import {SameOriginHttpClient} from "@adapters/page/same-origin-http-client";
 import {WorkerTicker} from "@adapters/page/worker-ticker";
@@ -12,6 +13,29 @@ describe("SameOriginHttpClient", () => {
 	test("別のサイトへは送らない", async () => {
 		const client = new SameOriginHttpClient();
 		await expect(client.send({url: "https://evil.example/data"})).rejects.toThrow("Cross-origin");
+	});
+});
+
+describe("watchDomChanges", () => {
+	const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 20));
+	const change = () => document.body.append(document.createElement("div"));
+
+	test("同じフレームの変化は1回にまとめて知らせ、止めた受け取り口は呼ばない", async () => {
+		const first = mock(), second = mock();
+		const controller = new AbortController();
+		const stop = watchDomChanges(first);
+		watchDomChanges(second, controller.signal);
+		change();
+		await Promise.resolve();
+		change();
+		await nextFrame();
+		expect([first.mock.calls.length, second.mock.calls.length]).toEqual([1, 1]);
+
+		stop();
+		controller.abort();
+		change();
+		await nextFrame();
+		expect([first.mock.calls.length, second.mock.calls.length]).toEqual([1, 1]);
 	});
 });
 
@@ -52,7 +76,8 @@ describe("PageCodeEditorLocator", () => {
 		let current = create("first");
 		document.body.innerHTML = "";
 		globals.unsafeWindow = {ace: {edit: () => current}};
-		const found = new PageCodeEditorLocator().locate({...target, replacesEditor: true}, {timeoutMs: 1});
+		const locator = new PageCodeEditorLocator();
+		const found = locator.locate({...target, replacesEditor: true}, {timeoutMs: 1});
 		await new Promise((resolve) => setTimeout(resolve, 5));
 		document.body.innerHTML = '<div id="editor"></div>';
 		const editor = (await found)!;
@@ -64,6 +89,13 @@ describe("PageCodeEditorLocator", () => {
 		expect(editor.getValue()).toBe("second");
 		listeners.at(-1)!({text: "pasted"});
 		expect(pasted).toEqual(["pasted"]);
+		expect(listeners).toHaveLength(2);
+
+		// 止めた後は、作り直されたエディタを追わない
+		locator.dispose();
+		current = create("third");
+		document.body.innerHTML = '<div id="editor"></div>';
+		await flush();
 		expect(listeners).toHaveLength(2);
 		document.body.innerHTML = "";
 	});

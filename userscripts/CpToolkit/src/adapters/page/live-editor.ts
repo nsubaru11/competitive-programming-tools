@@ -1,5 +1,7 @@
 import type {CodeEditor} from "@application/ports/code-editor";
 
+import {watchDomChanges} from "./dom-changes";
+
 /** サイトのエディタ。source は、作り直されたかを見分けるための、元の部品。 */
 export type RichEditor = CodeEditor & {readonly source: object};
 
@@ -23,8 +25,11 @@ export function liveEditor(current: () => CodeEditor | null, events: EditorEvent
 	};
 }
 
-/** 問題を移るとエディタが作り直されるサイト。イベントは、作り直されたエディタに受け取り口を付け直す。 */
-export function followingEditor(current: () => RichEditor | null): CodeEditor | null {
+/**
+ * 問題を移るとエディタが作り直されるサイト。イベントは、作り直されたエディタに受け取り口を付け直す。
+ * 付け直すためのページの監視は、signal で止める。
+ */
+export function followingEditor(current: () => RichEditor | null, signal?: AbortSignal): CodeEditor | null {
 	if (!current()) return null;
 	const follow = (attach: (editor: CodeEditor) => void): void => {
 		const attached = new WeakSet<object>();
@@ -35,7 +40,7 @@ export function followingEditor(current: () => RichEditor | null): CodeEditor | 
 			attach(editor);
 		};
 		check();
-		new MutationObserver(check).observe(document.body, {childList: true, subtree: true});
+		watchDomChanges(check, signal);
 	};
 	return liveEditor(current, {
 		onLanguageChange: (listener) => follow((editor) => editor.onLanguageChange?.(listener)),

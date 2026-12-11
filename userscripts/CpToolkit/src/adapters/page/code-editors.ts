@@ -1,6 +1,7 @@
 import {sleep} from "@atcoder-tools/shared";
 import type {SubmissionTarget} from "@domain/page/route";
 import type {CodeEditor, CodeEditorLocator, EditorLookup} from "@application/ports/code-editor";
+import {watchDomChanges} from "./dom-changes";
 import {type AceEditor, type AceFold, type CodeMirrorContent, type CodeMirrorView, type MonacoEditor, pageGlobals} from "./globals";
 import {followingEditor, liveEditor, type RichEditor} from "./live-editor";
 
@@ -247,8 +248,8 @@ class NativeSourceEditor implements CodeEditor {
 }
 
 /** リッチエディタとテキスト欄を切り替えられるページ。操作ごとに実際の入力先を読む。 */
-function findEditor(target: SubmissionTarget): CodeEditor | null {
-	if (target.replacesEditor) return followingEditor(() => richEditor(target));
+function findEditor(target: SubmissionTarget, signal: AbortSignal): CodeEditor | null {
+	if (target.replacesEditor) return followingEditor(() => richEditor(target), signal);
 	if (!target.textarea) return richEditor(target);
 	const textareaSelector = target.textarea;
 	const selector = [...target.editorElements, textareaSelector].join(",");
@@ -275,6 +276,8 @@ function findEditor(target: SubmissionTarget): CodeEditor | null {
 export class PageCodeEditorLocator implements CodeEditorLocator {
 	/** 同じ条件の探索は1本にまとめ、ページ全体の監視を重ねない。見つからなかった結果は残さない。 */
 	private readonly lookups = new Map<string, Promise<CodeEditor | null>>();
+	/** 探索と、作り直されるエディタを追うためのページの監視を止める。 */
+	private readonly disposal = new AbortController();
 
 	locate(target: SubmissionTarget, {
 		timeoutMs = DEFAULT_TIMEOUT_MS,
@@ -291,21 +294,31 @@ export class PageCodeEditorLocator implements CodeEditorLocator {
 		return pending;
 	}
 
+	/** 探索をやめ、見つけたエディタを追う監視も止める。 */
+	dispose(): void {
+		this.disposal.abort();
+	}
+
 	private async search(target: SubmissionTarget, timeoutMs: number, delayMs: number): Promise<CodeEditor | null> {
 		if (delayMs > 0) await sleep(delayMs);
-		const editor = findEditor(target);
-		if (editor) return editor;
+		const {signal} = this.disposal;
+		const find = (): CodeEditor | null => signal.aborted ? null : findEditor(target, signal);
+		const editor = find();
+		if (editor || signal.aborted) return editor;
 
 		const {promise, resolve} = Promise.withResolvers<CodeEditor | null>();
-		const observer = new MutationObserver(() => {
-			const found = findEditor(target);
+		const stop = watchDomChanges(() => {
+			const found = find();
 			if (found) resolve(found);
-		});
-		observer.observe(document.body, {childList: true, subtree: true});
-		// 問題のページ以外で読み込まれ、後から問題へ移るサイトでは、エディタが現れるまで待つ
-		const timer = target.replacesEditor ? undefined : setTimeout(() => resolve(null), timeoutMs);
+		}, signal);
+		const abort = (): void => resolve(null);
+		signal.addEventListener("abort", abort, {once: true});
+		// 問題のページ以外で読み込まれ、後から問題へ移るサイトでは、エディタが現れるまで待つ。
+		// 見えていないタブには変化が知らされないので、打ち切る前にもう一度探す
+		const timer = target.replacesEditor ? undefined : setTimeout(() => resolve(find()), timeoutMs);
 		const found = await promise;
-		observer.disconnect();
+		stop();
+		signal.removeEventListener("abort", abort);
 		clearTimeout(timer);
 		return found;
 	}
