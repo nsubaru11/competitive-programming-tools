@@ -24,7 +24,15 @@ On AOJ, the script looks for the record created after you pressed the submit but
 
 paiza is not supported. Sites other than AtCoder have not been verified with real submissions yet.
 
-<p><img src="../images/result-notifier-toast.png" alt="Submission notification" width="480"><br><sub>An on-page notification. The task name links to the submission details.</sub></p>
+## Notification designs
+
+The same AC and WA notifications in the three designs (the images show replaced yukicoder notifications; the look is the same). The task name links to the submission.
+
+<p><img src="../images/result-notifier-toast-tile.png" alt="Tile design"><br><sub>Tile (default): the verdict in a large tile on the left.</sub></p>
+
+<p><img src="../images/result-notifier-toast-badge.png" alt="Badge design"><br><sub>Badge: a verdict label before the task name.</sub></p>
+
+<p><img src="../images/result-notifier-toast-band.png" alt="Band design"><br><sub>Band: the verdict on a coloured bar at the top.</sub></p>
 
 ## Detailed settings
 

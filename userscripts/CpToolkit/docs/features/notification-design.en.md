@@ -6,8 +6,6 @@
 
 <p><img src="../images/notification-design-before.png" alt="The notification yukicoder shows"><br><sub>The notification yukicoder shows on its own.</sub></p>
 
-<p><img src="../images/notification-design-after.png" alt="The replaced notification"><br><sub>The replaced notification (Tile design). It also shows the running time and memory.</sub></p>
-
 ## How it works
 
 - Codeforces and yukicoder show their own verdict notifications. When this feature is on, it hides them and shows the same content in the design of [Submission notifications](result-notifier.en.md). It is off by default, and the site's notification is left as it is while it is off.
@@ -16,6 +14,14 @@
 - Notifications it cannot read, such as announcements, are left as the site shows them.
 - If the site shows the same notification in several tabs, a tab you are not using may send a desktop notification.
 - Setting “On-page notifications” to “Keep the site's notification” leaves the site's notification visible and shows no CP Toolkit notification on the page. The same applies with “Use the common setting” while the common setting is “Do not show”. Desktop notifications have their own setting.
+
+## Notification designs
+
+<p><img src="../images/result-notifier-toast-tile.png" alt="Tile design"><br><sub>Tile (default): the verdict in a large tile on the left.</sub></p>
+
+<p><img src="../images/result-notifier-toast-badge.png" alt="Badge design"><br><sub>Badge: a verdict label before the task name.</sub></p>
+
+<p><img src="../images/result-notifier-toast-band.png" alt="Band design"><br><sub>Band: the verdict on a coloured bar at the top.</sub></p>
 
 ## Supported sites
 

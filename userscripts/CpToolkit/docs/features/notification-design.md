@@ -6,8 +6,6 @@
 
 <p><img src="../images/notification-design-before.png" alt="置き換える前の yukicoder の通知"><br><sub>置き換える前の yukicoder の通知。</sub></p>
 
-<p><img src="../images/notification-design-after.png" alt="置き換えた後の通知"><br><sub>置き換えた後の通知（デザインがタイルの例）。実行時間とメモリも表示します。</sub></p>
-
 ## 使い方
 
 - Codeforces と yukicoder は、サイト自身が判定の通知を出します。この機能を ON にすると、その通知を隠して、[提出結果の通知](result-notifier.md)と同じデザインで出し直します。既定は OFF で、OFF の間はサイトの通知のままです。
@@ -16,6 +14,14 @@
 - 読み取れない通知（お知らせなど）は、サイトの表示のままにします。
 - サイトが同じ通知を複数のタブに出す場合は、操作していないタブからデスクトップ通知が出ることがあります。
 - 「画面内の通知」を「サイトの通知のまま」にすると、サイトの通知を隠さず、CP Toolkit の通知も画面内に出しません。「共通の設定に従う」で、共通の設定が「表示しない」のときも同じです。デスクトップ通知は、別の項目で切り替えます。
+
+## 通知のデザイン
+
+<p><img src="../images/result-notifier-toast-tile.png" alt="タイルのデザイン"><br><sub>タイル（既定）：左の大きいタイルに判定を出します。</sub></p>
+
+<p><img src="../images/result-notifier-toast-badge.png" alt="バッジのデザイン"><br><sub>バッジ：問題名の前に判定のラベルを出します。</sub></p>
+
+<p><img src="../images/result-notifier-toast-band.png" alt="帯のデザイン"><br><sub>帯：上の色の帯に判定を出します。</sub></p>
 
 ## 対応サイト
 

@@ -24,7 +24,15 @@ AOJ は、提出ボタンを押した後の提出の記録を探します。判�
 
 paiza には対応していません。AtCoder 以外のサイトは、実際の提出での確認が済んでいません。
 
-<p><img src="../images/result-notifier-toast.png" alt="提出結果の通知" width="480"><br><sub>画面内に出る通知の例。問題名のリンクから、提出の詳細を開けます。</sub></p>
+## 通知のデザイン
+
+同じ AC と WA の通知を、3つのデザインで並べた例です（画像は yukicoder の通知を置き換えたもので、見た目は共通です）。問題名のリンクから、提出の詳細を開けます。
+
+<p><img src="../images/result-notifier-toast-tile.png" alt="タイルのデザイン"><br><sub>タイル（既定）：左の大きいタイルに判定を出します。</sub></p>
+
+<p><img src="../images/result-notifier-toast-badge.png" alt="バッジのデザイン"><br><sub>バッジ：問題名の前に判定のラベルを出します。</sub></p>
+
+<p><img src="../images/result-notifier-toast-band.png" alt="帯のデザイン"><br><sub>帯：上の色の帯に判定を出します。</sub></p>
 
 ## 詳細設定
 
