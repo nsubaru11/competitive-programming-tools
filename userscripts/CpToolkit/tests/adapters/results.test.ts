@@ -99,4 +99,16 @@ describe("Library Checker の提出結果", () => {
 		const {finished} = await source.check([pendingOf("42")]);
 		expect(finished.get("42")).toMatchObject({verdict: "AC", title: "Static Range Sum", metrics: ["569 ms", "4 KiB"]});
 	});
+
+	test("判定を始めた直後の「-」や途中の状態では、通知しない", async () => {
+		const overview = {status: "WJ", time: -1, memory: -1};
+		const source = new LibraryCheckerResultSource(new FakeHttpClient(() => ok({overview})), new FakeTicker(), SUBMIT_TARGET);
+		for (const status of ["WJ", "-", "Fetching", "Compiling", "0/20", ""]) {
+			overview.status = status;
+			const {finished, ok: read} = await source.check([pendingOf("42")]);
+			expect([status, finished.size, read]).toEqual([status, 0, true]);
+		}
+		overview.status = "CE";
+		expect((await source.check([pendingOf("42")])).finished.get("42")).toMatchObject({verdict: "CE", metrics: []});
+	});
 });

@@ -245,7 +245,7 @@ Local Runner の既定の URL は `http://localhost:8080` です。利用者に�
 | Codeforces      | 通知の `.jGrowl-notification`（`.message` は判定の文だけ）と、自分の提出一覧 `/submissions/<handle>` の `tr[data-submission-id]`。判定は `submissionverdict` 属性（公開 API の `user.status` は2秒に1回までの制限があるので使わない） |
 | yukicoder       | 通知（Noty）の `.noty_bar`。`.noty_body` は、問題名、`/submissions/<id>` へのリンク、判定の順。提出の詳細ページの表から実行時間とメモリを読む                                                                                         |
 | AOJ             | ページが使う API の `self` と `submission_records`。`status` は番号で、`cpuTime` は100分の1秒の単位                                                                                                                                   |
-| Library Checker | 公開 API の `submissions/<id>`（別のホストなので `GM_xmlhttpRequest` で読む。`time` は秒の単位）                                                                                                                                      |
+| Library Checker | 公開 API の `submissions/<id>`（別のホストなので `GM_xmlhttpRequest` で読む。`time` は秒の単位）。判定の開始直後は数秒間 `-` になるので、終わりの判定の一覧に無い状態は判定中とみなす                                                 |
 
 ## 統合しないスクリプト
 

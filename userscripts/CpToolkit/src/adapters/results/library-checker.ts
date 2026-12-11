@@ -10,7 +10,12 @@ import {onSubmitClick} from "./submit-click";
 /** data/judges/library-checker.yaml の connect と同じホスト。 */
 const API_URL = "https://v3.api.judge.yosupo.jp";
 const SUBMISSION_PATH = /^\/submission\/(\d+)\/?$/;
-const PENDING_PATTERN = /^(?:|WJ|Fetching|Compiling|Judging|\d+\s*\/\s*\d+)$/;
+/**
+ * 判定が終わったことを表す状態。ほかの状態(待ち行列の WJ、判定を始めた直後の「-」、Fetching、Compiling、「3/20」など)は、
+ * すべて判定中として扱う。判定サーバーは途中の状態を3秒ごとにしか保存しないので、「-」のまま数秒たつことがある。
+ * 一覧は、サイトの判定の説明(JudgeStatusList)と判定サーバー(judge/judge.go、judge/submission.go)にある状態。
+ */
+const FINAL_STATUSES: ReadonlySet<string> = new Set(["AC", "WA", "RE", "TLE", "MLE", "PE", "Fail", "CE", "ICE", "IE", "ITLE", "Unknown"]);
 const URL_CHECK_INTERVAL_MS = 500;
 /** 提出ボタンを押してから、提出のページへ移るのを待つ時間。 */
 const NAVIGATION_TIMEOUT_MS = 60_000;
@@ -67,7 +72,7 @@ export class LibraryCheckerResultSource implements ResultSource {
 			const {overview} = safeJsonParse<{overview?: Overview}>(response.text, {});
 			if (response.status !== 200 || !overview) return false;
 			const {status = "", problem_title: title, time, memory} = overview;
-			if (PENDING_PATTERN.test(status)) return true;
+			if (!FINAL_STATUSES.has(status)) return true;
 			finished.set(id, {
 				verdict: status,
 				...(title !== undefined && {title}),

@@ -8802,7 +8802,7 @@ ${reason}`
 	// CpToolkit/src/adapters/results/library-checker.ts
 	var API_URL = "https://v3.api.judge.yosupo.jp";
 	var SUBMISSION_PATH = /^\/submission\/(\d+)\/?$/;
-	var PENDING_PATTERN = /^(?:|WJ|Fetching|Compiling|Judging|\d+\s*\/\s*\d+)$/;
+	var FINAL_STATUSES = new Set(["AC", "WA", "RE", "TLE", "MLE", "PE", "Fail", "CE", "ICE", "IE", "ITLE", "Unknown"]);
 	var URL_CHECK_INTERVAL_MS = 500;
 	var NAVIGATION_TIMEOUT_MS = 60000;
 
@@ -8850,7 +8850,7 @@ ${reason}`
 				const {overview} = safeJsonParse(response.text, {});
 				if (response.status !== 200 || !overview) return false;
 				const {status = "", problem_title: title, time, memory} = overview;
-				if (PENDING_PATTERN.test(status)) return true;
+				if (!FINAL_STATUSES.has(status)) return true;
 				finished.set(id, {
 					verdict: status,
 					...(title !== undefined && {title}),
