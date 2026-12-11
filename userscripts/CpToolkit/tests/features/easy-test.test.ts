@@ -661,8 +661,16 @@ describe("Easy Test の結果の表示", () => {
 	const memoryCell = (result: Partial<RunResult>): string | null => {
 		const view = createResultView(((key: string) => key) as Translate);
 		view.show({status: "OK", input: "", ...result});
-		return view.element.querySelectorAll("td")[2]!.textContent;
+		return view.element.querySelectorAll("td")[3]!.textContent;
 	};
+
+	test("結果の表の先頭に、判定を色を付けて出す", () => {
+		const view = createResultView(((key: string) => key) as Translate);
+		view.show({status: "WA", input: "", output: "1"});
+		const cell = view.element.querySelector("td")!;
+		expect(cell.textContent).toBe("WA");
+		expect(cell.dataset.tone).toBe("warning");
+	});
 
 	test("判定サーバーの使用量と、Local Runner の累積の割り当て量を区別する", () => {
 		expect(memoryCell({memory: 2048})).toBe("2048 KB");

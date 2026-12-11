@@ -46,6 +46,14 @@ describe("AOJ の提出結果", () => {
 		expect(found[0]?.id).toStartWith("after:");
 	});
 
+	test("押したときの問題名を覚える", () => {
+		const source = new AojResultSource(respond([]), new MemoryStore());
+		const {found, stop, click} = watchClicks(source, `<div class="problemBody"><h1>Hello World</h1></div><div class="editorFooter"><button class="submitBtn" id="submit">Submit</button></div>`);
+		click();
+		stop();
+		expect(found[0]?.taskName).toBe("Hello World");
+	});
+
 	test("押した後の記録を結果にし、前の提出は使わない", async () => {
 		const now = Date.now();
 		const source = new AojResultSource(respond([record(11, 1, now + 1000), record(10, 4, now - 60_000)]), new MemoryStore());

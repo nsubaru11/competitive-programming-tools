@@ -3,6 +3,30 @@ import {resolveFamily} from "@domain/execution/language";
 import type {JudgeLanguage} from "@domain/execution/result";
 import type {JudgeMounts, JudgeSite, SampleCase} from "@application/ports/judge-site";
 
+/** element の後ろの最初の pre。Easy Test+ が置いた Run ボタンは飛ばし、次の見出しまでに無ければ null。 */
+export function nextPre(element: Element): Element | null {
+	let next = element.nextElementSibling;
+	while (next && next.tagName !== "PRE" && !/^H\d$/.test(next.tagName)) next = next.nextElementSibling;
+	return next?.tagName === "PRE" ? next : null;
+}
+
+/** 見出しと pre の並びから入出力例を読む。1つでも組にならなければ、一部だけで合格にしないように空を返す。 */
+export function samplesAfter(inputHeadings: readonly Element[], outputOf: (input: Element) => Element | null): SampleCase[] {
+	const samples: SampleCase[] = [];
+	for (const heading of inputHeadings) {
+		const input = nextPre(heading);
+		const output = input && outputOf(input);
+		if (!input || !output) return [];
+		samples.push({
+			title: `Sample ${samples.length + 1}`,
+			input: input.textContent ?? "",
+			output: output.textContent ?? "",
+			anchors: [heading],
+		});
+	}
+	return samples;
+}
+
 /**
  * ページを読み込み直さずに問題が切り替わるサイト(AOJ、Library Checker)の、共通の操作。
  * 画面もエディタも作り直されるので、要素は持たず、使うたびに探す。

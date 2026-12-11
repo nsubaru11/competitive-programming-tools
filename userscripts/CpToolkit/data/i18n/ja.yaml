@@ -352,6 +352,7 @@ easyTest.standardInput: 標準入力
 easyTest.standardOutput: 標準出力
 easyTest.standardError: 標準エラー出力
 easyTest.expectedOutput: 期待する出力
+easyTest.verdict: 判定
 easyTest.exitCode: 終了コード
 easyTest.execTime: 実行時間
 easyTest.memory: メモリ

@@ -21,6 +21,7 @@ export function createResultView(translate: Translate): {element: HTMLElement; s
 	const error = resultField(translate("easyTest.standardError"), 5);
 	expected.element.hidden = true;
 	error.element.hidden = true;
+	const verdict = h("td");
 	const exitCode = h("td");
 	const execTime = h("td");
 	const memory = h("td");
@@ -37,11 +38,12 @@ export function createResultView(translate: Translate): {element: HTMLElement; s
 				h(
 					"tr",
 					{},
+					h("th", {textContent: translate("easyTest.verdict")}),
 					h("th", {textContent: translate("easyTest.exitCode")}),
 					h("th", {textContent: translate("easyTest.execTime")}),
 					h("th", {textContent: translate("easyTest.memory")}),
 				),
-				h("tr", {}, exitCode, execTime, memory),
+				h("tr", {}, verdict, exitCode, execTime, memory),
 			),
 		),
 		h("div", {className: "result-outputs"}, output.element, error.element),
@@ -51,6 +53,9 @@ export function createResultView(translate: Translate): {element: HTMLElement; s
 		show(result) {
 			const tone = toneOf(result.status);
 			if (tone) output.textarea.dataset.tone = tone;
+			verdict.textContent = result.status;
+			const verdictTone = result.status === "IE" ? "danger" : tone;
+			if (verdictTone) verdict.dataset.tone = verdictTone;
 			input.textarea.value = result.input;
 			output.textarea.value = result.output ?? "";
 			if (result.expectedOutput !== undefined) {

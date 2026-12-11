@@ -335,6 +335,18 @@ describe("AOJ", () => {
 		expect(samples[0]?.anchors).toEqual([document.querySelector("h2")!]);
 	});
 
+	test("API に入出力例が無ければ、問題文の見出しの後の pre から読む", async () => {
+		history.replaceState(null, "", "/challenges/sources/JAG/Prelim/2880");
+		document.body.innerHTML = `<div class="problemBody"><h2>サンプル</h2><h3>サンプル入力 1</h3><pre>1</pre><h3>サンプル出力 1</h3><pre>Yes</pre>
+			<h3>サンプル入力 2</h3><pre>2</pre><h3>サンプル出力 2</h3><pre>No</pre></div>`;
+		const empty = new FakeHttpClient(() => ({status: 200, text: "[]"}));
+		const samples = await new AojSite(empty).samples();
+		expect(samples.map(({input, output}) => [input, output])).toEqual([["1", "Yes"], ["2", "No"]]);
+		// 出力が無い例があれば、一部だけを返さない
+		document.querySelector(".problemBody")!.insertAdjacentHTML("beforeend", "<h3>サンプル入力 3</h3><pre>3</pre>");
+		expect(await new AojSite(empty).samples()).toEqual([]);
+	});
+
 	test("問題の番号が URL に無ければ、取得しない", async () => {
 		history.replaceState(null, "", "/courses/lesson/2/ITP1/1");
 		const http = api();

@@ -12,6 +12,15 @@
 	height: auto;
 }
 
+/* 長い問題名は2行までにして、通知が縦に伸びないようにする */
+.toast[data-design] .toast-title {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+}
+
 .toast[data-design] .toast-title a {
 	color: inherit;
 }

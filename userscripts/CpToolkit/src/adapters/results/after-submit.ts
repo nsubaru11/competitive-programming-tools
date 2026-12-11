@@ -17,14 +17,18 @@ const GIVE_UP_MS = 3 * 60 * 1000;
 
 export type SubmissionRecord = {readonly id: number; readonly submittedAt: number};
 
-/** isSubmit に当たるクリックがあったら、押した時刻を、判定を待つ提出として found に渡す。監視をやめる関数を返す。 */
-export function watchSubmits(isSubmit: (clicked: Element) => boolean, found: (submissions: readonly PendingSubmission[]) => void): () => void {
+/** isSubmit に当たるクリックがあったら、押した時刻と問題名を、判定を待つ提出として found に渡す。監視をやめる関数を返す。 */
+export function watchSubmits(
+	isSubmit: (clicked: Element) => boolean,
+	found: (submissions: readonly PendingSubmission[]) => void,
+	taskName: () => string = () => "",
+): () => void {
 	let lastClick = 0;
 	return onSubmitClick(isSubmit, () => {
 		const now = Date.now();
 		if (now - lastClick < SAME_SUBMIT_MS) return;
 		lastClick = now;
-		found([{id: `${PREFIX}${now}`, contestId: "", taskName: "", addedAt: now}]);
+		found([{id: `${PREFIX}${now}`, contestId: "", taskName: taskName(), addedAt: now}]);
 	});
 }
 

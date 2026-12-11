@@ -23,7 +23,7 @@ Easy Test+ is based on [AtCoder Easy Test v2](https://greasyfork.org/scripts/433
 ### AOJ and Library Checker
 
 - On these two sites, open the settings screen from the Tampermonkey menu and turn the feature on. The buttons are placed again when you move to another problem without reloading the page.
-- AOJ samples come from AOJ's sample API. They are not available on pages whose URL has no problem number, such as the Arena.
+- AOJ samples come from AOJ's sample API; for problems the API has no samples for, they are read from the statement, below headings such as "Sample Input". They are not available on pages whose URL has no problem number, such as the Arena.
 - On Library Checker, choose a language first.
 - Output is compared as text with the allowable error, so a correct answer can show `WA` on problems that accept several outputs.
 - Submitting with "Test & Submit" has not been verified on these two sites.
@@ -48,7 +48,7 @@ Easy Test+ is based on [AtCoder Easy Test v2](https://greasyfork.org/scripts/433
 - Easy Test+ keeps the last code you ran for each task, up to 10 tasks by default. Choose “Restore Last Code” to restore it for the current task.
 - Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to test and submit, <kbd>Alt</kbd>+<kbd>Enter</kbd> to test all samples, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>D</kbd> to toggle the bottom panel. You can change the keys in the detailed settings of [Keyboard shortcuts](keyboard-shortcuts.en.md).
 
-<p><img src="../images/easy-test-panel.png" alt="Result for each sample"><br><sub>The bottom panel. Switch samples with the tabs at the top. It shows the expected output, standard input, exit code, time, memory and standard output.</sub></p>
+<p><img src="../images/easy-test-panel.png" alt="Result for each sample"><br><sub>The bottom panel. Switch samples with the tabs at the top. It shows the expected output, standard input, verdict, exit code, time, memory and standard output.</sub></p>
 
 ## Detailed settings
 

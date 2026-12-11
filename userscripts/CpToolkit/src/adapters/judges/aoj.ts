@@ -2,7 +2,7 @@ import {safeJsonParse} from "@atcoder-tools/shared";
 import type {JudgeMounts, SampleCase} from "@application/ports/judge-site";
 import type {HttpClient} from "@application/ports/services";
 import {type AceEditor, pageGlobals} from "@adapters/page/globals";
-import {SinglePageSite} from "./single-page-site";
+import {nextPre, samplesAfter, SinglePageSite} from "./single-page-site";
 
 /** data/judges/aoj.yaml の connect と同じホスト。問題文の言語に関係なく、入出力例を取得できる。 */
 const SAMPLE_API_URL = "https://judgedat.u-aizu.ac.jp/testcases/samples/";
@@ -21,6 +21,18 @@ function sampleHeadings(): Element[] {
 		const text = heading.textContent ?? "";
 		return /sample|example|例|サンプル/i.test(text) && /input|入力/i.test(text) && !/output|出力/i.test(text);
 	});
+}
+
+/** 入力の pre の次の見出しが出力なら、その pre。 */
+function outputAfter(input: Element): Element | null {
+	let next = input.nextElementSibling;
+	while (next && !/^H\d$/.test(next.tagName)) next = next.nextElementSibling;
+	return next && /output|出力/i.test(next.textContent ?? "") ? nextPre(next) : null;
+}
+
+/** 表示している問題の名前。見出しの無い問題では空。 */
+export function aojProblemName(): string {
+	return document.querySelector(".problemBody h1")?.textContent?.trim() ?? "";
 }
 
 /** 提出のボタン。「Sign In」や「Clear」も同じクラスを持つので、文言で選ぶ。ログインしていなければ null。 */
@@ -45,7 +57,8 @@ export class AojSite extends SinglePageSite {
 		const footer = document.querySelector(FOOTER);
 		return {
 			testButtons: footer,
-			results: footer?.closest(".wrapper") ?? null,
+			// エディタの枠の末尾。ジャッジの結果の表より前になる
+			results: footer?.parentElement ?? null,
 		};
 	}
 
@@ -76,11 +89,13 @@ export class AojSite extends SinglePageSite {
 		aojSubmitButton()?.click();
 	}
 
+	/** API の入出力例を使う。API に無い問題(新しめの JAG など)は、問題文から読む。 */
 	async samples(): Promise<readonly SampleCase[]> {
 		const problemId = PROBLEM_ID_PATTERN.exec(location.pathname)?.[1];
 		if (!problemId) return [];
 		const samples = await this.fetchSamples(problemId);
 		const headings = sampleHeadings();
+		if (samples.length === 0) return samplesAfter(headings, outputAfter);
 		return samples.map((sample, index) => {
 			const heading = headings.length === samples.length ? headings[index] : undefined;
 			return {title: `Sample ${index + 1}`, input: sample.in, output: sample.out, anchors: heading ? [heading] : []};

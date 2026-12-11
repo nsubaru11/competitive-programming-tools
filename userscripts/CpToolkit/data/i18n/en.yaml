@@ -351,6 +351,7 @@ easyTest.standardInput: Standard input
 easyTest.standardOutput: Standard output
 easyTest.standardError: Standard error
 easyTest.expectedOutput: Expected output
+easyTest.verdict: Verdict
 easyTest.exitCode: Exit code
 easyTest.execTime: Time
 easyTest.memory: Memory

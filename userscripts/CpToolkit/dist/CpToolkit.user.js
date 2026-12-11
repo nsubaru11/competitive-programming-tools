@@ -3305,6 +3305,15 @@ button:hover {
 	height: auto;
 }
 
+/* 長い問題名は2行までにして、通知が縦に伸びないようにする */
+.toast[data-design] .toast-title {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+}
+
 .toast[data-design] .toast-title a {
 	color: inherit;
 }
@@ -3460,7 +3469,7 @@ ${verdict_default}`,
 			h(
 				"div",
 				{className: "toast-body"},
-				h("div", {className: "toast-title"}, heading),
+				h("div", {className: "toast-title", ...(verdict && {title})}, heading),
 				h("div", {className: "toast-detail", textContent: detail}),
 				...(more ? [moreElement(more)] : []),
 			),
@@ -5643,6 +5652,7 @@ button.cp-button.disabled {
 		"easyTest.standardOutput": "Standard output",
 		"easyTest.standardError": "Standard error",
 		"easyTest.expectedOutput": "Expected output",
+		"easyTest.verdict": "Verdict",
 		"easyTest.exitCode": "Exit code",
 		"easyTest.execTime": "Time",
 		"easyTest.memory": "Memory",
@@ -6000,6 +6010,7 @@ button.cp-button.disabled {
 		"easyTest.standardOutput": "標準出力",
 		"easyTest.standardError": "標準エラー出力",
 		"easyTest.expectedOutput": "期待する出力",
+		"easyTest.verdict": "判定",
 		"easyTest.exitCode": "終了コード",
 		"easyTest.execTime": "実行時間",
 		"easyTest.memory": "メモリ",
@@ -6969,6 +6980,28 @@ ${reason}`
 	}
 
 	// CpToolkit/src/adapters/judges/single-page-site.ts
+	function nextPre(element) {
+		let next = element.nextElementSibling;
+		while (next && next.tagName !== "PRE" && !/^H\d$/.test(next.tagName)) next = next.nextElementSibling;
+		return next?.tagName === "PRE" ? next : null;
+	}
+
+	function samplesAfter(inputHeadings, outputOf) {
+		const samples = [];
+		for (const heading of inputHeadings) {
+			const input = nextPre(heading);
+			const output = input && outputOf(input);
+			if (!input || !output) return [];
+			samples.push({
+				title: `Sample ${samples.length + 1}`,
+				input: input.textContent ?? "",
+				output: output.textContent ?? "",
+				anchors: [heading],
+			});
+		}
+		return samples;
+	}
+
 	class SinglePageSite {
 		taskUri() {
 			return location.href;
@@ -7037,6 +7070,16 @@ ${reason}`
 		});
 	}
 
+	function outputAfter(input) {
+		let next = input.nextElementSibling;
+		while (next && !/^H\d$/.test(next.tagName)) next = next.nextElementSibling;
+		return next && /output|出力/i.test(next.textContent ?? "") ? nextPre(next) : null;
+	}
+
+	function aojProblemName() {
+		return document.querySelector(".problemBody h1")?.textContent?.trim() ?? "";
+	}
+
 	function aojSubmitButton() {
 		const buttons = [...document.querySelectorAll(`${FOOTER} .submitBtn`)];
 		return buttons.find((button) => button.textContent?.trim() === "Submit") ?? null;
@@ -7058,7 +7101,7 @@ ${reason}`
 			const footer = document.querySelector(FOOTER);
 			return {
 				testButtons: footer,
-				results: footer?.closest(".wrapper") ?? null,
+				results: footer?.parentElement ?? null,
 			};
 		}
 
@@ -7094,6 +7137,7 @@ ${reason}`
 			if (!problemId) return [];
 			const samples = await this.fetchSamples(problemId);
 			const headings = sampleHeadings();
+			if (samples.length === 0) return samplesAfter(headings, outputAfter);
 			return samples.map((sample, index) => {
 				const heading = headings.length === samples.length ? headings[index] : undefined;
 				return {
@@ -7586,12 +7630,6 @@ ${reason}`
 		);
 	}
 
-	function nextPre(element) {
-		let next = element.nextElementSibling;
-		while (next && next.tagName !== "PRE" && !/^H\d$/.test(next.tagName)) next = next.nextElementSibling;
-		return next?.tagName === "PRE" ? next : null;
-	}
-
 	class LibraryCheckerSite extends SinglePageSite {
 		id = "libraryChecker";
 		languageOption = '[role="option"]';
@@ -7641,19 +7679,7 @@ ${reason}`
 		}
 
 		async samples() {
-			const samples = [];
-			for (const heading of sampleHeadings2()) {
-				const input = nextPre(heading);
-				const output = input && nextPre(input);
-				if (!input || !output) return [];
-				samples.push({
-					title: `Sample ${samples.length + 1}`,
-					input: input.textContent ?? "",
-					output: output.textContent ?? "",
-					anchors: [heading],
-				});
-			}
-			return samples;
+			return samplesAfter(sampleHeadings2(), nextPre);
 		}
 	}
 
@@ -8551,13 +8577,13 @@ ${reason}`
 	var CLOCK_SKEW_MS = 1e4;
 	var GIVE_UP_MS = 3 * 60 * 1000;
 
-	function watchSubmits(isSubmit, found) {
+	function watchSubmits(isSubmit, found, taskName = () => "") {
 		let lastClick = 0;
 		return onSubmitClick(isSubmit, () => {
 			const now = Date.now();
 			if (now - lastClick < SAME_SUBMIT_MS) return;
 			lastClick = now;
-			found([{id: `${PREFIX}${now}`, contestId: "", taskName: "", addedAt: now}]);
+			found([{id: `${PREFIX}${now}`, contestId: "", taskName: taskName(), addedAt: now}]);
 		});
 	}
 
@@ -8632,7 +8658,7 @@ ${reason}`
 		}
 
 		watch(found) {
-			return watchSubmits((clicked) => aojSubmitButton()?.contains(clicked) === true, found);
+			return watchSubmits((clicked) => aojSubmitButton()?.contains(clicked) === true, found, aojProblemName);
 		}
 
 		async check(submissions) {
@@ -11316,7 +11342,13 @@ ${inner}
 	}
 
 	// CpToolkit/src/ui/dock/dock.css
-	var dock_default = `.dock {
+	var dock_default = `/* 開閉ボタンがページの末尾のボタンに重ならないように、同じ高さの余白をページに足す */
+:host {
+	display: block;
+	height: 36px;
+}
+
+.dock {
 	position: fixed;
 	right: 0;
 	bottom: 0;
@@ -11355,7 +11387,7 @@ ${inner}
 
 .dock-panel {
 	width: 100%;
-	background: rgb(0 0 0 / 94%);
+	background: rgb(0 0 0 / 80%);
 	color: #fff;
 	pointer-events: auto;
 }
@@ -11745,6 +11777,10 @@ summary {
 	background: #dff0d8;
 }
 
+.result-stats td[data-tone="warning"] {
+	background: #fcf8e3;
+}
+
 .result-stats td[data-tone="danger"] {
 	background: #f2dede;
 }
@@ -12108,6 +12144,7 @@ ${tooltip_default}`,
 		const error = resultField(translate("easyTest.standardError"), 5);
 		expected.element.hidden = true;
 		error.element.hidden = true;
+		const verdict = h("td");
 		const exitCode = h("td");
 		const execTime = h("td");
 		const memory = h("td");
@@ -12124,11 +12161,12 @@ ${tooltip_default}`,
 					h(
 						"tr",
 						{},
+						h("th", {textContent: translate("easyTest.verdict")}),
 						h("th", {textContent: translate("easyTest.exitCode")}),
 						h("th", {textContent: translate("easyTest.execTime")}),
 						h("th", {textContent: translate("easyTest.memory")}),
 					),
-					h("tr", {}, exitCode, execTime, memory),
+					h("tr", {}, verdict, exitCode, execTime, memory),
 				),
 			),
 			h("div", {className: "result-outputs"}, output.element, error.element),
@@ -12138,6 +12176,9 @@ ${tooltip_default}`,
 			show(result) {
 				const tone = toneOf(result.status);
 				if (tone) output.textarea.dataset.tone = tone;
+				verdict.textContent = result.status;
+				const verdictTone = result.status === "IE" ? "danger" : tone;
+				if (verdictTone) verdict.dataset.tone = verdictTone;
 				input.textarea.value = result.input;
 				output.textarea.value = result.output ?? "";
 				if (result.expectedOutput !== undefined) {
@@ -14242,7 +14283,7 @@ ${efficient_layout_default}`);
 			const pending = new PendingSubmissions(state, source.site);
 			const notify = (submission, result) => {
 				announceResult(
-					{...result, title: result.title ?? submission.taskName},
+					{...result, title: submission.taskName || (result.title ?? "")},
 					options,
 					notifier,
 					`result-notifier:${submission.id}`,

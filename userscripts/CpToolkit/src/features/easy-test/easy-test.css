@@ -189,6 +189,10 @@ summary {
 	background: #dff0d8;
 }
 
+.result-stats td[data-tone="warning"] {
+	background: #fcf8e3;
+}
+
 .result-stats td[data-tone="danger"] {
 	background: #f2dede;
 }

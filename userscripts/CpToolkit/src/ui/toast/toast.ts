@@ -128,7 +128,7 @@ function present(placed: PlacedToast): void {
 		h(
 			"div",
 			{className: "toast-body"},
-			h("div", {className: "toast-title"}, heading),
+			h("div", {className: "toast-title", ...(verdict && {title})}, heading),
 			h("div", {className: "toast-detail", textContent: detail}),
 			...(more ? [moreElement(more)] : []),
 		),

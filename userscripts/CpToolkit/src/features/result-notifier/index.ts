@@ -26,7 +26,7 @@ export const resultNotifier = defineFeature({
 		const pending = new PendingSubmissions(state, source.site);
 
 		const notify = (submission: PendingSubmission, result: SubmissionResult): void => {
-			announceResult({...result, title: result.title ?? submission.taskName}, options, notifier, `result-notifier:${submission.id}`);
+			announceResult({...result, title: submission.taskName || (result.title ?? "")}, options, notifier, `result-notifier:${submission.id}`);
 		};
 
 		const report = (submissions: readonly PendingSubmission[], {finished, dropped = [], nextIntervalMs}: CheckOutcome): void => {
