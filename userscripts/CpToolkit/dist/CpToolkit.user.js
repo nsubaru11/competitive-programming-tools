@@ -5125,14 +5125,6 @@ button.cp-button.btn-warning {
 	color: #6c5400;
 }
 
-/* 言語のボタンは、ほかのページのボタンと同じ大きさにして、間隔は並べる側で決める。
-   選択中の言語が、入出力例の「Run」の小さい指定に当たらないように、後に書いて上書きする */
-.cp-language-bar > button.cp-button.btn-sm {
-	margin: 0;
-	padding: 5px 12px;
-	font-size: 13px;
-}
-
 button.cp-button.btn-danger {
 	color: #cf222e;
 }
@@ -13998,6 +13990,35 @@ ${efficient_layout_default}`);
 	margin-top: 4px;
 }
 
+/* AtCoder 以外でも、AtCoder の言語のボタン(Bootstrap 3 の btn-sm)と同じ見た目にする。サイトと page-button.css の指定より優先する */
+.cp-language-bar.cp-atcoder-look > button.btn {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 5px 10px;
+	border: 1px solid #ccc;
+	border-radius: 2px;
+	background: #fff;
+	box-shadow: none;
+	color: #333;
+	font: 400 12px/18px Lato, "Helvetica Neue", Arial, sans-serif;
+}
+
+.cp-language-bar.cp-atcoder-look > button.btn:hover {
+	border-color: #adadad;
+	background: #e6e6e6;
+}
+
+.cp-language-bar.cp-atcoder-look > button.btn.btn-success {
+	border-color: #4cae4c;
+	background: #5cb85c;
+	color: #fff;
+}
+
+.cp-language-bar.cp-atcoder-look > button.btn.btn-success:hover {
+	border-color: #398439;
+	background: #449d44;
+}
+
 /* AOJ では灰色の見出しの欄の中の、最後の行に置く。欄は高さが固定なので、中身に合わせて広げる。
    整形などのボタンは後から欄に足されるので、順番は order で決める */
 .editorwrapper > div.editorHaeder:has(> .cp-language-bar) {
@@ -14070,7 +14091,7 @@ ${efficient_layout_default}`);
 			const {judge, state, translate} = context;
 			const onAtCoder = !judge || judge.id === "atcoder";
 			const pinned = new PinnedLanguages(state, judge?.id);
-			const bar = h("span", {className: "cp-language-bar"});
+			const bar = h("span", {className: onAtCoder ? "cp-language-bar" : "cp-language-bar cp-atcoder-look"});
 			let picker = null;
 			const render = () => {
 				if (!picker) return;
@@ -14083,7 +14104,7 @@ ${efficient_layout_default}`);
 						.map(({id, label}) =>
 							h("button", {
 								type: "button",
-								className: `btn btn-sm ${id === currentId ? "btn-primary" : "btn-default"} ${PAGE_BUTTON_CLASS}`,
+								className: `btn btn-sm ${id === currentId ? "btn-success" : "btn-default"} ${PAGE_BUTTON_CLASS}`,
 								textContent: label,
 								onclick: () => picker?.select(id),
 							}),

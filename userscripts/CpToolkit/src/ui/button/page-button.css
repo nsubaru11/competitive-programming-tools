@@ -52,14 +52,6 @@ button.cp-button.btn-warning {
 	color: #6c5400;
 }
 
-/* 言語のボタンは、ほかのページのボタンと同じ大きさにして、間隔は並べる側で決める。
-   選択中の言語が、入出力例の「Run」の小さい指定に当たらないように、後に書いて上書きする */
-.cp-language-bar > button.cp-button.btn-sm {
-	margin: 0;
-	padding: 5px 12px;
-	font-size: 13px;
-}
-
 button.cp-button.btn-danger {
 	color: #cf222e;
 }

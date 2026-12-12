@@ -37,7 +37,8 @@ export const languageButtons = defineFeature({
 		const onAtCoder = !judge || judge.id === "atcoder";
 		const pinned = new PinnedLanguages(state, judge?.id);
 		// サイトは #select-lang の直下の div を問題の切り替えで隠すので、span に入れる
-		const bar = h("span", {className: "cp-language-bar"});
+		// AtCoder 以外には、AtCoder の見た目を当てる
+		const bar = h("span", {className: onAtCoder ? "cp-language-bar" : "cp-language-bar cp-atcoder-look"});
 		let picker: LanguagePicker | null = null;
 
 		/** 問題を切り替えると選択欄も変わるので、そのたびに作り直す。 */
@@ -47,7 +48,7 @@ export const languageButtons = defineFeature({
 			const currentId = picker.selectedId();
 			bar.replaceChildren(...picker.languages().filter(({id}) => pinnedIds.has(id)).map(({id, label}) => h("button", {
 				type: "button",
-				className: `btn btn-sm ${id === currentId ? "btn-primary" : "btn-default"} ${PAGE_BUTTON_CLASS}`,
+				className: `btn btn-sm ${id === currentId ? "btn-success" : "btn-default"} ${PAGE_BUTTON_CLASS}`,
 				textContent: label,
 				onclick: () => picker?.select(id),
 			})), configButton);

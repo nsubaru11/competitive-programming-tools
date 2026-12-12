@@ -10,6 +10,35 @@
 	margin-top: 4px;
 }
 
+/* AtCoder 以外でも、AtCoder の言語のボタン(Bootstrap 3 の btn-sm)と同じ見た目にする。サイトと page-button.css の指定より優先する */
+.cp-language-bar.cp-atcoder-look > button.btn {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 5px 10px;
+	border: 1px solid #ccc;
+	border-radius: 2px;
+	background: #fff;
+	box-shadow: none;
+	color: #333;
+	font: 400 12px/18px Lato, "Helvetica Neue", Arial, sans-serif;
+}
+
+.cp-language-bar.cp-atcoder-look > button.btn:hover {
+	border-color: #adadad;
+	background: #e6e6e6;
+}
+
+.cp-language-bar.cp-atcoder-look > button.btn.btn-success {
+	border-color: #4cae4c;
+	background: #5cb85c;
+	color: #fff;
+}
+
+.cp-language-bar.cp-atcoder-look > button.btn.btn-success:hover {
+	border-color: #398439;
+	background: #449d44;
+}
+
 /* AOJ では灰色の見出しの欄の中の、最後の行に置く。欄は高さが固定なので、中身に合わせて広げる。
    整形などのボタンは後から欄に足されるので、順番は order で決める */
 .editorwrapper > div.editorHaeder:has(> .cp-language-bar) {

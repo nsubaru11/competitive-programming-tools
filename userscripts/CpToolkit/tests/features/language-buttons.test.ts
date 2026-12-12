@@ -58,14 +58,14 @@ beforeEach(() => {
 describe("languageButtons", () => {
 	test("選んだ言語だけをボタンにし、選択中の言語を強調する", async () => {
 		await start(createSite().site, seeded([java.id, python.id]));
-		expect(languageButton("Java 24")?.classList.contains("btn-primary")).toBe(true);
+		expect(languageButton("Java 24")?.classList.contains("btn-success")).toBe(true);
 		expect(languageButton("Python 3")?.classList.contains("btn-default")).toBe(true);
 	});
 
 	test("ボタンを押すと言語を切り替える", async () => {
 		await start(createSite().site, seeded([python.id]));
 		languageButton("Python 3")?.click();
-		expect(languageButton("Python 3")?.classList.contains("btn-primary")).toBe(true);
+		expect(languageButton("Python 3")?.classList.contains("btn-success")).toBe(true);
 	});
 
 	test("設定画面で選ぶとボタンが増え、保存される", async () => {
@@ -129,7 +129,7 @@ describe("languageButtons", () => {
 		const button = [...bar?.querySelectorAll("button") ?? []].find(({textContent}) => textContent === "Python 3");
 		expect(button?.classList.contains("btn-default")).toBe(true);
 		button?.click();
-		expect(bar?.querySelector(".btn-primary")?.textContent).toBe("Python 3");
+		expect(bar?.querySelector(".btn-success")?.textContent).toBe("Python 3");
 		// 同じ内容を知らせても、ボタンは作り直さない
 		const first = bar?.firstElementChild;
 		report();
