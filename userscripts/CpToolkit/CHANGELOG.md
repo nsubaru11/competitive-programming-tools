@@ -21,7 +21,7 @@
 - 「提出結果の通知」が、AtCoder に加えて AOJ と Library Checker でも使えるようになりました。この2サイトは既定で OFF です。確認を始める操作はサイトごとに違います（[提出結果の通知](docs/features/result-notifier.md#対応サイト)）。AtCoder 以外は、実際の提出での確認が済んでいません。
 - 「提出結果の通知デザイン」を追加しました。Codeforces と yukicoder がもともと出す判定の通知を、CP Toolkit のデザインに置き換えます。既定は OFF です（[提出結果の通知デザイン](docs/features/notification-design.md)）。実際の提出での確認が済んでいません。
 - 提出の通知は、「詳細設定」の「通知のサイズ」で、ほかの通知と別の大きさにできます。
-- ページに置くボタンを、どのサイトでも同じデザインにしました。白地に細い枠で、「Run」と「Test & Submit」は青い文字、選択中の言語は水色で示し、「Run」「Copy」「Restore Last Code」には記号が付きます。AtCoder の問題文の「Copy」や、提出一覧へのリンクなども同じ見た目です。提出の行のボタンは、サイトのボタンと高さをそろえます。
+- ページに置くボタンを、どのサイトでも同じデザインにしました。白地に細い枠で、主な操作の「Run」と「Test & Submit」、選択中の言語は水色の地で示し、「Run」「Copy」「Restore Last Code」には記号が付きます。AtCoder の問題文の「Copy」や、提出一覧へのリンクなども同じ見た目です。提出の行のボタンは、サイトのボタンと高さをそろえます。
 - AtCoder の入出力例の右上の「Copy」は、見出しの横の「Copy」と同じ働きなので表示しないようにしました。
 - AtCoder で、キーボードで移動したボタンに枠が出るようになりました。
 - 「言語の切り替えボタン」が、AtCoder に加えて Codeforces、yukicoder、AOJ、Library Checker でも使えるようになりました。言語の選択欄の下に出る歯車から、ボタンにする言語を選びます（[言語の切り替えボタン](docs/features/language-buttons.md)）。歯車は、CP Toolkit のメニューと同じ形に変えました。

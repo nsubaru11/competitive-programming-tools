@@ -57,18 +57,31 @@
 
 /* 色の意味は Bootstrap のクラスで決める。Run(primary)、Test & Submit と内容のある入力欄(info)、
    選択中の言語(success)、提出の中止(warning)、コードを書き換える操作(danger) */
-:is(.cp-button, #task-statement .btn-copy.btn):is(.btn-primary, .btn-info) {
-	color: #0969da;
-}
-
 :is(.cp-button, #task-statement .btn-copy.btn).btn-info {
 	border-color: #0969da;
+	color: #0969da;
 	font-weight: 600;
 }
 
-:is(.cp-button, #task-statement .btn-copy.btn):is(.btn-primary, .btn-info):hover:not(.disabled, :disabled) {
+:is(.cp-button, #task-statement .btn-copy.btn).btn-info:hover:not(.disabled, :disabled) {
 	border-color: #0969da;
 	background: #eef5fd;
+}
+
+/* 主な操作の Run(primary)と Test & Submit(提出の行の info)は、薄い青の地で目立たせる */
+:is(.cp-button, #task-statement .btn-copy.btn):is(.btn-primary, .btn-info.cp-row) {
+	border-color: #0969da;
+	background: #ddf0ff;
+	color: #0550ae;
+}
+
+:is(.cp-button, #task-statement .btn-copy.btn):is(.btn-primary, .btn-info.cp-row):hover:not(.disabled, :disabled) {
+	border-color: #0969da;
+	background: #cce6ff;
+}
+
+:is(.cp-button, #task-statement .btn-copy.btn):is(.btn-primary, .btn-info.cp-row):active:not(.disabled, :disabled) {
+	background: #b6ddff;
 }
 
 :is(.cp-button, #task-statement .btn-copy.btn).btn-success,
