@@ -1,4 +1,4 @@
-import type {JudgeSite} from "@application/ports/judge-site";
+import type {JudgeSite, SampleBlockRef} from "@application/ports/judge-site";
 import type {PageBridge} from "@application/ports/page-bridge";
 import type {HttpClient} from "@application/ports/services";
 import {watchDomChanges} from "@adapters/page/dom-changes";
@@ -49,18 +49,18 @@ export async function readPageSamples(
 	return site ? await site.samples() : [];
 }
 
-const SAMPLE_BLOCKS: Readonly<Record<string, () => Element[]>> = {
+const SAMPLE_BLOCKS: Readonly<Record<string, () => SampleBlockRef[]>> = {
 	aoj: aojSampleBlocks,
 	libraryChecker: libraryCheckerSampleBlocks,
 };
 
 /**
- * 画面の入出力例の pre を知らせる。読み込み直さずに問題を移るサイトなので、画面が変わるたびに呼ぶ。
+ * 画面の入出力例を知らせる。読み込み直さずに問題を移るサイトなので、画面が変わるたびに呼ぶ。
  * 対象は AOJ と Library Checker だけで、ほかのサイトでは何もしない。
  */
 export function watchSampleBlocks(
 	judgeId: string | undefined,
-	listener: (blocks: readonly Element[]) => void,
+	listener: (blocks: readonly SampleBlockRef[]) => void,
 ): () => void {
 	const read = judgeId === undefined ? undefined : SAMPLE_BLOCKS[judgeId];
 	if (!read) return () => {};

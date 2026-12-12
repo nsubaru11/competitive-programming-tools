@@ -1,5 +1,6 @@
 import {defineFeature} from "@application/feature/definition";
 import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
+import {placeSampleButton} from "@ui/button/sample-buttons";
 import {h} from "@ui/element";
 
 const COPIED_LABEL_MS = 1500;
@@ -17,8 +18,7 @@ export const sampleCopy = defineFeature({
 	start({clipboard, translate, watchSampleBlocks}) {
 		const buttons = new Map<Element, HTMLButtonElement>();
 
-		const createButton = (block: Element): HTMLButtonElement => {
-			const label = translate("statementCopy.copy");
+		const createButton = (block: Element, label: string): HTMLButtonElement => {
 			const button = h("button", {type: "button", className: `btn btn-default btn-sm cp-sample-copy ${PAGE_BUTTON_CLASS}`, textContent: label});
 			button.addEventListener("click", (event) => {
 				event.preventDefault();
@@ -33,17 +33,20 @@ export const sampleCopy = defineFeature({
 		};
 
 		const stop = watchSampleBlocks((found) => {
-			const blocks = new Set(found as readonly Element[]);
+			const blocks = new Set(found.map(({block}) => block as Element));
 			for (const [block, button] of buttons) {
 				if (blocks.has(block) && button.isConnected) continue;
 				button.remove();
 				buttons.delete(block);
 			}
-			for (const block of blocks) {
-				if (buttons.has(block)) continue;
-				const button = createButton(block);
-				block.before(button);
-				buttons.set(block, button);
+			for (const {heading, block, part} of found) {
+				if (buttons.has(block as Element)) continue;
+				// 見出しが入力と出力で同じサイトは、ボタンの名前でどちらを写すか分ける
+				const shared = found.filter((other) => other.heading === heading).length > 1;
+				const key = !shared ? "statementCopy.copy" : part === "input" ? "sampleCopy.input" : "sampleCopy.output";
+				const button = createButton(block as Element, translate(key));
+				placeSampleButton(heading as Element, button, {last: true});
+				buttons.set(block as Element, button);
 			}
 		});
 

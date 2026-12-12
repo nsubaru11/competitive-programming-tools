@@ -8,7 +8,8 @@
 
 ## How it works
 
-- Press “Copy” right above a sample input or output to copy it.
+- Press “Copy” next to the heading of a sample input or output to copy it.
+- Library Checker has no heading for sample outputs, so use “Copy input” and “Copy output” next to a heading such as “#1”.
 - AtCoder, Codeforces and yukicoder have their own buttons, so none are added there.
 
 ## Options

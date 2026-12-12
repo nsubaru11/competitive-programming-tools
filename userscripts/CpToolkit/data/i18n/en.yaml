@@ -82,6 +82,8 @@ statementHighlight.alwaysEmphasizeLimits: Also emphasize limits of 2 sec and 102
 
 sampleCopy.title: Copy samples
 sampleCopy.description: Adds buttons that copy the sample inputs and outputs on AOJ and Library Checker.
+sampleCopy.input: Copy input
+sampleCopy.output: Copy output
 
 statementCopy.title: Copy statement
 statementCopy.description: Copy sections such as the statement and constraints individually or together.

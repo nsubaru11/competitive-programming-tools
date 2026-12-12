@@ -1,8 +1,8 @@
 import {safeJsonParse} from "@atcoder-tools/shared";
-import type {JudgeMounts, SampleCase} from "@application/ports/judge-site";
+import type {JudgeMounts, SampleBlockRef, SampleCase} from "@application/ports/judge-site";
 import type {HttpClient} from "@application/ports/services";
 import {type AceEditor, pageGlobals} from "@adapters/page/globals";
-import {nextPre, samplesAfter, SinglePageSite} from "./single-page-site";
+import {headingText, nextPre, samplesAfter, SinglePageSite} from "./single-page-site";
 
 /** data/judges/aoj.yaml の connect と同じホスト。問題文の言語に関係なく、入出力例を取得できる。 */
 const SAMPLE_API_URL = "https://judgedat.u-aizu.ac.jp/testcases/samples/";
@@ -18,24 +18,33 @@ type ApiSample = {readonly serial: number; readonly in: string; readonly out: st
 /** 問題文の「Sample Input 1」などの見出し。「Output for the Sample Input 1」は除く。 */
 function sampleHeadings(): Element[] {
 	return [...document.querySelectorAll(".problemBody h2, .problemBody h3")].filter((heading) => {
-		const text = heading.textContent ?? "";
+		const text = headingText(heading);
 		return /sample|example|例|サンプル/i.test(text) && /input|入力/i.test(text) && !/output|出力/i.test(text);
 	});
 }
 
-/** 入力の pre の次の見出しが出力なら、その pre。 */
-function outputAfter(input: Element): Element | null {
+/** 入力の pre の次の見出しが出力なら、その見出し。 */
+function outputHeadingAfter(input: Element): Element | null {
 	let next = input.nextElementSibling;
 	while (next && !/^H\d$/.test(next.tagName)) next = next.nextElementSibling;
-	return next && /output|出力/i.test(next.textContent ?? "") ? nextPre(next) : null;
+	return next && /output|出力/i.test(headingText(next)) ? next : null;
 }
 
-/** 画面にある入出力例の pre。 */
-export function aojSampleBlocks(): Element[] {
+function outputAfter(input: Element): Element | null {
+	const heading = outputHeadingAfter(input);
+	return heading && nextPre(heading);
+}
+
+/** 画面にある入出力例。出力にも見出しがある。 */
+export function aojSampleBlocks(): SampleBlockRef[] {
 	return sampleHeadings().flatMap((heading) => {
 		const input = nextPre(heading);
-		const output = input && outputAfter(input);
-		return [input, output].filter((block) => block !== null);
+		if (!input) return [];
+		const outputHeading = outputHeadingAfter(input);
+		const output = outputHeading && nextPre(outputHeading);
+		const blocks: SampleBlockRef[] = [{heading, block: input, part: "input"}];
+		if (outputHeading && output) blocks.push({heading: outputHeading, block: output, part: "output"});
+		return blocks;
 	});
 }
 

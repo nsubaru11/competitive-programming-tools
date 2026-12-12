@@ -5425,6 +5425,8 @@ button.cp-button.disabled {
 		"statementHighlight.alwaysEmphasizeLimits": "Also emphasize limits of 2 sec and 1024 MiB",
 		"sampleCopy.title": "Copy samples",
 		"sampleCopy.description": "Adds buttons that copy the sample inputs and outputs on AOJ and Library Checker.",
+		"sampleCopy.input": "Copy input",
+		"sampleCopy.output": "Copy output",
 		"statementCopy.title": "Copy statement",
 		"statementCopy.description": "Copy sections such as the statement and constraints individually or together.",
 		"statementCopy.format": "Copy format",
@@ -5794,6 +5796,8 @@ button.cp-button.disabled {
 		"statementHighlight.alwaysEmphasizeLimits": "2 秒と 1024 MiB の制限も強調する",
 		"sampleCopy.title": "入出力例のコピー",
 		"sampleCopy.description": "AOJ と Library Checker の入出力例に、内容をコピーするボタンを足します。",
+		"sampleCopy.input": "Copy input",
+		"sampleCopy.output": "Copy output",
 		"statementCopy.title": "問題文のコピー",
 		"statementCopy.description": "問題文や制約などを項目ごとに、またはまとめてコピーできます。",
 		"statementCopy.format": "コピーする形式",
@@ -7078,6 +7082,14 @@ ${reason}`
 		return next?.tagName === "PRE" ? next : null;
 	}
 
+	function headingText(heading) {
+		return [...heading.childNodes]
+			.filter((node) => node.nodeName !== "BUTTON")
+			.map((node) => node.textContent)
+			.join("")
+			.trim();
+	}
+
 	function samplesAfter(inputHeadings, outputOf) {
 		const samples = [];
 		for (const heading of inputHeadings) {
@@ -7108,6 +7120,8 @@ ${reason}`
 			const language = this.language();
 			return language ? [language] : [];
 		}
+
+		buttonsInHeading = true;
 
 		selectLanguage(_id) {
 		}
@@ -7157,22 +7171,31 @@ ${reason}`
 
 	function sampleHeadings() {
 		return [...document.querySelectorAll(".problemBody h2, .problemBody h3")].filter((heading) => {
-			const text = heading.textContent ?? "";
+			const text = headingText(heading);
 			return /sample|example|例|サンプル/i.test(text) && /input|入力/i.test(text) && !/output|出力/i.test(text);
 		});
 	}
 
-	function outputAfter(input) {
+	function outputHeadingAfter(input) {
 		let next = input.nextElementSibling;
 		while (next && !/^H\d$/.test(next.tagName)) next = next.nextElementSibling;
-		return next && /output|出力/i.test(next.textContent ?? "") ? nextPre(next) : null;
+		return next && /output|出力/i.test(headingText(next)) ? next : null;
+	}
+
+	function outputAfter(input) {
+		const heading = outputHeadingAfter(input);
+		return heading && nextPre(heading);
 	}
 
 	function aojSampleBlocks() {
 		return sampleHeadings().flatMap((heading) => {
 			const input = nextPre(heading);
-			const output = input && outputAfter(input);
-			return [input, output].filter((block) => block !== null);
+			if (!input) return [];
+			const outputHeading = outputHeadingAfter(input);
+			const output = outputHeading && nextPre(outputHeading);
+			const blocks = [{heading, block: input, part: "input"}];
+			if (outputHeading && output) blocks.push({heading: outputHeading, block: output, part: "output"});
+			return blocks;
 		});
 	}
 
@@ -7725,16 +7748,17 @@ ${reason}`
 	}
 
 	function sampleHeadings2() {
-		return [...document.querySelectorAll("h3")].filter((heading) =>
-			/^#\d+$/.test(heading.textContent?.trim() ?? ""),
-		);
+		return [...document.querySelectorAll("h3")].filter((heading) => /^#\d+$/.test(headingText(heading)));
 	}
 
 	function libraryCheckerSampleBlocks() {
 		return sampleHeadings2().flatMap((heading) => {
 			const input = nextPre(heading);
-			const output = input && nextPre(input);
-			return [input, output].filter((block) => block !== null);
+			if (!input) return [];
+			const output = nextPre(input);
+			const blocks = [{heading, block: input, part: "input"}];
+			if (output) blocks.push({heading, block: output, part: "output"});
+			return blocks;
 		});
 	}
 
@@ -12090,6 +12114,17 @@ summary {
 		return row;
 	}
 
+	// CpToolkit/src/ui/button/sample-buttons.ts
+	var LAST_ATTRIBUTE2 = "data-cp-sample-button-last";
+
+	function placeSampleButton(heading, button, {last = false} = {}) {
+		button.style.verticalAlign = "middle";
+		const end = heading.querySelector(`:scope > [${LAST_ATTRIBUTE2}]`);
+		if (last) button.setAttribute(LAST_ATTRIBUTE2, "");
+		if (!last && end) end.before(button);
+		else heading.append(button);
+	}
+
 	// CpToolkit/src/ui/tooltip/tooltip.css
 	var tooltip_default = `.tooltip {
 	position: fixed;
@@ -12254,7 +12289,7 @@ ${tooltip_default}`,
 		}
 
 		placeSampleButtons() {
-			const {samples, translate, actions} = this.options;
+			const {site, samples, translate, actions} = this.options;
 			const generation = ++this.generation;
 			samples().then((read) => {
 				if (generation !== this.generation) return;
@@ -12263,9 +12298,13 @@ ${tooltip_default}`,
 					for (const anchor of sample.anchors) {
 						if (!(anchor instanceof Element)) continue;
 						const button = this.createButton(label, "btn-primary btn-sm", () => actions.runSample(sample));
-						button.style.verticalAlign = "top";
 						button.style.marginLeft = "0.5em";
-						anchor.after(button);
+						if (site.buttonsInHeading) {
+							placeSampleButton(anchor, button);
+						} else {
+							button.style.verticalAlign = "top";
+							anchor.after(button);
+						}
 						this.placed.push(button);
 					}
 				}
@@ -15231,8 +15270,7 @@ ${efficient_layout_default}`);
 		live: true,
 		start({clipboard, translate, watchSampleBlocks}) {
 			const buttons = new Map();
-			const createButton = (block) => {
-				const label = translate("statementCopy.copy");
+			const createButton = (block, label) => {
 				const button = h("button", {
 					type: "button",
 					className: `btn btn-default btn-sm cp-sample-copy ${PAGE_BUTTON_CLASS}`,
@@ -15249,16 +15287,22 @@ ${efficient_layout_default}`);
 				return button;
 			};
 			const stop = watchSampleBlocks((found) => {
-				const blocks = new Set(found);
+				const blocks = new Set(found.map(({block}) => block));
 				for (const [block, button] of buttons) {
 					if (blocks.has(block) && button.isConnected) continue;
 					button.remove();
 					buttons.delete(block);
 				}
-				for (const block of blocks) {
+				for (const {heading, block, part} of found) {
 					if (buttons.has(block)) continue;
-					const button = createButton(block);
-					block.before(button);
+					const shared = found.filter((other) => other.heading === heading).length > 1;
+					const key = !shared
+						? "statementCopy.copy"
+						: part === "input"
+							? "sampleCopy.input"
+							: "sampleCopy.output";
+					const button = createButton(block, translate(key));
+					placeSampleButton(heading, button, {last: true});
 					buttons.set(block, button);
 				}
 			});

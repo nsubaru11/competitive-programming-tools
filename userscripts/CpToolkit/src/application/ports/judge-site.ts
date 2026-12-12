@@ -5,6 +5,13 @@ export type SampleCase = TestCase & {
 	readonly anchors: readonly object[];
 };
 
+/** 画面にある入出力例の1つ。見出し(heading)と内容の pre(block)は、要素を型に出さない。 */
+export type SampleBlockRef = {
+	readonly heading: object;
+	readonly block: object;
+	readonly part: "input" | "output";
+};
+
 export type JudgeMounts = {
 	readonly testButtons: object | null;
 	readonly results: object | null;
@@ -14,6 +21,8 @@ export type JudgeMounts = {
 export interface JudgeSite {
 	readonly id: string;
 	readonly mounts: JudgeMounts;
+	/** Run ボタンを、見出しの後ろの行ではなく見出しの中に置くサイト。 */
+	readonly buttonsInHeading?: boolean;
 
 	taskUri(): string;
 

@@ -8,7 +8,8 @@
 
 ## 使い方
 
-- 入力例と出力例のすぐ上の「Copy」を押すと、その内容をコピーします。
+- 入力例と出力例の見出しの横の「Copy」を押すと、その内容をコピーします。
+- Library Checker は出力例に見出しが無いので、「#1」などの見出しの横の「Copy input」と「Copy output」で分けます。
 - AtCoder、Codeforces、yukicoder には、サイトのボタンがあるので足しません。
 
 ## 詳細設定

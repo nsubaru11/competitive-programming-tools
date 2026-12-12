@@ -83,6 +83,8 @@ statementHighlight.alwaysEmphasizeLimits: 2 秒と 1024 MiB の制限も強調�
 
 sampleCopy.title: 入出力例のコピー
 sampleCopy.description: AOJ と Library Checker の入出力例に、内容をコピーするボタンを足します。
+sampleCopy.input: Copy input
+sampleCopy.output: Copy output
 
 statementCopy.title: 問題文のコピー
 statementCopy.description: 問題文や制約などを項目ごとに、またはまとめてコピーできます。

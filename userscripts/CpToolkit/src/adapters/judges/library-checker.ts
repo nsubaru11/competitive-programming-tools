@@ -1,6 +1,6 @@
-import type {JudgeMounts, SampleCase} from "@application/ports/judge-site";
+import type {JudgeMounts, SampleBlockRef, SampleCase} from "@application/ports/judge-site";
 import {type MonacoEditor, pageGlobals} from "@adapters/page/globals";
-import {nextPre, samplesAfter, SinglePageSite} from "./single-page-site";
+import {headingText, nextPre, samplesAfter, SinglePageSite} from "./single-page-site";
 
 /** 提出欄は、エディタを持つフォーム。エディタが作られるまでは null。エディタの部品はフォームの外にもできる。 */
 function submitForm(): HTMLFormElement | null {
@@ -13,15 +13,18 @@ function submitButton(): HTMLButtonElement | null {
 
 /** 入出力例の「#1」などの見出し。 */
 function sampleHeadings(): Element[] {
-	return [...document.querySelectorAll("h3")].filter((heading) => /^#\d+$/.test(heading.textContent?.trim() ?? ""));
+	return [...document.querySelectorAll("h3")].filter((heading) => /^#\d+$/.test(headingText(heading)));
 }
 
-/** 画面にある入出力例の pre。見出しは例ごとに1つで、入力と出力の pre が続く。 */
-export function libraryCheckerSampleBlocks(): Element[] {
+/** 画面にある入出力例。見出しは例ごとに1つで、入力と出力の pre が続く。 */
+export function libraryCheckerSampleBlocks(): SampleBlockRef[] {
 	return sampleHeadings().flatMap((heading) => {
 		const input = nextPre(heading);
-		const output = input && nextPre(input);
-		return [input, output].filter((block) => block !== null);
+		if (!input) return [];
+		const output = nextPre(input);
+		const blocks: SampleBlockRef[] = [{heading, block: input, part: "input"}];
+		if (output) blocks.push({heading, block: output, part: "output"});
+		return blocks;
 	});
 }
 

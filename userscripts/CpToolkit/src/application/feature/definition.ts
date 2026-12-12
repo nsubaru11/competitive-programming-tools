@@ -5,7 +5,7 @@ import {normalizeOptions, type OptionSet, type OptionValues} from "@domain/setti
 import type {LocalRunnerClient} from "@application/execution/local-runner";
 import type {RunnerCatalogService} from "@application/execution/runner-catalog";
 import type {CodeEditorLocator} from "@application/ports/code-editor";
-import type {JudgeSite} from "@application/ports/judge-site";
+import type {JudgeSite, SampleBlockRef} from "@application/ports/judge-site";
 import type {KeyValueStore} from "@application/ports/key-value-store";
 import type {PageBridge} from "@application/ports/page-bridge";
 import type {PagePhase} from "@application/ports/page-lifecycle";
@@ -66,8 +66,8 @@ export type FeatureServices = {
 	readonly shortcuts: ShortcutActions;
 	/** 表示中の問題の入出力例。読めなければ空。Codeforces でも Easy Test+ の画面は作らない。 */
 	readonly samples: () => Promise<readonly TestCase[]>;
-	/** 画面の入出力例の pre を、画面が変わるたびに知らせる。AOJ と Library Checker だけで、要素を型に出さない。 */
-	readonly watchSampleBlocks: (listener: (blocks: readonly object[]) => void) => Disposer;
+	/** 画面の入出力例を、画面が変わるたびに知らせる。AOJ と Library Checker だけ。 */
+	readonly watchSampleBlocks: (listener: (blocks: readonly SampleBlockRef[]) => void) => Disposer;
 	/** 表示中のコンテストの問題の一覧(順番どおり)。対応していないページや、取得できなければ null。 */
 	readonly contestTasks: () => Promise<readonly ContestTask[] | null>;
 	readonly openSettings: () => void;

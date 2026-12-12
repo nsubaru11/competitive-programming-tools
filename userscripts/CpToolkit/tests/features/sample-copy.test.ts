@@ -20,13 +20,14 @@ describe("sampleCopy", () => {
 		document.body.innerHTML = "";
 	});
 
-	test("AOJ の入力と出力の pre の前にボタンを置き、その内容をコピーする", async () => {
+	test("AOJ は入力と出力の見出しの中にボタンを置き、その内容をコピーする", async () => {
 		document.body.innerHTML = `<div class="problemBody"><h2>Sample Input 1</h2><pre>2\n</pre><h2>Output for the Sample Input 1</h2><pre>8\n</pre>
 			<h2>Note</h2><pre>説明の中の pre</pre></div>`;
 		const write = mock((_text: string) => undefined);
 		await run(sampleCopy, "aoj", write);
 
-		expect(buttons().map((button) => button.nextElementSibling?.textContent)).toEqual(["2\n", "8\n"]);
+		expect(buttons().map((button) => button.parentElement?.tagName)).toEqual(["H2", "H2"]);
+		expect(buttons().map((button) => button.textContent)).toEqual(["Copy", "Copy"]);
 		for (const button of buttons()) button.click();
 		expect(write.mock.calls.map(([text]) => text)).toEqual(["2\n", "8\n"]);
 	});
@@ -38,7 +39,8 @@ describe("sampleCopy", () => {
 		document.body.innerHTML = `<h3>#1</h3><pre>1 2</pre><pre>3</pre><h3>#2</h3><pre>4 5</pre><pre>9</pre>`;
 		await frame();
 		await frame();
-		expect(buttons().map((button) => button.nextElementSibling?.textContent)).toEqual(["1 2", "3", "4 5", "9"]);
+		expect(buttons().map((button) => button.parentElement?.tagName)).toEqual(["H3", "H3", "H3", "H3"]);
+		expect(buttons().map((button) => button.textContent)).toEqual(["Copy input", "Copy output", "Copy input", "Copy output"]);
 
 		// 別の問題に移ったら、新しい入出力例に置き直す
 		document.body.innerHTML = `<h3>#1</h3><pre>7</pre><pre>7</pre>`;

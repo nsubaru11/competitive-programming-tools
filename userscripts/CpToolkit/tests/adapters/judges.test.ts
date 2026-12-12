@@ -377,8 +377,8 @@ describe("Library Checker", () => {
 		document.querySelector("input")!.value = "";
 		expect(site.language()).toBeNull();
 		expect(await site.samples()).toMatchObject([{title: "Sample 1", input: "1 2", output: "3"}]);
-		// Run ボタンを置いた後も、同じように読める
-		document.querySelector("h3")!.after(document.createElement("button"));
+		// 見出しの中に Run ボタンを置いた後も、同じように読める
+		document.querySelector("h3")!.append(Object.assign(document.createElement("button"), {textContent: "Run"}));
 		expect(await site.samples()).toMatchObject([{input: "1 2", output: "3"}]);
 		expect(site.mounts.testButtons).toBe(document.querySelector("form button")!.parentElement!);
 	});

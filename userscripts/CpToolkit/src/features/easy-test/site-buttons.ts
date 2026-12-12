@@ -4,6 +4,7 @@ import type {JudgeSite, SampleCase} from "@application/ports/judge-site";
 import {SHORTCUT_ACTIONS, type ShortcutActions} from "@application/shortcuts/shortcut-actions";
 import {placeCodeTool} from "@ui/button/code-tools";
 import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
+import {placeSampleButton} from "@ui/button/sample-buttons";
 import {h} from "@ui/element";
 import {addTooltip} from "@ui/tooltip/tooltip";
 
@@ -117,7 +118,7 @@ export class SiteButtons {
 	}
 
 	placeSampleButtons(): void {
-		const {samples, translate, actions} = this.options;
+		const {site, samples, translate, actions} = this.options;
 		const generation = ++this.generation;
 		void samples().then((read) => {
 			if (generation !== this.generation) return;
@@ -126,9 +127,13 @@ export class SiteButtons {
 				for (const anchor of sample.anchors) {
 					if (!(anchor instanceof Element)) continue;
 					const button = this.createButton(label, "btn-primary btn-sm", () => actions.runSample(sample));
-					button.style.verticalAlign = "top";
 					button.style.marginLeft = "0.5em";
-					anchor.after(button);
+					if (site.buttonsInHeading) {
+						placeSampleButton(anchor, button);
+					} else {
+						button.style.verticalAlign = "top";
+						anchor.after(button);
+					}
 					this.placed.push(button);
 				}
 			}

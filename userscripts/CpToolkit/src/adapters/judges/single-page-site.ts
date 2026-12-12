@@ -4,11 +4,16 @@ import {resolveFamily} from "@domain/execution/language";
 import type {JudgeLanguage} from "@domain/execution/result";
 import type {JudgeMounts, JudgeSite, SampleCase} from "@application/ports/judge-site";
 
-/** element の後ろの最初の pre。Easy Test+ が置いた Run ボタンは飛ばし、次の見出しまでに無ければ null。 */
+/** element の後ろの最初の pre。間の要素は飛ばし、次の見出しまでに無ければ null。 */
 export function nextPre(element: Element): Element | null {
 	let next = element.nextElementSibling;
 	while (next && next.tagName !== "PRE" && !/^H\d$/.test(next.tagName)) next = next.nextElementSibling;
 	return next?.tagName === "PRE" ? next : null;
+}
+
+/** 見出しの文字。見出しの行に置いた Run や Copy のボタンの文字は含めない。 */
+export function headingText(heading: Element): string {
+	return [...heading.childNodes].filter((node) => node.nodeName !== "BUTTON").map((node) => node.textContent).join("").trim();
 }
 
 /** 見出しと pre の並びから入出力例を読む。1つでも組にならなければ、一部だけで合格にしないように空を返す。 */
@@ -68,6 +73,9 @@ export abstract class SinglePageSite implements JudgeSite {
 		const language = this.language();
 		return language ? [language] : [];
 	}
+
+	/** Run ボタンは、下の行ではなく見出しの行に置く。 */
+	readonly buttonsInHeading = true;
 
 	/** 言語の切り替えは、この画面では使わない。 */
 	selectLanguage(_id: string): void {
