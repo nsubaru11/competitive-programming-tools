@@ -5156,6 +5156,11 @@ a:focus > .cp-settings-entry {
 	--cp-radius: 4px;
 }
 
+/* AOJ: 下の欄は、上の余白を付けるとサイトのボタンより下がる */
+.editorwrapper > .editorFooter > .cp-button {
+	--cp-margin: 0 0 3px 6px;
+}
+
 /* AOJ はエディタの上下の欄の高さを固定してはみ出しを隠すので、ボタンが折り返すと押せなくなる。欄を中身に合わせて広げる */
 .editorwrapper > :is(.editorHaeder, .editorFooter):has(> .cp-button) {
 	display: flow-root;
@@ -5184,6 +5189,8 @@ a:focus > .cp-settings-entry {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
+	/* flex の行で、高いサイトのボタンと並んでも上に寄せない */
+	align-self: center;
 	gap: 5px;
 	vertical-align: middle;
 	border: 1px solid #d0d7de;
@@ -5201,7 +5208,6 @@ a:focus > .cp-settings-entry {
 
 :is(.cp-button, #task-statement .btn-copy.btn):not(.cp-site-size) {
 	height: var(--cp-height, 26px);
-	min-width: var(--cp-height, 26px);
 	padding: var(--cp-padding, 0 9px);
 	border-radius: var(--cp-radius, 6px);
 	font-size: var(--cp-font-size, 12px);

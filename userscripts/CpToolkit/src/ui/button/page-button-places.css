@@ -83,6 +83,11 @@
 	--cp-radius: 4px;
 }
 
+/* AOJ: 下の欄は、上の余白を付けるとサイトのボタンより下がる */
+.editorwrapper > .editorFooter > .cp-button {
+	--cp-margin: 0 0 3px 6px;
+}
+
 /* AOJ はエディタの上下の欄の高さを固定してはみ出しを隠すので、ボタンが折り返すと押せなくなる。欄を中身に合わせて広げる */
 .editorwrapper > :is(.editorHaeder, .editorFooter):has(> .cp-button) {
 	display: flow-root;
