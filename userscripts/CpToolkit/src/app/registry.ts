@@ -19,6 +19,7 @@ import {notificationDesign} from "@features/result-notifier/design";
 import {resultNotifier} from "@features/result-notifier/index";
 import {sourceComments} from "@features/source-comments/index";
 import {standingsLap} from "@features/standings-lap/index";
+import {sampleCopy} from "@features/sample-copy/index";
 import {statementCopy} from "@features/statement-copy/index";
 import {statementHighlight} from "@features/statement-highlight/index";
 import {stringCopy} from "@features/string-copy/index";
@@ -41,6 +42,7 @@ export const features: readonly Feature[] = [
 	statementHighlight,
 	variableHover,
 	statementCopy,
+	sampleCopy,
 	stringCopy,
 	efficientLayout,
 	submissionQuery,

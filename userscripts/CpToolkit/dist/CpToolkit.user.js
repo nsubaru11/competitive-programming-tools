@@ -3,9 +3,9 @@
 // @name:en        CP Toolkit
 // @namespace      https://github.com/nsubaru11
 // @version        3.6.0
-// @description    入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全33機能をまとめた UserScript です。機能ごとに ON/OFF できます。
-// @description:en 33 individually configurable features for competitive programming, primarily on AtCoder, including side-by-side samples, verdict notifications and a Tasks dropdown.
-// @description:ja 入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全33機能をまとめた UserScript です。機能ごとに ON/OFF できます。
+// @description    入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
+// @description:en 34 individually configurable features for competitive programming, primarily on AtCoder, including side-by-side samples, verdict notifications and a Tasks dropdown.
+// @description:ja 入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
 // @author         nsubaru
 // @license        MIT AND Apache-2.0 AND 0BSD
 // @homepageURL    https://github.com/nsubaru11/competitive-programming-tools/tree/main/userscripts/CpToolkit
@@ -5079,8 +5079,9 @@ button.cp-button {
 	cursor: pointer;
 }
 
-/* 入出力例の見出しに置く「Run」は、行の高さを広げない大きさにする */
-button.cp-button.btn-primary.btn-sm {
+/* 入出力例に置く「Run」と「Copy」は、行の高さを広げない大きさにする */
+button.cp-button.btn-primary.btn-sm,
+button.cp-button.cp-sample-copy {
 	margin-block: 0;
 	padding: 1px 8px;
 	font-size: 11px;
@@ -5422,6 +5423,8 @@ button.cp-button.disabled {
 		"statementHighlight.timeColor": "Time limit color",
 		"statementHighlight.memoryColor": "Memory limit color",
 		"statementHighlight.alwaysEmphasizeLimits": "Also emphasize limits of 2 sec and 1024 MiB",
+		"sampleCopy.title": "Copy samples",
+		"sampleCopy.description": "Adds buttons that copy the sample inputs and outputs on AOJ and Library Checker.",
 		"statementCopy.title": "Copy statement",
 		"statementCopy.description": "Copy sections such as the statement and constraints individually or together.",
 		"statementCopy.format": "Copy format",
@@ -5789,6 +5792,8 @@ button.cp-button.disabled {
 		"statementHighlight.timeColor": "実行時間制限の色",
 		"statementHighlight.memoryColor": "メモリ制限の色",
 		"statementHighlight.alwaysEmphasizeLimits": "2 秒と 1024 MiB の制限も強調する",
+		"sampleCopy.title": "入出力例のコピー",
+		"sampleCopy.description": "AOJ と Library Checker の入出力例に、内容をコピーするボタンを足します。",
 		"statementCopy.title": "問題文のコピー",
 		"statementCopy.description": "問題文や制約などを項目ごとに、またはまとめてコピーできます。",
 		"statementCopy.format": "コピーする形式",
@@ -7163,6 +7168,14 @@ ${reason}`
 		return next && /output|出力/i.test(next.textContent ?? "") ? nextPre(next) : null;
 	}
 
+	function aojSampleBlocks() {
+		return sampleHeadings().flatMap((heading) => {
+			const input = nextPre(heading);
+			const output = input && outputAfter(input);
+			return [input, output].filter((block) => block !== null);
+		});
+	}
+
 	function aojProblemName() {
 		return document.querySelector(".problemBody h1")?.textContent?.trim() ?? "";
 	}
@@ -7717,6 +7730,14 @@ ${reason}`
 		);
 	}
 
+	function libraryCheckerSampleBlocks() {
+		return sampleHeadings2().flatMap((heading) => {
+			const input = nextPre(heading);
+			const output = input && nextPre(input);
+			return [input, output].filter((block) => block !== null);
+		});
+	}
+
 	class LibraryCheckerSite extends SinglePageSite {
 		id = "libraryChecker";
 		languageOption = '[role="option"]';
@@ -7874,6 +7895,20 @@ ${reason}`
 		}
 		const site = await judgeSite();
 		return site ? await site.samples() : [];
+	}
+
+	var SAMPLE_BLOCKS = {
+		aoj: aojSampleBlocks,
+		libraryChecker: libraryCheckerSampleBlocks,
+	};
+
+	function watchSampleBlocks(judgeId, listener) {
+		const read = judgeId === undefined ? undefined : SAMPLE_BLOCKS[judgeId];
+		if (!read) return () => {
+		};
+		const stop = watchDomChanges(() => listener(read()));
+		listener(read());
+		return stop;
 	}
 
 	// CpToolkit/src/adapters/notices/observe.ts
@@ -11095,6 +11130,7 @@ ${inner}
 			siteNotice: () => createSiteNoticeSource(page?.judge.id, site),
 			shortcuts: new ShortcutActions(),
 			samples: () => readPageSamples(page?.judge.id, getJudgeSite).catch(() => []),
+			watchSampleBlocks: (listener) => watchSampleBlocks(page?.judge.id, listener),
 			contestTasks: getContestTasks,
 			openSettings,
 			get statementConverter() {
@@ -15181,8 +15217,60 @@ ${efficient_layout_default}`);
 		},
 	});
 
-	// CpToolkit/src/features/statement-copy/index.ts
+	// CpToolkit/src/features/sample-copy/index.ts
 	var COPIED_LABEL_MS = 1500;
+	var sampleCopy = defineFeature({
+		id: "sample-copy",
+		title: "sampleCopy.title",
+		description: "sampleCopy.description",
+		category: "category.statement",
+		defaultEnabled: true,
+		routes: ["aoj:page", "libraryChecker:page"],
+		phase: "ready",
+		options: {},
+		live: true,
+		start({clipboard, translate, watchSampleBlocks}) {
+			const buttons = new Map();
+			const createButton = (block) => {
+				const label = translate("statementCopy.copy");
+				const button = h("button", {
+					type: "button",
+					className: `btn btn-default btn-sm cp-sample-copy ${PAGE_BUTTON_CLASS}`,
+					textContent: label,
+				});
+				button.addEventListener("click", (event) => {
+					event.preventDefault();
+					clipboard.write(block.textContent ?? "");
+					button.textContent = translate("statementCopy.copied");
+					setTimeout(() => {
+						button.textContent = label;
+					}, COPIED_LABEL_MS);
+				});
+				return button;
+			};
+			const stop = watchSampleBlocks((found) => {
+				const blocks = new Set(found);
+				for (const [block, button] of buttons) {
+					if (blocks.has(block) && button.isConnected) continue;
+					button.remove();
+					buttons.delete(block);
+				}
+				for (const block of blocks) {
+					if (buttons.has(block)) continue;
+					const button = createButton(block);
+					block.before(button);
+					buttons.set(block, button);
+				}
+			});
+			return () => {
+				stop();
+				for (const button of buttons.values()) button.remove();
+			};
+		},
+	});
+
+	// CpToolkit/src/features/statement-copy/index.ts
+	var COPIED_LABEL_MS2 = 1500;
 	var EXCLUDED_FROM_COPY =
 		".btn, .btn-copy, .btn-pre, .div-btn-copy, .source-code-for-copy, .pull-right, .cp-title-control";
 
@@ -15246,7 +15334,7 @@ ${efficient_layout_default}`);
 					button.textContent = translate("statementCopy.copied");
 					setTimeout(() => {
 						button.textContent = label;
-					}, COPIED_LABEL_MS);
+					}, COPIED_LABEL_MS2);
 				});
 				added.push(button);
 				return button;
@@ -16951,6 +17039,7 @@ ${wide_layout_default}`);
 		statementHighlight,
 		variableHover,
 		statementCopy,
+		sampleCopy,
 		stringCopy,
 		efficientLayout,
 		submissionQuery,

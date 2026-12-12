@@ -16,6 +16,15 @@ function sampleHeadings(): Element[] {
 	return [...document.querySelectorAll("h3")].filter((heading) => /^#\d+$/.test(heading.textContent?.trim() ?? ""));
 }
 
+/** 画面にある入出力例の pre。見出しは例ごとに1つで、入力と出力の pre が続く。 */
+export function libraryCheckerSampleBlocks(): Element[] {
+	return sampleHeadings().flatMap((heading) => {
+		const input = nextPre(heading);
+		const output = input && nextPre(input);
+		return [input, output].filter((block) => block !== null);
+	});
+}
+
 export class LibraryCheckerSite extends SinglePageSite {
 	readonly id = "libraryChecker";
 	protected readonly languageOption = '[role="option"]';

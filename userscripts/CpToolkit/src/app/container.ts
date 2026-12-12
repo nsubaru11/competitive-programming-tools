@@ -14,7 +14,7 @@ import type {FeatureSettingsStore} from "@application/settings/settings-service"
 import {ShortcutActions} from "@application/shortcuts/shortcut-actions";
 import {PastePipeline} from "@application/source/paste-pipeline";
 import {CreateJsRatingGraph} from "@adapters/atcoder/rating-graph";
-import {createJudgeSite, readPageSamples} from "@adapters/judges/index";
+import {createJudgeSite, readPageSamples, watchSampleBlocks} from "@adapters/judges/index";
 import {createSiteNoticeSource} from "@adapters/notices/index";
 import {parseAtCoderTaskPage, parseCodeforcesContestPage} from "@adapters/page/contest-tasks";
 import {PageCodeEditorLocator} from "@adapters/page/code-editors";
@@ -142,6 +142,7 @@ export function createServices(
 		siteNotice: () => createSiteNoticeSource(page?.judge.id, site),
 		shortcuts: new ShortcutActions(),
 		samples: () => readPageSamples(page?.judge.id, getJudgeSite).catch(() => []),
+		watchSampleBlocks: (listener) => watchSampleBlocks(page?.judge.id, listener),
 		contestTasks: getContestTasks,
 		openSettings,
 		get statementConverter() {

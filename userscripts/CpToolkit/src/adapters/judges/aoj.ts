@@ -30,6 +30,15 @@ function outputAfter(input: Element): Element | null {
 	return next && /output|出力/i.test(next.textContent ?? "") ? nextPre(next) : null;
 }
 
+/** 画面にある入出力例の pre。 */
+export function aojSampleBlocks(): Element[] {
+	return sampleHeadings().flatMap((heading) => {
+		const input = nextPre(heading);
+		const output = input && outputAfter(input);
+		return [input, output].filter((block) => block !== null);
+	});
+}
+
 /** 表示している問題の名前。見出しの無い問題では空。 */
 export function aojProblemName(): string {
 	return document.querySelector(".problemBody h1")?.textContent?.trim() ?? "";

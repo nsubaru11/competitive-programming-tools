@@ -1,6 +1,6 @@
 <div align="center">
 <h1>CP Toolkit</h1>
-<p><strong>33 competitive programming features in one userscript</strong></p>
+<p><strong>34 competitive programming features in one userscript</strong></p>
 <p>View samples side by side, get verdict notifications and jump between tasks on AtCoder. Turn on just the features you want.</p>
 <p><a href="https://greasyfork.org/scripts/603262-cp-toolkit"><img src="https://img.shields.io/greasyfork/v/603262?label=Greasy%20Fork&color=670000" alt="Greasy Fork version"></a>
 <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/THIRD_PARTY_NOTICES.md"><img src="https://img.shields.io/greasyfork/l/603262" alt="License"></a></p>
@@ -52,7 +52,7 @@ Choose “Open the changelog” at the bottom of settings to read the changes in
 </thead>
 <tbody><tr>
 <td>AtCoder&emsp;</td>
-<td>31 features (all except paiza language selection)</td>
+<td>31 features (all except paiza language selection, submission notification design and copy samples)</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>yukicoder&emsp;</td>
@@ -64,7 +64,7 @@ Choose “Open the changelog” at the bottom of settings to read the changes in
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>AOJ, Library Checker&emsp;</td>
-<td>Easy Test+, Submission notifications, Keyboard shortcuts, Submission helper, Code header and footer</td>
+<td>Copy samples, Easy Test+, Submission notifications, Keyboard shortcuts, Submission helper, Code header and footer</td>
 </tr>
 <tr>
 <td>paiza&emsp;</td>
@@ -125,6 +125,10 @@ All features are enabled from the start, except those marked <sub>off by default
 <tr>
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/string-copy.en.md"><strong>Copy strings, numbers, and variables</strong></a>&emsp;</td>
 <td>Show inline code with quotes or other wrappers, and click code, numbers, or variables in formulas to copy them.</td>
+</tr>
+<tr style="background-color: rgba(128, 128, 128, 0.1)">
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/sample-copy.en.md"><strong>Copy samples</strong></a>&emsp;</td>
+<td>Adds buttons that copy the sample inputs and outputs on AOJ and Library Checker.</td>
 </tr>
 </tbody></table>
 

@@ -16,8 +16,9 @@ button.cp-button {
 	cursor: pointer;
 }
 
-/* 入出力例の見出しに置く「Run」は、行の高さを広げない大きさにする */
-button.cp-button.btn-primary.btn-sm {
+/* 入出力例に置く「Run」と「Copy」は、行の高さを広げない大きさにする */
+button.cp-button.btn-primary.btn-sm,
+button.cp-button.cp-sample-copy {
 	margin-block: 0;
 	padding: 1px 8px;
 	font-size: 11px;

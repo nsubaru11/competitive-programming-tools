@@ -1,6 +1,6 @@
 <div align="center">
 <h1>CP Toolkit</h1>
-<p><strong>33の機能を1本にまとめた競技プログラミング用 UserScript</strong></p>
+<p><strong>34の機能を1本にまとめた競技プログラミング用 UserScript</strong></p>
 <p>AtCoder の入出力例を横に並べる、提出結果を通知する、「問題」タブから各問題へ移動するなど、使いたい機能だけを有効にできます。</p>
 <p><a href="https://greasyfork.org/scripts/603262-cp-toolkit"><img src="https://img.shields.io/greasyfork/v/603262?label=Greasy%20Fork&color=670000" alt="Greasy Fork の版"></a>
 <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/THIRD_PARTY_NOTICES.md"><img src="https://img.shields.io/greasyfork/l/603262" alt="ライセンス"></a></p>
@@ -52,7 +52,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 </thead>
 <tbody><tr>
 <td>AtCoder&emsp;</td>
-<td>paiza の言語選択を除く31機能</td>
+<td>paiza の言語選択、提出結果の通知デザイン、入出力例のコピーを除く31機能</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>yukicoder&emsp;</td>
@@ -64,7 +64,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>AOJ、Library Checker&emsp;</td>
-<td>Easy Test+、提出結果の通知、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
+<td>入出力例のコピー、Easy Test+、提出結果の通知、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
 </tr>
 <tr>
 <td>paiza&emsp;</td>
@@ -125,6 +125,10 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 <tr>
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/string-copy.md"><strong>文字列・数値・変数のコピー</strong></a>&emsp;</td>
 <td>問題文のインラインコードを囲んで表示し、コードや数式の数値・変数をクリックでコピーできます。</td>
+</tr>
+<tr style="background-color: rgba(128, 128, 128, 0.1)">
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/sample-copy.md"><strong>入出力例のコピー</strong></a>&emsp;</td>
+<td>AOJ と Library Checker の入出力例に、コピーのボタンを足します。</td>
 </tr>
 </tbody></table>
 

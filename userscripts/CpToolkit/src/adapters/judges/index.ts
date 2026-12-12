@@ -1,11 +1,12 @@
 import type {JudgeSite} from "@application/ports/judge-site";
 import type {PageBridge} from "@application/ports/page-bridge";
 import type {HttpClient} from "@application/ports/services";
-import {AojSite} from "./aoj";
+import {watchDomChanges} from "@adapters/page/dom-changes";
+import {AojSite, aojSampleBlocks} from "./aoj";
 import {AtCoderSite} from "./atcoder";
 import type {TestCase} from "@domain/execution/result";
 import {CodeforcesMobileSite, CodeforcesSite, readCodeforcesSamples} from "./codeforces";
-import {LibraryCheckerSite} from "./library-checker";
+import {libraryCheckerSampleBlocks, LibraryCheckerSite} from "./library-checker";
 import {YukicoderSite} from "./yukicoder";
 
 const CODEFORCES_MOBILE_HOST = /^m[1-3]\.codeforces\.com$/;
@@ -46,4 +47,24 @@ export async function readPageSamples(
 	}
 	const site = await judgeSite();
 	return site ? await site.samples() : [];
+}
+
+const SAMPLE_BLOCKS: Readonly<Record<string, () => Element[]>> = {
+	aoj: aojSampleBlocks,
+	libraryChecker: libraryCheckerSampleBlocks,
+};
+
+/**
+ * 画面の入出力例の pre を知らせる。読み込み直さずに問題を移るサイトなので、画面が変わるたびに呼ぶ。
+ * 対象は AOJ と Library Checker だけで、ほかのサイトでは何もしない。
+ */
+export function watchSampleBlocks(
+	judgeId: string | undefined,
+	listener: (blocks: readonly Element[]) => void,
+): () => void {
+	const read = judgeId === undefined ? undefined : SAMPLE_BLOCKS[judgeId];
+	if (!read) return () => {};
+	const stop = watchDomChanges(() => listener(read()));
+	listener(read());
+	return stop;
 }
