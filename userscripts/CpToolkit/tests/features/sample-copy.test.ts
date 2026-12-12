@@ -30,6 +30,8 @@ describe("sampleCopy", () => {
 		expect(buttons().map((button) => button.textContent)).toEqual(["Copy", "Copy"]);
 		for (const button of buttons()) button.click();
 		expect(write.mock.calls.map(([text]) => text)).toEqual(["2\n", "8\n"]);
+		// 写した後も文字は変えない(幅が変わると隣の Run がずれる)
+		expect(buttons().map((button) => [button.textContent, button.classList.contains("cp-copied")])).toEqual([["Copy", true], ["Copy", true]]);
 	});
 
 	test("yukicoder は見出しの中に置き、入力だけをコピーする", async () => {

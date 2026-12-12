@@ -5317,6 +5317,11 @@ a:focus > .cp-settings-entry {
 	--cp-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6'%3E%3Crect x='5.5' y='5.5' width='8' height='8.5' rx='1.5'/%3E%3Cpath d='M10.5 3v-.2c0-.7-.6-1.3-1.3-1.3H3.8c-.7 0-1.3.6-1.3 1.3v6.4c0 .7.6 1.3 1.3 1.3H4'/%3E%3C/svg%3E");
 }
 
+/* コピーした直後はチェックにする */
+.cp-copy.cp-copied {
+	--cp-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M2.5 8.5l3.5 3.5 7.5-8'/%3E%3C/svg%3E");
+}
+
 .cp-restore {
 	--cp-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6'%3E%3Cpath d='M5.5 2.5l-3 3 3 3M2.5 5.5h7a4 4 0 010 8H6'/%3E%3C/svg%3E");
 }
@@ -15648,7 +15653,7 @@ ${efficient_layout_default}`);
 	});
 
 	// CpToolkit/src/features/sample-copy/index.ts
-	var COPIED_LABEL_MS = 1500;
+	var COPIED_MARK_MS = 1500;
 	var sampleCopy = defineFeature({
 		id: "sample-copy",
 		title: "sampleCopy.title",
@@ -15678,10 +15683,8 @@ ${efficient_layout_default}`);
 `
 							: text,
 					);
-					button.textContent = translate("statementCopy.copied");
-					setTimeout(() => {
-						button.textContent = label;
-					}, COPIED_LABEL_MS);
+					button.classList.add("cp-copied");
+					setTimeout(() => button.classList.remove("cp-copied"), COPIED_MARK_MS);
 				});
 				return button;
 			};
@@ -15713,7 +15716,7 @@ ${efficient_layout_default}`);
 	});
 
 	// CpToolkit/src/features/statement-copy/index.ts
-	var COPIED_LABEL_MS2 = 1500;
+	var COPIED_LABEL_MS = 1500;
 	var EXCLUDED_FROM_COPY =
 		".btn, .btn-copy, .btn-pre, .div-btn-copy, .source-code-for-copy, .pull-right, .cp-title-control";
 
@@ -15781,7 +15784,7 @@ ${efficient_layout_default}`);
 					button.textContent = translate("statementCopy.copied");
 					setTimeout(() => {
 						button.textContent = label;
-					}, COPIED_LABEL_MS2);
+					}, COPIED_LABEL_MS);
 				});
 				added.push(button);
 				return button;
