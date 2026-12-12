@@ -10,6 +10,8 @@ export type SampleBlockRef = {
 	readonly heading: object;
 	readonly block: object;
 	readonly part: "input" | "output";
+	/** block の文字をそのまま読むと改行が失われるサイトは、写す内容をここで作る。 */
+	readonly read?: () => string;
 	/** サイトのコピーが末尾に改行を足すときは true。写す内容を同じにする。 */
 	readonly newlineAtEnd?: boolean;
 };

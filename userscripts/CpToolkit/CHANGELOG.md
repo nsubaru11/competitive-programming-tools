@@ -22,10 +22,12 @@
 - 「提出結果の通知デザイン」を追加しました。Codeforces と yukicoder がもともと出す判定の通知を、CP Toolkit のデザインに置き換えます。既定は OFF です（[提出結果の通知デザイン](docs/features/notification-design.md)）。実際の提出での確認が済んでいません。
 - 提出の通知は、「詳細設定」の「通知のサイズ」で、ほかの通知と別の大きさにできます。
 - ページに置くボタンを、どのサイトでも同じデザインにしました。白地に細い枠で、主な操作の「Run」と「Test & Submit」、選択中の言語は水色の地で示し、「Run」「Copy」「Restore Last Code」には記号が付きます。AtCoder の問題文の「Copy」や、提出一覧へのリンクなども同じ見た目です。提出の行のボタンは、サイトのボタンと高さをそろえます。
+- どの「Copy」も、押すと記号がチェックに変わります。「Copied!」への書き換えや、AtCoder の吹き出しは出ません。
+- レーティンググラフの「パフォーマンスの ON/OFF」と「all」「recent」を、「Rating」の切り替えと同じ行に置きました。「all」と「recent」は、表示している方を強調します。
 - AtCoder の入出力例の右上の「Copy」は、見出しの横の「Copy」と同じ働きなので表示しないようにしました。
 - AtCoder で、キーボードで移動したボタンに枠が出るようになりました。
 - 「言語の切り替えボタン」が、AtCoder に加えて Codeforces、yukicoder、AOJ、Library Checker でも使えるようになりました。言語の選択欄の下に出る歯車から、ボタンにする言語を選びます（[言語の切り替えボタン](docs/features/language-buttons.md)）。歯車は、CP Toolkit のメニューと同じ形に変えました。
-- 「入出力例のコピー」を追加しました。AOJ と Library Checker の入力例と出力例、yukicoder の入力例をコピーするボタンを、見出しの横に置きます。yukicoder では、サイトの「入力サンプルをコピー」の代わりになります（[入出力例のコピー](docs/features/sample-copy.md)）。
+- 「入出力例のコピー」を追加しました。AOJ、Library Checker、Codeforces の入力例と出力例、yukicoder の入力例をコピーするボタンを、見出しの横に置きます。yukicoder と Codeforces では、サイトのコピーのボタンの代わりになります（[入出力例のコピー](docs/features/sample-copy.md)）。
 - Easy Test+ が AOJ と Library Checker でも使えるようになりました。既定は OFF で、Tampermonkey のメニューから設定画面を開いて有効にします（[Easy Test+](docs/features/easy-test.md#aoj-と-library-checker)）。この2サイトの「Test & Submit」は、提出までの確認が済んでいません。
 - 提出結果以外の画面内の通知は、左端の色の線をやめ、丸いアイコンで種類を示すようにしました。失敗は赤、完了は緑です。Clar と更新のお知らせは青になります。
 - Library Checker で、トップページなどから問題へ移ると CP Toolkit のボタンが出ない不具合を修正しました。AOJ と Library Checker で別の問題へ移った後も、ボタンと貼り付けの処理が働きます。

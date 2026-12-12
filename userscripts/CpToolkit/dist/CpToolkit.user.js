@@ -5110,6 +5110,32 @@ a:focus > .cp-settings-entry {
 	--cp-radius: 0;
 }
 
+/*
+ * AtCoder のレーティンググラフの下のボタン。同じ行の Rating / Rating分布 と高さをそろえ、右端はグラフの枠にそろえる。
+ * グラフは幅 640px で、枠は右端の 10px 内側にある。
+ */
+.cp-graph-controls {
+	float: right;
+	display: flex;
+	gap: 10px;
+	margin-right: max(0px, 100% - 630px);
+}
+
+.cp-graph-controls .cp-button {
+	--cp-height: 30px;
+	--cp-radius: 3px;
+	--cp-margin: 0;
+}
+
+.cp-graph-controls .btn-group > .cp-button:not(:first-child) {
+	--cp-margin: 0 0 0 -1px;
+}
+
+/* 選んでいる方の枠が、隣の枠の下に隠れないようにする */
+.cp-graph-controls .btn-group > .cp-button.btn-success {
+	z-index: 1;
+}
+
 /* AtCoder の入出力例は見出しにも Copy があるので、枠の右上の Copy は出さない */
 #task-statement section:has(> h3 > .btn-copy) > .div-btn-copy {
 	display: none;
@@ -5140,6 +5166,11 @@ a:focus > .cp-settings-entry {
 
 /* yukicoder の入力サンプルのコピーは、見出しの横の Copy に置き換える */
 .sample:has(.cp-sample-copy) .copy-sample-input {
+	display: none;
+}
+
+/* Codeforces のサイトのコピーは、押すと通知が出るので、見出しの Copy に置き換える */
+.sample-test .title:has(.cp-sample-copy) .input-output-copier {
 	display: none;
 }
 
@@ -5317,9 +5348,26 @@ a:focus > .cp-settings-entry {
 	--cp-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6'%3E%3Crect x='5.5' y='5.5' width='8' height='8.5' rx='1.5'/%3E%3Cpath d='M10.5 3v-.2c0-.7-.6-1.3-1.3-1.3H3.8c-.7 0-1.3.6-1.3 1.3v6.4c0 .7.6 1.3 1.3 1.3H4'/%3E%3C/svg%3E");
 }
 
-/* コピーした直後はチェックにする */
-.cp-copy.cp-copied {
+/* コピーした直後はチェックにする。AtCoder の Copy は押している間の目印が aria-describedby になる */
+.cp-copy.cp-copied, .btn-copy[aria-describedby], #task-statement .btn-copy[aria-describedby] {
 	--cp-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M2.5 8.5l3.5 3.5 7.5-8'/%3E%3C/svg%3E");
+}
+
+/* AtCoder の Copy が出す吹き出しは隠し、ほかの Copy と同じくチェックで示す */
+.btn-copy[data-toggle="tooltip"] + .tooltip {
+	display: none !important;
+}
+
+/* 記号の無い枠の右上の Copy は、押した直後だけチェックを前に足す */
+.btn-copy.btn-pre[aria-describedby]::before {
+	content: "";
+	display: inline-block;
+	width: 11px;
+	height: 11px;
+	margin-right: 4px;
+	background: currentColor;
+	-webkit-mask: var(--cp-icon) center / contain no-repeat;
+	mask: var(--cp-icon) center / contain no-repeat;
 }
 
 .cp-restore {
@@ -5337,6 +5385,12 @@ a:focus > .cp-settings-entry {
 
 	// CpToolkit/src/ui/button/page-button.ts
 	var PAGE_BUTTON_CLASS = "cp-button";
+	var COPIED_MARK_MS = 1500;
+
+	function showCopied(button) {
+		button.classList.add("cp-copied");
+		setTimeout(() => button.classList.remove("cp-copied"), COPIED_MARK_MS);
+	}
 
 	function installPageButtonStyle() {
 		const style = document.createElement("style");
@@ -5633,7 +5687,7 @@ ${page_button_places_default}`;
 		"statementHighlight.alwaysEmphasizeLimits": "Also emphasize limits of 2 sec and 1024 MiB",
 		"sampleCopy.title": "Copy samples",
 		"sampleCopy.description":
-			"Adds buttons that copy the sample inputs and outputs on AOJ and Library Checker, and the sample inputs on yukicoder.",
+			"Adds buttons that copy the sample inputs and outputs on AOJ, Library Checker, and Codeforces, and the sample inputs on yukicoder.",
 		"sampleCopy.input": "Copy input",
 		"sampleCopy.output": "Copy output",
 		"statementCopy.title": "Copy statement",
@@ -5643,7 +5697,6 @@ ${page_button_places_default}`;
 		"statementCopy.formatPlain": "Plain text",
 		"statementCopy.copy": "Copy",
 		"statementCopy.copyAll": "Copy All",
-		"statementCopy.copied": "Copied!",
 		"statementCopy.defaultTitle": "Task",
 		"stringCopy.title": "Copy strings, numbers, and variables",
 		"stringCopy.description":
@@ -6005,7 +6058,7 @@ ${page_button_places_default}`;
 		"statementHighlight.alwaysEmphasizeLimits": "2 秒と 1024 MiB の制限も強調する",
 		"sampleCopy.title": "入出力例のコピー",
 		"sampleCopy.description":
-			"AOJ と Library Checker の入出力例と、yukicoder の入力例に、内容をコピーするボタンを置きます。",
+			"AOJ、Library Checker、Codeforces の入出力例と、yukicoder の入力例に、内容をコピーするボタンを置きます。",
 		"sampleCopy.input": "Copy input",
 		"sampleCopy.output": "Copy output",
 		"statementCopy.title": "問題文のコピー",
@@ -6015,7 +6068,6 @@ ${page_button_places_default}`;
 		"statementCopy.formatPlain": "プレーンテキスト",
 		"statementCopy.copy": "Copy",
 		"statementCopy.copyAll": "Copy All",
-		"statementCopy.copied": "Copied!",
 		"statementCopy.defaultTitle": "問題",
 		"stringCopy.title": "文字列・数値・変数のコピー",
 		"stringCopy.description":
@@ -7753,6 +7805,16 @@ ${reason}`
 			.join("");
 	}
 
+	function codeforcesSampleBlocks() {
+		return [...document.querySelectorAll(".sample-test :is(.input, .output)")].flatMap((section) => {
+			const heading = section.querySelector(".title");
+			const block = section.querySelector("pre");
+			if (!heading?.querySelector(".input-output-copier") || !block) return [];
+			const part = section.classList.contains("input") ? "input" : "output";
+			return [{heading, block, part, read: () => readSampleBlock(block), newlineAtEnd: true}];
+		});
+	}
+
 	function readCodeforcesSamples(root = document, mobile = false) {
 		const pre = mobile ? "pre.content" : "pre";
 		const samples = [];
@@ -8144,6 +8206,7 @@ ${reason}`
 		aoj: aojSampleBlocks,
 		libraryChecker: libraryCheckerSampleBlocks,
 		yukicoder: yukicoderSampleBlocks,
+		codeforces: codeforcesSampleBlocks,
 	};
 
 	function watchSampleBlocks(judgeId, listener) {
@@ -14632,14 +14695,13 @@ ${efficient_layout_default}`);
 	});
 
 	// CpToolkit/src/features/rating-graph/index.ts
-	function createGraphButton(marginLeft, onClick) {
-		const button = h("button", {
+	function createGraphButton(textContent, onClick) {
+		return h("button", {
 			className: `btn btn-default ${PAGE_BUTTON_CLASS}`,
 			type: "button",
+			textContent,
 			onclick: onClick,
 		});
-		button.style.marginLeft = marginLeft;
-		return button;
 	}
 
 	var ratingGraph = defineFeature({
@@ -14672,21 +14734,33 @@ ${efficient_layout_default}`);
 			const recentRange = parseRecentRange(options.recentRange);
 			const view = {showPerformance: true, recentOnly: options.recentByDefault};
 			const redraw = () => {
-				periodButton.textContent = translate(
-					view.recentOnly ? "ratingGraph.showAll" : "ratingGraph.showRecent",
-				);
+				for (const {button, recentOnly} of periods) {
+					const selected = view.recentOnly === recentOnly;
+					button.classList.toggle("btn-success", selected);
+					button.setAttribute("aria-pressed", String(selected));
+				}
 				graph.draw({showPerformance: view.showPerformance, recent: view.recentOnly ? recentRange : null});
 			};
-			const periodButton = createGraphButton("10px", () => {
-				view.recentOnly = !view.recentOnly;
-				redraw();
-			});
-			const performanceButton = createGraphButton("100px", () => {
+			const periods = [false, true].map((recentOnly) => ({
+				recentOnly,
+				button: createGraphButton(
+					translate(recentOnly ? "ratingGraph.showRecent" : "ratingGraph.showAll"),
+					() => {
+						view.recentOnly = recentOnly;
+						redraw();
+					},
+				),
+			}));
+			const performanceButton = createGraphButton(translate("ratingGraph.togglePerformance"), () => {
 				view.showPerformance = !view.showPerformance;
 				redraw();
 			});
-			performanceButton.textContent = translate("ratingGraph.togglePerformance");
-			buttonGroup.append(performanceButton, periodButton);
+			const periodGroup = h("div", {className: "btn-group"}, ...periods.map(({button}) => button));
+			periodGroup.setAttribute("role", "group");
+			const tabs = document.querySelector("#ratingGraph")?.parentElement?.querySelector(".btn-group");
+			(tabs?.parentElement ?? buttonGroup).append(
+				h("span", {className: "cp-graph-controls"}, performanceButton, periodGroup),
+			);
 			redraw();
 		},
 	});
@@ -15653,20 +15727,19 @@ ${efficient_layout_default}`);
 	});
 
 	// CpToolkit/src/features/sample-copy/index.ts
-	var COPIED_MARK_MS = 1500;
 	var sampleCopy = defineFeature({
 		id: "sample-copy",
 		title: "sampleCopy.title",
 		description: "sampleCopy.description",
 		category: "category.statement",
 		defaultEnabled: true,
-		routes: ["aoj:page", "libraryChecker:page", "yukicoder:problem"],
+		routes: ["aoj:page", "libraryChecker:page", "yukicoder:problem", "codeforces:problem"],
 		phase: "ready",
 		options: {},
 		live: true,
 		start({clipboard, translate, watchSampleBlocks}) {
 			const buttons = new Map();
-			const createButton = (block, label, newlineAtEnd = false) => {
+			const createButton = ({block, read, newlineAtEnd}, label) => {
 				const button = h("button", {
 					type: "button",
 					className: `btn btn-default btn-sm cp-sample-copy cp-copy ${PAGE_BUTTON_CLASS}`,
@@ -15674,7 +15747,7 @@ ${efficient_layout_default}`);
 				});
 				button.addEventListener("click", (event) => {
 					event.preventDefault();
-					const text = block.textContent ?? "";
+					const text = read ? read() : (block.textContent ?? "");
 					clipboard.write(
 						newlineAtEnd &&
 							!text.endsWith(`
@@ -15683,8 +15756,7 @@ ${efficient_layout_default}`);
 `
 							: text,
 					);
-					button.classList.add("cp-copied");
-					setTimeout(() => button.classList.remove("cp-copied"), COPIED_MARK_MS);
+					showCopied(button);
 				});
 				return button;
 			};
@@ -15695,7 +15767,8 @@ ${efficient_layout_default}`);
 					button.remove();
 					buttons.delete(block);
 				}
-				for (const {heading, block, part, newlineAtEnd} of found) {
+				for (const ref of found) {
+					const {heading, block, part} = ref;
 					if (buttons.has(block)) continue;
 					const shared = found.filter((other) => other.heading === heading).length > 1;
 					const key = !shared
@@ -15703,7 +15776,7 @@ ${efficient_layout_default}`);
 						: part === "input"
 							? "sampleCopy.input"
 							: "sampleCopy.output";
-					const button = createButton(block, translate(key), newlineAtEnd);
+					const button = createButton(ref, translate(key));
 					placeSampleButton(heading, button);
 					buttons.set(block, button);
 				}
@@ -15716,7 +15789,6 @@ ${efficient_layout_default}`);
 	});
 
 	// CpToolkit/src/features/statement-copy/index.ts
-	var COPIED_LABEL_MS = 1500;
 	var EXCLUDED_FROM_COPY =
 		".btn, .btn-copy, .btn-pre, .div-btn-copy, .source-code-for-copy, .pull-right, .cp-title-control";
 
@@ -15781,10 +15853,7 @@ ${efficient_layout_default}`);
 				button.addEventListener("click", (event) => {
 					event.preventDefault();
 					clipboard.write(getText());
-					button.textContent = translate("statementCopy.copied");
-					setTimeout(() => {
-						button.textContent = label;
-					}, COPIED_LABEL_MS);
+					showCopied(button);
 				});
 				added.push(button);
 				return button;

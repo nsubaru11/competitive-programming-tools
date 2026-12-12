@@ -1,4 +1,4 @@
-import type {JudgeMounts, SampleCase} from "@application/ports/judge-site";
+import type {JudgeMounts, SampleBlockRef, SampleCase} from "@application/ports/judge-site";
 import type {PageBridge} from "@application/ports/page-bridge";
 import {pageGlobals} from "@adapters/page/globals";
 import {JudgeSiteBase} from "./site-base";
@@ -13,6 +13,17 @@ function readSampleBlock(pre: Element): string {
 		const isLineBreak = node instanceof HTMLElement && (node.tagName === "DIV" || node.tagName === "BR");
 		return (node.textContent ?? "") + (isLineBreak ? "\n" : "");
 	}).join("");
+}
+
+/** コピーのボタンを置く入出力の見出し。サイトのコピーがある欄だけを返し、そのボタンと置き換える。 */
+export function codeforcesSampleBlocks(): SampleBlockRef[] {
+	return [...document.querySelectorAll(".sample-test :is(.input, .output)")].flatMap((section) => {
+		const heading = section.querySelector(".title");
+		const block = section.querySelector("pre");
+		if (!heading?.querySelector(".input-output-copier") || !block) return [];
+		const part = section.classList.contains("input") ? "input" as const : "output" as const;
+		return [{heading, block, part, read: () => readSampleBlock(block), newlineAtEnd: true}];
+	});
 }
 
 /**

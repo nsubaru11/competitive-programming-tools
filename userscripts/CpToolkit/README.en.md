@@ -60,7 +60,7 @@ Choose “Open the changelog” at the bottom of settings to read the changes in
 </tr>
 <tr>
 <td>Codeforces&emsp;</td>
-<td>Language switch buttons, Easy Test+, Submission notification design, Keyboard shortcuts, Submission helper, Code header and footer</td>
+<td>Language switch buttons, Copy samples, Easy Test+, Submission notification design, Keyboard shortcuts, Submission helper, Code header and footer</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>AOJ, Library Checker&emsp;</td>
@@ -128,7 +128,7 @@ All features are enabled from the start, except those marked <sub>off by default
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/sample-copy.en.md"><strong>Copy samples</strong></a>&emsp;</td>
-<td>Adds buttons that copy the sample inputs and outputs on AOJ and Library Checker, and the sample inputs on yukicoder.</td>
+<td>Adds buttons that copy the sample inputs and outputs on AOJ, Library Checker, and Codeforces, and the sample inputs on yukicoder.</td>
 </tr>
 </tbody></table>
 

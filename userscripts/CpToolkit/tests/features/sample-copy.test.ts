@@ -45,6 +45,18 @@ describe("sampleCopy", () => {
 		expect(write.mock.calls.map(([text]) => text)).toEqual(["3\n"]);
 	});
 
+	test("Codeforces はサイトのコピーがある見出しに置き、行を改行でつないでコピーする", async () => {
+		document.body.innerHTML = `<div class="sample-test"><div class="input"><div class="title">Input<div class="input-output-copier">Copy</div></div>
+			<pre><div class="test-example-line">1</div><div class="test-example-line">2</div></pre></div>
+			<div class="output"><div class="title">Output<div class="input-output-copier">Copy</div></div><pre>3\n</pre></div></div>`;
+		const write = mock((_text: string) => undefined);
+		await run(sampleCopy, "codeforces", write);
+
+		expect(buttons().map((button) => button.textContent)).toEqual(["Copy", "Copy"]);
+		for (const button of buttons()) button.click();
+		expect(write.mock.calls.map(([text]) => text)).toEqual(["1\n2\n", "3\n"]);
+	});
+
 	test("Library Checker は、後から現れた入出力例にも置き、二重には置かない", async () => {
 		const dispose = await run(sampleCopy, "libraryChecker", () => undefined);
 		expect(buttons()).toHaveLength(0);

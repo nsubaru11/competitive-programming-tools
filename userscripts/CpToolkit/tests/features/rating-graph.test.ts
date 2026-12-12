@@ -33,9 +33,18 @@ describe("ratingGraph", () => {
 		expect(draw).toHaveBeenLastCalledWith({showPerformance: true, recent: {unit: "count", value: 20}});
 	});
 
-	test("すべて表示に切り替えられる", async () => {
+	test("all と recent を切り替え、表示している方を強調する", async () => {
 		const draw = await start({recentRange: "5"});
-		[...document.querySelectorAll("button")].find(({textContent}) => textContent === "all")?.click();
+		const button = (label: string) => [...document.querySelectorAll("button")].find(({textContent}) => textContent === label)!;
+		const selected = () => ["all", "recent"].filter((label) => button(label).classList.contains("btn-success"));
+		expect(selected()).toEqual(["recent"]);
+
+		button("all").click();
 		expect(draw).toHaveBeenLastCalledWith({showPerformance: true, recent: null});
+		expect(selected()).toEqual(["all"]);
+
+		button("recent").click();
+		expect(draw).toHaveBeenLastCalledWith({showPerformance: true, recent: {unit: "count", value: 5}});
+		expect(selected()).toEqual(["recent"]);
 	});
 });

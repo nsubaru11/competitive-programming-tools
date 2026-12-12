@@ -5,10 +5,8 @@ import {defineFeature} from "@application/feature/definition";
 import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
 import {h} from "@ui/element";
 
-function createGraphButton(marginLeft: string, onClick: () => void): HTMLButtonElement {
-	const button = h("button", {className: `btn btn-default ${PAGE_BUTTON_CLASS}`, type: "button", onclick: onClick});
-	button.style.marginLeft = marginLeft;
-	return button;
+function createGraphButton(textContent: string, onClick: () => void): HTMLButtonElement {
+	return h("button", {className: `btn btn-default ${PAGE_BUTTON_CLASS}`, type: "button", textContent, onclick: onClick});
 }
 
 export const ratingGraph = defineFeature({
@@ -43,19 +41,29 @@ export const ratingGraph = defineFeature({
 		const recentRange = parseRecentRange(options.recentRange);
 		const view = {showPerformance: true, recentOnly: options.recentByDefault};
 		const redraw = (): void => {
-			periodButton.textContent = translate(view.recentOnly ? "ratingGraph.showAll" : "ratingGraph.showRecent");
+			for (const {button, recentOnly} of periods) {
+				const selected = view.recentOnly === recentOnly;
+				button.classList.toggle("btn-success", selected);
+				button.setAttribute("aria-pressed", String(selected));
+			}
 			graph.draw({showPerformance: view.showPerformance, recent: view.recentOnly ? recentRange : null});
 		};
-		const periodButton = createGraphButton("10px", () => {
-			view.recentOnly = !view.recentOnly;
-			redraw();
-		});
-		const performanceButton = createGraphButton("100px", () => {
+		const periods = [false, true].map((recentOnly) => ({
+			recentOnly,
+			button: createGraphButton(translate(recentOnly ? "ratingGraph.showRecent" : "ratingGraph.showAll"), () => {
+				view.recentOnly = recentOnly;
+				redraw();
+			}),
+		}));
+		const performanceButton = createGraphButton(translate("ratingGraph.togglePerformance"), () => {
 			view.showPerformance = !view.showPerformance;
 			redraw();
 		});
-		performanceButton.textContent = translate("ratingGraph.togglePerformance");
-		buttonGroup.append(performanceButton, periodButton);
+		const periodGroup = h("div", {className: "btn-group"}, ...periods.map(({button}) => button));
+		periodGroup.setAttribute("role", "group");
+		// グラフの下の Rating / Rating分布 の行に並べる。行が無ければ、下のリンクの行に置く
+		const tabs = document.querySelector("#ratingGraph")?.parentElement?.querySelector(".btn-group");
+		(tabs?.parentElement ?? buttonGroup).append(h("span", {className: "cp-graph-controls"}, performanceButton, periodGroup));
 		redraw();
 	},
 });

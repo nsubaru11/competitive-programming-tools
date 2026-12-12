@@ -37,6 +37,32 @@
 	--cp-radius: 0;
 }
 
+/*
+ * AtCoder のレーティンググラフの下のボタン。同じ行の Rating / Rating分布 と高さをそろえ、右端はグラフの枠にそろえる。
+ * グラフは幅 640px で、枠は右端の 10px 内側にある。
+ */
+.cp-graph-controls {
+	float: right;
+	display: flex;
+	gap: 10px;
+	margin-right: max(0px, 100% - 630px);
+}
+
+.cp-graph-controls .cp-button {
+	--cp-height: 30px;
+	--cp-radius: 3px;
+	--cp-margin: 0;
+}
+
+.cp-graph-controls .btn-group > .cp-button:not(:first-child) {
+	--cp-margin: 0 0 0 -1px;
+}
+
+/* 選んでいる方の枠が、隣の枠の下に隠れないようにする */
+.cp-graph-controls .btn-group > .cp-button.btn-success {
+	z-index: 1;
+}
+
 /* AtCoder の入出力例は見出しにも Copy があるので、枠の右上の Copy は出さない */
 #task-statement section:has(> h3 > .btn-copy) > .div-btn-copy {
 	display: none;
@@ -67,6 +93,11 @@
 
 /* yukicoder の入力サンプルのコピーは、見出しの横の Copy に置き換える */
 .sample:has(.cp-sample-copy) .copy-sample-input {
+	display: none;
+}
+
+/* Codeforces のサイトのコピーは、押すと通知が出るので、見出しの Copy に置き換える */
+.sample-test .title:has(.cp-sample-copy) .input-output-copier {
 	display: none;
 }
 

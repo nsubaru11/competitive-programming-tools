@@ -81,7 +81,7 @@ statementHighlight.memoryColor: Memory limit color
 statementHighlight.alwaysEmphasizeLimits: Also emphasize limits of 2 sec and 1024 MiB
 
 sampleCopy.title: Copy samples
-sampleCopy.description: Adds buttons that copy the sample inputs and outputs on AOJ and Library Checker, and the sample inputs on yukicoder.
+sampleCopy.description: Adds buttons that copy the sample inputs and outputs on AOJ, Library Checker, and Codeforces, and the sample inputs on yukicoder.
 sampleCopy.input: Copy input
 sampleCopy.output: Copy output
 
@@ -92,7 +92,6 @@ statementCopy.formatMarkdown: Markdown
 statementCopy.formatPlain: Plain text
 statementCopy.copy: Copy
 statementCopy.copyAll: Copy All
-statementCopy.copied: 'Copied!'
 statementCopy.defaultTitle: Task
 
 stringCopy.title: Copy strings, numbers, and variables

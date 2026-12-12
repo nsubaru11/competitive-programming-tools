@@ -9,7 +9,7 @@
 ## How it works
 
 - View performances from rated contests on your own or another user's rating graph.
-- Toggle the overlay with the performance button. Choose “all” for the full history or “recent” for the latest results.
+- Toggle the overlay with the performance button. Choose “all” for the full history or “recent” for the latest results. The one being shown is highlighted.
 - The default range is the last 20 contests. In the detailed settings, enter a count such as `20` or a percentage such as `50%`.
 
 ## Detailed settings

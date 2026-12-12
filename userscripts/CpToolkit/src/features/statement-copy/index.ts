@@ -3,11 +3,10 @@ import {option} from "@domain/settings/option";
 import {isSampleTitle} from "@domain/statement/sample";
 import {defineFeature} from "@application/feature/definition";
 import {SHORTCUT_ACTIONS} from "@application/shortcuts/shortcut-actions";
-import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
+import {PAGE_BUTTON_CLASS, showCopied} from "@ui/button/page-button";
 import {h} from "@ui/element";
 import {addTooltip} from "@ui/tooltip/tooltip";
 
-const COPIED_LABEL_MS = 1500;
 const EXCLUDED_FROM_COPY = ".btn, .btn-copy, .btn-pre, .div-btn-copy, .source-code-for-copy, .pull-right, .cp-title-control";
 
 function isSampleHeading(section: Element): boolean {
@@ -70,10 +69,7 @@ export const statementCopy = defineFeature({
 			button.addEventListener("click", (event) => {
 				event.preventDefault();
 				clipboard.write(getText());
-				button.textContent = translate("statementCopy.copied");
-				setTimeout(() => {
-					button.textContent = label;
-				}, COPIED_LABEL_MS);
+				showCopied(button);
 			});
 			added.push(button);
 			return button;

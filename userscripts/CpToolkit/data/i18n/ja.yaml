@@ -82,7 +82,7 @@ statementHighlight.memoryColor: メモリ制限の色
 statementHighlight.alwaysEmphasizeLimits: 2 秒と 1024 MiB の制限も強調する
 
 sampleCopy.title: 入出力例のコピー
-sampleCopy.description: AOJ と Library Checker の入出力例と、yukicoder の入力例に、内容をコピーするボタンを置きます。
+sampleCopy.description: AOJ、Library Checker、Codeforces の入出力例と、yukicoder の入力例に、内容をコピーするボタンを置きます。
 sampleCopy.input: Copy input
 sampleCopy.output: Copy output
 
@@ -93,7 +93,6 @@ statementCopy.formatMarkdown: Markdown
 statementCopy.formatPlain: プレーンテキスト
 statementCopy.copy: Copy
 statementCopy.copyAll: Copy All
-statementCopy.copied: 'Copied!'
 statementCopy.defaultTitle: 問題
 
 stringCopy.title: 文字列・数値・変数のコピー
