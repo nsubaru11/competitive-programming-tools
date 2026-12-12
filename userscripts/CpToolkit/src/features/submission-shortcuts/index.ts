@@ -2,6 +2,7 @@ import {buildAtCoderSubmissionsQuery, parseAtCoderTaskUrl} from "@atcoder-tools/
 import {option} from "@domain/settings/option";
 import {defineFeature} from "@application/feature/definition";
 import {SHORTCUT_ACTIONS} from "@application/shortcuts/shortcut-actions";
+import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
 import {h} from "@ui/element";
 import {addTooltip} from "@ui/tooltip/tooltip";
 
@@ -57,7 +58,7 @@ export const submissionShortcuts = defineFeature({
 		if (!title || orders.length === 0) return dispose;
 
 		const createLink = (label: string, orderBy: string, action: string): HTMLAnchorElement => {
-			const link = h("a", {className: "btn btn-default btn-sm", href: urlOf(orderBy), textContent: label});
+			const link = h("a", {className: `btn btn-default btn-sm ${PAGE_BUTTON_CLASS}`, href: urlOf(orderBy), textContent: label});
 			addTooltip(() => link, () => shortcuts.keyOf(action));
 			return link;
 		};

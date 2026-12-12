@@ -5071,108 +5071,206 @@ a:focus > .cp-settings-entry {
 	}
 
 	// CpToolkit/src/ui/button/page-button.css
-	var page_button_default = `/* ページに置くボタンの見た目。どのサイトでも AtCoder(Bootstrap 3)と同じにする。AtCoder には当てない。
-   大きさは btn-sm と指定なしの2つ。cp-site-size の付くボタンは、隣のサイトのボタンに合わせて大きさをサイトに任せる */
-button.cp-button {
+	var page_button_default = `/* ページに置くボタンの見た目。どのサイトでも、白地と細い枠にする。塗りのボタンはサイトの提出ボタンだけに残す。
+   AtCoder の問題文の見出しの Copy は、隣に Run を置くので同じ見た目にする。
+   サイトのボタンのスタイル(Bootstrap 3 の状態の指定など)に勝つように、:is に ID の付くセレクタを含める。
+   大きさと余白は変数にしてあるので、場所ごとの指定は変数だけを変える。cp-site-size の付くボタンは、大きさをサイトに任せる */
+:is(.cp-button, #task-statement .btn-copy.btn) {
 	box-sizing: border-box;
-	display: inline-block;
-	align-self: center;
-	margin: 3px 0 3px 8px;
-	border: 1px solid #ccc;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	vertical-align: middle;
+	border: 1px solid #d0d7de;
 	background: #fff;
 	box-shadow: none;
-	color: #333;
-	font-family: Lato, "Helvetica Neue", Arial, sans-serif;
-	font-weight: 400;
+	color: #1f2328;
+	font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+	font-weight: 500;
 	letter-spacing: normal;
+	text-shadow: none;
 	text-transform: none;
 	white-space: nowrap;
 	cursor: pointer;
 }
 
-button.cp-button:not(.cp-site-size) {
-	padding: 6px 12px;
-	border-radius: 3px;
-	font-size: 14px;
-	line-height: 20px;
+:is(.cp-button, #task-statement .btn-copy.btn):not(.cp-site-size) {
+	height: var(--cp-height, 26px);
+	min-width: var(--cp-height, 26px);
+	padding: var(--cp-padding, 0 9px);
+	border-radius: var(--cp-radius, 6px);
+	font-size: var(--cp-font-size, 12px);
+	line-height: 1;
 }
 
-button.cp-button.btn-sm:not(.cp-site-size) {
-	padding: 5px 10px;
-	border-radius: 2px;
-	font-size: 12px;
-	line-height: 18px;
+/* サイトのボタン(btn-copy)の余白は変えない。btn-group のつなぎ目の指定にも負ける強さにする */
+.cp-button.cp-button {
+	margin: var(--cp-margin, 3px 0 3px 6px);
 }
 
-button.cp-button:hover {
-	border-color: #adadad;
-	background: #e6e6e6;
+:is(.cp-button, #task-statement .btn-copy.btn):hover:not(.disabled, :disabled) {
+	border-color: #afb8c1;
+	background: #f3f4f6;
 }
 
-/* AtCoder はフォーカスの枠を出さないが、キーボードで位置が分かるように残す */
-button.cp-button:focus-visible {
-	outline: 2px solid #66afe9;
-	outline-offset: 1px;
+:is(.cp-button, #task-statement .btn-copy.btn):active:not(.disabled, :disabled) {
+	background: #e8eaed;
 }
 
-button.cp-button.btn-primary {
-	border-color: #2e6da4;
-	background: #337ab7;
-	color: #fff;
+:is(.cp-button, #task-statement .btn-copy.btn):focus {
+	outline: none;
 }
 
-button.cp-button.btn-primary:hover {
-	border-color: #204d74;
-	background: #286090;
+/* AtCoder はフォーカスの枠を !important で消すので、キーボードで位置が分かるように !important で出す */
+:is(.cp-button, #task-statement .btn-copy.btn):focus-visible {
+	outline: 2px solid #0969da !important;
+	outline-offset: 2px;
 }
 
-button.cp-button.btn-success {
-	border-color: #4cae4c;
-	background: #5cb85c;
-	color: #fff;
+/* 色の意味は Bootstrap のクラスで決める。Run(primary)、Test & Submit と内容のある入力欄(info)、
+   選択中の言語(success)、提出の中止(warning)、コードを書き換える操作(danger) */
+:is(.cp-button, #task-statement .btn-copy.btn):is(.btn-primary, .btn-info) {
+	color: #0969da;
 }
 
-button.cp-button.btn-success:hover {
-	border-color: #398439;
-	background: #449d44;
+:is(.cp-button, #task-statement .btn-copy.btn).btn-info {
+	border-color: #0969da;
+	font-weight: 600;
 }
 
-button.cp-button.btn-info {
-	border-color: #46b8da;
-	background: #5bc0de;
-	color: #fff;
+:is(.cp-button, #task-statement .btn-copy.btn):is(.btn-primary, .btn-info):hover:not(.disabled, :disabled) {
+	border-color: #0969da;
+	background: #eef5fd;
 }
 
-button.cp-button.btn-info:hover {
-	border-color: #269abc;
-	background: #31b0d5;
+:is(.cp-button, #task-statement .btn-copy.btn).btn-success,
+:is(.cp-button, #task-statement .btn-copy.btn).btn-success:hover:not(.disabled, :disabled) {
+	border-color: #0969da;
+	background: #ddf0ff;
+	color: #0550ae;
+	font-weight: 600;
 }
 
-button.cp-button.btn-warning {
-	border-color: #eea236;
-	background: #f0ad4e;
-	color: #fff;
+:is(.cp-button, #task-statement .btn-copy.btn).btn-warning {
+	border-color: #9a6700;
+	color: #8a5300;
+	font-weight: 600;
 }
 
-button.cp-button.btn-warning:hover {
-	border-color: #d58512;
-	background: #ec971f;
+:is(.cp-button, #task-statement .btn-copy.btn).btn-warning:hover:not(.disabled, :disabled) {
+	border-color: #9a6700;
+	background: #fff8e5;
 }
 
-button.cp-button.btn-danger {
-	border-color: #d43f3a;
-	background: #d9534f;
-	color: #fff;
+/* たまに使う操作なので、重ねたときだけ赤くする */
+:is(.cp-button, #task-statement .btn-copy.btn).btn-danger:hover:not(.disabled, :disabled) {
+	border-color: #cf222e;
+	background: #fff1f1;
+	color: #cf222e;
 }
 
-button.cp-button.btn-danger:hover {
-	border-color: #ac2925;
-	background: #c9302c;
-}
-
-button.cp-button.disabled {
-	opacity: 0.65;
+:is(.cp-button, #task-statement .btn-copy.btn):is(.disabled, :disabled) {
+	opacity: 0.45;
 	cursor: not-allowed;
+}
+
+/* 記号は歯車と同じく mask で描き、色は文字と同じにする */
+:is(.cp-run, .cp-copy, .cp-restore, #task-statement .btn-copy.btn)::before {
+	content: "";
+	flex: none;
+	width: 11px;
+	height: 11px;
+	background: currentColor;
+	-webkit-mask: var(--cp-icon) center / contain no-repeat;
+	mask: var(--cp-icon) center / contain no-repeat;
+}
+
+.cp-run {
+	--cp-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 2.5v11l9-5.5z'/%3E%3C/svg%3E");
+}
+
+.cp-copy, #task-statement .btn-copy.btn {
+	--cp-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6'%3E%3Crect x='5.5' y='5.5' width='8' height='8.5' rx='1.5'/%3E%3Cpath d='M10.5 3v-.2c0-.7-.6-1.3-1.3-1.3H3.8c-.7 0-1.3.6-1.3 1.3v6.4c0 .7.6 1.3 1.3 1.3H4'/%3E%3C/svg%3E");
+}
+
+.cp-restore {
+	--cp-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6'%3E%3Cpath d='M5.5 2.5l-3 3 3 3M2.5 5.5h7a4 4 0 010 8H6'/%3E%3C/svg%3E");
+}
+
+/* 提出の行のボタンは大きくする。サイトのボタンと同じ行では、高さと角丸をサイトに合わせる */
+.cp-row {
+	--cp-height: 32px;
+	--cp-padding: 0 12px;
+	--cp-font-size: 13px;
+	--cp-margin: 3px 0 3px 8px;
+}
+
+/* AtCoder: 提出の行、エディタの左の列、タイトルの行 */
+.form-code-submit .cp-row {
+	--cp-height: 34px;
+	--cp-radius: 3px;
+}
+
+.editor-buttons > .cp-button {
+	--cp-height: 30px;
+	--cp-radius: 2px;
+	--cp-margin: 5px 0 0;
+}
+
+.h2 .cp-button {
+	--cp-height: 30px;
+	--cp-radius: 2px;
+}
+
+.btn-group > .cp-button {
+	--cp-margin: 0;
+}
+
+.btn-group > .cp-button:not(:first-child) {
+	--cp-margin: 0 0 0 -1px;
+}
+
+.btn-group > .cp-button:first-child:not(:last-child) {
+	--cp-radius: 2px 0 0 2px;
+}
+
+.btn-group > .cp-button:last-child:not(:first-child) {
+	--cp-radius: 0 2px 2px 0;
+}
+
+.btn-group > .cp-button:not(:first-child, :last-child) {
+	--cp-radius: 0;
+}
+
+/* AtCoder の入出力例は見出しにも Copy があるので、枠の右上の Copy は出さない */
+#task-statement section:has(> h3 > .btn-copy) > .div-btn-copy {
+	display: none;
+}
+
+/* yukicoder: 提出の行と、エディタの切り替えの行 */
+#submit_form .cp-row,
+:has(> #toggle_source_editor) > .cp-button {
+	--cp-height: 38px;
+	--cp-radius: 6px;
+}
+
+/* yukicoder の入力サンプルのコピーは、見出しの横の Copy に置き換える */
+.sample:has(.cp-sample-copy) .copy-sample-input {
+	display: none;
+}
+
+/* Codeforces の入力の見出しは低いので、高くしないように右へ寄せる */
+.sample-test .title .cp-button {
+	float: right;
+	--cp-height: 24px;
+	--cp-margin: -3px 6px -3px 0;
+}
+
+/* AOJ: エディタの上下の欄 */
+.editorwrapper > :is(.editorHaeder, .editorFooter) > .cp-button {
+	--cp-height: 36px;
+	--cp-radius: 4px;
 }
 
 /* AOJ はエディタの上下の欄の高さを固定してはみ出しを隠すので、ボタンが折り返すと押せなくなる。欄を中身に合わせて広げる */
@@ -5185,9 +5283,10 @@ button.cp-button.disabled {
 /* 狭い幅では小さくして、欄が広がる量を抑える */
 @media (max-width: 767px) {
 	.editorwrapper > :is(.editorHaeder, .editorFooter) > button.cp-button.cp-button {
-		margin-left: 4px;
-		padding: 3px 8px;
-		font-size: 11px;
+		--cp-height: 26px;
+		--cp-padding: 0 8px;
+		--cp-font-size: 11px;
+		--cp-margin: 3px 0 3px 4px;
 	}
 }
 `;
@@ -5210,7 +5309,6 @@ button.cp-button.disabled {
 		routes: {
 			page: "^/",
 		},
-		plainButtons: true,
 		navigationLists: [],
 		submission: {
 			editor: "ace",
@@ -5307,7 +5405,6 @@ button.cp-button.disabled {
 			problem:
 				"^/(contest/[^/]+/problem|gym/[^/]+/problem|problemset/problem|group/[^/]+/contest/[^/]+/problem)/",
 		},
-		plainButtons: true,
 		navigationLists: [],
 		submission: {
 			editor: "ace",
@@ -5337,7 +5434,6 @@ button.cp-button.disabled {
 			page: "^/",
 			submission: "^/submission/\\d+",
 		},
-		plainButtons: true,
 		navigationLists: [],
 		submission: {
 			editor: "monaco",
@@ -5362,7 +5458,6 @@ button.cp-button.disabled {
 		routes: {
 			page: "^/",
 		},
-		plainButtons: true,
 		navigationLists: [],
 		submission: {
 			editor: "ace",
@@ -5387,7 +5482,6 @@ button.cp-button.disabled {
 			problem: "^/problems/",
 			submission: "^/submissions/\\d+",
 		},
-		plainButtons: true,
 		navigationLists: [],
 		submission: {
 			editor: "codemirror",
@@ -5493,7 +5587,8 @@ button.cp-button.disabled {
 		"statementHighlight.memoryColor": "Memory limit color",
 		"statementHighlight.alwaysEmphasizeLimits": "Also emphasize limits of 2 sec and 1024 MiB",
 		"sampleCopy.title": "Copy samples",
-		"sampleCopy.description": "Adds buttons that copy the sample inputs and outputs on AOJ and Library Checker.",
+		"sampleCopy.description":
+			"Adds buttons that copy the sample inputs and outputs on AOJ and Library Checker, and the sample inputs on yukicoder.",
 		"sampleCopy.input": "Copy input",
 		"sampleCopy.output": "Copy output",
 		"statementCopy.title": "Copy statement",
@@ -5864,7 +5959,8 @@ button.cp-button.disabled {
 		"statementHighlight.memoryColor": "メモリ制限の色",
 		"statementHighlight.alwaysEmphasizeLimits": "2 秒と 1024 MiB の制限も強調する",
 		"sampleCopy.title": "入出力例のコピー",
-		"sampleCopy.description": "AOJ と Library Checker の入出力例に、内容をコピーするボタンを足します。",
+		"sampleCopy.description":
+			"AOJ と Library Checker の入出力例と、yukicoder の入力例に、内容をコピーするボタンを置きます。",
 		"sampleCopy.input": "Copy input",
 		"sampleCopy.output": "Copy output",
 		"statementCopy.title": "問題文のコピー",
@@ -7887,8 +7983,17 @@ ${reason}`
 	// CpToolkit/src/adapters/judges/yukicoder.ts
 	var EDITOR_CONTENT = ".cm-source-editor .cm-content";
 
+	function yukicoderSampleBlocks() {
+		return [...document.querySelectorAll(".sample")].flatMap((sample) => {
+			const heading = sample.querySelector(":scope > h5");
+			const block = sample.querySelector("pre");
+			return heading && block ? [{heading, block, part: "input", newlineAtEnd: true}] : [];
+		});
+	}
+
 	class YukicoderSite extends JudgeSiteBase {
 		id = "yukicoder";
+		buttonsInHeading = true;
 
 		constructor(bridge) {
 			super(bridge);
@@ -7954,7 +8059,7 @@ ${reason}`
 					title: `Sample ${samples.length + 1}`,
 					input: input.textContent ?? "",
 					output: output.textContent ?? "",
-					anchors: [sample.querySelector(".copy-sample-input") ?? sample],
+					anchors: [sample.querySelector(":scope > h5") ?? sample],
 				});
 			}
 			return samples;
@@ -7993,6 +8098,7 @@ ${reason}`
 	var SAMPLE_BLOCKS = {
 		aoj: aojSampleBlocks,
 		libraryChecker: libraryCheckerSampleBlocks,
+		yukicoder: yukicoderSampleBlocks,
 	};
 
 	function watchSampleBlocks(judgeId, listener) {
@@ -11530,7 +11636,7 @@ ${inner}
 
 	// CpToolkit/src/features/contest-calendar/contest-calendar.css
 	var contest_calendar_default = `.cp-calendar-link {
-	margin-left: 8px;
+	--cp-margin: 0 0 0 8px;
 }
 `;
 
@@ -11558,7 +11664,7 @@ ${inner}
 			const link = h(
 				"a",
 				{
-					className: "btn btn-default btn-xs cp-calendar-link",
+					className: `btn btn-default btn-xs cp-calendar-link cp-site-size ${PAGE_BUTTON_CLASS}`,
 					href: buildCalendarUrl({title, ...period, location: contestLink.href}),
 					target: "_blank",
 					rel: "noopener noreferrer",
@@ -12444,9 +12550,8 @@ ${tooltip_default}`,
 		}
 
 		createTestButton(label, className, shortcut, onClick) {
-			const button = this.createButton(this.options.translate(label), className, onClick);
+			const button = this.createButton(this.options.translate(label), `${className} cp-row`, onClick);
 			addTooltip(() => button, shortcut);
-			button.style.marginLeft = "1rem";
 			return button;
 		}
 
@@ -12461,7 +12566,7 @@ ${tooltip_default}`,
 			});
 			const testAllButton = this.createTestButton(
 				"easyTest.testAll",
-				"btn-default btn-sm",
+				"btn-default",
 				() => shortcuts.keyOf(SHORTCUT_ACTIONS.testAll),
 				() => actions.testAll(),
 			);
@@ -12475,7 +12580,7 @@ ${tooltip_default}`,
 			if (!target) return;
 			const button = h("button", {
 				type: "button",
-				className: `btn btn-danger btn-sm ${PAGE_BUTTON_CLASS}`,
+				className: `btn btn-danger btn-sm cp-restore ${PAGE_BUTTON_CLASS}`,
 				textContent: translate("easyTest.restore"),
 				onclick: () => actions.restore(),
 			});
@@ -12491,16 +12596,11 @@ ${tooltip_default}`,
 				for (const sample of read) {
 					for (const anchor of sample.anchors) {
 						if (!(anchor instanceof Element)) continue;
-						const besideButton = anchor.matches(".btn:not(.btn-sm, .btn-xs)");
-						const size = besideButton ? "btn-primary cp-site-size" : "btn-primary btn-sm";
-						const button = this.createButton(label, size, () => actions.runSample(sample));
-						button.style.marginLeft = "0.5em";
-						if (site.buttonsInHeading) {
-							placeSampleButton(anchor, button);
-						} else {
-							button.style.verticalAlign = besideButton ? "middle" : "top";
-							anchor.after(button);
-						}
+						const button = this.createButton(label, "btn-primary btn-sm cp-run", () =>
+							actions.runSample(sample),
+						);
+						if (site.buttonsInHeading) placeSampleButton(anchor, button, {last: true});
+						else anchor.after(button);
 						this.placed.push(button);
 					}
 				}
@@ -14029,13 +14129,13 @@ ${efficient_layout_default}`);
 .cp-language-bar {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 4px;
+	gap: 6px;
 	margin-top: 4px;
 }
 
-/* AtCoder 以外では page-button.css の余白が付くので、間隔は並べる側で決める */
+/* page-button.css の余白を消して、間隔は並べる側で決める */
 .cp-language-bar > button.cp-button {
-	margin: 0;
+	--cp-margin: 0;
 }
 
 /* AOJ では灰色の見出しの欄の中の、最後の行に置く。欄は高さが固定なので、中身に合わせて広げる。
@@ -14488,16 +14588,12 @@ ${efficient_layout_default}`);
 
 	// CpToolkit/src/features/rating-graph/index.ts
 	function createGraphButton(marginLeft, onClick) {
-		const button = h("button", {className: "btn btn-default", type: "button", onclick: onClick});
-		Object.assign(button.style, {
-			marginLeft,
-			padding: "5px 10px",
-			border: "1px solid #ccc",
-			borderRadius: "4px",
-			backgroundColor: "#fff",
-			color: "#0275d8",
-			fontSize: "14px",
+		const button = h("button", {
+			className: `btn btn-default ${PAGE_BUTTON_CLASS}`,
+			type: "button",
+			onclick: onClick,
 		});
+		button.style.marginLeft = marginLeft;
 		return button;
 	}
 
@@ -15519,21 +15615,29 @@ ${efficient_layout_default}`);
 		description: "sampleCopy.description",
 		category: "category.statement",
 		defaultEnabled: true,
-		routes: ["aoj:page", "libraryChecker:page"],
+		routes: ["aoj:page", "libraryChecker:page", "yukicoder:problem"],
 		phase: "ready",
 		options: {},
 		live: true,
 		start({clipboard, translate, watchSampleBlocks}) {
 			const buttons = new Map();
-			const createButton = (block, label) => {
+			const createButton = (block, label, newlineAtEnd = false) => {
 				const button = h("button", {
 					type: "button",
-					className: `btn btn-default btn-sm cp-sample-copy ${PAGE_BUTTON_CLASS}`,
+					className: `btn btn-default btn-sm cp-sample-copy cp-copy ${PAGE_BUTTON_CLASS}`,
 					textContent: label,
 				});
 				button.addEventListener("click", (event) => {
 					event.preventDefault();
-					clipboard.write(block.textContent ?? "");
+					const text = block.textContent ?? "";
+					clipboard.write(
+						newlineAtEnd &&
+							!text.endsWith(`
+`)
+							? `${text}
+`
+							: text,
+					);
 					button.textContent = translate("statementCopy.copied");
 					setTimeout(() => {
 						button.textContent = label;
@@ -15548,7 +15652,7 @@ ${efficient_layout_default}`);
 					button.remove();
 					buttons.delete(block);
 				}
-				for (const {heading, block, part} of found) {
+				for (const {heading, block, part, newlineAtEnd} of found) {
 					if (buttons.has(block)) continue;
 					const shared = found.filter((other) => other.heading === heading).length > 1;
 					const key = !shared
@@ -15556,8 +15660,8 @@ ${efficient_layout_default}`);
 						: part === "input"
 							? "sampleCopy.input"
 							: "sampleCopy.output";
-					const button = createButton(block, translate(key));
-					placeSampleButton(heading, button, {last: true});
+					const button = createButton(block, translate(key), newlineAtEnd);
+					placeSampleButton(heading, button);
 					buttons.set(block, button);
 				}
 			});
@@ -15625,7 +15729,11 @@ ${efficient_layout_default}`);
 					: statementConverter.toMarkdown(statement);
 			};
 			const createButton = (label, getText) => {
-				const button = h("button", {type: "button", className: "btn btn-default btn-sm", textContent: label});
+				const button = h("button", {
+					type: "button",
+					className: `btn btn-default btn-sm cp-copy ${PAGE_BUTTON_CLASS}`,
+					textContent: label,
+				});
 				button.style.marginLeft = "10px";
 				button.addEventListener("click", (event) => {
 					event.preventDefault();
@@ -16402,7 +16510,11 @@ ${statement_highlight_default}`);
 			const orders = ORDERS.filter((order) => options[order.option]);
 			if (!title || orders.length === 0) return dispose;
 			const createLink = (label, orderBy, action) => {
-				const link = h("a", {className: "btn btn-default btn-sm", href: urlOf(orderBy), textContent: label});
+				const link = h("a", {
+					className: `btn btn-default btn-sm ${PAGE_BUTTON_CLASS}`,
+					href: urlOf(orderBy),
+					textContent: label,
+				});
 				addTooltip(
 					() => link,
 					() => shortcuts.keyOf(action),
@@ -16502,11 +16614,10 @@ ${statement_highlight_default}`);
 			);
 			const openButton = h("button", {
 				type: "button",
-				className: "btn btn-default",
+				className: `btn btn-default cp-row ${PAGE_BUTTON_CLASS}`,
 				textContent: translate("submissionTimer.title"),
 				onclick: () => modal.open(),
 			});
-			openButton.style.marginLeft = "5px";
 			submitButton.after(openButton);
 		},
 	});
@@ -16975,7 +17086,7 @@ li.cp-task-rejected > a:is(:hover, :focus) {
 			let sortedByDifficulty = false;
 			const button = h("button", {
 				type: "button",
-				className: "btn btn-default",
+				className: `btn btn-default cp-row ${PAGE_BUTTON_CLASS}`,
 				textContent: translate("tessokuDifficulty.sortByDifficulty"),
 				onclick() {
 					sortedByDifficulty = !sortedByDifficulty;
@@ -17416,7 +17527,7 @@ ${wide_layout_default}`);
 		});
 		lifecycle.reach("ready").then(() => {
 			host.registerCommand(translate("settings.open"), () => panel?.open());
-			if (page?.judge.plainButtons) installPageButtonStyle();
+			if (page) installPageButtonStyle();
 			if (page) addNavigationEntry(page.judge.navigationLists, host.name, () => panel?.open());
 			updates.check(Date.now()).then((status) => {
 				if (updates.claimNotification()) notifyUpdate(host.name, status, translate);

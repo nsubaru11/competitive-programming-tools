@@ -15,18 +15,19 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 ### 3.6.0
 
-2026-12-11
+2026-12-13
 
 - Redesigned submission notifications so the verdict is visible at a glance. Under “Notification design” in the advanced settings of “Submission notifications”, choose Badge (default), Tile, or Band. AC is green, wrong verdicts such as WA and TLE are orange, and others such as partial scores or internal errors are gray.
 - “Submission notifications” now works on AOJ and Library Checker as well as AtCoder. It is off by default on these two sites. What starts tracking depends on the site (see [Submission notifications](docs/features/result-notifier.en.md#supported-sites)). Sites other than AtCoder have not been verified with real submissions yet.
 - Added “Submission notification design”, which replaces the verdict notifications Codeforces and yukicoder show themselves with CP Toolkit’s design. It is off by default (see [Submission notification design](docs/features/notification-design.en.md)). It has not been verified with real submissions yet.
 - Submission notifications can have their own size, separate from other notifications, under “Notification size” in the advanced settings.
-- Buttons added to pages on sites other than AtCoder (Header and footer, Restore Last Code, Run, Test & Submit and so on) now use AtCoder’s colors and shape, including those on Codeforces, AOJ, and Library Checker that had the browser’s default look.
-- “Language switch buttons” now works on Codeforces, yukicoder, AOJ and Library Checker as well as AtCoder. Choose the languages from the gear button below the language selector ([Language switch buttons](docs/features/language-buttons.en.md)). The buttons look the same as on AtCoder. The gear now matches the one in the CP Toolkit menu entry, on AtCoder too.
-- Added “Copy samples”. It puts buttons that copy each sample input and output next to the headings on AOJ and Library Checker ([Copy samples](docs/features/sample-copy.en.md)).
+- Buttons added to pages now share one design on every site: white with a thin border, blue text for “Run” and “Test & Submit”, a light blue fill for the selected language, and icons on “Run”, “Copy” and “Restore Last Code”. AtCoder’s “Copy” buttons in problem statements and the links to submission lists look the same. Buttons in the submit row match the height of the site’s button.
+- The “Copy” button at the top right of AtCoder samples is now hidden, as it does the same as the one next to the heading.
+- On AtCoder, buttons now show a focus ring when you move to them with the keyboard.
+- “Language switch buttons” now works on Codeforces, yukicoder, AOJ and Library Checker as well as AtCoder. Choose the languages from the gear button below the language selector ([Language switch buttons](docs/features/language-buttons.en.md)). The gear now matches the one in the CP Toolkit menu entry.
+- Added “Copy samples”. It puts buttons that copy each sample input and output on AOJ and Library Checker, and each sample input on yukicoder, next to the headings. On yukicoder it replaces the site’s copy button (see [Copy samples](docs/features/sample-copy.en.md)).
 - Easy Test+ now works on AOJ and Library Checker. It is off by default; open the settings screen from the Tampermonkey menu to turn it on (see [Easy Test+](docs/features/easy-test.en.md#aoj-and-library-checker)). Submitting with “Test & Submit” has not been verified on these two sites.
 - Other on-page notifications now show their kind with a round icon instead of a colored left edge: red for failures and green for completed actions. Clarification and update notices are now blue.
-- On yukicoder, the “Run” button beside each sample now has the same size and height as the site’s copy button.
 - Fixed CP Toolkit’s buttons not appearing on Library Checker after moving to a problem from the top page or another page. Buttons and paste handling now keep working after you move to another problem on AOJ and Library Checker.
 - The input box added below Codeforces problem pages now says what it is for.
 - Buttons that work on your code (“Header and footer” and “Restore Last Code”) are now grouped next to the editor, apart from the test and submit buttons. Their positions on AtCoder and yukicoder are unchanged.

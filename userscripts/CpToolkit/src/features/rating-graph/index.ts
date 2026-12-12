@@ -2,19 +2,12 @@ import {safeJsonParse} from "@atcoder-tools/shared";
 import {type ContestHistoryEntry, parseRecentRange, ratedPerformances} from "@domain/rating/history";
 import {asButtons, option} from "@domain/settings/option";
 import {defineFeature} from "@application/feature/definition";
+import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
 import {h} from "@ui/element";
 
 function createGraphButton(marginLeft: string, onClick: () => void): HTMLButtonElement {
-	const button = h("button", {className: "btn btn-default", type: "button", onclick: onClick});
-	Object.assign(button.style, {
-		marginLeft,
-		padding: "5px 10px",
-		border: "1px solid #ccc",
-		borderRadius: "4px",
-		backgroundColor: "#fff",
-		color: "#0275d8",
-		fontSize: "14px",
-	});
+	const button = h("button", {className: `btn btn-default ${PAGE_BUTTON_CLASS}`, type: "button", onclick: onClick});
+	button.style.marginLeft = marginLeft;
 	return button;
 }
 

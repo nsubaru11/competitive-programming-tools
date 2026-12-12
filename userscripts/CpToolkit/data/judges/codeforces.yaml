@@ -12,9 +12,6 @@ routes:
   page: '^/'
   problem: '^/(contest/[^/]+/problem|gym/[^/]+/problem|problemset/problem|group/[^/]+/contest/[^/]+/problem)/'
 
-# ページに置くボタンの見た目を AtCoder にそろえる
-plainButtons: true
-
 navigationLists: []
 
 submission:

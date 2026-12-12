@@ -1,12 +1,22 @@
-import type {JudgeMounts, SampleCase} from "@application/ports/judge-site";
+import type {JudgeMounts, SampleBlockRef, SampleCase} from "@application/ports/judge-site";
 import type {PageBridge} from "@application/ports/page-bridge";
 import {type CodeMirrorContent, type CodeMirrorView, pageGlobals} from "@adapters/page/globals";
 import {JudgeSiteBase} from "./site-base";
 
 const EDITOR_CONTENT = ".cm-source-editor .cm-content";
 
+/** 入力サンプルの見出しと中身。サイトのコピーと同じく、入力だけを扱う。 */
+export function yukicoderSampleBlocks(): SampleBlockRef[] {
+	return [...document.querySelectorAll(".sample")].flatMap((sample) => {
+		const heading = sample.querySelector(":scope > h5");
+		const block = sample.querySelector("pre");
+		return heading && block ? [{heading, block, part: "input" as const, newlineAtEnd: true}] : [];
+	});
+}
+
 export class YukicoderSite extends JudgeSiteBase {
 	readonly id = "yukicoder";
+	readonly buttonsInHeading = true;
 
 	constructor(bridge: PageBridge) {
 		super(bridge);
@@ -73,7 +83,7 @@ export class YukicoderSite extends JudgeSiteBase {
 				title: `Sample ${samples.length + 1}`,
 				input: input.textContent ?? "",
 				output: output.textContent ?? "",
-				anchors: [sample.querySelector(".copy-sample-input") ?? sample],
+				anchors: [sample.querySelector(":scope > h5") ?? sample],
 			});
 		}
 		return samples;

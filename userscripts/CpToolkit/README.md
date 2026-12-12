@@ -56,7 +56,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>yukicoder&emsp;</td>
-<td>言語の切り替えボタン、Easy Test+、提出結果の通知デザイン、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
+<td>言語の切り替えボタン、入出力例のコピー、Easy Test+、提出結果の通知デザイン、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
 </tr>
 <tr>
 <td>Codeforces&emsp;</td>
@@ -128,7 +128,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/sample-copy.md"><strong>入出力例のコピー</strong></a>&emsp;</td>
-<td>AOJ と Library Checker の入出力例に、コピーのボタンを足します。</td>
+<td>AOJ と Library Checker の入出力例と、yukicoder の入力例に、コピーのボタンを置きます。</td>
 </tr>
 </tbody></table>
 

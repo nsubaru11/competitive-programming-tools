@@ -3,6 +3,7 @@ import {option} from "@domain/settings/option";
 import {isSampleTitle} from "@domain/statement/sample";
 import {defineFeature} from "@application/feature/definition";
 import {SHORTCUT_ACTIONS} from "@application/shortcuts/shortcut-actions";
+import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
 import {h} from "@ui/element";
 import {addTooltip} from "@ui/tooltip/tooltip";
 
@@ -64,7 +65,7 @@ export const statementCopy = defineFeature({
 		};
 
 		const createButton = (label: string, getText: () => string): HTMLButtonElement => {
-			const button = h("button", {type: "button", className: "btn btn-default btn-sm", textContent: label});
+			const button = h("button", {type: "button", className: `btn btn-default btn-sm cp-copy ${PAGE_BUTTON_CLASS}`, textContent: label});
 			button.style.marginLeft = "10px";
 			button.addEventListener("click", (event) => {
 				event.preventDefault();

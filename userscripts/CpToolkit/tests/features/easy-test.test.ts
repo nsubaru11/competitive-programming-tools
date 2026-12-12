@@ -9,6 +9,7 @@ import type {JudgeLanguage, RunResult} from "@domain/execution/result";
 import {easyTest} from "@features/easy-test/index";
 import {createResultView, createTestPanel} from "@features/easy-test/views";
 import {keyboardShortcuts} from "@features/keyboard-shortcuts/index";
+import {placeSampleButton} from "@ui/button/sample-buttons";
 import {createFakeServices, FakeHttpClient, MemoryStore} from "../support/fakes";
 import {hover, pressKey, shadowRoots, tooltipText, wait} from "../support/dom";
 
@@ -546,15 +547,12 @@ describe("easyTest", () => {
 		expect(dock()?.querySelector<HTMLElement>(".dock-panel")?.hidden).toBe(false);
 	});
 
-	test("隣がサイトの通常の大きさのボタンなら、Run の大きさをそろえる", async () => {
-		const copy = Object.assign(document.createElement("button"), {className: "btn btn-primary"});
-		const smallCopy = Object.assign(document.createElement("span"), {className: "btn btn-default btn-sm"});
-		document.body.append(copy, smallCopy);
-		await start(createSite({samples: async () => [{title: "Sample 1", input: "1", output: "1", anchors: [copy, smallCopy]}]}), echo);
-		expect(copy.nextElementSibling?.classList.contains("btn-sm")).toBe(false);
-		// 大きさの指定も、サイトに任せる
-		expect(copy.nextElementSibling?.classList.contains("cp-site-size")).toBe(true);
-		expect(smallCopy.nextElementSibling?.classList.contains("btn-sm")).toBe(true);
+	test("見出しに置くサイトでは、Run をコピーのボタンより後ろに並べる", async () => {
+		const heading = document.createElement("h5");
+		document.body.append(heading);
+		await start(createSite({buttonsInHeading: true, samples: async () => [{title: "Sample 1", input: "1", output: "1", anchors: [heading]}]}), echo);
+		placeSampleButton(heading, Object.assign(document.createElement("button"), {textContent: "Copy"}));
+		expect([...heading.children].map(({textContent}) => textContent)).toEqual(["Copy", "Run"]);
 	});
 
 	test("サンプルの Run は結果が出てから開く", async () => {

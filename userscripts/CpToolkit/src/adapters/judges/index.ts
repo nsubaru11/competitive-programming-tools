@@ -7,7 +7,7 @@ import {AtCoderSite} from "./atcoder";
 import type {TestCase} from "@domain/execution/result";
 import {CodeforcesMobileSite, CodeforcesSite, readCodeforcesSamples} from "./codeforces";
 import {libraryCheckerSampleBlocks, LibraryCheckerSite} from "./library-checker";
-import {YukicoderSite} from "./yukicoder";
+import {YukicoderSite, yukicoderSampleBlocks} from "./yukicoder";
 
 const CODEFORCES_MOBILE_HOST = /^m[1-3]\.codeforces\.com$/;
 
@@ -52,11 +52,12 @@ export async function readPageSamples(
 const SAMPLE_BLOCKS: Readonly<Record<string, () => SampleBlockRef[]>> = {
 	aoj: aojSampleBlocks,
 	libraryChecker: libraryCheckerSampleBlocks,
+	yukicoder: yukicoderSampleBlocks,
 };
 
 /**
  * 画面の入出力例を知らせる。読み込み直さずに問題を移るサイトなので、画面が変わるたびに呼ぶ。
- * 対象は AOJ と Library Checker だけで、ほかのサイトでは何もしない。
+ * 対象は AOJ、Library Checker、yukicoder で、ほかのサイトでは何もしない。
  */
 export function watchSampleBlocks(
 	judgeId: string | undefined,

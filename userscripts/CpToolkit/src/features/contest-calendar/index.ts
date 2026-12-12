@@ -1,5 +1,6 @@
 import {buildCalendarUrl} from "@domain/contest/calendar";
 import {defineFeature} from "@application/feature/definition";
+import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
 import {h, injectStyle} from "@ui/element";
 import css from "./contest-calendar.css" with {type: "text"};
 
@@ -23,7 +24,7 @@ export const contestCalendar = defineFeature({
 		const icon = h("span", {className: "glyphicon glyphicon-calendar", ariaHidden: "true"});
 		// 行の高さに収まる大きさにして、下のタブを押し下げない
 		const link = h("a", {
-			className: "btn btn-default btn-xs cp-calendar-link",
+			className: `btn btn-default btn-xs cp-calendar-link cp-site-size ${PAGE_BUTTON_CLASS}`,
 			href: buildCalendarUrl({title, ...period, location: contestLink.href}),
 			target: "_blank",
 			rel: "noopener noreferrer",

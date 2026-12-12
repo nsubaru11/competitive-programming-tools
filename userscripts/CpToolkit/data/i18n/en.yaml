@@ -81,7 +81,7 @@ statementHighlight.memoryColor: Memory limit color
 statementHighlight.alwaysEmphasizeLimits: Also emphasize limits of 2 sec and 1024 MiB
 
 sampleCopy.title: Copy samples
-sampleCopy.description: Adds buttons that copy the sample inputs and outputs on AOJ and Library Checker.
+sampleCopy.description: Adds buttons that copy the sample inputs and outputs on AOJ and Library Checker, and the sample inputs on yukicoder.
 sampleCopy.input: Copy input
 sampleCopy.output: Copy output
 

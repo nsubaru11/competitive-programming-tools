@@ -32,6 +32,17 @@ describe("sampleCopy", () => {
 		expect(write.mock.calls.map(([text]) => text)).toEqual(["2\n", "8\n"]);
 	});
 
+	test("yukicoder は見出しの中に置き、入力だけをコピーする", async () => {
+		document.body.innerHTML = `<div class="sample"><h5>サンプル1</h5><div><h6>入力</h6><pre>3</pre><h6>出力</h6><pre>20\n</pre></div></div>`;
+		const write = mock((_text: string) => undefined);
+		await run(sampleCopy, "yukicoder", write);
+
+		expect(buttons().map((button) => button.parentElement?.tagName)).toEqual(["H5"]);
+		expect(buttons()[0]?.textContent).toBe("Copy");
+		buttons()[0]?.click();
+		expect(write.mock.calls.map(([text]) => text)).toEqual(["3\n"]);
+	});
+
 	test("Library Checker は、後から現れた入出力例にも置き、二重には置かない", async () => {
 		const dispose = await run(sampleCopy, "libraryChecker", () => undefined);
 		expect(buttons()).toHaveLength(0);

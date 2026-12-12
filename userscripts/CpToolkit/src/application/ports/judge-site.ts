@@ -10,6 +10,8 @@ export type SampleBlockRef = {
 	readonly heading: object;
 	readonly block: object;
 	readonly part: "input" | "output";
+	/** サイトのコピーが末尾に改行を足すときは true。写す内容を同じにする。 */
+	readonly newlineAtEnd?: boolean;
 };
 
 /** サイトの言語の選択欄。言語のボタンが使う。 */

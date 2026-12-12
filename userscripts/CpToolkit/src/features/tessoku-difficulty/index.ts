@@ -1,5 +1,6 @@
 import {tessokuDifficulties} from "@catalog/tables";
 import {defineFeature} from "@application/feature/definition";
+import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
 import {h} from "@ui/element";
 
 const TASK_LIST = "#main-container > div.row > div:nth-child(2)";
@@ -30,7 +31,7 @@ export const tessokuDifficulty = defineFeature({
 		let sortedByDifficulty = false;
 		const button = h("button", {
 			type: "button",
-			className: "btn btn-default",
+			className: `btn btn-default cp-row ${PAGE_BUTTON_CLASS}`,
 			textContent: translate("tessokuDifficulty.sortByDifficulty"),
 			onclick() {
 				sortedByDifficulty = !sortedByDifficulty;

@@ -13,9 +13,6 @@ routes:
   page: '^/'
   submission: '^/submission/\d+'
 
-# ページに置くボタンの見た目を AtCoder にそろえる
-plainButtons: true
-
 navigationLists: []
 
 submission:

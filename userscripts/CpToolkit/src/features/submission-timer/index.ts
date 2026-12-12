@@ -1,5 +1,6 @@
 import {defineFeature} from "@application/feature/definition";
 import {createModal} from "@ui/dialog/modal";
+import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
 import {h} from "@ui/element";
 import formCss from "@ui/form/form.css" with {type: "text"};
 
@@ -71,11 +72,10 @@ export const submissionTimer = defineFeature({
 
 		const openButton = h("button", {
 			type: "button",
-			className: "btn btn-default",
+			className: `btn btn-default cp-row ${PAGE_BUTTON_CLASS}`,
 			textContent: translate("submissionTimer.title"),
 			onclick: () => modal.open(),
 		});
-		openButton.style.marginLeft = "5px";
 		submitButton.after(openButton);
 	},
 });

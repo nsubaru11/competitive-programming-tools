@@ -6,13 +6,13 @@
 .cp-language-bar {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 4px;
+	gap: 6px;
 	margin-top: 4px;
 }
 
-/* AtCoder 以外では page-button.css の余白が付くので、間隔は並べる側で決める */
+/* page-button.css の余白を消して、間隔は並べる側で決める */
 .cp-language-bar > button.cp-button {
-	margin: 0;
+	--cp-margin: 0;
 }
 
 /* AOJ では灰色の見出しの欄の中の、最後の行に置く。欄は高さが固定なので、中身に合わせて広げる。

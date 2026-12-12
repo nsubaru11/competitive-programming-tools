@@ -216,11 +216,11 @@ describe("YukicoderSite", () => {
 	}
 
 	test("サンプルと実行ボタンの位置を読み取る", async () => {
-		document.body.innerHTML = '<div class="sample"><button class="copy-sample-input"></button><pre>1</pre><pre>2</pre></div>';
+		document.body.innerHTML = '<div class="sample"><h5>サンプル1</h5><pre>1</pre><pre>2</pre></div>';
 		const samples = await new YukicoderSite(bridge).samples();
 		expect(samples[0]).toMatchObject({input: "1", output: "2"});
 		expect(samples[0]?.anchors).toHaveLength(1);
-		expect(samples[0]?.anchors[0]).toBe(document.querySelector(".copy-sample-input") ?? undefined);
+		expect(samples[0]?.anchors[0]).toBe(document.querySelector("h5") ?? undefined);
 	});
 
 	test("CodeMirror のエディタからソースを読み書きする", () => {

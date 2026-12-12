@@ -9,9 +9,6 @@ routes:
   problem: '^/problems/'
   submission: '^/submissions/\d+'
 
-# ページに置くボタンの見た目を AtCoder にそろえる
-plainButtons: true
-
 navigationLists: []
 
 submission:

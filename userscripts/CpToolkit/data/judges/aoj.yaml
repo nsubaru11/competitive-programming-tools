@@ -11,9 +11,6 @@ connect:
 routes:
   page: '^/'
 
-# ページに置くボタンの見た目を AtCoder にそろえる
-plainButtons: true
-
 navigationLists: []
 
 submission:

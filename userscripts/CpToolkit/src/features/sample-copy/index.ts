@@ -11,19 +11,20 @@ export const sampleCopy = defineFeature({
 	description: "sampleCopy.description",
 	category: "category.statement",
 	defaultEnabled: true,
-	routes: ["aoj:page", "libraryChecker:page"],
+	routes: ["aoj:page", "libraryChecker:page", "yukicoder:problem"],
 	phase: "ready",
 	options: {},
 	live: true,
 	start({clipboard, translate, watchSampleBlocks}) {
 		const buttons = new Map<Element, HTMLButtonElement>();
 
-		const createButton = (block: Element, label: string): HTMLButtonElement => {
-			const button = h("button", {type: "button", className: `btn btn-default btn-sm cp-sample-copy ${PAGE_BUTTON_CLASS}`, textContent: label});
+		const createButton = (block: Element, label: string, newlineAtEnd = false): HTMLButtonElement => {
+			const button = h("button", {type: "button", className: `btn btn-default btn-sm cp-sample-copy cp-copy ${PAGE_BUTTON_CLASS}`, textContent: label});
 			button.addEventListener("click", (event) => {
 				event.preventDefault();
 				// 画面の中身だけが書き換わることがあるので、押した時点の内容を写す
-				clipboard.write(block.textContent ?? "");
+				const text = block.textContent ?? "";
+				clipboard.write(newlineAtEnd && !text.endsWith("\n") ? `${text}\n` : text);
 				button.textContent = translate("statementCopy.copied");
 				setTimeout(() => {
 					button.textContent = label;
@@ -39,13 +40,13 @@ export const sampleCopy = defineFeature({
 				button.remove();
 				buttons.delete(block);
 			}
-			for (const {heading, block, part} of found) {
+			for (const {heading, block, part, newlineAtEnd} of found) {
 				if (buttons.has(block as Element)) continue;
 				// 見出しが入力と出力で同じサイトは、ボタンの名前でどちらを写すか分ける
 				const shared = found.filter((other) => other.heading === heading).length > 1;
 				const key = !shared ? "statementCopy.copy" : part === "input" ? "sampleCopy.input" : "sampleCopy.output";
-				const button = createButton(block as Element, translate(key));
-				placeSampleButton(heading as Element, button, {last: true});
+				const button = createButton(block as Element, translate(key), newlineAtEnd);
+				placeSampleButton(heading as Element, button);
 				buttons.set(block as Element, button);
 			}
 		});

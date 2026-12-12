@@ -82,7 +82,7 @@ statementHighlight.memoryColor: メモリ制限の色
 statementHighlight.alwaysEmphasizeLimits: 2 秒と 1024 MiB の制限も強調する
 
 sampleCopy.title: 入出力例のコピー
-sampleCopy.description: AOJ と Library Checker の入出力例に、内容をコピーするボタンを足します。
+sampleCopy.description: AOJ と Library Checker の入出力例と、yukicoder の入力例に、内容をコピーするボタンを置きます。
 sampleCopy.input: Copy input
 sampleCopy.output: Copy output
 

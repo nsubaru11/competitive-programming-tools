@@ -82,9 +82,8 @@ export class SiteButtons {
 	}
 
 	private createTestButton(label: MessageKey, className: string, shortcut: () => string | null, onClick: () => void): HTMLButtonElement {
-		const button = this.createButton(this.options.translate(label), className, onClick);
+		const button = this.createButton(this.options.translate(label), `${className} cp-row`, onClick);
 		addTooltip(() => button, shortcut);
-		button.style.marginLeft = "1rem";
 		return button;
 	}
 
@@ -98,7 +97,7 @@ export class SiteButtons {
 			if (submitPending()) actions.cancelSubmit();
 			else actions.testAndSubmit();
 		});
-		const testAllButton = this.createTestButton("easyTest.testAll", "btn-default btn-sm", () => shortcuts.keyOf(SHORTCUT_ACTIONS.testAll), () => actions.testAll());
+		const testAllButton = this.createTestButton("easyTest.testAll", "btn-default", () => shortcuts.keyOf(SHORTCUT_ACTIONS.testAll), () => actions.testAll());
 		testButtons.append(this.submitButton, testAllButton);
 		this.placed.push(this.submitButton, testAllButton);
 		this.showSubmitState();
@@ -110,7 +109,7 @@ export class SiteButtons {
 		if (!target) return;
 		const button = h("button", {
 			type: "button",
-			className: `btn btn-danger btn-sm ${PAGE_BUTTON_CLASS}`,
+			className: `btn btn-danger btn-sm cp-restore ${PAGE_BUTTON_CLASS}`,
 			textContent: translate("easyTest.restore"),
 			onclick: () => actions.restore(),
 		});
@@ -126,17 +125,10 @@ export class SiteButtons {
 			for (const sample of read) {
 				for (const anchor of sample.anchors) {
 					if (!(anchor instanceof Element)) continue;
-					// 隣がサイトの通常の大きさのボタン(yukicoder のコピー)なら、大きさと縦の位置をそろえる
-					const besideButton = anchor.matches(".btn:not(.btn-sm, .btn-xs)");
-					const size = besideButton ? "btn-primary cp-site-size" : "btn-primary btn-sm";
-					const button = this.createButton(label, size, () => actions.runSample(sample));
-					button.style.marginLeft = "0.5em";
-					if (site.buttonsInHeading) {
-						placeSampleButton(anchor, button);
-					} else {
-						button.style.verticalAlign = besideButton ? "middle" : "top";
-						anchor.after(button);
-					}
+					const button = this.createButton(label, "btn-primary btn-sm cp-run", () => actions.runSample(sample));
+					// コピーのボタンより後ろに並べる
+					if (site.buttonsInHeading) placeSampleButton(anchor, button, {last: true});
+					else anchor.after(button);
 					this.placed.push(button);
 				}
 			}
