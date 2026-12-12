@@ -5123,6 +5123,22 @@ button.cp-button.disabled {
 	opacity: 0.6;
 	cursor: not-allowed;
 }
+
+/* AOJ はエディタの上下の欄の高さを固定してはみ出しを隠すので、ボタンが折り返すと押せなくなる。欄を中身に合わせて広げる */
+.editorwrapper > :is(.editorHaeder, .editorFooter):has(> .cp-button) {
+	display: flow-root;
+	height: auto !important;
+	min-height: 58px;
+}
+
+/* 狭い幅では小さくして、欄が広がる量を抑える */
+@media (max-width: 767px) {
+	.editorwrapper > :is(.editorHaeder, .editorFooter) > button.cp-button {
+		margin-left: 4px;
+		padding: 3px 8px;
+		font-size: 11px;
+	}
+}
 `;
 
 	// CpToolkit/src/ui/button/page-button.ts
