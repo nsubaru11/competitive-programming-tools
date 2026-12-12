@@ -158,6 +158,7 @@ public final class JavaSourceTransformerTest {
 			check(annotated.exitCode() == 0, annotated.diagnostics());
 			check(annotated.sourceCode().contains("@SuppressWarnings(\"Solver\") Main() {}"), "annotation text was renamed instead of the constructor");
 
+			checkImportLayout(transformer, root);
 			checkNameResolution(transformer, root);
 
 			final SourceTransformResult overloaded = transformer.transform("""
@@ -254,6 +255,52 @@ public final class JavaSourceTransformerTest {
 					Files.deleteIfExists(path);
 			}
 		}
+	}
+
+	private static void checkImportLayout(final JavaSourceTransformer transformer, final Path root) throws Exception {
+		Files.writeString(Files.createDirectories(root.resolve("lib/util")).resolve("Mixed.java"), """
+				package lib.util;
+				import java.io.*;
+				import java.util.function.*;
+				import javax.crypto.*;
+				import org.w3c.dom.*;
+				import sun.misc.*;
+				import static java.lang.Math.*;
+				public final class Mixed { public static int one() { return abs(-1); } }
+				""");
+		final SourceTransformResult result = transformer.transform("""
+				// header
+				import java.util.stream.*;
+
+				import static java.util.Arrays.*;
+				// 一覧
+				import java.util.*; // List
+				import lib.util.Mixed;
+				class Solver {
+					public static void main(String[] a) { System.out.print(Mixed.one()); }
+				}
+				""", root, false, "", true);
+		check(result.exitCode() == 0, result.diagnostics());
+		check(result.sourceCode().startsWith("""
+				// header
+				import java.io.*;
+				// 一覧
+				import java.util.*; // List
+				import java.util.function.*;
+				import java.util.stream.*;
+
+				import javax.crypto.*;
+
+				import org.w3c.dom.*;
+				import sun.misc.*;
+
+				// import lib.util.Mixed;
+
+				import static java.lang.Math.*;
+				import static java.util.Arrays.*;
+				public class Main {
+				"""), result.sourceCode());
+		check(execute(result.sourceCode()).equals("1"), result.sourceCode());
 	}
 
 	private static void checkNameResolution(final JavaSourceTransformer transformer, final Path root) throws Exception {

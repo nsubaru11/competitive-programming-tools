@@ -239,7 +239,7 @@ setlib C:\path\to\library\src
 ### 解答とライブラリの書き方
 
 - **型には通常の `import` または完全修飾名を使ってください。** `import lib.graph.*;`、`import lib.graph.Connectivity.Result;` のどちらも使えます。展開後も `var` の型は Java が推論します。
-- **登録ライブラリのメンバーを取り込む `import static` はサポート対象外です。** `Connectivity.lowLink(graph)` のように型名を付けてください。解答にある JDK の `import static` は元の位置に残し、展開するライブラリの分で不足するものだけを解答の import 欄に追加します。**同じ名前が衝突する場合は、`Math.max(a, b)` のように呼び、該当する static import を外してください。**
+- **登録ライブラリのメンバーを取り込む `import static` はサポート対象外です。** `Connectivity.lowLink(graph)` のように型名を付けてください。解答にある JDK の `import static` は残し、展開するライブラリの分で不足するものだけを解答の import 欄に追加します。import を追加するかコメントにするときは、import 欄全体を `java`、`javax`、その他、コメントにした行、`static` の順に並べ直します。**同じ名前が衝突する場合は、`Math.max(a, b)` のように呼び、該当する static import を外してください。**
 - **`Main` は提出時の起動クラス名として予約しています。** `public static void main` を宣言したトップレベルの型を使います。引数には `String[]` と `String...` が使えます。候補が複数のときは `Main` を選び、それでも決まらなければ変換を止めます。改名後の起動クラスを参照する場所では、**`Main` を `record` の要素名や列挙定数名に使わないでください。**
 - **展開する型に型注釈を付ける場合は、トップレベルの型を import してください。** `pkg.Factory` を import すると、トップレベルの型は `@Mark Factory`、入れ子の型は `Factory.@Mark Inner` と書けます。
 - **空白や改行などの区切り文字は、Unicode エスケープを使わずに書いてください。**

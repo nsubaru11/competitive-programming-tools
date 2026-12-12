@@ -4,6 +4,7 @@ import java.nio.charset.*;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.*;
+import java.util.function.*;
 import java.util.regex.*;
 import java.util.stream.*;
 
@@ -238,14 +239,14 @@ final class JavaSourceTransformer {
 			inlined.add(index.byPath.get(dependency).fqcn());
 		}
 		final JavaBundleNames names = new JavaBundleNames(units, main.element(), index);
-		final LinkedHashSet<String> hoisted = new LinkedHashSet<>();
+		final LinkedHashSet<JavaImportBlock.Line> hoisted = new LinkedHashSet<>();
 		final List<String> parts = new ArrayList<>();
 		for (int i = 1; i < units.size(); i++) {
 			final JavaBundleNames.Unit unit = units.get(i);
 			for (final ImportTree imported : unit.analysis.solution().getImports()) {
 				final String name = imported.getQualifiedIdentifier().toString();
 				if (!index.isLibraryImport(name) && !names.needsQualification(imported))
-					hoisted.add("import " + (imported.isStatic() ? "static " : "") + name + ";");
+					hoisted.add(JavaImportBlock.Line.added(name, imported.isStatic()));
 			}
 			final List<Edit> edits = names.edits(unit);
 			for (final ImportTree imported : unit.analysis.solution().getImports()) {
@@ -259,7 +260,7 @@ final class JavaSourceTransformer {
 		// 同名の型を複数のワイルドカードから取り込むときは、優先する型の単一型 import が要る。
 		for (final String preferred : names.requiredImports()) {
 			if (analysis.solution().getImports().stream().noneMatch(i -> !i.isStatic() && i.getQualifiedIdentifier().toString().equals(preferred)))
-				hoisted.add("import " + preferred + ";");
+				hoisted.add(JavaImportBlock.Line.added(preferred, false));
 		}
 		final VariableTree flag = findDebugFlag(main, debugFlag);
 		String transformedSolution = transformSolution(source, analysis, index, flag, debug, hoisted, names, units.getFirst());
@@ -268,26 +269,13 @@ final class JavaSourceTransformer {
 		return new BundleOutput(transformedSolution, List.copyOf(inlined), names, summary(analysis, main, debug, flag, hoisted, dependencies, index));
 	}
 
-	private String transformSolution(final String source, final Analysis analysis, final JavaLibraryIndex index, final VariableTree flag, final boolean debug, final Set<String> hoisted, final JavaBundleNames names, final JavaBundleNames.Unit unit) {
+	private String transformSolution(final String source, final Analysis analysis, final JavaLibraryIndex index, final VariableTree flag, final boolean debug, final Set<JavaImportBlock.Line> hoisted, final JavaBundleNames names, final JavaBundleNames.Unit unit) {
 		final List<Edit> edits = names.edits(unit);
 		removePackage(source, analysis, edits);
-		boolean firstLibraryImport = true;
-		for (final ImportTree importTree : analysis.solution().getImports()) {
-			final String name = importTree.getQualifiedIdentifier().toString();
-			if (!index.isLibraryImport(name) && !names.needsQualification(importTree)) continue;
-			final Span span = treeSpan(source, analysis.solution(), importTree, analysis.positions());
-			final String original = source.substring(span.start(), span.end()).stripTrailing();
-			String prefix = firstLibraryImport && !hoisted.isEmpty() ? String.join("\n", hoisted) + "\n\n" : "";
-			if (firstLibraryImport && prefix.isEmpty() && span.start() > 0 && !source.substring(0, span.start()).endsWith("\n\n"))
-				prefix = "\n";
-			edits.add(new Edit(span.start(), span.end(), prefix + "// " + original.stripLeading().replace("\n", "\n// ") + "\n"));
-			firstLibraryImport = false;
-		}
-		// ライブラリの import が無ければ、先頭のコメント(提出用ヘッダーなど)の後、最初の import か型の宣言の前に入れる
-		if (firstLibraryImport && !hoisted.isEmpty()) {
-			final int at = firstCodePosition(analysis);
-			edits.add(new Edit(at, at, String.join("\n", hoisted) + "\n"));
-		}
+		final Predicate<ImportTree> commented = imported -> index.isLibraryImport(imported.getQualifiedIdentifier().toString()) || names.needsQualification(imported);
+		// import を足すかコメントにするときは、import 欄全体を並べ直す。import が無ければ、先頭のコメント(提出用ヘッダーなど)の後に入れる
+		if (!hoisted.isEmpty() || analysis.solution().getImports().stream().anyMatch(commented))
+			edits.add(JavaImportBlock.rewrite(source, analysis.solution(), analysis.positions(), commented, hoisted, firstCodePosition(analysis)));
 		if (flag != null && !Boolean.valueOf(debug).equals(((LiteralTree) flag.getInitializer()).getValue())) {
 			final int start = unit.start(flag.getInitializer());
 			final int end = unit.end(flag.getInitializer());
@@ -307,17 +295,14 @@ final class JavaSourceTransformer {
 				.min().orElse(0);
 	}
 
-	private boolean isCoveredBySolutionImport(final String candidate, final List<? extends ImportTree> solutionImports) {
-		final boolean candidateStatic = candidate.startsWith("import static ");
-		final int prefixLength = candidateStatic ? "import static ".length() : "import ".length();
-		final String candidateName = candidate.substring(prefixLength, candidate.length() - 1);
+	private boolean isCoveredBySolutionImport(final JavaImportBlock.Line candidate, final List<? extends ImportTree> solutionImports) {
 		for (final ImportTree solutionImport : solutionImports) {
-			if (solutionImport.isStatic() != candidateStatic) continue;
+			if (solutionImport.isStatic() != candidate.isStatic()) continue;
 			final String solutionName = solutionImport.getQualifiedIdentifier().toString();
-			if (solutionName.equals(candidateName)) return true;
+			if (solutionName.equals(candidate.name())) return true;
 			if (!solutionName.endsWith(".*")) continue;
-			final int separator = candidateName.lastIndexOf('.');
-			if (separator >= 0 && solutionName.substring(0, solutionName.length() - 1).equals(candidateName.substring(0, separator + 1)))
+			final int separator = candidate.name().lastIndexOf('.');
+			if (separator >= 0 && solutionName.substring(0, solutionName.length() - 1).equals(candidate.name().substring(0, separator + 1)))
 				return true;
 		}
 		return false;
@@ -334,9 +319,9 @@ final class JavaSourceTransformer {
 	 * 変換で変えたことの要約。DEBUG は、起動クラスの直下にある boolean の宣言を探す。
 	 */
 	private TransformSummary summary(final Analysis analysis, final MainClass main, final boolean debug, final VariableTree flag,
-									 final Set<String> hoisted, final List<Path> dependencies, final JavaLibraryIndex index) {
+									 final Set<JavaImportBlock.Line> hoisted, final List<Path> dependencies, final JavaLibraryIndex index) {
 		final long line = flag == null ? 0 : analysis.solution().getLineMap().getLineNumber(analysis.positions().getStartPosition(analysis.solution(), flag.getInitializer()));
-		final List<String> added = hoisted.stream().map(text -> text.replaceFirst("^import (static )?", "").replaceFirst(";$", "")).toList();
+		final List<String> added = hoisted.stream().map(JavaImportBlock.Line::name).toList();
 		final List<String> files = dependencies.stream().map(path -> index.relativeName(path)).toList();
 		return new TransformSummary(main.element().getSimpleName().toString(), flag == null ? null : flag.getName().toString(), debug, line,
 				analysis.solution().getPackageName() != null, added, files);
