@@ -5070,6 +5070,94 @@ a:focus > .cp-settings-entry {
 		});
 	}
 
+	// CpToolkit/src/ui/button/page-button-places.css
+	var page_button_places_default = `/* 置く場所ごとの大きさと並べ方。見た目は page-button.css が決める。 */
+
+/* AtCoder: 提出の行、エディタの左の列、タイトルの行 */
+.form-code-submit .cp-row {
+	--cp-height: 34px;
+	--cp-radius: 3px;
+}
+
+.editor-buttons > .cp-button {
+	--cp-height: 30px;
+	--cp-radius: 2px;
+	--cp-margin: 5px 0 0;
+}
+
+.h2 .cp-button {
+	--cp-height: 30px;
+	--cp-radius: 2px;
+}
+
+.btn-group > .cp-button {
+	--cp-margin: 0;
+}
+
+.btn-group > .cp-button:not(:first-child) {
+	--cp-margin: 0 0 0 -1px;
+}
+
+.btn-group > .cp-button:first-child:not(:last-child) {
+	--cp-radius: 2px 0 0 2px;
+}
+
+.btn-group > .cp-button:last-child:not(:first-child) {
+	--cp-radius: 0 2px 2px 0;
+}
+
+.btn-group > .cp-button:not(:first-child, :last-child) {
+	--cp-radius: 0;
+}
+
+/* AtCoder の入出力例は見出しにも Copy があるので、枠の右上の Copy は出さない */
+#task-statement section:has(> h3 > .btn-copy) > .div-btn-copy {
+	display: none;
+}
+
+/* yukicoder: 提出の行と、エディタの切り替えの行 */
+#submit_form .cp-row,
+:has(> #toggle_source_editor) > .cp-button {
+	--cp-height: 38px;
+	--cp-radius: 6px;
+}
+
+/* yukicoder の入力サンプルのコピーは、見出しの横の Copy に置き換える */
+.sample:has(.cp-sample-copy) .copy-sample-input {
+	display: none;
+}
+
+/* Codeforces の入力の見出しは低いので、高くしないように右へ寄せる */
+.sample-test .title .cp-button {
+	float: right;
+	--cp-height: 24px;
+	--cp-margin: -3px 6px -3px 0;
+}
+
+/* AOJ: エディタの上下の欄 */
+.editorwrapper > :is(.editorHaeder, .editorFooter) > .cp-button {
+	--cp-height: 36px;
+	--cp-radius: 4px;
+}
+
+/* AOJ はエディタの上下の欄の高さを固定してはみ出しを隠すので、ボタンが折り返すと押せなくなる。欄を中身に合わせて広げる */
+.editorwrapper > :is(.editorHaeder, .editorFooter):has(> .cp-button) {
+	display: flow-root;
+	height: auto !important;
+	min-height: 58px;
+}
+
+/* 狭い幅では小さくして、欄が広がる量を抑える */
+@media (max-width: 767px) {
+	.editorwrapper > :is(.editorHaeder, .editorFooter) > button.cp-button.cp-button {
+		--cp-height: 26px;
+		--cp-padding: 0 8px;
+		--cp-font-size: 11px;
+		--cp-margin: 3px 0 3px 4px;
+	}
+}
+`;
+
 	// CpToolkit/src/ui/button/page-button.css
 	var page_button_default = `/* ページに置くボタンの見た目。どのサイトでも、白地と細い枠にする。塗りのボタンはサイトの提出ボタンだけに残す。
    AtCoder の問題文の見出しの Copy は、隣に Run を置くので同じ見た目にする。
@@ -5205,90 +5293,6 @@ a:focus > .cp-settings-entry {
 	--cp-font-size: 13px;
 	--cp-margin: 3px 0 3px 8px;
 }
-
-/* AtCoder: 提出の行、エディタの左の列、タイトルの行 */
-.form-code-submit .cp-row {
-	--cp-height: 34px;
-	--cp-radius: 3px;
-}
-
-.editor-buttons > .cp-button {
-	--cp-height: 30px;
-	--cp-radius: 2px;
-	--cp-margin: 5px 0 0;
-}
-
-.h2 .cp-button {
-	--cp-height: 30px;
-	--cp-radius: 2px;
-}
-
-.btn-group > .cp-button {
-	--cp-margin: 0;
-}
-
-.btn-group > .cp-button:not(:first-child) {
-	--cp-margin: 0 0 0 -1px;
-}
-
-.btn-group > .cp-button:first-child:not(:last-child) {
-	--cp-radius: 2px 0 0 2px;
-}
-
-.btn-group > .cp-button:last-child:not(:first-child) {
-	--cp-radius: 0 2px 2px 0;
-}
-
-.btn-group > .cp-button:not(:first-child, :last-child) {
-	--cp-radius: 0;
-}
-
-/* AtCoder の入出力例は見出しにも Copy があるので、枠の右上の Copy は出さない */
-#task-statement section:has(> h3 > .btn-copy) > .div-btn-copy {
-	display: none;
-}
-
-/* yukicoder: 提出の行と、エディタの切り替えの行 */
-#submit_form .cp-row,
-:has(> #toggle_source_editor) > .cp-button {
-	--cp-height: 38px;
-	--cp-radius: 6px;
-}
-
-/* yukicoder の入力サンプルのコピーは、見出しの横の Copy に置き換える */
-.sample:has(.cp-sample-copy) .copy-sample-input {
-	display: none;
-}
-
-/* Codeforces の入力の見出しは低いので、高くしないように右へ寄せる */
-.sample-test .title .cp-button {
-	float: right;
-	--cp-height: 24px;
-	--cp-margin: -3px 6px -3px 0;
-}
-
-/* AOJ: エディタの上下の欄 */
-.editorwrapper > :is(.editorHaeder, .editorFooter) > .cp-button {
-	--cp-height: 36px;
-	--cp-radius: 4px;
-}
-
-/* AOJ はエディタの上下の欄の高さを固定してはみ出しを隠すので、ボタンが折り返すと押せなくなる。欄を中身に合わせて広げる */
-.editorwrapper > :is(.editorHaeder, .editorFooter):has(> .cp-button) {
-	display: flow-root;
-	height: auto !important;
-	min-height: 58px;
-}
-
-/* 狭い幅では小さくして、欄が広がる量を抑える */
-@media (max-width: 767px) {
-	.editorwrapper > :is(.editorHaeder, .editorFooter) > button.cp-button.cp-button {
-		--cp-height: 26px;
-		--cp-padding: 0 8px;
-		--cp-font-size: 11px;
-		--cp-margin: 3px 0 3px 4px;
-	}
-}
 `;
 
 	// CpToolkit/src/ui/button/page-button.ts
@@ -5296,7 +5300,8 @@ a:focus > .cp-settings-entry {
 
 	function installPageButtonStyle() {
 		const style = document.createElement("style");
-		style.textContent = page_button_default;
+		style.textContent = `${page_button_default}
+${page_button_places_default}`;
 		document.head.append(style);
 	}
 
