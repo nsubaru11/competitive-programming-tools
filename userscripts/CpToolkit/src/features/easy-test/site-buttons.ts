@@ -126,12 +126,15 @@ export class SiteButtons {
 			for (const sample of read) {
 				for (const anchor of sample.anchors) {
 					if (!(anchor instanceof Element)) continue;
-					const button = this.createButton(label, "btn-primary btn-sm", () => actions.runSample(sample));
+					// 隣がサイトの通常の大きさのボタン(yukicoder のコピー)なら、大きさと縦の位置をそろえる
+					const besideButton = anchor.matches(".btn:not(.btn-sm, .btn-xs)");
+					const size = besideButton ? "btn-primary" : "btn-primary btn-sm";
+					const button = this.createButton(label, size, () => actions.runSample(sample));
 					button.style.marginLeft = "0.5em";
 					if (site.buttonsInHeading) {
 						placeSampleButton(anchor, button);
 					} else {
-						button.style.verticalAlign = "top";
+						button.style.verticalAlign = besideButton ? "middle" : "top";
 						anchor.after(button);
 					}
 					this.placed.push(button);

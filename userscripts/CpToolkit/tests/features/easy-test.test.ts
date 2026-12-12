@@ -546,6 +546,15 @@ describe("easyTest", () => {
 		expect(dock()?.querySelector<HTMLElement>(".dock-panel")?.hidden).toBe(false);
 	});
 
+	test("隣がサイトの通常の大きさのボタンなら、Run の大きさをそろえる", async () => {
+		const copy = Object.assign(document.createElement("button"), {className: "btn btn-primary"});
+		const smallCopy = Object.assign(document.createElement("span"), {className: "btn btn-default btn-sm"});
+		document.body.append(copy, smallCopy);
+		await start(createSite({samples: async () => [{title: "Sample 1", input: "1", output: "1", anchors: [copy, smallCopy]}]}), echo);
+		expect(copy.nextElementSibling?.classList.contains("btn-sm")).toBe(false);
+		expect(smallCopy.nextElementSibling?.classList.contains("btn-sm")).toBe(true);
+	});
+
 	test("サンプルの Run は結果が出てから開く", async () => {
 		let finish: () => void = () => undefined;
 		const gate = new Promise<void>((resolve) => {

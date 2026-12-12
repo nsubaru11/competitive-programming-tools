@@ -24,6 +24,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 - Added “Copy samples”. It puts buttons that copy each sample input and output next to the headings on AOJ and Library Checker ([Copy samples](docs/features/sample-copy.en.md)).
 - Easy Test+ now works on AOJ and Library Checker. It is off by default; open the settings screen from the Tampermonkey menu to turn it on (see [Easy Test+](docs/features/easy-test.en.md#aoj-and-library-checker)). Submitting with “Test & Submit” has not been verified on these two sites.
 - Other on-page notifications now show their kind with a round icon instead of a colored left edge: red for failures and green for completed actions. Clarification and update notices are now blue.
+- On yukicoder, the “Run” button beside each sample now has the same size and height as the site’s copy button.
 - The buttons added to Codeforces, AOJ, and Library Checker pages now use CP Toolkit’s design instead of the browser’s default look.
 - Fixed CP Toolkit’s buttons not appearing on Library Checker after moving to a problem from the top page or another page. Buttons and paste handling now keep working after you move to another problem on AOJ and Library Checker.
 - The input box added below Codeforces problem pages now says what it is for.
