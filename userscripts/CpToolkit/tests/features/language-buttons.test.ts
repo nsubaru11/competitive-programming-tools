@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, test} from "bun:test";
 import type {JudgeLanguage} from "@domain/execution/result";
-import type {JudgeSite} from "@application/ports/judge-site";
+import type {JudgeSite, LanguagePicker} from "@application/ports/judge-site";
+import yukicoder from "@data/judges/yukicoder.yaml";
 import {languageButtons} from "@features/language-buttons/index";
 import {createFakeServices, MemoryStore} from "../support/fakes";
 
@@ -97,6 +98,42 @@ describe("languageButtons", () => {
 		state.set(STORAGE_KEY, "broken");
 		await start(createSite().site, state);
 		expect(languageButton("Java 24")).toBeUndefined();
+	});
+
+	test("AtCoder 以外は選択欄の後ろにボタンを置き、保存先をサイトごとに分ける", async () => {
+		document.body.innerHTML = '<div><select></select></div>';
+		const anchor = document.querySelector("select")!;
+		let current = java.id;
+		let report = (): void => undefined;
+		const picker: LanguagePicker = {
+			anchor,
+			languages: () => [java, python],
+			selectedId: () => current,
+			select(id) {
+				current = id;
+				report();
+			},
+		};
+		const state = new MemoryStore();
+		state.set(`${STORAGE_KEY}:yukicoder`, [python.id]);
+		await languageButtons.run(undefined, createFakeServices({
+			judge: yukicoder,
+			state,
+			watchLanguagePicker: (listener) => {
+				report = () => listener(picker);
+				report();
+				return () => undefined;
+			},
+		}));
+		const bar = anchor.nextElementSibling;
+		const button = [...bar?.querySelectorAll("button") ?? []].find(({textContent}) => textContent === "Python 3");
+		expect(button?.classList.contains("btn-default")).toBe(true);
+		button?.click();
+		expect(bar?.querySelector(".btn-success")?.textContent).toBe("Python 3");
+		// 同じ内容を知らせても、ボタンは作り直さない
+		const first = bar?.firstElementChild;
+		report();
+		expect(bar?.firstElementChild).toBe(first!);
 	});
 
 	test("言語の選択欄がないページでは何もしない", async () => {

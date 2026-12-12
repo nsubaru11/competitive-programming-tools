@@ -10,19 +10,22 @@ const isPinned = isArrayOf(isString);
  */
 export class PinnedLanguages {
 	private readonly state: KeyValueStore;
+	private readonly key: string;
 
-	constructor(state: KeyValueStore) {
+	/** 言語の ID はサイトごとに違うので、AtCoder 以外は保存先を分ける。 */
+	constructor(state: KeyValueStore, judgeId = "atcoder") {
 		this.state = state;
+		this.key = judgeId === "atcoder" ? PINNED_KEY : `${PINNED_KEY}:${judgeId}`;
 	}
 
 	ids(): ReadonlySet<string> {
-		return new Set(readStored(this.state, PINNED_KEY, isPinned, []));
+		return new Set(readStored(this.state, this.key, isPinned, []));
 	}
 
 	set(id: string, pinned: boolean): void {
 		const ids = new Set(this.ids());
 		if (pinned) ids.add(id);
 		else ids.delete(id);
-		this.state.set(PINNED_KEY, [...ids]);
+		this.state.set(this.key, [...ids]);
 	}
 }

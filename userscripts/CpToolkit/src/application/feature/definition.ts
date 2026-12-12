@@ -5,7 +5,7 @@ import {normalizeOptions, type OptionSet, type OptionValues} from "@domain/setti
 import type {LocalRunnerClient} from "@application/execution/local-runner";
 import type {RunnerCatalogService} from "@application/execution/runner-catalog";
 import type {CodeEditorLocator} from "@application/ports/code-editor";
-import type {JudgeSite, SampleBlockRef} from "@application/ports/judge-site";
+import type {JudgeSite, LanguagePicker, SampleBlockRef} from "@application/ports/judge-site";
 import type {KeyValueStore} from "@application/ports/key-value-store";
 import type {PageBridge} from "@application/ports/page-bridge";
 import type {PagePhase} from "@application/ports/page-lifecycle";
@@ -68,6 +68,8 @@ export type FeatureServices = {
 	readonly samples: () => Promise<readonly TestCase[]>;
 	/** 画面の入出力例を、画面が変わるたびに知らせる。AOJ と Library Checker だけ。 */
 	readonly watchSampleBlocks: (listener: (blocks: readonly SampleBlockRef[]) => void) => Disposer;
+	/** AtCoder 以外の言語の選択欄を、画面や選択が変わるたびに知らせる。 */
+	readonly watchLanguagePicker: (listener: (picker: LanguagePicker) => void) => Disposer;
 	/** 表示中のコンテストの問題の一覧(順番どおり)。対応していないページや、取得できなければ null。 */
 	readonly contestTasks: () => Promise<readonly ContestTask[] | null>;
 	readonly openSettings: () => void;

@@ -56,15 +56,15 @@ Choose “Open the changelog” at the bottom of settings to read the changes in
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>yukicoder&emsp;</td>
-<td>Easy Test+, Submission notification design, Keyboard shortcuts, Submission helper, Code header and footer</td>
+<td>Language switch buttons, Easy Test+, Submission notification design, Keyboard shortcuts, Submission helper, Code header and footer</td>
 </tr>
 <tr>
 <td>Codeforces&emsp;</td>
-<td>Easy Test+, Submission notification design, Keyboard shortcuts, Submission helper, Code header and footer</td>
+<td>Language switch buttons, Easy Test+, Submission notification design, Keyboard shortcuts, Submission helper, Code header and footer</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>AOJ, Library Checker&emsp;</td>
-<td>Copy samples, Easy Test+, Submission notifications, Keyboard shortcuts, Submission helper, Code header and footer</td>
+<td>Language switch buttons, Copy samples, Easy Test+, Submission notifications, Keyboard shortcuts, Submission helper, Code header and footer</td>
 </tr>
 <tr>
 <td>paiza&emsp;</td>

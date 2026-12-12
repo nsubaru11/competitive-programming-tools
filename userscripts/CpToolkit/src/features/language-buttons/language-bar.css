@@ -9,3 +9,9 @@
 	gap: 4px;
 	margin-top: 4px;
 }
+
+/* AOJ では見出しの欄の下に置くので、欄の内側にそろえる */
+.editorHaeder + .cp-language-bar {
+	margin: 0;
+	padding: 6px 11px;
+}

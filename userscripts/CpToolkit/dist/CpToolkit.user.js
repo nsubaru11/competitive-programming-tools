@@ -5115,6 +5115,19 @@ button.cp-button.btn-warning {
 	color: #6c5400;
 }
 
+/* 言語のボタンは数が多いので小さくして、並べる側の間隔だけにする */
+.cp-language-bar > button.cp-button {
+	margin: 0;
+	padding: 2px 8px;
+	font-size: 12px;
+}
+
+button.cp-button.btn-success {
+	border-color: #1a7f37;
+	background: #1f883d;
+	color: #fff;
+}
+
 button.cp-button.btn-danger {
 	color: #cf222e;
 }
@@ -7949,6 +7962,129 @@ ${reason}`
 		const stop = watchDomChanges(() => listener(read()));
 		listener(read());
 		return stop;
+	}
+
+	// CpToolkit/src/adapters/judges/language-pickers.ts
+	function nativeSelect(selector) {
+		const watched = new WeakSet();
+		let notify = () => {
+		};
+		return {
+			find(bridge) {
+				const select = document.querySelector(selector);
+				if (!select) return null;
+				if (!watched.has(select)) {
+					watched.add(select);
+					bridge.onChange(select, () => notify());
+				}
+				return {
+					anchor: select,
+					languages: () => languagesOf(select),
+					selectedId: () => select.value || null,
+					select(id) {
+						select.value = id;
+						bridge.triggerChange(select);
+						notify();
+					},
+				};
+			},
+			listen(report) {
+				notify = report;
+				return () => {
+					notify = () => {
+					};
+				};
+			},
+		};
+	}
+
+	function onOptionClick(option) {
+		return (report) => {
+			const listener = (event) => {
+				if (event.target instanceof Element && event.target.closest(option)) setTimeout(report);
+			};
+			document.addEventListener("click", listener, true);
+			return () => document.removeEventListener("click", listener, true);
+		};
+	}
+
+	var aoj = {
+		find() {
+			const element = pageGlobals().document?.querySelector("#editorTop .el-select");
+			const vue = element?.__vue__;
+			const header = element?.closest(".editorHaeder");
+			if (!element || !vue || !header) return null;
+			return {
+				anchor: header,
+				languages: () => vue.options.map(({value, currentLabel}) => ({id: value, label: currentLabel})),
+				selectedId() {
+					const shown = element.querySelector("input")?.value;
+					return vue.options.find(({currentLabel}) => currentLabel === shown)?.value ?? null;
+				},
+				select(id) {
+					const option = vue.options.find(({value}) => value === id);
+					if (option) vue.handleOptionSelect(option, true);
+				},
+			};
+		},
+		listen: onOptionClick(".el-select-dropdown__item"),
+	};
+
+	function reactSelectProps(element) {
+		const key = Object.keys(element).find((name) => name.startsWith("__reactFiber"));
+		let fiber = key ? element[key] : null;
+		for (; fiber; fiber = fiber.return) {
+			const props = fiber.memoizedProps;
+			if (props?.onChange && props.children) return props;
+		}
+		return null;
+	}
+
+	var libraryChecker = {
+		find() {
+			const combobox = pageGlobals().document?.querySelector('form [role="combobox"]');
+			const control = combobox?.closest(".MuiFormControl-root");
+			if (!combobox || !control) return null;
+			const items = [reactSelectProps(combobox)?.children].flat(2);
+			return {
+				anchor: control,
+				languages: () =>
+					items.flatMap((item) => {
+						const {value, children} = item?.props ?? {};
+						return typeof value === "string" && value && typeof children === "string"
+							? [{id: value, label: children}]
+							: [];
+					}),
+				selectedId: () => combobox.parentElement?.querySelector("input")?.value || null,
+				select(id) {
+					reactSelectProps(combobox)?.onChange?.({target: {value: id}}, null);
+				},
+			};
+		},
+		listen: onOptionClick('[role="option"]'),
+	};
+	var FINDERS = {
+		aoj: () => aoj,
+		libraryChecker: () => libraryChecker,
+		codeforces: () => nativeSelect(CODEFORCES_LANGUAGE_SELECT),
+		yukicoder: () => nativeSelect("#lang"),
+	};
+
+	function watchLanguagePicker(judgeId, bridge, listener) {
+		const finder = judgeId === undefined ? undefined : FINDERS[judgeId]?.();
+		if (!finder) return () => {
+		};
+		const report = () => {
+			const picker = finder.find(bridge);
+			if (picker) listener(picker);
+		};
+		const stopListening = finder.listen?.(report);
+		const stopWatching = watchDomChanges(report);
+		report();
+		return () => {
+			stopListening?.();
+			stopWatching();
+		};
 	}
 
 	// CpToolkit/src/adapters/notices/observe.ts
@@ -11171,6 +11307,7 @@ ${inner}
 			shortcuts: new ShortcutActions(),
 			samples: () => readPageSamples(page?.judge.id, getJudgeSite).catch(() => []),
 			watchSampleBlocks: (listener) => watchSampleBlocks(page?.judge.id, listener),
+			watchLanguagePicker: (listener) => watchLanguagePicker(page?.judge.id, bridge, listener),
 			contestTasks: getContestTasks,
 			openSettings,
 			get statementConverter() {
@@ -13823,20 +13960,22 @@ ${efficient_layout_default}`);
 
 	class PinnedLanguages {
 		state;
+		key;
 
-		constructor(state) {
+		constructor(state, judgeId = "atcoder") {
 			this.state = state;
+			this.key = judgeId === "atcoder" ? PINNED_KEY : `${PINNED_KEY}:${judgeId}`;
 		}
 
 		ids() {
-			return new Set(readStored(this.state, PINNED_KEY, isPinned, []));
+			return new Set(readStored(this.state, this.key, isPinned, []));
 		}
 
 		set(id, pinned) {
 			const ids = new Set(this.ids());
 			if (pinned) ids.add(id);
 			else ids.delete(id);
-			this.state.set(PINNED_KEY, [...ids]);
+			this.state.set(this.key, [...ids]);
 		}
 	}
 
@@ -13851,6 +13990,12 @@ ${efficient_layout_default}`);
 	flex-wrap: wrap;
 	gap: 4px;
 	margin-top: 4px;
+}
+
+/* AOJ では見出しの欄の下に置くので、欄の内側にそろえる */
+.editorHaeder + .cp-language-bar {
+	margin: 0;
+	padding: 6px 11px;
 }
 `;
 
@@ -13895,29 +14040,37 @@ ${efficient_layout_default}`);
 		description: "languageButtons.description",
 		category: "category.submission",
 		defaultEnabled: true,
-		routes: ["atcoder:task", "atcoder:submit", "atcoder:customTest"],
+		routes: [
+			"atcoder:task",
+			"atcoder:submit",
+			"atcoder:customTest",
+			"codeforces:page",
+			"yukicoder:problem",
+			"aoj:page",
+			"libraryChecker:page",
+		],
 		phase: "ready",
 		options: {},
-		async start({judgeSite, state, translate}) {
-			const container = document.querySelector("#select-lang");
-			const site = await judgeSite();
-			if (!container || !site) return;
-			const pinned = new PinnedLanguages(state);
+		async start(context) {
+			const {judge, state, translate} = context;
+			const onAtCoder = !judge || judge.id === "atcoder";
+			const pinned = new PinnedLanguages(state, judge?.id);
 			const bar = h("span", {className: "cp-language-bar"});
-			injectStyle(language_bar_default);
+			let picker = null;
 			const render = () => {
+				if (!picker) return;
 				const pinnedIds = pinned.ids();
-				const currentId = site.language()?.id;
+				const currentId = picker.selectedId();
 				bar.replaceChildren(
-					...site
+					...picker
 						.languages()
 						.filter(({id}) => pinnedIds.has(id))
 						.map(({id, label}) =>
 							h("button", {
 								type: "button",
-								className: `btn btn-sm ${id === currentId ? "btn-success" : "btn-default"}`,
+								className: `btn btn-sm ${id === currentId ? "btn-success" : "btn-default"} ${PAGE_BUTTON_CLASS}`,
 								textContent: label,
-								onclick: () => site.selectLanguage(id),
+								onclick: () => picker?.select(id),
 							}),
 						),
 					configButton,
@@ -13930,7 +14083,7 @@ ${efficient_layout_default}`);
 			});
 			const openConfig = () => {
 				const pinnedIds = pinned.ids();
-				const options = site.languages().map(({id, label}) => {
+				const options = (picker?.languages() ?? []).map(({id, label}) => {
 					const checkbox = h("input", {type: "checkbox", checked: pinnedIds.has(id)});
 					checkbox.addEventListener("change", () => {
 						pinned.set(id, checkbox.checked);
@@ -13948,17 +14101,42 @@ ${efficient_layout_default}`);
 				"button",
 				{
 					type: "button",
-					className: "btn btn-default btn-sm",
+					className: `btn btn-default btn-sm ${PAGE_BUTTON_CLASS}`,
 					title: translate("languageButtons.configure"),
 					ariaLabel: translate("languageButtons.configure"),
 					onclick: openConfig,
 				},
-				h("span", {className: "glyphicon glyphicon-cog"}),
+				onAtCoder ? h("span", {className: "glyphicon glyphicon-cog"}) : h("span", {textContent: "⚙"}),
 			);
-			container.append(bar);
-			fitToRow(bar, container);
-			render();
-			site.onLanguageChange(render);
+			injectStyle(language_bar_default);
+			if (onAtCoder) {
+				const container = document.querySelector("#select-lang");
+				const site = await context.judgeSite();
+				if (!container || !site) return;
+				picker = {
+					anchor: container,
+					languages: () => site.languages(),
+					selectedId: () => site.language()?.id ?? null,
+					select: (id) => site.selectLanguage(id),
+				};
+				container.append(bar);
+				fitToRow(bar, container);
+				render();
+				site.onLanguageChange(render);
+				return;
+			}
+			let shown = "";
+			let anchor = null;
+			context.watchLanguagePicker((found) => {
+				picker = found;
+				const moved = !bar.isConnected || found.anchor !== anchor;
+				anchor = found.anchor;
+				if (moved) found.anchor.after(bar);
+				const next = JSON.stringify([found.selectedId(), found.languages().map(({id}) => id)]);
+				if (!moved && next === shown) return;
+				shown = next;
+				render();
+			});
 		},
 	});
 

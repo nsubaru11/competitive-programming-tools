@@ -1,6 +1,8 @@
 import {PinnedLanguages} from "@application/execution/pinned-languages";
 import {defineFeature} from "@application/feature/definition";
 import {createModal} from "@ui/dialog/modal";
+import type {LanguagePicker} from "@application/ports/judge-site";
+import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
 import {h, injectStyle} from "@ui/element";
 import barCss from "./language-bar.css" with {type: "text"};
 import css from "./language-buttons.css" with {type: "text"};
@@ -26,31 +28,27 @@ export const languageButtons = defineFeature({
 	description: "languageButtons.description",
 	category: "category.submission",
 	defaultEnabled: true,
-	routes: ["atcoder:task", "atcoder:submit", "atcoder:customTest"],
+	routes: ["atcoder:task", "atcoder:submit", "atcoder:customTest", "codeforces:page", "yukicoder:problem", "aoj:page", "libraryChecker:page"],
 	phase: "ready",
 	options: {},
-	async start({judgeSite, state, translate}) {
-		const container = document.querySelector("#select-lang");
-		const site = await judgeSite();
-		if (!container || !site) return;
-
-		const pinned = new PinnedLanguages(state);
+	async start(context) {
+		const {judge, state, translate} = context;
+		const onAtCoder = !judge || judge.id === "atcoder";
+		const pinned = new PinnedLanguages(state, judge?.id);
 		// サイトは #select-lang の直下の div を問題の切り替えで隠すので、span に入れる
 		const bar = h("span", {className: "cp-language-bar"});
-		injectStyle(barCss);
+		let picker: LanguagePicker | null = null;
 
 		/** 問題を切り替えると選択欄も変わるので、そのたびに作り直す。 */
 		const render = (): void => {
+			if (!picker) return;
 			const pinnedIds = pinned.ids();
-			const currentId = site.language()?.id;
-			bar.replaceChildren(...site.languages().filter(({id}) => pinnedIds.has(id)).map(({
-				id,
-				label
-			}) => h("button", {
+			const currentId = picker.selectedId();
+			bar.replaceChildren(...picker.languages().filter(({id}) => pinnedIds.has(id)).map(({id, label}) => h("button", {
 				type: "button",
-				className: `btn btn-sm ${id === currentId ? "btn-success" : "btn-default"}`,
+				className: `btn btn-sm ${id === currentId ? "btn-success" : "btn-default"} ${PAGE_BUTTON_CLASS}`,
 				textContent: label,
-				onclick: () => site.selectLanguage(id),
+				onclick: () => picker?.select(id),
 			})), configButton);
 		};
 
@@ -61,7 +59,7 @@ export const languageButtons = defineFeature({
 		});
 		const openConfig = (): void => {
 			const pinnedIds = pinned.ids();
-			const options = site.languages().map(({id, label}) => {
+			const options = (picker?.languages() ?? []).map(({id, label}) => {
 				const checkbox = h("input", {type: "checkbox", checked: pinnedIds.has(id)});
 				checkbox.addEventListener("change", () => {
 					pinned.set(id, checkbox.checked);
@@ -80,17 +78,45 @@ export const languageButtons = defineFeature({
 			"button",
 			{
 				type: "button",
-				className: "btn btn-default btn-sm",
+				className: `btn btn-default btn-sm ${PAGE_BUTTON_CLASS}`,
 				title: translate("languageButtons.configure"),
 				ariaLabel: translate("languageButtons.configure"),
 				onclick: openConfig,
 			},
-			h("span", {className: "glyphicon glyphicon-cog"}),
+			// AtCoder 以外には、歯車のアイコンのフォントが無いサイトがある
+			onAtCoder ? h("span", {className: "glyphicon glyphicon-cog"}) : h("span", {textContent: "\u2699"}),
 		);
-		container.append(bar);
-		fitToRow(bar, container);
 
-		render();
-		site.onLanguageChange(render);
+		injectStyle(barCss);
+		if (onAtCoder) {
+			const container = document.querySelector("#select-lang");
+			const site = await context.judgeSite();
+			if (!container || !site) return;
+			picker = {
+				anchor: container,
+				languages: () => site.languages(),
+				selectedId: () => site.language()?.id ?? null,
+				select: (id) => site.selectLanguage(id),
+			};
+			container.append(bar);
+			fitToRow(bar, container);
+			render();
+			site.onLanguageChange(render);
+			return;
+		}
+
+		let shown = "";
+		let anchor: object | null = null;
+		context.watchLanguagePicker((found) => {
+			picker = found;
+			const moved = !bar.isConnected || found.anchor !== anchor;
+			anchor = found.anchor;
+			if (moved) (found.anchor as Element).after(bar);
+			// 画面の変化のたびに呼ばれるので、中身が変わるときだけ作り直す
+			const next = JSON.stringify([found.selectedId(), found.languages().map(({id}) => id)]);
+			if (!moved && next === shown) return;
+			shown = next;
+			render();
+		});
 	},
 });

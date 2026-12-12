@@ -12,6 +12,15 @@ export type SampleBlockRef = {
 	readonly part: "input" | "output";
 };
 
+/** サイトの言語の選択欄。言語のボタンが使う。 */
+export type LanguagePicker = {
+	/** ボタンの列を後ろに置く要素。画面が作り直されると別の要素になる。 */
+	readonly anchor: object;
+	languages(): readonly {readonly id: string; readonly label: string}[];
+	selectedId(): string | null;
+	select(id: string): void;
+};
+
 export type JudgeMounts = {
 	readonly testButtons: object | null;
 	readonly results: object | null;

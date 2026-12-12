@@ -9,12 +9,12 @@
 ## How it works
 
 - Click the gear below the language selector and choose the languages to pin.
-- The buttons appear on task, submission and custom test pages wherever those languages are available.
+- The buttons appear on each supported page wherever those languages are available.
+- The pinned languages are saved per site.
 
 <p><img src="../images/language-buttons-settings.png" alt="Choosing languages for the buttons"><br><sub>The window opened from the gear button to choose the languages for the buttons.</sub></p>
 
 ## Pages
 
-- Task pages
-- Submit page
-- Custom test page
+- Task, submit and custom test pages on AtCoder
+- Pages with a language selector on Codeforces, yukicoder, AOJ and Library Checker

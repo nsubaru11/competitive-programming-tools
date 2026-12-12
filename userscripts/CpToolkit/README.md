@@ -56,15 +56,15 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>yukicoder&emsp;</td>
-<td>Easy Test+、提出結果の通知デザイン、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
+<td>言語の切り替えボタン、Easy Test+、提出結果の通知デザイン、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
 </tr>
 <tr>
 <td>Codeforces&emsp;</td>
-<td>Easy Test+、提出結果の通知デザイン、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
+<td>言語の切り替えボタン、Easy Test+、提出結果の通知デザイン、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>AOJ、Library Checker&emsp;</td>
-<td>入出力例のコピー、Easy Test+、提出結果の通知、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
+<td>言語の切り替えボタン、入出力例のコピー、Easy Test+、提出結果の通知、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
 </tr>
 <tr>
 <td>paiza&emsp;</td>

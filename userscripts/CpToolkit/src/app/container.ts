@@ -15,6 +15,7 @@ import {ShortcutActions} from "@application/shortcuts/shortcut-actions";
 import {PastePipeline} from "@application/source/paste-pipeline";
 import {CreateJsRatingGraph} from "@adapters/atcoder/rating-graph";
 import {createJudgeSite, readPageSamples, watchSampleBlocks} from "@adapters/judges/index";
+import {watchLanguagePicker} from "@adapters/judges/language-pickers";
 import {createSiteNoticeSource} from "@adapters/notices/index";
 import {parseAtCoderTaskPage, parseCodeforcesContestPage} from "@adapters/page/contest-tasks";
 import {PageCodeEditorLocator} from "@adapters/page/code-editors";
@@ -143,6 +144,7 @@ export function createServices(
 		shortcuts: new ShortcutActions(),
 		samples: () => readPageSamples(page?.judge.id, getJudgeSite).catch(() => []),
 		watchSampleBlocks: (listener) => watchSampleBlocks(page?.judge.id, listener),
+		watchLanguagePicker: (listener) => watchLanguagePicker(page?.judge.id, bridge, listener),
 		contestTasks: getContestTasks,
 		openSettings,
 		get statementConverter() {

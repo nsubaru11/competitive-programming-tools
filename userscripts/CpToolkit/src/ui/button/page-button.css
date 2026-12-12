@@ -52,6 +52,19 @@ button.cp-button.btn-warning {
 	color: #6c5400;
 }
 
+/* 言語のボタンは数が多いので小さくして、並べる側の間隔だけにする */
+.cp-language-bar > button.cp-button {
+	margin: 0;
+	padding: 2px 8px;
+	font-size: 12px;
+}
+
+button.cp-button.btn-success {
+	border-color: #1a7f37;
+	background: #1f883d;
+	color: #fff;
+}
+
 button.cp-button.btn-danger {
 	color: #cf222e;
 }
