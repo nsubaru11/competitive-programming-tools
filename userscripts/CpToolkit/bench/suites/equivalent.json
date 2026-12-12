@@ -39,6 +39,12 @@
 			],
 			"note": "問題文の Markdown コピーが共通。生成書式・対象範囲が異なる。"
 		},
+		"sample-copy": {
+			"scope": "問題文",
+			"status": "unmatched",
+			"scripts": [],
+			"note": "AtCoder 以外のサイトに入出力例のコピーを足す。測る AtCoder のページでは動かない。"
+		},
 		"string-copy": {
 			"scope": "問題文",
 			"status": "partial",
