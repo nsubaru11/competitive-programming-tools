@@ -5071,66 +5071,107 @@ a:focus > .cp-settings-entry {
 	}
 
 	// CpToolkit/src/ui/button/page-button.css
-	var page_button_default = `/* Bootstrap の無いサイトで、ページに置くボタンの見た目。色は theme.css の明るい配色にそろえる。 */
+	var page_button_default = `/* ページに置くボタンの見た目。どのサイトでも AtCoder(Bootstrap 3)と同じにする。AtCoder には当てない。
+   大きさは btn-sm と指定なしの2つ。cp-site-size の付くボタンは、隣のサイトのボタンに合わせて大きさをサイトに任せる */
 button.cp-button {
 	box-sizing: border-box;
 	display: inline-block;
 	align-self: center;
 	margin: 3px 0 3px 8px;
-	padding: 5px 12px;
-	border: 1px solid #d0d7de;
-	border-radius: 6px;
-	background: #f6f8fa;
-	color: #1f2328;
-	font: 500 13px/1.4 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+	border: 1px solid #ccc;
+	background: #fff;
+	box-shadow: none;
+	color: #333;
+	font-family: Lato, "Helvetica Neue", Arial, sans-serif;
+	font-weight: 400;
 	letter-spacing: normal;
 	text-transform: none;
 	white-space: nowrap;
 	cursor: pointer;
 }
 
-/* 入出力例に置く「Run」と「Copy」は、行の高さを広げない大きさにする */
-button.cp-button.btn-primary.btn-sm,
-button.cp-button.cp-sample-copy {
-	margin-block: 0;
-	padding: 1px 8px;
-	font-size: 11px;
+button.cp-button:not(.cp-site-size) {
+	padding: 6px 12px;
+	border-radius: 3px;
+	font-size: 14px;
+	line-height: 20px;
+}
+
+button.cp-button.btn-sm:not(.cp-site-size) {
+	padding: 5px 10px;
+	border-radius: 2px;
+	font-size: 12px;
+	line-height: 18px;
 }
 
 button.cp-button:hover {
-	border-color: #59636e;
+	border-color: #adadad;
+	background: #e6e6e6;
 }
 
+/* AtCoder はフォーカスの枠を出さないが、キーボードで位置が分かるように残す */
 button.cp-button:focus-visible {
-	outline: 2px solid #0969da;
+	outline: 2px solid #66afe9;
 	outline-offset: 1px;
 }
 
-button.cp-button.btn-info,
 button.cp-button.btn-primary {
-	border-color: #0969da;
-	background: #0969da;
+	border-color: #2e6da4;
+	background: #337ab7;
 	color: #fff;
 }
 
-button.cp-button.btn-info:hover,
 button.cp-button.btn-primary:hover {
-	border-color: #0550ae;
-	background: #0550ae;
+	border-color: #204d74;
+	background: #286090;
+}
+
+button.cp-button.btn-success {
+	border-color: #4cae4c;
+	background: #5cb85c;
+	color: #fff;
+}
+
+button.cp-button.btn-success:hover {
+	border-color: #398439;
+	background: #449d44;
+}
+
+button.cp-button.btn-info {
+	border-color: #46b8da;
+	background: #5bc0de;
+	color: #fff;
+}
+
+button.cp-button.btn-info:hover {
+	border-color: #269abc;
+	background: #31b0d5;
 }
 
 button.cp-button.btn-warning {
-	border-color: #d4a72c;
-	background: #fff8c5;
-	color: #6c5400;
+	border-color: #eea236;
+	background: #f0ad4e;
+	color: #fff;
+}
+
+button.cp-button.btn-warning:hover {
+	border-color: #d58512;
+	background: #ec971f;
 }
 
 button.cp-button.btn-danger {
-	color: #cf222e;
+	border-color: #d43f3a;
+	background: #d9534f;
+	color: #fff;
+}
+
+button.cp-button.btn-danger:hover {
+	border-color: #ac2925;
+	background: #c9302c;
 }
 
 button.cp-button.disabled {
-	opacity: 0.6;
+	opacity: 0.65;
 	cursor: not-allowed;
 }
 
@@ -5143,7 +5184,7 @@ button.cp-button.disabled {
 
 /* 狭い幅では小さくして、欄が広がる量を抑える */
 @media (max-width: 767px) {
-	.editorwrapper > :is(.editorHaeder, .editorFooter) > button.cp-button {
+	.editorwrapper > :is(.editorHaeder, .editorFooter) > button.cp-button.cp-button {
 		margin-left: 4px;
 		padding: 3px 8px;
 		font-size: 11px;
@@ -5321,6 +5362,7 @@ button.cp-button.disabled {
 		routes: {
 			page: "^/",
 		},
+		plainButtons: true,
 		navigationLists: [],
 		submission: {
 			editor: "ace",
@@ -5345,6 +5387,7 @@ button.cp-button.disabled {
 			problem: "^/problems/",
 			submission: "^/submissions/\\d+",
 		},
+		plainButtons: true,
 		navigationLists: [],
 		submission: {
 			editor: "codemirror",
@@ -12449,7 +12492,7 @@ ${tooltip_default}`,
 					for (const anchor of sample.anchors) {
 						if (!(anchor instanceof Element)) continue;
 						const besideButton = anchor.matches(".btn:not(.btn-sm, .btn-xs)");
-						const size = besideButton ? "btn-primary" : "btn-primary btn-sm";
+						const size = besideButton ? "btn-primary cp-site-size" : "btn-primary btn-sm";
 						const button = this.createButton(label, size, () => actions.runSample(sample));
 						button.style.marginLeft = "0.5em";
 						if (site.buttonsInHeading) {
@@ -13990,33 +14033,9 @@ ${efficient_layout_default}`);
 	margin-top: 4px;
 }
 
-/* AtCoder 以外でも、AtCoder の言語のボタン(Bootstrap 3 の btn-sm)と同じ見た目にする。サイトと page-button.css の指定より優先する */
-.cp-language-bar.cp-atcoder-look > button.btn {
-	box-sizing: border-box;
+/* AtCoder 以外では page-button.css の余白が付くので、間隔は並べる側で決める */
+.cp-language-bar > button.cp-button {
 	margin: 0;
-	padding: 5px 10px;
-	border: 1px solid #ccc;
-	border-radius: 2px;
-	background: #fff;
-	box-shadow: none;
-	color: #333;
-	font: 400 12px/18px Lato, "Helvetica Neue", Arial, sans-serif;
-}
-
-.cp-language-bar.cp-atcoder-look > button.btn:hover {
-	border-color: #adadad;
-	background: #e6e6e6;
-}
-
-.cp-language-bar.cp-atcoder-look > button.btn.btn-success {
-	border-color: #4cae4c;
-	background: #5cb85c;
-	color: #fff;
-}
-
-.cp-language-bar.cp-atcoder-look > button.btn.btn-success:hover {
-	border-color: #398439;
-	background: #449d44;
 }
 
 /* AOJ では灰色の見出しの欄の中の、最後の行に置く。欄は高さが固定なので、中身に合わせて広げる。
@@ -14091,7 +14110,7 @@ ${efficient_layout_default}`);
 			const {judge, state, translate} = context;
 			const onAtCoder = !judge || judge.id === "atcoder";
 			const pinned = new PinnedLanguages(state, judge?.id);
-			const bar = h("span", {className: onAtCoder ? "cp-language-bar" : "cp-language-bar cp-atcoder-look"});
+			const bar = h("span", {className: "cp-language-bar"});
 			let picker = null;
 			const render = () => {
 				if (!picker) return;

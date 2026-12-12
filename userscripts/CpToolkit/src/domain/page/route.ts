@@ -25,7 +25,7 @@ export type JudgeDefinition = {
 	readonly routes: Readonly<Record<string, string>>;
 	/** 設定画面へのリンクを追加するメニューのセレクタ。上から順に探す。 */
 	readonly navigationLists: readonly string[];
-	/** Bootstrap が無く、ページに置くボタンの見た目を自前で足すサイト。 */
+	/** ページに置くボタンの見た目を、AtCoder にそろえて足すサイト。 */
 	readonly plainButtons?: boolean;
 	readonly submission?: SubmissionTarget;
 };

@@ -37,8 +37,7 @@ export const languageButtons = defineFeature({
 		const onAtCoder = !judge || judge.id === "atcoder";
 		const pinned = new PinnedLanguages(state, judge?.id);
 		// サイトは #select-lang の直下の div を問題の切り替えで隠すので、span に入れる
-		// AtCoder 以外には、AtCoder の見た目を当てる
-		const bar = h("span", {className: onAtCoder ? "cp-language-bar" : "cp-language-bar cp-atcoder-look"});
+		const bar = h("span", {className: "cp-language-bar"});
 		let picker: LanguagePicker | null = null;
 
 		/** 問題を切り替えると選択欄も変わるので、そのたびに作り直す。 */

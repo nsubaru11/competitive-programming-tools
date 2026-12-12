@@ -552,6 +552,8 @@ describe("easyTest", () => {
 		document.body.append(copy, smallCopy);
 		await start(createSite({samples: async () => [{title: "Sample 1", input: "1", output: "1", anchors: [copy, smallCopy]}]}), echo);
 		expect(copy.nextElementSibling?.classList.contains("btn-sm")).toBe(false);
+		// 大きさの指定も、サイトに任せる
+		expect(copy.nextElementSibling?.classList.contains("cp-site-size")).toBe(true);
 		expect(smallCopy.nextElementSibling?.classList.contains("btn-sm")).toBe(true);
 	});
 

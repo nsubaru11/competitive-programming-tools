@@ -128,7 +128,7 @@ export class SiteButtons {
 					if (!(anchor instanceof Element)) continue;
 					// 隣がサイトの通常の大きさのボタン(yukicoder のコピー)なら、大きさと縦の位置をそろえる
 					const besideButton = anchor.matches(".btn:not(.btn-sm, .btn-xs)");
-					const size = besideButton ? "btn-primary" : "btn-primary btn-sm";
+					const size = besideButton ? "btn-primary cp-site-size" : "btn-primary btn-sm";
 					const button = this.createButton(label, size, () => actions.runSample(sample));
 					button.style.marginLeft = "0.5em";
 					if (site.buttonsInHeading) {

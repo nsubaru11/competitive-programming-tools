@@ -11,7 +11,7 @@ connect:
 routes:
   page: '^/'
 
-# Bootstrap が無いので、ページに置くボタンの見た目を足す
+# ページに置くボタンの見た目を AtCoder にそろえる
 plainButtons: true
 
 navigationLists: []

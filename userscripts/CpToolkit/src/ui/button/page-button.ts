@@ -1,9 +1,9 @@
 import css from "./page-button.css" with {type: "text"};
 
-/** ページに置くボタンに付けるクラス。Bootstrap のあるサイトでは、サイトの見た目のまま。 */
+/** ページに置くボタンに付けるクラス。AtCoder では、サイトの見た目のまま。 */
 export const PAGE_BUTTON_CLASS = "cp-button";
 
-/** Bootstrap の無いサイトで、ページに置くボタンの見た目を足す。 */
+/** AtCoder 以外のサイトで、ページに置くボタンの見た目を AtCoder にそろえる。 */
 export function installPageButtonStyle(): void {
 	const style = document.createElement("style");
 	style.textContent = css;
