@@ -4940,6 +4940,27 @@ ${shortcut_list_default}`,
 		};
 	}
 
+	// CpToolkit/src/ui/icon/gear.css
+	var gear_default = `/* 歯車は文字より少し小さくし、1px 下げて文字と揃える。
+   8枚の歯は、円周を8等分する破線で描く。ずらして、上下左右に歯が向くようにする。
+   形だけを mask で切り抜き、色は文字と同じにする */
+.cp-gear {
+	display: inline-block;
+	width: 11px;
+	height: 11px;
+	vertical-align: -1px;
+	background: currentColor;
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='3.2'%3E%3Ccircle cx='8' cy='8' r='6' stroke-dasharray='2.5 2.212' stroke-dashoffset='1.25'/%3E%3Ccircle cx='8' cy='8' r='3.8'/%3E%3C/svg%3E") center / contain no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='3.2'%3E%3Ccircle cx='8' cy='8' r='6' stroke-dasharray='2.5 2.212' stroke-dashoffset='1.25'/%3E%3Ccircle cx='8' cy='8' r='3.8'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+`;
+
+	// CpToolkit/src/ui/icon/gear.ts
+	function gearIcon() {
+		injectStyle(gear_default);
+		return h("span", {className: "cp-gear"});
+	}
+
 	// CpToolkit/src/features/settings-panel/navigation-entry.css
 	var navigation_entry_default = `/* サイトのメニューに紛れないよう、黒と白のどちらのヘッダーでも目立つ色にする。
    ヘッダーの高さを変えないよう、文字の行の高さ(20px)に収める */
@@ -4956,18 +4977,8 @@ ${shortcut_list_default}`,
 	white-space: nowrap;
 }
 
-/* 歯車は文字より少し小さくし、1px 下げて文字と揃える。
-   8枚の歯は、円周を8等分する破線で描く。ずらして、上下左右に歯が向くようにする。
-   形だけを mask で切り抜き、色は文字と同じにする */
-.cp-gear {
-	display: inline-block;
-	width: 11px;
-	height: 11px;
+.cp-settings-entry > .cp-gear {
 	margin-right: 4px;
-	vertical-align: -1px;
-	background: currentColor;
-	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='3.2'%3E%3Ccircle cx='8' cy='8' r='6' stroke-dasharray='2.5 2.212' stroke-dashoffset='1.25'/%3E%3Ccircle cx='8' cy='8' r='3.8'/%3E%3C/svg%3E") center / contain no-repeat;
-	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='3.2'%3E%3Ccircle cx='8' cy='8' r='6' stroke-dasharray='2.5 2.212' stroke-dashoffset='1.25'/%3E%3Ccircle cx='8' cy='8' r='3.8'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 a:hover > .cp-settings-entry,
@@ -5036,8 +5047,7 @@ a:focus > .cp-settings-entry {
 			.find((element) => element !== null);
 		if (!list) return;
 		injectStyle(navigation_entry_default);
-		const gear = h("span", {className: "cp-gear"});
-		const link = h("a", {href: "#"}, h("span", {className: "cp-settings-entry"}, gear, label));
+		const link = h("a", {href: "#"}, h("span", {className: "cp-settings-entry"}, gearIcon(), label));
 		link.addEventListener("click", (event) => {
 			event.preventDefault();
 			onOpen();
@@ -5115,17 +5125,12 @@ button.cp-button.btn-warning {
 	color: #6c5400;
 }
 
-/* 言語のボタンは数が多いので小さくして、並べる側の間隔だけにする */
-.cp-language-bar > button.cp-button {
+/* 言語のボタンは、ほかのページのボタンと同じ大きさにして、間隔は並べる側で決める。
+   選択中の言語が、入出力例の「Run」の小さい指定に当たらないように、後に書いて上書きする */
+.cp-language-bar > button.cp-button.btn-sm {
 	margin: 0;
-	padding: 2px 8px;
-	font-size: 12px;
-}
-
-button.cp-button.btn-success {
-	border-color: #1a7f37;
-	background: #1f883d;
-	color: #fff;
+	padding: 5px 12px;
+	font-size: 13px;
 }
 
 button.cp-button.btn-danger {
@@ -8016,6 +8021,7 @@ ${reason}`
 			if (!element || !vue || !header) return null;
 			return {
 				anchor: header,
+				inside: true,
 				languages: () => vue.options.map(({value, currentLabel}) => ({id: value, label: currentLabel})),
 				selectedId() {
 					const shown = element.querySelector("input")?.value;
@@ -13992,10 +13998,19 @@ ${efficient_layout_default}`);
 	margin-top: 4px;
 }
 
-/* AOJ では見出しの欄の下に置くので、欄の内側にそろえる */
-.editorHaeder + .cp-language-bar {
-	margin: 0;
-	padding: 6px 11px;
+/* AOJ では灰色の見出しの欄の中の、最後の行に置く。欄は高さが固定なので、中身に合わせて広げる。
+   整形などのボタンは後から欄に足されるので、順番は order で決める */
+.editorwrapper > div.editorHaeder:has(> .cp-language-bar) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	height: auto !important;
+}
+
+.editorHaeder > .cp-language-bar {
+	order: 1;
+	flex-basis: 100%;
+	margin-top: 8px;
 }
 `;
 
@@ -14068,7 +14083,7 @@ ${efficient_layout_default}`);
 						.map(({id, label}) =>
 							h("button", {
 								type: "button",
-								className: `btn btn-sm ${id === currentId ? "btn-success" : "btn-default"} ${PAGE_BUTTON_CLASS}`,
+								className: `btn btn-sm ${id === currentId ? "btn-primary" : "btn-default"} ${PAGE_BUTTON_CLASS}`,
 								textContent: label,
 								onclick: () => picker?.select(id),
 							}),
@@ -14106,7 +14121,7 @@ ${efficient_layout_default}`);
 					ariaLabel: translate("languageButtons.configure"),
 					onclick: openConfig,
 				},
-				onAtCoder ? h("span", {className: "glyphicon glyphicon-cog"}) : h("span", {textContent: "⚙"}),
+				gearIcon(),
 			);
 			injectStyle(language_bar_default);
 			if (onAtCoder) {
@@ -14131,7 +14146,11 @@ ${efficient_layout_default}`);
 				picker = found;
 				const moved = !bar.isConnected || found.anchor !== anchor;
 				anchor = found.anchor;
-				if (moved) found.anchor.after(bar);
+				if (moved) {
+					const element = found.anchor;
+					if (found.inside) element.append(bar);
+					else element.after(bar);
+				}
 				const next = JSON.stringify([found.selectedId(), found.languages().map(({id}) => id)]);
 				if (!moved && next === shown) return;
 				shown = next;
@@ -14506,9 +14525,9 @@ ${efficient_layout_default}`);
 		desktop: option.boolean(true, "resultNotifier.desktop"),
 		notification: featureToastPlaceOption,
 		size: featureToastSizeOption,
-		design: option.select("tile", "resultNotifier.design", [
-			{value: "tile", label: "resultNotifier.designTile"},
+		design: option.select("badge", "resultNotifier.design", [
 			{value: "badge", label: "resultNotifier.designBadge"},
+			{value: "tile", label: "resultNotifier.designTile"},
 			{value: "band", label: "resultNotifier.designBand"},
 		]),
 	};

@@ -14,8 +14,10 @@ export type SampleBlockRef = {
 
 /** サイトの言語の選択欄。言語のボタンが使う。 */
 export type LanguagePicker = {
-	/** ボタンの列を後ろに置く要素。画面が作り直されると別の要素になる。 */
+	/** ボタンの列を置く基準の要素。画面が作り直されると別の要素になる。 */
 	readonly anchor: object;
+	/** true なら基準の要素の中の末尾に、なければ直後に置く。 */
+	readonly inside?: boolean;
 	languages(): readonly {readonly id: string; readonly label: string}[];
 	selectedId(): string | null;
 	select(id: string): void;

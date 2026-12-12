@@ -40,6 +40,7 @@ describe("watchLanguagePicker", () => {
 		globals.unsafeWindow = {document};
 		const {latest, stop} = watch("aoj");
 		expect(latest()?.anchor).toBe(document.querySelector(".editorHaeder")!);
+		expect(latest()?.inside).toBe(true);
 		expect(latest()?.selectedId()).toBe("JAVA");
 		latest()?.select("C++");
 		expect(latest()?.selectedId()).toBe("C++");

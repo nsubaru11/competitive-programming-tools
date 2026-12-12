@@ -14,9 +14,9 @@ export const announceOptions = {
 	desktop: option.boolean(true, "resultNotifier.desktop"),
 	notification: featureToastPlaceOption,
 	size: featureToastSizeOption,
-	design: option.select<VerdictDesign, "resultNotifier.design" | "resultNotifier.designTile" | "resultNotifier.designBadge" | "resultNotifier.designBand">("tile", "resultNotifier.design", [
-		{value: "tile", label: "resultNotifier.designTile"},
+	design: option.select<VerdictDesign, "resultNotifier.design" | "resultNotifier.designTile" | "resultNotifier.designBadge" | "resultNotifier.designBand">("badge", "resultNotifier.design", [
 		{value: "badge", label: "resultNotifier.designBadge"},
+		{value: "tile", label: "resultNotifier.designTile"},
 		{value: "band", label: "resultNotifier.designBand"},
 	]),
 };

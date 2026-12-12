@@ -28,9 +28,9 @@ paiza には対応していません。AtCoder 以外のサイトは、実際の
 
 同じ AC と WA の通知を、3つのデザインで並べた例です（画像は yukicoder の通知を置き換えたもので、見た目は共通です）。問題名のリンクから、提出の詳細を開けます。
 
-<p><img src="../images/result-notifier-toast-tile.png" alt="タイルのデザイン"><br><sub>タイル（既定）：左の大きいタイルに判定を出します。</sub></p>
+<p><img src="../images/result-notifier-toast-badge.png" alt="バッジのデザイン"><br><sub>バッジ（既定）：問題名の前に判定のラベルを出します。</sub></p>
 
-<p><img src="../images/result-notifier-toast-badge.png" alt="バッジのデザイン"><br><sub>バッジ：問題名の前に判定のラベルを出します。</sub></p>
+<p><img src="../images/result-notifier-toast-tile.png" alt="タイルのデザイン"><br><sub>タイル：左の大きいタイルに判定を出します。</sub></p>
 
 <p><img src="../images/result-notifier-toast-band.png" alt="帯のデザイン"><br><sub>帯：上の色の帯に判定を出します。</sub></p>
 
@@ -41,7 +41,7 @@ paiza には対応していません。AtCoder 以外のサイトは、実際の
 | このサイトを操作していないときはデスクトップ通知も出す | ON               |
 | 画面内の通知                                         | 共通の設定に従う |
 | 通知のサイズ                                         | 共通の設定に従う |
-| 通知のデザイン（タイル、バッジ、帯）                 | タイル           |
+| 通知のデザイン（バッジ、タイル、帯）                 | バッジ           |
 
 <p><img src="../images/result-notifier.png" alt="提出結果の通知の詳細設定"><br><sub>提出結果の通知の「詳細設定」を開いた画面。</sub></p>
 

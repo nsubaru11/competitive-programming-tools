@@ -28,9 +28,9 @@ paiza is not supported. Sites other than AtCoder have not been verified with rea
 
 The same AC and WA notifications in the three designs (the images show replaced yukicoder notifications; the look is the same). The task name links to the submission.
 
-<p><img src="../images/result-notifier-toast-tile.png" alt="Tile design"><br><sub>Tile (default): the verdict in a large tile on the left.</sub></p>
+<p><img src="../images/result-notifier-toast-badge.png" alt="Badge design"><br><sub>Badge (default): a verdict label before the task name.</sub></p>
 
-<p><img src="../images/result-notifier-toast-badge.png" alt="Badge design"><br><sub>Badge: a verdict label before the task name.</sub></p>
+<p><img src="../images/result-notifier-toast-tile.png" alt="Tile design"><br><sub>Tile: the verdict in a large tile on the left.</sub></p>
 
 <p><img src="../images/result-notifier-toast-band.png" alt="Band design"><br><sub>Band: the verdict on a coloured bar at the top.</sub></p>
 
@@ -41,7 +41,7 @@ The same AC and WA notifications in the three designs (the images show replaced 
 | Use desktop notifications while you are away from the site | On                     |
 | On-page notifications                                     | Use the common setting |
 | Notification size                                         | Use the common setting |
-| Notification design (Tile, Badge, Band)                   | Tile                   |
+| Notification design (Badge, Tile, Band)                   | Badge                  |
 
 <p><img src="../images/result-notifier.png" alt="Submission notification settings"><br><sub>The detailed settings of submission notifications.</sub></p>
 

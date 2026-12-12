@@ -4,6 +4,7 @@ import {createModal} from "@ui/dialog/modal";
 import type {LanguagePicker} from "@application/ports/judge-site";
 import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
 import {h, injectStyle} from "@ui/element";
+import {gearIcon} from "@ui/icon/gear";
 import barCss from "./language-bar.css" with {type: "text"};
 import css from "./language-buttons.css" with {type: "text"};
 
@@ -46,7 +47,7 @@ export const languageButtons = defineFeature({
 			const currentId = picker.selectedId();
 			bar.replaceChildren(...picker.languages().filter(({id}) => pinnedIds.has(id)).map(({id, label}) => h("button", {
 				type: "button",
-				className: `btn btn-sm ${id === currentId ? "btn-success" : "btn-default"} ${PAGE_BUTTON_CLASS}`,
+				className: `btn btn-sm ${id === currentId ? "btn-primary" : "btn-default"} ${PAGE_BUTTON_CLASS}`,
 				textContent: label,
 				onclick: () => picker?.select(id),
 			})), configButton);
@@ -83,8 +84,7 @@ export const languageButtons = defineFeature({
 				ariaLabel: translate("languageButtons.configure"),
 				onclick: openConfig,
 			},
-			// AtCoder 以外には、歯車のアイコンのフォントが無いサイトがある
-			onAtCoder ? h("span", {className: "glyphicon glyphicon-cog"}) : h("span", {textContent: "\u2699"}),
+			gearIcon(),
 		);
 
 		injectStyle(barCss);
@@ -111,7 +111,11 @@ export const languageButtons = defineFeature({
 			picker = found;
 			const moved = !bar.isConnected || found.anchor !== anchor;
 			anchor = found.anchor;
-			if (moved) (found.anchor as Element).after(bar);
+			if (moved) {
+				const element = found.anchor as Element;
+				if (found.inside) element.append(bar);
+				else element.after(bar);
+			}
 			// 画面の変化のたびに呼ばれるので、中身が変わるときだけ作り直す
 			const next = JSON.stringify([found.selectedId(), found.languages().map(({id}) => id)]);
 			if (!moved && next === shown) return;

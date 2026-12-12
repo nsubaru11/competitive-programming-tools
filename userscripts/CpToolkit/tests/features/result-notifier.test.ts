@@ -68,10 +68,10 @@ describe("resultNotifier", () => {
 	test("画面内の通知は、選んだデザインで出す", async () => {
 		setFocus(true);
 		const {services} = openSubmissions(() => statusJson("AC"));
-		await run(resultNotifier, services, {design: "badge"});
+		await run(resultNotifier, services, {design: "tile"});
 		await flush();
 
-		expect(document.body.lastElementChild?.shadowRoot?.querySelector<HTMLElement>(".toast")?.dataset.design).toBe("badge");
+		expect(document.body.lastElementChild?.shadowRoot?.querySelector<HTMLElement>(".toast")?.dataset.design).toBe("tile");
 	});
 
 	test("AtCoder を操作中は画面の内側だけに通知する", async () => {
@@ -82,7 +82,7 @@ describe("resultNotifier", () => {
 
 		expect(sent).toHaveLength(0);
 		const toast = document.body.lastElementChild?.shadowRoot?.querySelector<HTMLElement>(".toast");
-		expect(toast?.dataset.design).toBe("tile");
+		expect(toast?.dataset.design).toBe("badge");
 		expect(toast?.querySelector(".toast-mark")?.textContent).toBe("WA");
 		expect(toast?.querySelector(".toast-title")?.textContent).toBe("A - Sum");
 	});

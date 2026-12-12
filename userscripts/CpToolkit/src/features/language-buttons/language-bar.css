@@ -10,8 +10,17 @@
 	margin-top: 4px;
 }
 
-/* AOJ では見出しの欄の下に置くので、欄の内側にそろえる */
-.editorHaeder + .cp-language-bar {
-	margin: 0;
-	padding: 6px 11px;
+/* AOJ では灰色の見出しの欄の中の、最後の行に置く。欄は高さが固定なので、中身に合わせて広げる。
+   整形などのボタンは後から欄に足されるので、順番は order で決める */
+.editorwrapper > div.editorHaeder:has(> .cp-language-bar) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	height: auto !important;
+}
+
+.editorHaeder > .cp-language-bar {
+	order: 1;
+	flex-basis: 100%;
+	margin-top: 8px;
 }

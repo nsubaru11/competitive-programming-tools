@@ -93,7 +93,7 @@ export const OFFLINE_CHECKS = {
 	"offline-detail": {average: {feature: "average-result", selector: "table:last-of-type tbody tr:first-child", text: "20 ms"}},
 	"offline-task": {
 		reservation: {feature: "submission-timer", selector: "#ac-sub-timer-btn, #submit + button", text: ["提出の予約", "Submission Timer"]},
-		languageButtons: {feature: "language-buttons", selector: "#select-lang button .glyphicon-cog, #atcoder-language-buttons-config"},
+		languageButtons: {feature: "language-buttons", selector: "#select-lang button .cp-gear, #select-lang button .glyphicon-cog, #atcoder-language-buttons-config"},
 		sourceComments: {feature: "source-comments", selector: ".editor-buttons button", text: "ヘッダー"},
 		easyTest: {feature: "easy-test", selector: ".form-code-submit button, #task-statement button", text: "Test All"},
 	},

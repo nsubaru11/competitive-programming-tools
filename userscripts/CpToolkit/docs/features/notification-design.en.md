@@ -17,9 +17,9 @@
 
 ## Notification designs
 
-<p><img src="../images/result-notifier-toast-tile.png" alt="Tile design"><br><sub>Tile (default): the verdict in a large tile on the left.</sub></p>
+<p><img src="../images/result-notifier-toast-badge.png" alt="Badge design"><br><sub>Badge (default): a verdict label before the task name.</sub></p>
 
-<p><img src="../images/result-notifier-toast-badge.png" alt="Badge design"><br><sub>Badge: a verdict label before the task name.</sub></p>
+<p><img src="../images/result-notifier-toast-tile.png" alt="Tile design"><br><sub>Tile: the verdict in a large tile on the left.</sub></p>
 
 <p><img src="../images/result-notifier-toast-band.png" alt="Band design"><br><sub>Band: the verdict on a coloured bar at the top.</sub></p>
 
@@ -39,7 +39,7 @@ Neither site has been verified with real submissions yet.
 | Use desktop notifications while you are away from the site | On                     |
 | On-page notifications                                      | Use the common setting |
 | Notification size                                          | Use the common setting |
-| Notification design (Tile, Badge, Band)                    | Tile                   |
+| Notification design (Badge, Tile, Band)                    | Badge                  |
 
 <p><img src="../images/notification-design.png" alt="Detailed settings of Submission notification design"><br><sub>The detailed settings of Submission notification design.</sub></p>
 

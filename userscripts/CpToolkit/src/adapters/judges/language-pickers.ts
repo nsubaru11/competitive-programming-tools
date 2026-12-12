@@ -77,8 +77,8 @@ const aoj: Finder = {
 		const header = element?.closest(".editorHaeder");
 		if (!element || !vue || !header) return null;
 		return {
-			// 見出しの欄は高さが固定なので、ボタンは欄の下に置く
 			anchor: header,
+			inside: true,
 			languages: () => vue.options.map(({value, currentLabel}) => ({id: value, label: currentLabel})),
 			selectedId() {
 				const shown = element.querySelector("input")?.value;

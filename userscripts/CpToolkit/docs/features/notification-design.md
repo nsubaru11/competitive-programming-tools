@@ -17,9 +17,9 @@
 
 ## 通知のデザイン
 
-<p><img src="../images/result-notifier-toast-tile.png" alt="タイルのデザイン"><br><sub>タイル（既定）：左の大きいタイルに判定を出します。</sub></p>
+<p><img src="../images/result-notifier-toast-badge.png" alt="バッジのデザイン"><br><sub>バッジ（既定）：問題名の前に判定のラベルを出します。</sub></p>
 
-<p><img src="../images/result-notifier-toast-badge.png" alt="バッジのデザイン"><br><sub>バッジ：問題名の前に判定のラベルを出します。</sub></p>
+<p><img src="../images/result-notifier-toast-tile.png" alt="タイルのデザイン"><br><sub>タイル：左の大きいタイルに判定を出します。</sub></p>
 
 <p><img src="../images/result-notifier-toast-band.png" alt="帯のデザイン"><br><sub>帯：上の色の帯に判定を出します。</sub></p>
 
@@ -39,7 +39,7 @@
 | このサイトを操作していないときはデスクトップ通知も出す | ON               |
 | 画面内の通知                                           | 共通の設定に従う |
 | 通知のサイズ                                           | 共通の設定に従う |
-| 通知のデザイン（タイル、バッジ、帯）                   | タイル           |
+| 通知のデザイン（バッジ、タイル、帯）                   | バッジ           |
 
 <p><img src="../images/notification-design.png" alt="提出結果の通知デザインの詳細設定"><br><sub>提出結果の通知デザインの「詳細設定」を開いた画面。</sub></p>
 
