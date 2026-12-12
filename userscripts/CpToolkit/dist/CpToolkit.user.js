@@ -5115,6 +5115,13 @@ a:focus > .cp-settings-entry {
 	display: none;
 }
 
+/* Codeforces と Library Checker: エディタの前に足す行。提出の行と同じ大きさにする */
+[data-cp-code-tools] > .cp-button {
+	--cp-height: 32px;
+	--cp-padding: 0 12px;
+	--cp-font-size: 13px;
+}
+
 /* yukicoder: 提出の行と、エディタの切り替えの行 */
 #submit_form .cp-row,
 :has(> #toggle_source_editor) > .cp-button {
