@@ -5122,6 +5122,15 @@ a:focus > .cp-settings-entry {
 	--cp-font-size: 13px;
 }
 
+/* Library Checker: 提出のボタンが大きいので、同じ行のボタンの高さ、角丸、文字の大きさを合わせる */
+:has(> .MuiButton-root[type="submit"]) > .cp-row {
+	--cp-height: 53.5px;
+	--cp-padding: 0 20px;
+	--cp-radius: 4px;
+	--cp-font-size: 15px;
+	--cp-margin: 0 0 0 8px;
+}
+
 /* yukicoder: 提出の行と、エディタの切り替えの行 */
 #submit_form .cp-row,
 :has(> #toggle_source_editor) > .cp-button {
