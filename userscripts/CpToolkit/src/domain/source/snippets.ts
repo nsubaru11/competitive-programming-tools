@@ -86,11 +86,20 @@ function slotKey({site, language}: Pick<SnippetDraft, "site" | "language">): str
 }
 
 /** そのサイトと言語で使う内容。サイト専用を共通より、言語ごとの指定をすべての言語向けより優先する。 */
-export function selectedSnippet({items, selected}: Snippets, kind: SnippetKind, language: string | null, site: string | null = null): Snippet | null {
-	const languages = language === null ? [ALL_LANGUAGES] : [language, ALL_LANGUAGES];
-	const keys = [...site === null ? [] : languages.map((value) => slotKey({site, language: value})), ...languages];
-	const id = keys.map((key) => selected[kind][key]).find((value) => value !== undefined);
-	return items.find((item) => item.id === id && item.kind === kind) ?? null;
+export function selectedSnippetId({selected}: Snippets, kind: SnippetKind, language: string | null, site: string | null): string | undefined {
+	const ids = selected[kind];
+	const target = language ?? ALL_LANGUAGES;
+	if (site !== null) {
+		const local = ids[slotKey({site, language: target})] ?? ids[slotKey({site, language: ALL_LANGUAGES})];
+		if (local !== undefined) return local;
+	}
+	return ids[target] ?? ids[ALL_LANGUAGES];
+}
+
+export function selectedSnippet(snippets: Snippets, kind: SnippetKind, language: string | null, site: string | null = null): Snippet | null {
+	const id = selectedSnippetId(snippets, kind, language, site);
+	if (id === undefined) return null;
+	return snippets.items.find((item) => item.id === id && item.kind === kind) ?? null;
 }
 
 /** 問題に付けるヘッダーかフッター。この問題だけの内容があれば、それを使う。 */
@@ -122,12 +131,11 @@ export function useSnippet(snippets: Snippets, id: string, used: boolean): Snipp
 	return {...snippets, selected: {...snippets.selected, [item.kind]: next}};
 }
 
-/** 同じ種類と言語で使っている内容が無ければ、追加したものを使う。 */
-export function addSnippet(snippets: Snippets, draft: SnippetDraft): {readonly snippets: Snippets; readonly id: string} {
-	const id = String(snippets.items.reduce((largest, item) => Math.max(largest, Number(item.id) || 0), 0) + 1);
-	const added = {...snippets, items: [...snippets.items, {...draft, id}]};
-	const vacant = added.selected[draft.kind][slotKey(draft)] === undefined;
-	return {snippets: vacant ? useSnippet(added, id, true) : added, id};
+/** 同じ種類と言語で使っている内容が無ければ、追加したものを使う。競合時に残す控えは選ばない。 */
+export function addSnippet(snippets: Snippets, item: Snippet, selectIfVacant = true): Snippets {
+	const added = {...snippets, items: [...snippets.items, item]};
+	const vacant = added.selected[item.kind][slotKey(item)] === undefined;
+	return selectIfVacant && vacant ? useSnippet(added, item.id, true) : added;
 }
 
 /** 変える項目。site に undefined を指定すると、すべてのサイトで使う内容にする。 */
@@ -168,6 +176,11 @@ function sameBody(a: SnippetBody, b: SnippetBody): boolean {
 	return a.text === b.text && a.commentOut === b.commentOut && a.multiline === b.multiline;
 }
 
+/** 保存先が、編集を始めたときと同じ内容か。使用中かどうかは本文の保存に影響しない。 */
+export function sameSnippet(a: Snippet, b: Snippet): boolean {
+	return a.id === b.id && a.kind === b.kind && a.name === b.name && a.language === b.language && a.site === b.site && sameBody(a, b);
+}
+
 /** 3.5 までの Codeforces の問題ページの URL は、末尾に問題の記号が重なっている(…/problem/A#A)ので除く。 */
 function withoutRepeatedHash(task: string): string {
 	return task.replace(/(\/problem(?:\/\d+)?\/([^/#?]+))#\2$/, "$1");
@@ -179,19 +192,22 @@ function withoutRepeatedHash(task: string): string {
  */
 export function migrateSnippets(legacy: Readonly<Record<AffixKind, LegacySlot>>): Snippets {
 	let snippets = EMPTY_SNIPPETS;
+	// 初回保存までは読み直すたびに移行するので、同じ内容に同じ ID を割り当てる。
+	const addLegacy = (draft: SnippetDraft): string => {
+		const id = String(snippets.items.length + 1);
+		snippets = addSnippet(snippets, {...draft, id});
+		return id;
+	};
 	for (const kind of ["header", "footer"] as const) {
 		const {last, presets, tasks} = legacy[kind];
 		const current = last?.text.trim() ? last : null;
 		let used: string | null = null;
 		for (const preset of presets) {
-			const added = addSnippet(snippets, {...bodyOf(preset), kind, name: preset.name, language: ALL_LANGUAGES});
-			snippets = added.snippets;
-			if (current && sameBody(preset, current)) used ??= added.id;
+			const id = addLegacy({...bodyOf(preset), kind, name: preset.name, language: ALL_LANGUAGES});
+			if (current && sameBody(preset, current)) used ??= id;
 		}
 		if (current && used === null) {
-			const added = addSnippet(snippets, {...bodyOf(current), kind, name: "", language: ALL_LANGUAGES});
-			snippets = added.snippets;
-			used = added.id;
+			used = addLegacy({...bodyOf(current), kind, name: "", language: ALL_LANGUAGES});
 		}
 		// 追加した順で先頭が使われるので、前回の内容に合わせ直す。前回が空なら何も使わない
 		const selected: Readonly<Record<string, string>> = used === null ? {} : {[ALL_LANGUAGES]: used};

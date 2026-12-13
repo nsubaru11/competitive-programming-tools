@@ -225,6 +225,8 @@ sourceComments.insertConfirm: エディタの内容をテンプレートに置�
 sourceComments.insertHint: Ctrl+Enter で挿入、Ctrl+S で保存
 sourceComments.applyHint: Ctrl+Enter で反映、Ctrl+S で保存
 sourceComments.saved: 保存済み
+sourceComments.savedCopy: 別の項目として保存しました
+sourceComments.conflict: 編集中に元の項目が変更または削除されました。入力した内容は「この内容を使う」を外して保存しました。
 sourceComments.unsaved: 未保存
 sourceComments.apply: コードへ反映
 sourceComments.variables: "{site} で置き換える変数: {list}"

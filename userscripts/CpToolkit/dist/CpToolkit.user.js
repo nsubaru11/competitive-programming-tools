@@ -274,6 +274,10 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 
 (() => {
 	// CpToolkit/src/domain/page/route.ts
+	function usesSnippets({variables}) {
+		return variables !== undefined;
+	}
+
 	var SUBMISSION_ROUTES = [
 		"atcoder:task",
 		"atcoder:submit",
@@ -1580,14 +1584,20 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		return site ? `${site}:${language}` : language;
 	}
 
-	function selectedSnippet({items, selected}, kind, language, site = null) {
-		const languages = language === null ? [ALL_LANGUAGES] : [language, ALL_LANGUAGES];
-		const keys = [
-			...(site === null ? [] : languages.map((value) => slotKey({site, language: value}))),
-			...languages,
-		];
-		const id = keys.map((key) => selected[kind][key]).find((value) => value !== undefined);
-		return items.find((item) => item.id === id && item.kind === kind) ?? null;
+	function selectedSnippetId({selected}, kind, language, site) {
+		const ids = selected[kind];
+		const target = language ?? ALL_LANGUAGES;
+		if (site !== null) {
+			const local = ids[slotKey({site, language: target})] ?? ids[slotKey({site, language: ALL_LANGUAGES})];
+			if (local !== undefined) return local;
+		}
+		return ids[target] ?? ids[ALL_LANGUAGES];
+	}
+
+	function selectedSnippet(snippets, kind, language, site = null) {
+		const id = selectedSnippetId(snippets, kind, language, site);
+		if (id === undefined) return null;
+		return snippets.items.find((item) => item.id === id && item.kind === kind) ?? null;
 	}
 
 	function effectiveAffix(snippets, kind, task, language, site = null) {
@@ -1617,11 +1627,10 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		return {...snippets, selected: {...snippets.selected, [item.kind]: next}};
 	}
 
-	function addSnippet(snippets, draft) {
-		const id = String(snippets.items.reduce((largest, item) => Math.max(largest, Number(item.id) || 0), 0) + 1);
-		const added = {...snippets, items: [...snippets.items, {...draft, id}]};
-		const vacant = added.selected[draft.kind][slotKey(draft)] === undefined;
-		return {snippets: vacant ? useSnippet(added, id, true) : added, id};
+	function addSnippet(snippets, item, selectIfVacant = true) {
+		const added = {...snippets, items: [...snippets.items, item]};
+		const vacant = added.selected[item.kind][slotKey(item)] === undefined;
+		return selectIfVacant && vacant ? useSnippet(added, item.id, true) : added;
 	}
 
 	function updateSnippet(snippets, id, patch) {
@@ -1657,30 +1666,38 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		return a.text === b.text && a.commentOut === b.commentOut && a.multiline === b.multiline;
 	}
 
+	function sameSnippet(a, b) {
+		return (
+			a.id === b.id &&
+			a.kind === b.kind &&
+			a.name === b.name &&
+			a.language === b.language &&
+			a.site === b.site &&
+			sameBody(a, b)
+		);
+	}
+
 	function withoutRepeatedHash(task) {
 		return task.replace(/(\/problem(?:\/\d+)?\/([^/#?]+))#\2$/, "$1");
 	}
 
 	function migrateSnippets(legacy) {
 		let snippets = EMPTY_SNIPPETS;
+		const addLegacy = (draft) => {
+			const id = String(snippets.items.length + 1);
+			snippets = addSnippet(snippets, {...draft, id});
+			return id;
+		};
 		for (const kind of ["header", "footer"]) {
 			const {last, presets, tasks} = legacy[kind];
 			const current = last?.text.trim() ? last : null;
 			let used = null;
 			for (const preset of presets) {
-				const added = addSnippet(snippets, {
-					...bodyOf(preset),
-					kind,
-					name: preset.name,
-					language: ALL_LANGUAGES,
-				});
-				snippets = added.snippets;
-				if (current && sameBody(preset, current)) used ??= added.id;
+				const id = addLegacy({...bodyOf(preset), kind, name: preset.name, language: ALL_LANGUAGES});
+				if (current && sameBody(preset, current)) used ??= id;
 			}
 			if (current && used === null) {
-				const added = addSnippet(snippets, {...bodyOf(current), kind, name: "", language: ALL_LANGUAGES});
-				snippets = added.snippets;
-				used = added.id;
+				used = addLegacy({...bodyOf(current), kind, name: "", language: ALL_LANGUAGES});
 			}
 			const selected = used === null ? {} : {[ALL_LANGUAGES]: used};
 			snippets = {...snippets, selected: {...snippets.selected, [kind]: selected}};
@@ -1720,7 +1737,9 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		}
 
 		update(change) {
-			this.write(change(this.read()));
+			const next = change(this.read());
+			this.write(next);
+			return next;
 		}
 
 		exportData() {
@@ -5847,7 +5866,6 @@ ${page_button_places_default}`;
 		routes: {
 			page: "^/",
 		},
-		variables: ["url", "task", "date"],
 		navigationLists: [],
 		submission: {
 			editor: "ace",
@@ -6121,6 +6139,9 @@ ${page_button_places_default}`;
 		"sourceComments.insertHint": "Ctrl+Enter to insert, Ctrl+S to save",
 		"sourceComments.applyHint": "Ctrl+Enter to apply, Ctrl+S to save",
 		"sourceComments.saved": "Saved",
+		"sourceComments.savedCopy": "Saved as a separate item",
+		"sourceComments.conflict":
+			"The original item was changed or deleted while you were editing it. Your edits were saved with “Use this one” turned off.",
 		"sourceComments.unsaved": "Not saved",
 		"sourceComments.apply": "Apply to the code",
 		"sourceComments.variables": "Variables replaced on {site}: {list}",
@@ -6518,6 +6539,9 @@ ${page_button_places_default}`;
 		"sourceComments.insertHint": "Ctrl+Enter で挿入、Ctrl+S で保存",
 		"sourceComments.applyHint": "Ctrl+Enter で反映、Ctrl+S で保存",
 		"sourceComments.saved": "保存済み",
+		"sourceComments.savedCopy": "別の項目として保存しました",
+		"sourceComments.conflict":
+			"編集中に元の項目が変更または削除されました。入力した内容は「この内容を使う」を外して保存しました。",
 		"sourceComments.unsaved": "未保存",
 		"sourceComments.apply": "コードへ反映",
 		"sourceComments.variables": "{site} で置き換える変数: {list}",
@@ -14516,6 +14540,30 @@ ${efficient_layout_default}`);
 		return {sourceCode, via: "fallback", failure: issue ? {diagnostics: reasons[issue], items: []} : null};
 	}
 
+	// CpToolkit/src/application/source/runner-header.ts
+	async function loadRunnerHeader(localRunner, language, name = "") {
+		if (!language?.family || !localRunner.isAvailable()) return "";
+		try {
+			const compiler = await localRunner.compilerFor(language);
+			if (!compiler) return "";
+			const header = (await localRunner.header(compiler, name.trim() || true))?.trimEnd();
+			return header
+				? `${normalizeNewlines(header)}
+
+`
+				: "";
+		} catch (error) {
+			if (error instanceof LocalRunnerError && error.status === 0) return "";
+			throw error;
+		}
+	}
+
+	function withRunnerHeader(code, block, syntax) {
+		const body = normalizeNewlines(code);
+		if (includesSubmissionHeader(body, block.trimEnd(), headerOffset(body, syntax))) return code;
+		return insertHeader(body, block, syntax);
+	}
+
 	// CpToolkit/src/features/submission-helper/index.ts
 	var FOLD_DELAY_MS = 100;
 	var PASTE_ORDER = 10;
@@ -14588,7 +14636,7 @@ ${efficient_layout_default}`);
 		async start(services) {
 			const {options, judge, editors, localRunner, paste, translate, submissionForm} = services;
 			const target = judge?.submission;
-			if (!target) return;
+			if (!judge || !target) return;
 			const form = await submissionForm(target);
 			form.holdSubmitWhile(paste, () =>
 				showActionWarning({
@@ -14620,7 +14668,26 @@ ${efficient_layout_default}`);
 					if (!isCurrent()) return code;
 					notifyTransformProblem(code, language, result, fallbackOptions, translate, options.notification);
 					if (result.failure) throw new Error(result.failure.diagnostics);
-					return result.sourceCode;
+					if (usesSnippets(judge)) return result.sourceCode;
+					let header;
+					try {
+						header = await loadRunnerHeader(localRunner, language);
+					} catch (error) {
+						if (error instanceof LocalRunnerError && error.notify !== false && isCurrent())
+							showActionWarning({
+								place: options.notification,
+								title: translate("sourceComments.runnerHeaderFailed"),
+								detail: error.message,
+							});
+						throw error;
+					}
+					return isCurrent()
+						? withRunnerHeader(
+								result.sourceCode,
+								header,
+								commentSyntaxOf(languageCatalog, language.family) ?? {},
+							)
+						: code;
 				},
 				applied(editor) {
 					if (!options.foldOnPaste) return;
@@ -15455,12 +15522,11 @@ ${efficient_layout_default}`);
 	});
 
 	// CpToolkit/src/features/source-comments/blocks.ts
-	function createBlockComposer({order, render, variants, syntaxOf, onUnsupported}) {
+	function createBlockComposer({order, onUnsupported}) {
 		let inserted = {};
 		let previousSyntax = {};
 		let applied = false;
-		const compose = (source, runner, refresh) => {
-			const syntax = syntaxOf() ?? {};
+		const compose = (source, runner, refresh, {syntax, render}) => {
 			const active = new Set();
 			const original = normalizeNewlines(source);
 			if (refresh && !original.trim()) return {code: source, commit() {
@@ -15469,7 +15535,11 @@ ${efficient_layout_default}`);
 			const lost = {};
 			for (const slot of order) {
 				const old = inserted[slot];
-				if (!refresh || !old) continue;
+				if (!refresh || old === undefined) continue;
+				if (old === "") {
+					active.add(slot);
+					continue;
+				}
 				const rest = replaceBlock(body, old, "", slot === "footer", previousSyntax);
 				if (rest !== null) {
 					active.add(slot);
@@ -15477,23 +15547,29 @@ ${efficient_layout_default}`);
 				} else lost[slot] = old;
 			}
 			const blocks = {};
+			const variants = {};
 			let unsupported = false;
 			for (const slot of order) {
 				if (refresh && !active.has(slot) && !(slot === "runner" && !inserted.runner && applied)) continue;
-				let block = slot === "runner" ? runner : render(slot);
+				let block = runner;
+				if (slot !== "runner") {
+					const content = render(slot);
+					block = content.block;
+					variants[slot] = content.variants;
+				}
 				if (block === null) {
 					unsupported = true;
 					block = refresh ? (inserted[slot] ?? "") : "";
 				}
-				if (!block) continue;
-				blocks[slot] = block;
+				if (block || active.has(slot)) blocks[slot] = block;
 			}
-			for (const slot of refresh ? [] : order) {
+			for (const slot of order) {
+				if (refresh && inserted[slot] !== "") continue;
 				const block = blocks[slot];
 				if (!block) continue;
 				const target = slot === "footer" ? insertFooter(body, "", syntax) : body;
 				let rest = null;
-				for (const candidate of [block, ...(slot === "runner" ? [] : variants(slot))]) {
+				for (const candidate of [block, ...(variants[slot] ?? [])]) {
 					rest = replaceBlock(target, candidate, "", slot === "footer", syntax);
 					if (rest !== null) break;
 				}
@@ -15580,75 +15656,6 @@ ${efficient_layout_default}`);
 		];
 	}
 
-	// CpToolkit/src/features/source-comments/snippet-list.ts
-	function languageName(translate, language) {
-		if (language === ALL_LANGUAGES) return translate("sourceComments.allLanguages");
-		return languageCatalog.families.find(({id}) => id === language)?.name ?? language;
-	}
-
-	function createSnippetList({translate, onSelect}) {
-		const element = h("nav", {className: "snippet-list"});
-		const entry = (label, selection, current, used, siteOnly = false) => {
-			const button = h(
-				"button",
-				{type: "button", className: "snippet-entry", onclick: () => onSelect(selection)},
-				h("span", {className: "snippet-entry-name", textContent: label}),
-				...(siteOnly
-					? [h("span", {className: "snippet-site-only", textContent: translate("sourceComments.siteOnly")})]
-					: []),
-				...(used
-					? [h("span", {className: "snippet-used", textContent: translate("sourceComments.used")})]
-					: []),
-			);
-			button.setAttribute("aria-current", String(current));
-			return button;
-		};
-		return {
-			element,
-			render({snippets, kind, site, current: onCurrentSite, task, selection}) {
-				const children = [];
-				if (kind !== "template" && onCurrentSite && snippets.overrides[kind][task]) {
-					children.push(
-						entry(
-							translate("sourceComments.overrideEntry"),
-							{type: "override"},
-							selection.type === "override",
-							true,
-						),
-					);
-				}
-				const items = snippets.items.filter((item) => item.kind === kind && (!item.site || item.site === site));
-				const languages = [ALL_LANGUAGES, ...languageCatalog.families.map(({id}) => id)];
-				for (const language of languages) {
-					const group = items.filter((item) => item.language === language);
-					if (group.length === 0) continue;
-					children.push(h("h4", {textContent: languageName(translate, language)}));
-					for (const item of group) {
-						const current = selection.type === "item" && selection.id === item.id;
-						const used = selectedSnippet(snippets, kind, item.language, site)?.id === item.id;
-						const button = entry(
-							item.name || translate("sourceComments.untitled"),
-							{type: "item", id: item.id},
-							current,
-							used,
-							item.site !== undefined,
-						);
-						button.dataset.id = item.id;
-						children.push(button);
-					}
-				}
-				const add = h("button", {
-					type: "button",
-					className: "snippet-new",
-					textContent: translate("sourceComments.new"),
-					title: "Alt+N",
-					onclick: () => onSelect({type: "draft"}),
-				});
-				element.replaceChildren(...children, add);
-			},
-		};
-	}
-
 	// CpToolkit/src/features/source-comments/snippet-editor.ts
 	var ALL_SITES2 = "all";
 	var PLACEHOLDERS = {
@@ -15711,19 +15718,27 @@ ${efficient_layout_default}`);
 		const checks = h("div", {className: "snippet-row"}, use.element, formatField);
 		const actions = h("div", {className: "snippet-row"}, duplicate, remove, override, revert);
 		const variables = h("p", {className: "snippet-help"});
+		let formatFamily;
 		const setFormats = (family) => {
-			const choices = commentChoices(translate, family === ALL_LANGUAGES ? null : family);
-			format.replaceChildren(...choices.map(({value, label}) => h("option", {value, textContent: label})));
-			format.value = choices.some(({value}) => value === chosen) ? chosen : "line";
+			if (formatFamily !== family) {
+				const choices = commentChoices(translate, family === ALL_LANGUAGES ? null : family);
+				format.replaceChildren(...choices.map(({value, label}) => h("option", {value, textContent: label})));
+				formatFamily = family;
+			}
+			format.value = chosen;
+			if (!format.value) format.value = "line";
 		};
+		language.addEventListener("input", () => setFormats(language.value));
+		let hasAllLanguages;
 		const setLanguages = (kind) => {
-			const ids = [
-				...(kind === "template" ? [] : [ALL_LANGUAGES]),
-				...languageCatalog.families.map(({id}) => id),
-			];
-			language.replaceChildren(
-				...ids.map((id) => h("option", {value: id, textContent: languageName(translate, id)})),
-			);
+			if (hasAllLanguages === (kind !== "template")) return;
+			hasAllLanguages = kind !== "template";
+			const choices = languageCatalog.families.map(({id, name}) => h("option", {value: id, textContent: name}));
+			if (hasAllLanguages)
+				choices.unshift(
+					h("option", {value: ALL_LANGUAGES, textContent: translate("sourceComments.allLanguages")}),
+				);
+			language.replaceChildren(...choices);
 		};
 		return {
 			element: h("div", {className: "snippet-editor"}, note, header, textarea, checks, actions, variables),
@@ -15735,10 +15750,10 @@ ${efficient_layout_default}`);
 				textarea.value = view.text;
 				textarea.placeholder = translate(PLACEHOLDERS[view.kind]);
 				chosen = commentFormatOf(view);
+				setFormats(view.language);
 				this.showControls(view);
 			},
-			showControls({kind, type, used, canOverride, language: family}) {
-				setFormats(family);
+			showControls({kind, type, used, canOverride}) {
 				const isOverride = type === "override";
 				note.hidden = !isOverride;
 				header.hidden = isOverride;
@@ -15760,6 +15775,10 @@ ${efficient_layout_default}`);
 				};
 			},
 			focus: () => textarea.focus(),
+			clear() {
+				name.value = "";
+				textarea.value = "";
+			},
 			setVariables(text) {
 				variables.textContent = text;
 			},
@@ -15780,26 +15799,27 @@ ${efficient_layout_default}`);
 		let kind = first;
 		let site = currentSite;
 		let selection = {type: "draft"};
+		let displayed;
 		const write = (change) => {
-			store.update(change);
-			onWrite();
+			const next = store.update(change);
+			onWrite(next);
+			return next;
 		};
-		const add = (draft) =>
-			write((snippets) => {
-				const added = addSnippet(snippets, draft);
-				selection = {type: "item", id: added.id};
-				return added.snippets;
-			});
+		const add = (snippets, draft, selectIfVacant = true) => {
+			const id = crypto.randomUUID();
+			selection = {type: "item", id};
+			return addSnippet(snippets, {...draft, id}, selectIfVacant);
+		};
 		const currentItem = (snippets) => {
 			const current = selection;
 			return current.type === "item" ? snippets.items.find((item) => item.id === current.id) : undefined;
 		};
-		const reset = (next) => {
+		const reset = (next, snippets = store.read()) => {
 			kind = next;
-			const snippets = store.read();
 			const override =
 				kind !== "template" && site === currentSite && snippets.overrides[kind][task()] !== undefined;
 			selection = initialSelection(snippets, kind, language(), site, override);
+			return snippets;
 		};
 		return {
 			get kind() {
@@ -15814,11 +15834,11 @@ ${efficient_layout_default}`);
 			showTab: reset,
 			reload() {
 				site = currentSite;
-				reset(kind);
+				return reset(kind);
 			},
-			showSite(next) {
+			showSite(next, snippets) {
 				site = next;
-				reset(kind);
+				return reset(kind, snippets);
 			},
 			setAutoInsert(enabled) {
 				write((snippets) => setAutoInsert(snippets, site, enabled));
@@ -15826,8 +15846,12 @@ ${efficient_layout_default}`);
 			select(next) {
 				selection = next;
 			},
+			endEdit() {
+				displayed = undefined;
+			},
 			view(snippets) {
 				const item = currentItem(snippets);
+				displayed = item;
 				const override =
 					kind !== "template" && selection.type === "override" ? snippets.overrides[kind][task()] : undefined;
 				const body = override ?? item;
@@ -15852,46 +15876,170 @@ ${efficient_layout_default}`);
 				const slot = kind;
 				const siteId = owner === ALL_SITES2 ? undefined : owner;
 				if (slot !== "template" && selection.type === "override") {
-					write((snippets) => setOverride(snippets, slot, task(), body));
-					return true;
+					return {snippets: write((snippets) => setOverride(snippets, slot, task(), body)), conflict: false};
 				}
-				if (selection.type === "item") {
-					const {id} = selection;
-					write((snippets) => updateSnippet(snippets, id, {name, language: target, site: siteId, ...body}));
-				} else {
-					if (!body.text.trim() && !name) return false;
-					add({kind, name, language: target, ...(siteId && {site: siteId}), ...body});
-				}
+				if (selection.type === "draft" && !body.text.trim() && !name) return null;
+				let conflict = false;
+				const saved = write((snippets) => {
+					if (selection.type === "item") {
+						const current = currentItem(snippets);
+						if (current && displayed && sameSnippet(current, displayed)) {
+							return updateSnippet(snippets, current.id, {name, language: target, site: siteId, ...body});
+						}
+						conflict = true;
+					}
+					return add(
+						snippets,
+						{kind, name, language: target, ...(siteId && {site: siteId}), ...body},
+						!conflict,
+					);
+				});
 				if (siteId) site = siteId;
-				return true;
+				return {snippets: saved, conflict};
 			},
 			use(used) {
-				const item = currentItem(store.read());
-				if (item) write((snippets) => useSnippet(snippets, item.id, used));
+				const current = selection;
+				return write((snippets) =>
+					current.type === "item" ? useSnippet(snippets, current.id, used) : snippets,
+				);
 			},
 			duplicate(untitled) {
-				const item = currentItem(store.read());
-				if (!item) return;
-				const {id: _id, ...draft} = item;
-				add({...draft, name: `${item.name || untitled} (2)`});
+				return write((snippets) => {
+					const item = currentItem(snippets);
+					if (!item) return snippets;
+					const {id: _id, ...draft} = item;
+					return add(snippets, {...draft, name: `${item.name || untitled} (2)`});
+				});
 			},
 			remove() {
-				const item = currentItem(store.read());
-				if (!item) return;
-				write((snippets) => removeSnippet(snippets, item.id));
-				reset(kind);
+				const current = selection;
+				return reset(
+					kind,
+					write((snippets) => (current.type === "item" ? removeSnippet(snippets, current.id) : snippets)),
+				);
 			},
 			override({name: _name, language: _language, site: _site, ...body}) {
 				const slot = kind;
-				if (slot === "template") return;
-				write((snippets) => setOverride(snippets, slot, task(), body));
+				if (slot === "template") return store.read();
 				selection = {type: "override"};
+				return write((snippets) => setOverride(snippets, slot, task(), body));
 			},
 			revert() {
 				const slot = kind;
-				if (slot === "template") return;
-				write((snippets) => setOverride(snippets, slot, task(), null));
-				reset(kind);
+				if (slot === "template") return store.read();
+				return reset(
+					kind,
+					write((snippets) => setOverride(snippets, slot, task(), null)),
+				);
+			},
+		};
+	}
+
+	// CpToolkit/src/features/source-comments/snippet-list.ts
+	function rowsOf({snippets, kind, site, current, task}, translate) {
+		const groups = new Map();
+		for (const item of snippets.items) {
+			if (item.kind !== kind || (item.site && item.site !== site)) continue;
+			const group = groups.get(item.language);
+			if (group) group.push(item);
+			else groups.set(item.language, [item]);
+		}
+		const rows = [];
+		if (kind !== "template" && current && snippets.overrides[kind][task]) {
+			rows.push({
+				id: null,
+				heading: null,
+				label: translate("sourceComments.overrideEntry"),
+				used: true,
+				siteOnly: false,
+			});
+		}
+		const append = (language, heading) => {
+			const group = groups.get(language);
+			if (!group) return;
+			const used = selectedSnippetId(snippets, kind, language, site);
+			for (const item of group) {
+				rows.push({
+					id: item.id,
+					heading: item === group[0] ? heading : null,
+					label: item.name || translate("sourceComments.untitled"),
+					used: used === item.id,
+					siteOnly: item.site !== undefined,
+				});
+			}
+		};
+		append(ALL_LANGUAGES, translate("sourceComments.allLanguages"));
+		for (const {id, name} of languageCatalog.families) append(id, name);
+		return rows;
+	}
+
+	function sameRow(a, b) {
+		return (
+			a.id === b.id &&
+			a.heading === b.heading &&
+			a.label === b.label &&
+			a.used === b.used &&
+			a.siteOnly === b.siteOnly
+		);
+	}
+
+	function createSnippetList({translate, onSelect}) {
+		const element = h("nav", {className: "snippet-list"});
+		let previous = [];
+		const buttons = new Map();
+		let selected;
+		const entry = ({id, label, used, siteOnly}) => {
+			const selection = id === null ? {type: "override"} : {type: "item", id};
+			const button = h(
+				"button",
+				{type: "button", className: "snippet-entry", onclick: () => onSelect(selection)},
+				h("span", {className: "snippet-entry-name", textContent: label}),
+				...(siteOnly
+					? [h("span", {className: "snippet-site-only", textContent: translate("sourceComments.siteOnly")})]
+					: []),
+				...(used
+					? [h("span", {className: "snippet-used", textContent: translate("sourceComments.used")})]
+					: []),
+			);
+			button.setAttribute("aria-current", "false");
+			if (id !== null) button.dataset.id = id;
+			buttons.set(id, button);
+			return button;
+		};
+		const add = h("button", {
+			type: "button",
+			className: "snippet-new",
+			textContent: translate("sourceComments.new"),
+			title: "Alt+N",
+			onclick: () => onSelect({type: "draft"}),
+		});
+		element.append(add);
+		const rebuild = (rows) => {
+			buttons.clear();
+			selected = undefined;
+			const children = [];
+			for (const row of rows) {
+				if (row.heading !== null) children.push(h("h4", {textContent: row.heading}));
+				children.push(entry(row));
+			}
+			element.replaceChildren(...children, add);
+			previous = rows;
+		};
+		return {
+			element,
+			clear: () => rebuild([]),
+			render(view) {
+				const rows = rowsOf(view, translate);
+				if (rows.length !== previous.length || rows.some((row, i) => !sameRow(row, previous[i]))) rebuild(rows);
+				const {selection} = view;
+				const next =
+					selection.type === "draft"
+						? undefined
+						: buttons.get(selection.type === "item" ? selection.id : null);
+				if (next === selected) return;
+				selected?.setAttribute("aria-current", "false");
+				next?.setAttribute("aria-current", "true");
+				selected = next;
 			},
 		};
 	}
@@ -15907,8 +16055,7 @@ ${efficient_layout_default}`);
 
 	function problemIds(judgeId, pathname) {
 		const pattern = PROBLEM_URL_PATTERNS[judgeId];
-		if (!pattern) return {task: pathname.split("/").filter(Boolean).at(-1) ?? "", contest: ""};
-		const groups = pattern.exec(pathname)?.groups;
+		const groups = pattern?.exec(pathname)?.groups;
 		return {task: groups?.["task"] ?? "", contest: groups?.["contest"] ?? ""};
 	}
 
@@ -15929,6 +16076,8 @@ ${efficient_layout_default}`);
 	}
 
 	// CpToolkit/src/features/source-comments/variables.ts
+	var snippetSites = judges.filter(usesSnippets);
+
 	function problemVariables(judge, url, heading) {
 		const ids = () => problemIds(judge.id, new URL(url, location.href).pathname);
 		const values = {
@@ -16191,39 +16340,63 @@ dialog {
 	var TOAST_DURATION_MS3 = 1e4;
 
 	function createCommentPanel(options) {
-		const {store, translate, task, site: currentSite, onChange} = options;
-		const title = "sourceComments.panel";
-		const modal = createModal({
-			title: translate(title),
-			closeLabel: translate("settings.close"),
-			css: `${site_tabs_default}
-${source_comments_default}`,
-		});
-		let dirty = false;
-		const button = h("button", {
-			type: "button",
-			className: `btn btn-default btn-sm cp-template ${PAGE_BUTTON_CLASS}`,
-			textContent: translate(title),
-			onclick: () => open(),
-		});
-		const updateButton = () => {
-			const snippets = store.read();
-			const filled = ["header", "footer"].some((slot) =>
-				effectiveAffix(snippets, slot, task(), options.language(), currentSite)?.text.trim(),
-			);
-			button.classList.toggle("btn-info", filled);
-			button.classList.toggle("btn-default", !filled);
-		};
-		const status = h("span", {className: "snippet-status"});
-		status.setAttribute("role", "status");
-		const setStatus = (key) => {
-			status.textContent = key === null ? "" : translate(key);
-		};
+		const {translate, task, site: currentSite} = options;
 		const warning = h("span", {
 			className: "comment-warning",
 			textContent: translate("sourceComments.unsupported"),
 			hidden: true,
 		});
+		let open;
+		const button = h("button", {
+			type: "button",
+			className: `btn btn-default btn-sm cp-template ${PAGE_BUTTON_CLASS}`,
+			textContent: translate("sourceComments.panel"),
+			onclick() {
+				open ??= createDialog(options, warning, updateButton);
+				open();
+			},
+		});
+		const updateButton = (snippets) => {
+			const language = options.language();
+			const url = task();
+			const filled = ["header", "footer"].some((slot) =>
+				effectiveAffix(snippets, slot, url, language, currentSite)?.text.trim(),
+			);
+			button.classList.toggle("btn-info", filled);
+			button.classList.toggle("btn-default", !filled);
+		};
+		return {
+			button,
+			reload: updateButton,
+			setUnsupported(unsupported) {
+				if (unsupported && warning.hidden) {
+					showToast({
+						place: options.notification,
+						title: translate("sourceComments.notInserted"),
+						detail: translate("sourceComments.unsupported"),
+						tone: "warning",
+						durationMs: TOAST_DURATION_MS3,
+					});
+				}
+				warning.hidden = !unsupported;
+			},
+		};
+	}
+
+	function createDialog(options, warning, updateButton) {
+		const {store, translate, task, site: currentSite, onChange} = options;
+		const modal = createModal({
+			title: translate("sourceComments.panel"),
+			closeLabel: translate("settings.close"),
+			css: `${site_tabs_default}
+${source_comments_default}`,
+		});
+		let dirty = false;
+		const status = h("span", {className: "snippet-status"});
+		status.setAttribute("role", "status");
+		const setStatus = (key) => {
+			status.textContent = key === null ? "" : translate(key);
+		};
 		const hint = h("span", {className: "snippet-hint"});
 		const primary = h("button", {type: "button", className: "primary", onclick: () => run()});
 		const tabs = SNIPPET_KINDS.map((value) => {
@@ -16241,10 +16414,10 @@ ${source_comments_default}`,
 				task,
 				language: options.language,
 				currentSite,
-				onWrite() {
+				onWrite(snippets) {
 					setStatus("sourceComments.saved");
-					updateButton();
-					onChange();
+					updateButton(snippets);
+					onChange(snippets);
 				},
 			},
 			"template",
@@ -16266,15 +16439,20 @@ ${source_comments_default}`,
 			h("label", {}, autoInsert, autoInsertLabel),
 			h("span", {className: "snippet-hint", textContent: translate("sourceComments.autoInsertNote")}),
 		);
+		let lastSite;
+		let lastKind;
 		const renderAround = (snippets) => {
 			const {kind, site, selection} = session;
+			list.render({snippets, kind, site, current: site === currentSite, task: task(), selection});
+			autoInsert.checked = isAutoInsert(snippets, site);
+			if (lastSite === site && lastKind === kind) return;
+			if (lastSite !== site) siteTabs.render(snippetSites, site);
+			lastSite = site;
+			lastKind = kind;
 			const isTemplate = kind === "template";
 			for (const tab of tabs) tab.setAttribute("aria-selected", String(tab.dataset.tab === kind));
-			siteTabs.render(judges, site);
-			list.render({snippets, kind, site, current: site === currentSite, task: task(), selection});
 			autoInsertRow.hidden = !isTemplate;
-			autoInsert.checked = isAutoInsert(snippets, site);
-			const judge = judges.find(({id}) => id === site);
+			const judge = snippetSites.find(({id}) => id === site);
 			autoInsertLabel.textContent = translate("sourceComments.autoInsert").replace("{site}", judge.name);
 			editor.setVariables(describeVariables(translate, judge));
 			primary.hidden = !isTemplate && site !== currentSite;
@@ -16282,45 +16460,52 @@ ${source_comments_default}`,
 			primary.textContent = translate(isTemplate ? "sourceComments.insert" : "sourceComments.apply");
 			hint.textContent = translate(isTemplate ? "sourceComments.insertHint" : "sourceComments.applyHint");
 		};
-		const show = () => {
-			const snippets = store.read();
+		const show = (snippets) => {
 			renderAround(snippets);
 			editor.show(session.view(snippets));
 			dirty = false;
 		};
-		const commit = () => {
+		const commit = (redraw = true) => {
 			if (!dirty) return;
 			dirty = false;
-			if (!session.save(editor.read())) return setStatus(null);
-			const snippets = store.read();
-			renderAround(snippets);
-			editor.showControls(session.view(snippets));
+			const result = session.save(editor.read());
+			if (!result) {
+				setStatus(null);
+				return;
+			}
+			if (result.conflict) {
+				setStatus("sourceComments.savedCopy");
+				showToast({
+					place: options.notification,
+					title: translate("sourceComments.savedCopy"),
+					detail: translate("sourceComments.conflict"),
+					tone: "warning",
+					durationMs: TOAST_DURATION_MS3,
+				});
+			}
+			const {snippets} = result;
+			if (redraw) {
+				renderAround(snippets);
+				editor.showControls(session.view(snippets));
+			}
+			return snippets;
 		};
 		const select = (next) => {
-			commit();
+			const snippets = commit(false) ?? store.read();
 			session.select(next);
-			show();
+			show(snippets);
 			if (next.type === "draft") editor.focus();
 		};
 		const showTab = (next) => {
-			commit();
-			session.showTab(next);
-			show();
+			show(session.showTab(next, commit(false)));
 		};
 		const showSite = (next) => {
-			commit();
-			session.showSite(next);
-			show();
-		};
-		const discard = (action) => {
-			dirty = false;
-			action();
-			show();
+			show(session.showSite(next, commit(false)));
 		};
 		const list = createSnippetList({translate, onSelect: select});
 		const editor = createSnippetEditor({
 			translate,
-			sites: judges,
+			sites: snippetSites,
 			onInput() {
 				dirty = true;
 				setStatus("sourceComments.unsaved");
@@ -16328,26 +16513,22 @@ ${source_comments_default}`,
 			onCommit: () => commit(),
 			onUse(used) {
 				commit();
-				session.use(used);
-				show();
+				show(session.use(used));
 			},
 			onDuplicate() {
 				commit();
-				session.duplicate(translate("sourceComments.untitled"));
-				show();
+				show(session.duplicate(translate("sourceComments.untitled")));
 			},
 			onDelete() {
 				if (editor.read().text.trim() && !window.confirm(translate("sourceComments.removeConfirm"))) return;
-				discard(() => session.remove());
+				show(session.remove());
 			},
 			onOverride() {
-				commit();
-				session.override(editor.read());
-				show();
+				show(session.override(editor.read()));
 			},
 			onRevert() {
 				if (editor.read().text.trim() && !window.confirm(translate("sourceComments.revertConfirm"))) return;
-				discard(() => session.revert());
+				show(session.revert());
 			},
 		});
 		const run = () => {
@@ -16379,10 +16560,8 @@ ${source_comments_default}`,
 			const combo = comboOf(event).replace(/^Cmd\+/, "Ctrl+");
 			const tab = /^Alt\+([1-3])$/.exec(combo);
 			if (combo === "Ctrl+Enter") run();
-			else if (combo === "Ctrl+S") {
-				commit();
-				setStatus("sourceComments.saved");
-			} else if (combo === "Alt+N") select({type: "draft"});
+			else if (combo === "Ctrl+S") commit();
+			else if (combo === "Alt+N") select({type: "draft"});
 			else if (tab) {
 				const next = SNIPPET_KINDS[Number(tab[1]) - 1];
 				if (next) showTab(next);
@@ -16391,34 +16570,20 @@ ${source_comments_default}`,
 		});
 		let resumeShortcuts = null;
 		modal.element.addEventListener("close", () => {
-			commit();
+			if (modal.element.open) return;
+			commit(false);
+			list.clear();
+			editor.clear();
+			session.endEdit();
 			resumeShortcuts?.();
 			resumeShortcuts = null;
 		});
-		const open = () => {
+		return () => {
 			if (modal.element.open) return;
-			session.reload();
 			setStatus(null);
-			show();
-			resumeShortcuts = suspendShortcuts();
+			show(session.reload());
+			resumeShortcuts ??= suspendShortcuts();
 			modal.open();
-		};
-		updateButton();
-		return {
-			button,
-			reload: updateButton,
-			setUnsupported(unsupported) {
-				if (unsupported && warning.hidden) {
-					showToast({
-						place: options.notification,
-						title: translate("sourceComments.notInserted"),
-						detail: translate("sourceComments.unsupported"),
-						tone: "warning",
-						durationMs: TOAST_DURATION_MS3,
-					});
-				}
-				warning.hidden = !unsupported;
-			},
 		};
 	}
 
@@ -16429,7 +16594,7 @@ ${source_comments_default}`,
 		description: "sourceComments.description",
 		category: "category.submission",
 		defaultEnabled: true,
-		routes: SUBMISSION_ROUTES,
+		routes: SUBMISSION_ROUTES.filter((route) => snippetSites.some(({id}) => route.startsWith(`${id}:`))),
 		phase: "ready",
 		options: {
 			runnerHeader: option.select("above", "sourceComments.runnerHeader", [
@@ -16448,7 +16613,7 @@ ${source_comments_default}`,
 		async start(services) {
 			const {options, judge, localRunner, editors, paste, state, translate, submissionForm} = services;
 			const target = judge?.submission;
-			if (!target) return;
+			if (!target || !usesSnippets(judge)) return;
 			const site = judge.id;
 			const form = await submissionForm(target);
 			const lookup = {delayMs: EDITOR_SETUP_DELAY_MS};
@@ -16467,92 +16632,88 @@ ${source_comments_default}`,
 			let contentRevision = 0;
 			let autoInserted = null;
 			const familyOf = () => form.language(editor)?.family ?? editor.commentFamily?.() ?? null;
-			const syntaxOf = () => {
-				const family = familyOf();
-				return family ? commentSyntaxOf(languageCatalog, family) : null;
-			};
 			const fill = (text) => fillVariables(text, problemVariables(judge, form.task(), form.title()));
-			const bodyOf = (slot) => {
-				const body = effectiveAffix(store.read(), slot, form.task(), familyOf(), site);
-				const filled = body ? fill(body.text.trimEnd()) : "";
-				return body && filled ? {body, filled} : null;
-			};
-			const commented = (filled, style) => {
-				const syntax = syntaxOf();
-				const comment = syntax && toComment(filled, syntax, style);
-				return comment === null
-					? null
-					: `${comment}
-`;
-			};
-			const render = (slot) => {
-				const found = bodyOf(slot);
-				if (!found) return "";
-				const {body, filled} = found;
-				return body.commentOut
-					? commented(filled, body.multiline ? "block" : "line")
-					: `${filled}
-`;
-			};
-			const variants = (slot) => {
-				const found = bodyOf(slot);
-				if (!found) return [];
-				return ["line", "block"].flatMap((style) => commented(found.filled, style) ?? []);
-			};
 			const order =
 				options.runnerHeader === "above" ? ["runner", "header", "footer"] : ["header", "runner", "footer"];
 			const blocks = createBlockComposer({
 				order,
-				render,
-				variants,
-				syntaxOf,
 				onUnsupported: (unsupported) => panel.setUnsupported(unsupported),
 			});
-			const runnerHeader = async () => {
-				const language = form.language(editor);
-				if (options.runnerHeader === "none" || !language?.family || !localRunner.isAvailable()) return "";
-				const compiler = await localRunner.compilerFor(language);
-				if (!compiler) return "";
-				const header = (await localRunner.header(compiler, options.runnerHeaderName.trim() || true))?.trimEnd();
-				return header
-					? `${normalizeNewlines(header)}
-
-`
-					: "";
+			const compose = (code, runner, refresh, snippets) => {
+				const family = familyOf();
+				const syntax = family ? commentSyntaxOf(languageCatalog, family) : null;
+				const url = form.task();
+				let variables;
+				const render = (slot) => {
+					const body = effectiveAffix(snippets, slot, url, family, site);
+					if (!body) return {block: "", variants: []};
+					const text = body.text.trimEnd();
+					const filled = text.includes("{")
+						? fillVariables(text, (variables ??= problemVariables(judge, url, form.title())))
+						: text;
+					if (!filled) return {block: "", variants: []};
+					const commented = (style) => {
+						const comment = syntax && toComment(filled, syntax, style);
+						return comment === null
+							? null
+							: `${comment}
+`;
+					};
+					const style = body.multiline ? "block" : "line";
+					const block = body.commentOut
+						? commented(style)
+						: `${filled}
+`;
+					const variants = [];
+					if (!refresh && block) {
+						for (const other of ["line", "block"]) {
+							if (body.commentOut && other === style) continue;
+							const candidate = commented(other);
+							if (candidate && candidate !== block) variants.push(candidate);
+						}
+					}
+					return {block, variants};
+				};
+				return blocks.compose(code, runner, refresh, {syntax: syntax ?? {}, render});
 			};
-			const process = async (code, context, refresh) => {
+			const isUntouched = (code) => autoInserted !== null && normalizeNewlines(code) === autoInserted;
+			const process = async (code, context, mode, snippets) => {
 				let runner = "";
 				try {
-					runner = await runnerHeader();
-				} catch (error) {
-					if (error instanceof LocalRunnerError && error.status !== 0) {
-						if (context.isCurrent() && error.notify !== false)
-							showActionWarning({
-								place: options.notification,
-								title: translate("sourceComments.runnerHeaderFailed"),
-								detail: error.message,
-							});
-						throw error;
+					if (options.runnerHeader !== "none" && localRunner.isAvailable()) {
+						snippets = undefined;
+						runner = await loadRunnerHeader(localRunner, form.language(editor), options.runnerHeaderName);
 					}
-					if (!(error instanceof LocalRunnerError)) throw error;
+				} catch (error) {
+					if (error instanceof LocalRunnerError && error.notify !== false && context.isCurrent())
+						showActionWarning({
+							place: options.notification,
+							title: translate("sourceComments.runnerHeaderFailed"),
+							detail: error.message,
+						});
+					throw error;
 				}
 				if (!context.isCurrent()) return code;
-				const result = blocks.compose(code, runner, refresh);
+				const result = compose(code, runner, mode === "refresh", snippets ?? store.read());
+				const trackTemplate = mode === "auto" || (mode !== "replace" && isUntouched(code));
 				context.onCommit(() => {
+					autoInserted = trackTemplate ? normalizeNewlines(result.code) : null;
 					blocks.markApplied();
 					result.commit();
 				});
 				return result.code;
 			};
 			const key = () => JSON.stringify([form.contextKey(editor), contentRevision]);
-			const manual = {order: 20, contextKey: key, transform: (code, ctx) => process(code, ctx, false)};
-			const refresh = () => {
+			const manual = {order: 20, contextKey: key, transform: (code, ctx) => process(code, ctx, "apply")};
+			const refresh = (snippets) => {
 				contentRevision++;
-				const result = blocks.compose(editor.getValue(), blocks.runner, true);
-				if (result.code !== editor.getValue()) editor.setValue(result.code);
+				const code = editor.getValue();
+				const result = compose(code, blocks.runner, true, snippets);
+				if (result.code !== code) editor.setValue(result.code);
+				autoInserted = isUntouched(code) ? normalizeNewlines(result.code) : null;
 				result.commit();
 			};
-			const insertTemplate = (text) =>
+			const insertTemplate = (text, mode, snippets) =>
 				paste.apply(editor, {
 					...manual,
 					transform: (_code, ctx) =>
@@ -16565,18 +16726,18 @@ ${source_comments_default}`,
 `,
 							),
 							ctx,
-							false,
+							mode,
+							snippets,
 						),
 				});
-			const isUntouched = () => autoInserted !== null && normalizeNewlines(editor.getValue()) === autoInserted;
-			const autoInsert = () => {
-				if (!isAutoInsert(store.read(), site) || (editor.getValue().trim() && !isUntouched())) return false;
+			const autoInsert = (snippets) => {
+				if (!isAutoInsert(snippets, site)) return false;
+				const code = editor.getValue();
+				if (code.trim() && !isUntouched(code)) return false;
 				const family = familyOf();
-				const template = family === null ? null : selectedSnippet(store.read(), "template", family, site);
+				const template = family === null ? null : selectedSnippet(snippets, "template", family, site);
 				if (!template?.text.trim()) return false;
-				insertTemplate(template.text).then((inserted) => {
-					if (inserted) autoInserted = normalizeNewlines(editor.getValue());
-				});
+				insertTemplate(template.text, "auto", snippets);
 				return true;
 			};
 			const panel = createCommentPanel({
@@ -16591,9 +16752,10 @@ ${source_comments_default}`,
 					paste.apply(editor, manual);
 				},
 				onInsertTemplate(text) {
-					const replaces = editor.getValue().trim() !== "" && !isUntouched();
+					const code = editor.getValue();
+					const replaces = code.trim() !== "" && !isUntouched(code);
 					if (replaces && !window.confirm(translate("sourceComments.insertConfirm"))) return;
-					insertTemplate(text);
+					insertTemplate(text, "replace");
 				},
 			});
 			const attach = () => {
@@ -16603,25 +16765,29 @@ ${source_comments_default}`,
 			let task = form.task();
 			form.observe(editor, () => {
 				if (!panel.button.isConnected) attach();
-				panel.reload();
+				const snippets = store.read();
+				panel.reload(snippets);
 				if (target.replacesEditor && form.task() !== task) {
 					task = form.task();
 					blocks.reset();
 					autoInserted = null;
-					autoInsert();
+					autoInsert(snippets);
 					return;
 				}
-				if (autoInsert()) return;
+				if (autoInsert(snippets)) return;
 				if (!editor.getValue().trim()) return;
 				if (blocks.applied && options.runnerHeader !== "none") {
-					paste.apply(editor, {...manual, transform: (code, ctx) => process(code, ctx, true)});
-				} else refresh();
+					paste.apply(editor, {...manual, transform: (code, ctx) => process(code, ctx, "refresh", snippets)});
+				} else refresh(snippets);
 			});
 			paste.add(target, lookup, {
 				...manual,
-				transform: (code, ctx) => (isWholeCode(ctx.original, ctx.pasted) ? process(code, ctx, false) : code),
+				transform: (code, ctx) =>
+					isWholeCode(ctx.original, ctx.pasted) ? process(code, ctx, "replace") : code,
 			});
-			autoInsert();
+			const initial = store.read();
+			panel.reload(initial);
+			autoInsert(initial);
 		},
 	});
 

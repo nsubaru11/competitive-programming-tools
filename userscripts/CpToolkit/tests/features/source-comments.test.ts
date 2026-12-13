@@ -1,10 +1,11 @@
-import {beforeEach, describe, expect, mock, test} from "bun:test";
+import {beforeEach, describe, expect, mock, spyOn, test} from "bun:test";
 import {judges} from "@catalog/judges";
 import type {JudgeLanguage} from "@domain/execution/result";
 import {LocalRunnerClient} from "@application/execution/local-runner";
 import type {CodeEditor} from "@application/ports/code-editor";
 import type {JudgeSite} from "@application/ports/judge-site";
 import {PastePipeline} from "@application/source/paste-pipeline";
+import {SnippetStore} from "@application/source/snippet-store";
 import {registerShortcut} from "@ui/shortcuts";
 import {sourceComments} from "@features/source-comments/index";
 import {createFakePage, createFakeServices, FakeHttpClient, MemoryStore} from "../support/fakes";
@@ -208,6 +209,73 @@ beforeEach(() => {
 });
 
 describe("sourceComments", () => {
+	test("開くまで管理画面を作らず、開き直しても同じ画面を使う", async () => {
+		const context = createContext();
+		const create = spyOn(document, "createElement");
+		const dialogs = () => create.mock.calls.filter(([tag]) => tag === "dialog").length;
+		try {
+			await sourceComments.run(undefined, createFakeServices(context.services));
+			await flush();
+			expect(dialogs()).toBe(0);
+			openPanel();
+			expect(dialogs()).toBe(1);
+			find<HTMLDialogElement>("dialog").close();
+			await flush();
+			openPanel();
+			expect(dialogs()).toBe(1);
+		} finally {
+			create.mockRestore();
+		}
+	});
+
+	test("貼り付け、言語変更、保存はそれぞれ最新の登録内容を1回だけ読む", async () => {
+		const context = await open({runnerHeader: "none"});
+		setText(0, "head");
+		setText(1, "end");
+		const read = spyOn(context.state, "get");
+		const reads = () => read.mock.calls.filter(([key]) => key === "source-comments:snippets").length;
+		await context.pasteCode("code\n");
+		expect(reads()).toBe(1);
+		await context.changeLanguage(python);
+		expect(reads()).toBe(2);
+		setText(1, "new");
+		expect(reads()).toBe(3);
+		expect(context.code()).toBe("# head\ncode\n# new\n");
+	});
+
+	test("本文の保存と選択の変更では一覧、サイトタブ、言語の選択肢を作り直さない", async () => {
+		await open();
+		addTemplate("first");
+		addTemplate("second");
+		const first = find(".snippet-entry");
+		const site = find('[data-site="atcoder"]');
+		const language = fields().language.options[0];
+		const format = fields().format.options[0];
+		type(fields().textarea, "updated");
+		expect(first.isConnected).toBe(true);
+		first.click();
+		expect(fields().textarea.value).toBe("first");
+		expect(first.getAttribute("aria-current")).toBe("true");
+		expect(first.isConnected && site.isConnected && language?.isConnected && format?.isConnected).toBe(true);
+		type(fields().name, "renamed");
+		expect(find(".snippet-entry-name").textContent).toBe("renamed");
+	});
+
+	test("別タブでの名前変更と使用設定の変更は、次の選択で一覧に反映する", async () => {
+		const {state} = await open();
+		addTemplate("first");
+		addTemplate("second");
+		const store = new SnippetStore(state);
+		store.update((data) => ({
+			...data,
+			items: data.items.map((item, i) => i === 1 ? {...item, name: "updated"} : item),
+			selected: {...data.selected, template: {"atcoder:java": data.items[1]!.id}},
+		}));
+		click(".snippet-entry");
+		expect(find(".snippet-entry:has(.snippet-used) .snippet-entry-name").textContent).toBe("updated");
+		expect(fields().textarea.value).toBe("first");
+	});
+
 	test("Local Runner のヘッダーを付けない設定では、問い合わせない", async () => {
 		const {client, http} = runnerWithHeader("// server");
 		const context = await open({runnerHeader: "none"}, client);
@@ -216,17 +284,31 @@ describe("sourceComments", () => {
 		expect(http.requests).toHaveLength(0);
 	});
 
+	test("paiza では起動せず、ほかのサイトの管理画面でもタブと保存先に出さない", async () => {
+		expect(sourceComments.routes).not.toContain("paiza:page");
+		const judge = judges.find(({id}) => id === "paiza")!;
+		const context = createContext();
+		const locate = mock(context.services.editors.locate);
+		await sourceComments.run(undefined, createFakeServices({...context.services, judge, editors: {locate}}));
+		expect(locate).not.toHaveBeenCalled();
+
+		await open();
+		const sites = ["atcoder", "codeforces", "yukicoder", "aoj", "libraryChecker"];
+		expect([...panelRoot().querySelectorAll<HTMLElement>("[data-site]")].map((tab) => tab.dataset.site)).toEqual(sites);
+		expect([...find<HTMLSelectElement>(".snippet-site").options].map(({value}) => value)).toEqual(["all", ...sites]);
+	});
+
 	for (const [id, form] of [
 		["atcoder", '<div class="editor-buttons"></div><button id="submit"></button>'],
 		["codeforces", '<form class="submitForm"><select name="programTypeId"><option value="1">Java 24</option></select><button class="submit"></button></form>'],
 		["yukicoder", '<button id="toggle_source_editor"></button><form id="submit_form"><input type="submit"></form>'],
 		["aoj", '<div class="editorFooter"><button class="submitBtn"></button></div>'],
-		["paiza", '<select id="language_id"><option value="15">Java 24</option></select><button id="handin"></button>'],
 		["libraryChecker", '<form><button type="submit">Submit</button></form>'],
 	] as const) {
 		test(`${id} の提出欄でヘッダーとフッターを設定できる`, async () => {
 			document.body.innerHTML = form;
 			const judge = judges.find((item) => item.id === id)!;
+			expect(sourceComments.routes.some((route) => route.startsWith(`${id}:`))).toBe(true);
 			const {client, http} = runnerWithHeader("// server");
 			const context = createContext(client);
 			const judgeSite = mock(context.services.judgeSite);
@@ -375,6 +457,15 @@ describe("sourceComments", () => {
 		expect(context.code()).toBe("(* a *)\n(* b *)\ncode\n");
 	});
 
+	test("新規の名前と本文が空でも、言語に合わせてコメントの選択肢を切り替える", async () => {
+		const {state} = await open();
+		type(slot(0).language, "python3");
+		expect([...fields().format.options].map(({value}) => value)).toEqual(["line", "none"]);
+		type(fields().language, "java");
+		expect([...fields().format.options].map(({value}) => value)).toEqual(["line", "block", "none"]);
+		expect(new SnippetStore(state).read().items).toHaveLength(0);
+	});
+
 	test("コメントの選択肢は内容の言語に合わせ、まとめて囲めない言語では行ごとにする", async () => {
 		const context = await open();
 		const choices = () => [...slot(0).format.options].map((option) => option.textContent);
@@ -458,6 +549,27 @@ describe("sourceComments", () => {
 		expect(context.code()).toBe("code\n");
 	});
 
+	test("言語や使用設定を戻すと、一時的に外したヘッダーとフッターだけが復元される", async () => {
+		const context = await open();
+		for (const index of [0, 1]) {
+			setText(index, index === 0 ? "head" : "end");
+			type(fields().language, "java");
+		}
+		await context.pasteCode("code\n");
+		await context.changeLanguage(python);
+		expect(context.code()).toBe("code\n");
+		await context.changeLanguage(java);
+		expect(context.code()).toBe("// head\ncode\n// end\n");
+		toggle(slot(0).use, false);
+		expect(context.code()).toBe("code\n// end\n");
+		toggle(fields().use, true);
+		expect(context.code()).toBe("// head\ncode\n// end\n");
+		context.setCode("// edited\ncode\n");
+		await context.changeLanguage(python);
+		await context.changeLanguage(java);
+		expect(context.code()).toBe("// edited\ncode\n");
+	});
+
 	test("挿入した部分を編集したら、そのあとは書き換えない", async () => {
 		const context = await open();
 		setText(0, "header");
@@ -466,6 +578,17 @@ describe("sourceComments", () => {
 
 		await context.changeLanguage(python);
 		expect(context.code()).toBe("// edited\ncode\n");
+	});
+
+	test("使用を外している間に同じヘッダーを手で戻しても、再開時に重ねない", async () => {
+		const context = await open();
+		setText(0, "head");
+		const code = "// head\ncode\n";
+		await context.pasteCode(code);
+		toggle(fields().use, false);
+		context.setCode(code);
+		toggle(fields().use, true);
+		expect(context.code()).toBe(code);
 	});
 
 	test("挿入した部分を編集したあとに言語を切り替えて戻しても、Local Runner のヘッダーを重ねない", async () => {
@@ -566,12 +689,54 @@ describe("sourceComments", () => {
 	});
 
 	test("入力の途中でこの問題だけにしても、入力した内容は他の問題に残らない", async () => {
-		await open();
+		const {state} = await open();
 		setText(0, "shared");
+		const {textarea} = fields();
+		textarea.value = "special";
+		textarea.dispatchEvent(new Event("input"));
 		click(".snippet-override");
-		type(fields().textarea, "special");
-		click('[data-id="1"]');
+		expect(fields().textarea.value).toBe("special");
+		click(".snippet-entry[data-id]");
 		expect(fields().textarea.value).toBe("shared");
+		await reopen(state, `${taskUrl}x`);
+		expect(slot(0).textarea.value).toBe("shared");
+	});
+
+	test("別タブで削除して作り直したテンプレートに、元の編集を上書きしない", async () => {
+		const {state} = await open();
+		addTemplate("original");
+		const store = new SnippetStore(state);
+		const oldId = store.read().items[0]!.id;
+		const first = fields().textarea;
+		await reopen(state);
+		const confirm = window.confirm;
+		window.confirm = () => true;
+		try {
+			click(".snippet-delete");
+		} finally {
+			window.confirm = confirm;
+		}
+		addTemplate("print(42)", "python3");
+		expect(store.read().items[0]!.id).not.toBe(oldId);
+		type(first, "first tab");
+		const saved = store.read();
+		expect(saved.items.map(({text}) => text)).toEqual(["print(42)", "first tab"]);
+		expect(saved.selected.template).toEqual({"atcoder:python3": saved.items[0]!.id});
+	});
+
+	test("別タブで内容が変わっていたら、編集中の内容は別に保存する", async () => {
+		const {state} = await open();
+		addTemplate("original");
+		const first = fields().textarea;
+		const status = find(".snippet-status");
+		await reopen(state);
+		type(fields().textarea, "second tab");
+		type(first, "first tab");
+		expect(status.textContent).toBe("別の項目として保存しました");
+		type(first, "first tab again");
+		const saved = new SnippetStore(state).read();
+		expect(saved.items.map(({text}) => text)).toEqual(["second tab", "first tab again"]);
+		expect(saved.selected.template["atcoder:java"]).toBe(saved.items[0]!.id);
 	});
 
 	test("複製、削除、使う内容の切り替えができる", async () => {
@@ -678,6 +843,37 @@ describe("sourceComments", () => {
 		expect(context.code()).toBe("edited\n");
 	});
 
+	test("自動挿入の後で設定を変えても言語に合わせて入れ直し、手で編集した本文は残す", async () => {
+		const first = await open();
+		setText(0, "first");
+		addTemplate("class Main {}");
+		addTemplate("print(1)", "python3");
+		toggle(find<HTMLInputElement>(".snippet-auto-insert"), true);
+		const context = await reopen(first.state);
+		setText(0, "next");
+		expect(context.code()).toBe("// next\nclass Main {}\n");
+		await context.changeLanguage(python);
+		expect(context.code()).toBe("# next\nprint(1)\n");
+		context.setCode("# next\nprint(2)\n");
+		setText(0, "last");
+		await context.changeLanguage(java);
+		expect(context.code()).toBe("// last\nprint(2)\n");
+	});
+
+	test("自動挿入後に「コードへ反映」を押しても、本文が未編集なら言語に合わせて入れ直す", async () => {
+		const first = await open();
+		addTemplate("class Main {}");
+		addTemplate("print(1)", "python3");
+		toggle(find<HTMLInputElement>(".snippet-auto-insert"), true);
+		const context = await reopen(first.state);
+		setText(0, "head");
+		click(".modal-footer .primary");
+		await flush();
+		expect(context.code()).toBe("// head\nclass Main {}\n");
+		await context.changeLanguage(python);
+		expect(context.code()).toBe("# head\nprint(1)\n");
+	});
+
 	test("自動挿入は、選ばなければ行わない", async () => {
 		const first = await open();
 		addTemplate("java template");
@@ -754,8 +950,13 @@ describe("sourceComments", () => {
 		textarea.dispatchEvent(new Event("input"));
 		find<HTMLDialogElement>("dialog").close();
 		await flush();
+		expect(textarea.value).toBe("");
+		expect(panelRoot().querySelectorAll(".snippet-entry")).toHaveLength(0);
 		await context.pasteCode("code\n");
 		expect(context.code()).toBe("// not yet saved\ncode\n");
+		openPanel();
+		expect(fields().textarea.value).toBe("not yet saved");
+		expect(panelRoot().querySelectorAll(".snippet-entry")).toHaveLength(1);
 	});
 
 	test("内容があるとボタンの色を変える", async () => {

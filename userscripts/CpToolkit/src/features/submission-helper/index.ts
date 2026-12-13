@@ -1,9 +1,12 @@
 import {isIdentifier, isJavaQualifiedName} from "@atcoder-tools/shared";
 import type {Translate} from "@catalog/messages";
-import {SUBMISSION_ROUTES} from "@domain/page/route";
+import {languageCatalog} from "@catalog/tables";
+import {commentSyntaxOf} from "@domain/execution/language";
+import {SUBMISSION_ROUTES, usesSnippets} from "@domain/page/route";
 import {isWholeCode} from "@domain/source/comment";
 import {option, sharedAcrossSites} from "@domain/settings/option";
 import {featureToastPlaceOption} from "@domain/settings/toast-place";
+import {LocalRunnerError} from "@application/execution/local-runner";
 import {defineFeature} from "@application/feature/definition";
 import {type CodeEditor, EDITOR_SETUP_DELAY_MS} from "@application/ports/code-editor";
 import {
@@ -13,6 +16,7 @@ import {
 	type SubmissionTransformResult,
 	transformSubmission,
 } from "@application/source/submission-transform";
+import {loadRunnerHeader, withRunnerHeader} from "@application/source/runner-header";
 import {showActionWarning, type Toast} from "@ui/toast/toast";
 
 const FOLD_DELAY_MS = 100;
@@ -73,7 +77,7 @@ export const submissionHelper = defineFeature({
 	async start(services) {
 		const {options, judge, editors, localRunner, paste, translate, submissionForm} = services;
 		const target = judge?.submission;
-		if (!target) return;
+		if (!judge || !target) return;
 
 		const form = await submissionForm(target);
 		form.holdSubmitWhile(paste, () => showActionWarning({place: options.notification, title: translate("submissionHelper.submitChanged"), detail: ""}));
@@ -98,7 +102,18 @@ export const submissionHelper = defineFeature({
 				if (!isCurrent()) return code;
 				notifyTransformProblem(code, language, result, fallbackOptions, translate, options.notification);
 				if (result.failure) throw new Error(result.failure.diagnostics);
-				return result.sourceCode;
+				// ヘッダー・フッターの機能が無いサイトでは、Local Runner のヘッダーをここで付ける
+				if (usesSnippets(judge)) return result.sourceCode;
+				let header: string;
+				try {
+					header = await loadRunnerHeader(localRunner, language);
+				} catch (error) {
+					if (error instanceof LocalRunnerError && error.notify !== false && isCurrent()) showActionWarning({
+						place: options.notification, title: translate("sourceComments.runnerHeaderFailed"), detail: error.message,
+					});
+					throw error;
+				}
+				return isCurrent() ? withRunnerHeader(result.sourceCode, header, commentSyntaxOf(languageCatalog, language.family) ?? {}) : code;
 			},
 			applied(editor) {
 				if (!options.foldOnPaste) return;

@@ -7,9 +7,6 @@ matches:
 routes:
   page: '^/'
 
-# テンプレートなどで置き換える変数
-variables: [url, task, date]
-
 navigationLists: []
 
 submission:

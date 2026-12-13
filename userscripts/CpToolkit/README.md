@@ -68,7 +68,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 </tr>
 <tr>
 <td>paiza&emsp;</td>
-<td>ショートカットキー、提出補助、paiza の言語選択、テンプレートとヘッダー・フッター</td>
+<td>ショートカットキー、提出補助、paiza の言語選択</td>
 </tr>
 </tbody></table>
 

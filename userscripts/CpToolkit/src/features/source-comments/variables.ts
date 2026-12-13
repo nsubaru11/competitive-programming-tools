@@ -1,6 +1,10 @@
+import {judges} from "@catalog/judges";
 import type {MessageKey, Translate} from "@catalog/messages";
 import {localDate, problemIds, problemTitle, type VariableName} from "@domain/source/variables";
-import type {JudgeDefinition} from "@domain/page/route";
+import {type JudgeDefinition, usesSnippets} from "@domain/page/route";
+
+/** テンプレートなどの変数を定義したサイトだけを管理画面に出す。 */
+export const snippetSites = judges.filter(usesSnippets);
 
 /** そのサイトで置き換える変数の値。値が分からないものは空にし、サイトに無い変数は含めない(書いたまま残る)。 */
 export function problemVariables(judge: JudgeDefinition, url: string, heading: string): Readonly<Record<string, string>> {

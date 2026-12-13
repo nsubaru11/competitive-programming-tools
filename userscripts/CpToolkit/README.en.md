@@ -68,7 +68,7 @@ Choose “Open the changelog” at the bottom of settings to read the changes in
 </tr>
 <tr>
 <td>paiza&emsp;</td>
-<td>Keyboard shortcuts, Submission helper, paiza language selection, Templates, header and footer</td>
+<td>Keyboard shortcuts, Submission helper, paiza language selection</td>
 </tr>
 </tbody></table>
 

@@ -36,8 +36,10 @@ export class SnippetStore {
 		this.state.set(STORAGE_KEY, snippets);
 	}
 
-	update(change: (snippets: Snippets) => Snippets): void {
-		this.write(change(this.read()));
+	update(change: (snippets: Snippets) => Snippets): Snippets {
+		const next = change(this.read());
+		this.write(next);
+		return next;
 	}
 
 	/** バックアップに入れる内容。何も登録していなければ undefined。 */

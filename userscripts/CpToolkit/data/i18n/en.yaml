@@ -224,6 +224,8 @@ sourceComments.insertConfirm: Replace the code in the editor with this template?
 sourceComments.insertHint: Ctrl+Enter to insert, Ctrl+S to save
 sourceComments.applyHint: Ctrl+Enter to apply, Ctrl+S to save
 sourceComments.saved: Saved
+sourceComments.savedCopy: Saved as a separate item
+sourceComments.conflict: The original item was changed or deleted while you were editing it. Your edits were saved with “Use this one” turned off.
 sourceComments.unsaved: Not saved
 sourceComments.apply: Apply to the code
 sourceComments.variables: "Variables replaced on {site}: {list}"

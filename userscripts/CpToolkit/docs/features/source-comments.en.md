@@ -15,6 +15,7 @@ Open it from the "Template" button near the editor. The button changes color whe
 - A site tab lists the entries for that site only (marked "This site") and the entries for all sites. It opens on the current site.
 - The entry marked with "Use this one" is used, one per site and language. An entry for one site takes priority over one for all sites, and an entry for a language over one for all languages.
 - Entries are saved when you leave the input field. Ctrl+S (Cmd+S on Mac) also saves.
+- If another tab changes or deletes the entry you are editing, your edits are saved as a separate entry with "Use this one" turned off.
 
 | Key        | Action                                                           |
 |------------|------------------------------------------------------------------|
@@ -56,7 +57,7 @@ Adds comments you put in every solution, such as attached reference URLs, automa
 | `{url}`     | problem URL  | all                                |
 | `{task}`    | problem ID   | all (the number on yukicoder)      |
 | `{contest}` | contest ID   | AtCoder, Codeforces, AOJ (course ID) |
-| `{title}`   | problem name | all but paiza                      |
+| `{title}`   | problem name | all                                |
 | `{date}`    | today        | all                                |
 
 - Your entries are included in "Back up settings to a file" on the settings screen. "Reset to defaults" does not delete them.
@@ -74,4 +75,4 @@ Adds comments you put in every solution, such as attached reference URLs, automa
 
 - AtCoder task, submission and custom test pages
 - yukicoder problem pages
-- Codeforces, AOJ, Library Checker and paiza pages with a submission editor
+- Codeforces, AOJ and Library Checker pages with a submission editor

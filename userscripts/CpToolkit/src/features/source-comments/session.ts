@@ -3,10 +3,12 @@ import {
 	ALL_LANGUAGES,
 	isUsed,
 	removeSnippet,
+	sameSnippet,
 	selectedSnippet,
 	setAutoInsert,
 	setOverride,
 	type Snippet,
+	type SnippetDraft,
 	type SnippetKind,
 	type Snippets,
 	updateSnippet,
@@ -22,7 +24,7 @@ type SessionOptions = {
 	/** 編集欄の言語の種類。分からなければ null。 */
 	readonly language: () => string | null;
 	/** 内容を保存した。 */
-	readonly onWrite: () => void;
+	readonly onWrite: (snippets: Snippets) => void;
 	/** 表示中のページのサイト。 */
 	readonly currentSite: string;
 };
@@ -43,27 +45,30 @@ export function createSnippetSession({store, task, language, onWrite, currentSit
 	/** 開いているサイトのタブ。 */
 	let site = currentSite;
 	let selection: Selection = {type: "draft"};
+	/** 入力欄に読み込んだ時点の内容。別タブで削除・変更された項目には書き戻さない。 */
+	let displayed: Snippet | undefined;
 
-	const write = (change: (snippets: Snippets) => Snippets): void => {
-		store.update(change);
-		onWrite();
+	const write = (change: (snippets: Snippets) => Snippets): Snippets => {
+		const next = store.update(change);
+		onWrite(next);
+		return next;
 	};
 	/** 追加して、追加したものを選ぶ。 */
-	const add = (draft: Parameters<typeof addSnippet>[1]): void => write((snippets) => {
-		const added = addSnippet(snippets, draft);
-		selection = {type: "item", id: added.id};
-		return added.snippets;
-	});
+	const add = (snippets: Snippets, draft: SnippetDraft, selectIfVacant = true): Snippets => {
+		const id = crypto.randomUUID();
+		selection = {type: "item", id};
+		return addSnippet(snippets, {...draft, id}, selectIfVacant);
+	};
 	const currentItem = (snippets: Snippets): Snippet | undefined => {
 		const current = selection;
 		return current.type === "item" ? snippets.items.find((item) => item.id === current.id) : undefined;
 	};
-	const reset = (next: SnippetKind): void => {
+	const reset = (next: SnippetKind, snippets = store.read()): Snippets => {
 		kind = next;
-		const snippets = store.read();
 		// この問題だけの内容は、表示中のサイトのタブだけで扱う
 		const override = kind !== "template" && site === currentSite && snippets.overrides[kind][task()] !== undefined;
 		selection = initialSelection(snippets, kind, language(), site, override);
+		return snippets;
 	};
 
 	return {
@@ -79,13 +84,13 @@ export function createSnippetSession({store, task, language, onWrite, currentSit
 		/** タブを開き、今の言語で使っている内容を選ぶ。 */
 		showTab: reset,
 		/** 同じ種類のタブを、表示中のサイトで選び直す。別のタブや問題の移動で内容が変わっていることがある。 */
-		reload(): void {
+		reload(): Snippets {
 			site = currentSite;
-			reset(kind);
+			return reset(kind);
 		},
-		showSite(next: string): void {
+		showSite(next: string, snippets?: Snippets): Snippets {
 			site = next;
-			reset(kind);
+			return reset(kind, snippets);
 		},
 		setAutoInsert(enabled: boolean): void {
 			write((snippets) => setAutoInsert(snippets, site, enabled));
@@ -93,8 +98,12 @@ export function createSnippetSession({store, task, language, onWrite, currentSit
 		select(next: Selection): void {
 			selection = next;
 		},
+		endEdit(): void {
+			displayed = undefined;
+		},
 		view(snippets: Snippets): EditorView {
 			const item = currentItem(snippets);
+			displayed = item;
 			const override = kind !== "template" && selection.type === "override" ? snippets.overrides[kind][task()] : undefined;
 			const body = override ?? item;
 			return {
@@ -110,53 +119,56 @@ export function createSnippetSession({store, task, language, onWrite, currentSit
 				canOverride: kind !== "template" && site === currentSite && selection.type !== "override" && snippets.overrides[kind][task()] === undefined,
 			};
 		},
-		/** 入力欄の内容を保存する。空の新規は保存せず、false を返す。 */
-		save({name, language: target, site: owner, ...body}: EditorValues): boolean {
+		/** 入力欄の内容を保存する。別タブの変更と競合したら、入力中の内容を別に残す。 */
+		save({name, language: target, site: owner, ...body}: EditorValues): {snippets: Snippets; conflict: boolean} | null {
 			const slot = kind;
 			const siteId = owner === ALL_SITES ? undefined : owner;
 			if (slot !== "template" && selection.type === "override") {
-				write((snippets) => setOverride(snippets, slot, task(), body));
-				return true;
+				return {snippets: write((snippets) => setOverride(snippets, slot, task(), body)), conflict: false};
 			}
-			if (selection.type === "item") {
-				const {id} = selection;
-				write((snippets) => updateSnippet(snippets, id, {name, language: target, site: siteId, ...body}));
-			} else {
-				if (!body.text.trim() && !name) return false;
-				add({kind, name, language: target, ...siteId && {site: siteId}, ...body});
-			}
+			if (selection.type === "draft" && !body.text.trim() && !name) return null;
+			let conflict = false;
+			const saved = write((snippets) => {
+				if (selection.type === "item") {
+					const current = currentItem(snippets);
+					if (current && displayed && sameSnippet(current, displayed)) {
+						return updateSnippet(snippets, current.id, {name, language: target, site: siteId, ...body});
+					}
+					conflict = true;
+				}
+				return add(snippets, {kind, name, language: target, ...siteId && {site: siteId}, ...body}, !conflict);
+			});
 			// ほかのサイト専用にしたら、そのサイトのタブへ移って見失わないようにする
 			if (siteId) site = siteId;
-			return true;
+			return {snippets: saved, conflict};
 		},
-		use(used: boolean): void {
-			const item = currentItem(store.read());
-			if (item) write((snippets) => useSnippet(snippets, item.id, used));
+		use(used: boolean): Snippets {
+			const current = selection;
+			return write((snippets) => current.type === "item" ? useSnippet(snippets, current.id, used) : snippets);
 		},
-		duplicate(untitled: string): void {
-			const item = currentItem(store.read());
-			if (!item) return;
-			const {id: _id, ...draft} = item;
-			add({...draft, name: `${item.name || untitled} (2)`});
+		duplicate(untitled: string): Snippets {
+			return write((snippets) => {
+				const item = currentItem(snippets);
+				if (!item) return snippets;
+				const {id: _id, ...draft} = item;
+				return add(snippets, {...draft, name: `${item.name || untitled} (2)`});
+			});
 		},
-		remove(): void {
-			const item = currentItem(store.read());
-			if (!item) return;
-			write((snippets) => removeSnippet(snippets, item.id));
-			reset(kind);
+		remove(): Snippets {
+			const current = selection;
+			return reset(kind, write((snippets) => current.type === "item" ? removeSnippet(snippets, current.id) : snippets));
 		},
 		/** この問題だけの内容を、入力欄の内容から作る。 */
-		override({name: _name, language: _language, site: _site, ...body}: EditorValues): void {
+		override({name: _name, language: _language, site: _site, ...body}: EditorValues): Snippets {
 			const slot = kind;
-			if (slot === "template") return;
-			write((snippets) => setOverride(snippets, slot, task(), body));
+			if (slot === "template") return store.read();
 			selection = {type: "override"};
+			return write((snippets) => setOverride(snippets, slot, task(), body));
 		},
-		revert(): void {
+		revert(): Snippets {
 			const slot = kind;
-			if (slot === "template") return;
-			write((snippets) => setOverride(snippets, slot, task(), null));
-			reset(kind);
+			if (slot === "template") return store.read();
+			return reset(kind, write((snippets) => setOverride(snippets, slot, task(), null)));
 		},
 	};
 }

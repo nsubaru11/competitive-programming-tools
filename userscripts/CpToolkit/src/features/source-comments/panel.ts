@@ -1,4 +1,3 @@
-import {judges} from "@catalog/judges";
 import type {MessageKey, Translate} from "@catalog/messages";
 import {effectiveAffix, isAutoInsert, SNIPPET_KINDS, type SnippetKind, type Snippets} from "@domain/source/snippets";
 import type {SnippetStore} from "@application/source/snippet-store";
@@ -12,7 +11,7 @@ import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
 import {createSnippetSession} from "./session";
 import {createSnippetEditor} from "./snippet-editor";
 import {createSnippetList, type Selection} from "./snippet-list";
-import {describeVariables} from "./variables";
+import {describeVariables, snippetSites} from "./variables";
 import css from "./source-comments.css" with {type: "text"};
 
 const TAB_LABELS: Readonly<Record<SnippetKind, MessageKey>> = {
@@ -33,7 +32,7 @@ type PanelOptions = {
 	/** 通知の表示先の設定。 */
 	readonly notification: Toast["place"];
 	/** 保存した内容が変わった。 */
-	readonly onChange: () => void;
+	readonly onChange: (snippets: Snippets) => void;
 	readonly onInsertTemplate: (text: string) => void;
 	/** ヘッダーとフッターを、今のコードへ反映する。 */
 	readonly onApply: () => void;
@@ -43,37 +42,60 @@ export type CommentPanel = {
 	/** 入力画面を開くボタン。 */
 	readonly button: HTMLElement;
 	/** 問題や言語が変わったときに、ボタンの表示を合わせる。 */
-	reload(): void;
+	reload(snippets: Snippets): void;
 	setUnsupported(unsupported: boolean): void;
 };
 
 /** テンプレート、ヘッダー、フッターの管理画面と、それを開くボタン。内容を付ける問題ではボタンの色を変える。 */
 export function createCommentPanel(options: PanelOptions): CommentPanel {
-	const {store, translate, task, site: currentSite, onChange} = options;
-	const title: MessageKey = "sourceComments.panel";
-	const modal = createModal({title: translate(title), closeLabel: translate("settings.close"), css: `${siteTabsCss}\n${css}`});
-	/** 入力中で、まだ保存していない。 */
-	let dirty = false;
-
+	const {translate, task, site: currentSite} = options;
+	// 挿入できない場合は、管理画面を開く前でも通知する。
+	const warning = h("span", {className: "comment-warning", textContent: translate("sourceComments.unsupported"), hidden: true});
+	let open: (() => void) | undefined;
 	const button = h("button", {
 		type: "button",
 		className: `btn btn-default btn-sm cp-template ${PAGE_BUTTON_CLASS}`,
-		textContent: translate(title),
-		onclick: () => open(),
+		textContent: translate("sourceComments.panel"),
+		onclick() {
+			open ??= createDialog(options, warning, updateButton);
+			open();
+		},
 	});
-	const updateButton = (): void => {
-		const snippets = store.read();
-		const filled = (["header", "footer"] as const).some((slot) => effectiveAffix(snippets, slot, task(), options.language(), currentSite)?.text.trim());
+	const updateButton = (snippets: Snippets): void => {
+		const language = options.language();
+		const url = task();
+		const filled = (["header", "footer"] as const).some((slot) => effectiveAffix(snippets, slot, url, language, currentSite)?.text.trim());
 		button.classList.toggle("btn-info", filled);
 		button.classList.toggle("btn-default", !filled);
 	};
+	return {
+		button,
+		reload: updateButton,
+		setUnsupported(unsupported) {
+			if (unsupported && warning.hidden) {
+				showToast({
+					place: options.notification,
+					title: translate("sourceComments.notInserted"),
+					detail: translate("sourceComments.unsupported"),
+					tone: "warning",
+					durationMs: TOAST_DURATION_MS,
+				});
+			}
+			warning.hidden = !unsupported;
+		},
+	};
+}
 
+/** 初めてボタンを押したときに作り、次からは同じ画面に最新の登録内容を表示する。 */
+function createDialog(options: PanelOptions, warning: HTMLElement, updateButton: CommentPanel["reload"]): () => void {
+	const {store, translate, task, site: currentSite, onChange} = options;
+	const modal = createModal({title: translate("sourceComments.panel"), closeLabel: translate("settings.close"), css: `${siteTabsCss}\n${css}`});
+	let dirty = false;
 	const status = h("span", {className: "snippet-status"});
 	status.setAttribute("role", "status");
 	const setStatus = (key: MessageKey | null): void => {
 		status.textContent = key === null ? "" : translate(key);
 	};
-	const warning = h("span", {className: "comment-warning", textContent: translate("sourceComments.unsupported"), hidden: true});
 	const hint = h("span", {className: "snippet-hint"});
 	const primary = h("button", {type: "button", className: "primary", onclick: () => run()});
 	const tabs = SNIPPET_KINDS.map((value) => {
@@ -84,10 +106,10 @@ export function createCommentPanel(options: PanelOptions): CommentPanel {
 
 	const session = createSnippetSession({
 		store, task, language: options.language, currentSite,
-		onWrite() {
+		onWrite(snippets) {
 			setStatus("sourceComments.saved");
-			updateButton();
-			onChange();
+			updateButton(snippets);
+			onChange(snippets);
 		},
 	}, "template");
 
@@ -101,16 +123,21 @@ export function createCommentPanel(options: PanelOptions): CommentPanel {
 		h("span", {className: "snippet-hint", textContent: translate("sourceComments.autoInsertNote")}),
 	);
 
+	let lastSite: string | undefined;
+	let lastKind: SnippetKind | undefined;
 	/** 入力欄以外の表示を、開いているタブに合わせる。 */
 	const renderAround = (snippets: Snippets): void => {
 		const {kind, site, selection} = session;
+		list.render({snippets, kind, site, current: site === currentSite, task: task(), selection});
+		autoInsert.checked = isAutoInsert(snippets, site);
+		if (lastSite === site && lastKind === kind) return;
+		if (lastSite !== site) siteTabs.render(snippetSites, site);
+		lastSite = site;
+		lastKind = kind;
 		const isTemplate = kind === "template";
 		for (const tab of tabs) tab.setAttribute("aria-selected", String(tab.dataset.tab === kind));
-		siteTabs.render(judges, site);
-		list.render({snippets, kind, site, current: site === currentSite, task: task(), selection});
 		autoInsertRow.hidden = !isTemplate;
-		autoInsert.checked = isAutoInsert(snippets, site);
-		const judge = judges.find(({id}) => id === site)!;
+		const judge = snippetSites.find(({id}) => id === site)!;
 		autoInsertLabel.textContent = translate("sourceComments.autoInsert").replace("{site}", judge.name);
 		editor.setVariables(describeVariables(translate, judge));
 		// テンプレートはどのタブからも挿入できる。ヘッダーとフッターの反映は、表示中のサイトの内容が対象になる
@@ -119,51 +146,56 @@ export function createCommentPanel(options: PanelOptions): CommentPanel {
 		primary.textContent = translate(isTemplate ? "sourceComments.insert" : "sourceComments.apply");
 		hint.textContent = translate(isTemplate ? "sourceComments.insertHint" : "sourceComments.applyHint");
 	};
-	const show = (): void => {
-		const snippets = store.read();
+	const show = (snippets: Snippets): void => {
 		renderAround(snippets);
 		editor.show(session.view(snippets));
 		dirty = false;
 	};
 
 	/** 入力中の内容を保存する。入力欄は作り直さない(操作の途中で欄が変わらないようにする)。 */
-	const commit = (): void => {
-		if (!dirty) return;
+	const commit = (redraw = true): Snippets | undefined => {
+		if (!dirty) return undefined;
 		dirty = false;
-		if (!session.save(editor.read())) return setStatus(null);
-		const snippets = store.read();
-		renderAround(snippets);
-		editor.showControls(session.view(snippets));
+		const result = session.save(editor.read());
+		if (!result) {
+			setStatus(null);
+			return undefined;
+		}
+		if (result.conflict) {
+			setStatus("sourceComments.savedCopy");
+			showToast({
+				place: options.notification,
+				title: translate("sourceComments.savedCopy"),
+				detail: translate("sourceComments.conflict"),
+				tone: "warning",
+				durationMs: TOAST_DURATION_MS,
+			});
+		}
+		const {snippets} = result;
+		if (redraw) {
+			renderAround(snippets);
+			editor.showControls(session.view(snippets));
+		}
+		return snippets;
 	};
 
 	const select = (next: Selection): void => {
-		commit();
+		const snippets = commit(false) ?? store.read();
 		session.select(next);
-		show();
+		show(snippets);
 		if (next.type === "draft") editor.focus();
 	};
 	const showTab = (next: SnippetKind): void => {
-		commit();
-		session.showTab(next);
-		show();
+		show(session.showTab(next, commit(false)));
 	};
 	const showSite = (next: string): void => {
-		commit();
-		session.showSite(next);
-		show();
-	};
-
-	/** 入力中の内容を捨ててから、削除などの操作をする。 */
-	const discard = (action: () => void): void => {
-		dirty = false;
-		action();
-		show();
+		show(session.showSite(next, commit(false)));
 	};
 
 	const list = createSnippetList({translate, onSelect: select});
 	const editor = createSnippetEditor({
 		translate,
-		sites: judges,
+		sites: snippetSites,
 		onInput() {
 			dirty = true;
 			setStatus("sourceComments.unsaved");
@@ -171,26 +203,23 @@ export function createCommentPanel(options: PanelOptions): CommentPanel {
 		onCommit: () => commit(),
 		onUse(used) {
 			commit();
-			session.use(used);
-			show();
+			show(session.use(used));
 		},
 		onDuplicate() {
 			commit();
-			session.duplicate(translate("sourceComments.untitled"));
-			show();
+			show(session.duplicate(translate("sourceComments.untitled")));
 		},
 		onDelete() {
 			if (editor.read().text.trim() && !window.confirm(translate("sourceComments.removeConfirm"))) return;
-			discard(() => session.remove());
+			show(session.remove());
 		},
 		onOverride() {
-			commit();
-			session.override(editor.read());
-			show();
+			// 入力中の内容は問題専用の欄にだけ保存する。共通の欄には書き戻さない。
+			show(session.override(editor.read()));
 		},
 		onRevert() {
 			if (editor.read().text.trim() && !window.confirm(translate("sourceComments.revertConfirm"))) return;
-			discard(() => session.revert());
+			show(session.revert());
 		},
 	});
 
@@ -228,10 +257,8 @@ export function createCommentPanel(options: PanelOptions): CommentPanel {
 		const combo = comboOf(event).replace(/^Cmd\+/, "Ctrl+");
 		const tab = /^Alt\+([1-3])$/.exec(combo);
 		if (combo === "Ctrl+Enter") run();
-		else if (combo === "Ctrl+S") {
-			commit();
-			setStatus("sourceComments.saved");
-		} else if (combo === "Alt+N") select({type: "draft"});
+		else if (combo === "Ctrl+S") commit();
+		else if (combo === "Alt+N") select({type: "draft"});
 		else if (tab) {
 			const next = SNIPPET_KINDS[Number(tab[1]) - 1];
 			if (next) showTab(next);
@@ -241,35 +268,20 @@ export function createCommentPanel(options: PanelOptions): CommentPanel {
 
 	let resumeShortcuts: (() => void) | null = null;
 	modal.element.addEventListener("close", () => {
-		commit();
+		if (modal.element.open) return;
+		commit(false);
+		list.clear();
+		editor.clear();
+		session.endEdit();
 		resumeShortcuts?.();
 		resumeShortcuts = null;
 	});
-	const open = (): void => {
+	return () => {
 		if (modal.element.open) return;
-		session.reload();
 		setStatus(null);
-		show();
+		show(session.reload());
 		// サイトと同じ組み合わせ(Ctrl+Enter など)が、画面の裏で実行されないようにする
-		resumeShortcuts = suspendShortcuts();
+		resumeShortcuts ??= suspendShortcuts();
 		modal.open();
-	};
-
-	updateButton();
-	return {
-		button,
-		reload: updateButton,
-		setUnsupported(unsupported) {
-			if (unsupported && warning.hidden) {
-				showToast({
-					place: options.notification,
-					title: translate("sourceComments.notInserted"),
-					detail: translate("sourceComments.unsupported"),
-					tone: "warning",
-					durationMs: TOAST_DURATION_MS,
-				});
-			}
-			warning.hidden = !unsupported;
-		},
 	};
 }

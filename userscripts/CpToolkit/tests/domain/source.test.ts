@@ -128,16 +128,17 @@ describe("登録した内容", () => {
 	const draft = {kind: "header", name: "", language: "all", text: "a", commentOut: true} as const;
 
 	test("同じ種類と言語で最初に追加したものを使い、言語を指定したものを優先する", () => {
-		const first = addSnippet(EMPTY_SNIPPETS, draft);
-		const second = addSnippet(first.snippets, {...draft, text: "b"});
-		const java = addSnippet(second.snippets, {...draft, language: "java", text: "j"});
-		expect(selectedSnippet(java.snippets, "header", "python3")?.text).toBe("a");
-		expect(selectedSnippet(java.snippets, "header", "java")?.text).toBe("j");
-		expect(selectedSnippet(java.snippets, "footer", "java")).toBeNull();
+		const first = addSnippet(EMPTY_SNIPPETS, {...draft, id: "1"});
+		const second = addSnippet(first, {...draft, id: "2", text: "b"});
+		const java = addSnippet(second, {...draft, id: "3", language: "java", text: "j"});
+		expect(selectedSnippet(java, "header", "python3")?.text).toBe("a");
+		expect(selectedSnippet(java, "header", "java")?.text).toBe("j");
+		expect(selectedSnippet(java, "footer", "java")).toBeNull();
 	});
 
 	test("言語を変えると、使う指定も移す", () => {
-		const {snippets, id} = addSnippet(EMPTY_SNIPPETS, draft);
+		const id = "1";
+		const snippets = addSnippet(EMPTY_SNIPPETS, {...draft, id});
 		const moved = updateSnippet(snippets, id, {language: "java"});
 		expect(selectedSnippet(moved, "header", "java")?.id).toBe(id);
 		expect(selectedSnippet(moved, "header", "cpp")).toBeNull();
@@ -170,7 +171,6 @@ describe("サイトごとの変数", () => {
 			["aoj", "/problems/DSL_1_A", "DSL_1_A", "DSL"],
 			["aoj", "/problems/0000", "0000", ""],
 			["libraryChecker", "/problem/aplusb", "aplusb", ""],
-			["paiza", "/works/mondai/abc", "abc", ""],
 		];
 		for (const [judge, path, task, contest] of cases) expect([judge, path, problemIds(judge, path)]).toEqual([judge, path, {task, contest}]);
 	});
@@ -189,7 +189,10 @@ describe("サイトごとの変数", () => {
 
 	test("サイトの定義にある変数の名前は、置き換えられるものだけ", () => {
 		const names = ["url", "task", "contest", "title", "date"];
-		for (const {variables} of judges) expect(variables?.every((name) => names.includes(name))).toBe(true);
+		for (const {id, variables} of judges) {
+			if (id === "paiza") expect(variables).toBeUndefined();
+			else expect(variables?.every((name) => names.includes(name))).toBe(true);
+		}
 	});
 
 	test("Codeforces の、末尾に記号が重なった URL の内容を引き継ぐ", () => {

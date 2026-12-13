@@ -20,7 +20,7 @@ describe("submissionHelper", () => {
 		editorElements: ["#editor"],
 		submitButtons: ["#submit"],
 	} as const;
-	const judge = {id: "atcoder", name: "AtCoder", matches: [], routes: {}, navigationLists: [], submission: target};
+	const judge = {id: "atcoder", name: "AtCoder", matches: [], routes: {}, navigationLists: [], variables: [], submission: target};
 
 	function createEditor(initial: string) {
 		let value = initial;
@@ -84,6 +84,36 @@ describe("submissionHelper", () => {
 		paste();
 		await wait();
 		expect(editor.getValue()).toBe("// transformed\n");
+	});
+
+	/** ヘッダー・フッターの機能が無いサイト(paiza)で、Java のコードを貼り付ける。 */
+	async function pasteOnPaiza(localRunner: LocalRunnerClient, code = source) {
+		const {editor, paste} = createEditor(code);
+		const {variables: _variables, ...paiza} = {...judge, id: "paiza"};
+		await submissionHelper.run({foldOnPaste: false}, createFakeServices({judge: paiza, localRunner, ...editorServices(editor)}));
+		await wait();
+		paste();
+		await wait();
+		return editor.getValue();
+	}
+	const runnerWithHeader = () => new LocalRunnerClient(new FakeHttpClient(({body}) => {
+		const {mode, sourceCode} = JSON.parse(String(body)) as {mode: string; sourceCode?: string};
+		if (mode === "status") return {status: 200, text: JSON.stringify({status: "running", version: "2.0.0"})};
+		if (mode === "list") return {status: 200, text: JSON.stringify([{language: "Java", label: "Java", compilerName: "java", family: "java"}])};
+		if (mode === "header") return {status: 200, text: JSON.stringify({status: "success", header: "// local header"})};
+		return {status: 200, text: JSON.stringify({status: "success", sourceCode, diagnostics: "", diagnosticItems: [], inlinedClasses: []})};
+	}), () => "http://localhost:8080");
+
+	test("ヘッダー・フッターの機能が無いサイトでは、Local Runner のヘッダーを付け、同じものは重ねない", async () => {
+		expect(await pasteOnPaiza(runnerWithHeader())).toBe(`// local header\n\n${source}`);
+		expect(await pasteOnPaiza(runnerWithHeader(), `// local header\n\n${source}`)).toBe(`// local header\n\n${source}`);
+	});
+
+	test("Local Runner を起動していなければ、ヘッダーを付けずに変換する", async () => {
+		const stopped = new LocalRunnerClient(new FakeHttpClient(() => ({status: 0, text: ""})), () => "http://localhost:8080");
+		const code = await pasteOnPaiza(stopped);
+		expect(code).toContain("class Main");
+		expect(code.startsWith("//")).toBe(false);
 	});
 
 	test("Java 以外の言語も、ページの言語に合う Local Runner の言語で変換する", async () => {

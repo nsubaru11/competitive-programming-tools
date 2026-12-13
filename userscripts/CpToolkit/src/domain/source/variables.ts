@@ -13,9 +13,7 @@ const PROBLEM_URL_PATTERNS: Readonly<Record<string, RegExp>> = {
 
 export function problemIds(judgeId: string, pathname: string): {readonly task: string; readonly contest: string} {
 	const pattern = PROBLEM_URL_PATTERNS[judgeId];
-	// 決まった形の無いサイトは、パスの末尾を問題の ID にする
-	if (!pattern) return {task: pathname.split("/").filter(Boolean).at(-1) ?? "", contest: ""};
-	const groups = pattern.exec(pathname)?.groups;
+	const groups = pattern?.exec(pathname)?.groups;
 	return {task: groups?.["task"] ?? "", contest: groups?.["contest"] ?? ""};
 }
 

@@ -205,6 +205,7 @@ Library Checker の判定の API は表示中のサイトとは別のホスト�
 - 3種類は同じ形（`domain/source/snippets.ts`）で `source-comments:snippets` に保存します。この値が無ければ、3.5 までのキー（`source-comments:{header,footer}:{last,presets,tasks}`）から読みます。古いキーは消しません。
 - テンプレートの挿入は、ヘッダーとフッターを付けるのと同じ `PasteStep` で行い、提出用の変換は通しません。
 - サイトで使える変数は `data/judges/` の `variables`、問題名の見出しは `submission.problemTitle` で決めます。問題の URL からの ID の読み方は `domain/source/variables.ts` にあります。
+- `variables` の無いサイト（paiza）は、テンプレートとヘッダー・フッターの対象外です。Local Runner のヘッダーは、提出補助が `application/source/runner-header.ts` で付けます。
 - 管理画面を開いている間は、ページのキー操作を止めます。
 - 全文貼り付け時の変換とヘッダーの取得は `PastePipeline` で順に処理し、本文と挿入部分の記録を最後にまとめて反映します。提出ボタンと Easy Test+ は完了を待ちます。
 - コメントの書き方は内容ごとに持ちます。まとめて囲めない言語や、閉じる記号を含む文字列では、行ごとに書きます。

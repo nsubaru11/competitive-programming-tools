@@ -23,10 +23,14 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 - Features on the settings screen are now in the same order as the feature list in the README. The Local Runner integration, which is not in the list, comes last.
 - Choose how each header and footer entry is commented: each line, one block, or no comment. The "Default comment style" setting has been removed; the choice saved with your entries is kept, even if you had set it to multi-line.
 - Fixed the same comment being added twice when you applied it after switching between per-line and block comments, or when blank lines followed the footer.
+- If another tab changes or deletes an entry you are editing, your edits are saved as a separate entry.
+- Pasting, switching languages, and saving or selecting templates are now faster.
+- Headers and footers now return when you switch back to the previous language or re-enable them. Automatically inserted templates still follow language changes after you edit only the header or footer settings.
 - Each template, header and footer can be used on all sites or on one site. The site tabs on the management screen also show the entries of other sites.
 - Added the `{title}` (problem name) and `{date}` (today) variables, and defined which variables each site has. For AOJ course problems, `{contest}` is the course ID.
 - Fixed `{url}` ending with a duplicated `#A` on Codeforces and `{task}` becoming `submit` on its submit pages. On yukicoder, fixed the two URLs of one problem being treated as different problems.
 - "This task only" is now "Use different text for this task", which fixes a bug where the entered text could also be added to other tasks or overwrite the shared text.
+- Templates, header and footer are no longer offered on paiza, because their buttons cannot be shown there. While Local Runner is running, the submission helper still adds the Local Runner header when you paste.
 - Your entries are now included in the settings backup.
 - Redesigned submission notifications so the verdict is visible at a glance. Under “Notification design” in the advanced settings of “Submission notifications”, choose Badge (default), Tile, or Band. AC is green, wrong verdicts such as WA and TLE are orange, and others such as partial scores or internal errors are gray.
 - “Submission notifications” now works on AOJ and Library Checker as well as AtCoder. It is off by default on these two sites. What starts tracking depends on the site (see [Submission notifications](docs/features/result-notifier.en.md#supported-sites)). Sites other than AtCoder have not been verified with real submissions yet.

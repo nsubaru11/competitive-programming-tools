@@ -3,7 +3,7 @@ import type {MessageKey, Translate} from "@catalog/messages";
 import {ALL_LANGUAGES, type SnippetDraft, type SnippetKind} from "@domain/source/snippets";
 import {h} from "@ui/element";
 import {commentChoices, commentFields, type CommentFormat, commentFormatOf} from "./comment-format";
-import {languageName, type Selection} from "./snippet-list";
+import type {Selection} from "./snippet-list";
 
 /** サイトを限らないことを表す、選択欄の値。 */
 export const ALL_SITES = "all";
@@ -101,14 +101,25 @@ export function createSnippetEditor(options: EditorOptions) {
 	const actions = h("div", {className: "snippet-row"}, duplicate, remove, override, revert);
 	const variables = h("p", {className: "snippet-help"});
 
+	let formatFamily: string | undefined;
 	const setFormats = (family: string): void => {
-		const choices = commentChoices(translate, family === ALL_LANGUAGES ? null : family);
-		format.replaceChildren(...choices.map(({value, label}) => h("option", {value, textContent: label})));
-		format.value = choices.some(({value}) => value === chosen) ? chosen : "line";
+		if (formatFamily !== family) {
+			const choices = commentChoices(translate, family === ALL_LANGUAGES ? null : family);
+			format.replaceChildren(...choices.map(({value, label}) => h("option", {value, textContent: label})));
+			formatFamily = family;
+		}
+		format.value = chosen;
+		if (!format.value) format.value = "line";
 	};
+	// 名前も本文も空の新規項目では保存が走らないので、言語を選んだ時点で切り替える。
+	language.addEventListener("input", () => setFormats(language.value));
+	let hasAllLanguages: boolean | undefined;
 	const setLanguages = (kind: SnippetKind): void => {
-		const ids = [...kind === "template" ? [] : [ALL_LANGUAGES], ...languageCatalog.families.map(({id}) => id)];
-		language.replaceChildren(...ids.map((id) => h("option", {value: id, textContent: languageName(translate, id)})));
+		if (hasAllLanguages === (kind !== "template")) return;
+		hasAllLanguages = kind !== "template";
+		const choices = languageCatalog.families.map(({id, name}) => h("option", {value: id, textContent: name}));
+		if (hasAllLanguages) choices.unshift(h("option", {value: ALL_LANGUAGES, textContent: translate("sourceComments.allLanguages")}));
+		language.replaceChildren(...choices);
 	};
 
 	return {
@@ -121,11 +132,11 @@ export function createSnippetEditor(options: EditorOptions) {
 			textarea.value = view.text;
 			textarea.placeholder = translate(PLACEHOLDERS[view.kind]);
 			chosen = commentFormatOf(view);
+			setFormats(view.language);
 			this.showControls(view);
 		},
 		/** 入力中の値を変えずに、使える操作だけを合わせ直す。 */
-		showControls({kind, type, used, canOverride, language: family}: EditorView): void {
-			setFormats(family);
+		showControls({kind, type, used, canOverride}: EditorView): void {
 			const isOverride = type === "override";
 			note.hidden = !isOverride;
 			header.hidden = isOverride;
@@ -147,6 +158,10 @@ export function createSnippetEditor(options: EditorOptions) {
 			};
 		},
 		focus: (): void => textarea.focus(),
+		clear(): void {
+			name.value = "";
+			textarea.value = "";
+		},
 		/** 使える変数はサイトで違うので、開いているタブに合わせる。 */
 		setVariables(text: string): void {
 			variables.textContent = text;
