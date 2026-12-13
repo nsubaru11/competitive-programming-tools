@@ -23,9 +23,15 @@ export function findSubmitButton({submitButtons, labeledSubmit}: SubmissionTarge
 	}
 	return null;
 }
+import {problemHeading} from "./problem-heading";
 
 /** Codeforces の提出ページでは、選んだ問題の記号から問題の URL を作る。 */
 function codeforcesTaskUri(selected: string): string | null {
+	// 問題ページの提出欄は表示中の問題を指すだけなので、ページの URL を使う
+	if (/\/problem\/(?:\d+\/)?[a-z]\d*\/?$/i.test(location.pathname)) return location.href.split("#")[0]!;
+	// 問題集の提出ページは、コンテスト番号と記号を続けて入力する(4A など)
+	const code = /^(\d+)([a-z]\d*)$/i.exec(selected);
+	if (code) return `${location.origin}/problemset/problem/${code[1]}/${code[2]!.toUpperCase()}`;
 	if (!/^[a-z]\d*$/i.test(selected)) return null;
 	const contest = /^(.*\/(?:contest|gym)\/\d+)\/submit\/?$/.exec(location.pathname);
 	return contest ? `${location.origin}${contest[1]}/problem/${selected}` : null;
@@ -82,6 +88,7 @@ export async function createSubmissionForm(target: SubmissionTarget, {judgeId, b
 	let holding = false;
 	return {
 		task,
+		title: () => problemHeading(target.problemTitle, target.taskSelect),
 		language,
 		contextKey(editor) {
 			const selected = language(editor);

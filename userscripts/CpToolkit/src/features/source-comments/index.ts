@@ -1,11 +1,11 @@
 import {normalizeNewlines} from "@atcoder-tools/shared";
 import {languageCatalog} from "@catalog/tables";
 import {commentSyntaxOf} from "@domain/execution/language";
-import {contestIdOf, SUBMISSION_ROUTES} from "@domain/page/route";
-import {option, sharedAcrossSites, shownWhen} from "@domain/settings/option";
+import {SUBMISSION_ROUTES} from "@domain/page/route";
+import {option, sharedAcrossSites} from "@domain/settings/option";
 import {featureToastPlaceOption} from "@domain/settings/toast-place";
 import {fillVariables, isWholeCode, toComment} from "@domain/source/comment";
-import {type AffixKind, effectiveAffix, selectedSnippet} from "@domain/source/snippets";
+import {type AffixKind, effectiveAffix, isAutoInsert, selectedSnippet} from "@domain/source/snippets";
 import {LocalRunnerError} from "@application/execution/local-runner";
 import {defineFeature} from "@application/feature/definition";
 import {EDITOR_SETUP_DELAY_MS} from "@application/ports/code-editor";
@@ -15,6 +15,7 @@ import {showActionWarning} from "@ui/toast/toast";
 import {codeToolAnchor, placeCodeTool} from "@ui/button/code-tools";
 import {createBlockComposer, type Slot} from "./blocks";
 import {createCommentPanel} from "./panel";
+import {problemVariables} from "./variables";
 
 export const sourceComments = defineFeature({
 	id: "source-comments",
@@ -25,8 +26,6 @@ export const sourceComments = defineFeature({
 	routes: SUBMISSION_ROUTES,
 	phase: "ready",
 	options: {
-		templates: option.boolean(true, "sourceComments.templates"),
-		autoInsert: shownWhen(option.boolean(false, "sourceComments.autoInsert"), "templates", true),
 		style: option.select("line", "sourceComments.style", [
 			{value: "line", label: "sourceComments.styleLine"},
 			{value: "block", label: "sourceComments.styleBlock"},
@@ -47,6 +46,7 @@ export const sourceComments = defineFeature({
 		const {options, judge, localRunner, editors, paste, state, translate, submissionForm} = services;
 		const target = judge?.submission;
 		if (!target) return;
+		const site = judge.id;
 		const form = await submissionForm(target);
 		const lookup = {delayMs: EDITOR_SETUP_DELAY_MS};
 		const editor = await editors.locate(target, lookup);
@@ -67,17 +67,10 @@ export const sourceComments = defineFeature({
 		};
 
 		/** {url} などを、表示中の問題の情報に置き換える。 */
-		const fill = (text: string): string => {
-			const url = form.task();
-			const page = new URL(url, location.href);
-			const task = (page.hash.slice(1) || page.pathname).split("/").filter(Boolean).at(-1) ?? "";
-			const contest = contestIdOf(page.pathname) ?? (judge?.id === "codeforces"
-				? /\/(?:contest|gym|problemset\/problem)\/(\d+)(?:\/|$)/.exec(page.pathname)?.[1] : undefined);
-			return fillVariables(text, {url, task, contest: contest ?? ""});
-		};
+		const fill = (text: string): string => fillVariables(text, problemVariables(judge, form.task(), form.title()));
 
 		const render = (slot: AffixKind): string | null => {
-			const body = effectiveAffix(store.read(), slot, form.task(), familyOf());
+			const body = effectiveAffix(store.read(), slot, form.task(), familyOf(), site);
 			const filled = body ? fill(body.text.trimEnd()) : "";
 			if (!body || !filled) return "";
 			if (!body.commentOut) return `${filled}\n`;
@@ -137,9 +130,9 @@ export const sourceComments = defineFeature({
 
 		/** 空か、自動で挿入したままのエディタに、今の言語のテンプレートを入れる。入れなければ false。 */
 		const autoInsert = (): boolean => {
-			if (!options.templates || !options.autoInsert || (editor.getValue().trim() && !isUntouched())) return false;
+			if (!isAutoInsert(store.read(), site) || (editor.getValue().trim() && !isUntouched())) return false;
 			const family = familyOf();
-			const template = family === null ? null : selectedSnippet(store.read(), "template", family);
+			const template = family === null ? null : selectedSnippet(store.read(), "template", family, site);
 			if (!template?.text.trim()) return false;
 			void insertTemplate(template.text).then((inserted) => {
 				if (inserted) autoInserted = normalizeNewlines(editor.getValue());
@@ -148,7 +141,7 @@ export const sourceComments = defineFeature({
 		};
 
 		const panel = createCommentPanel({
-			store, translate, task: form.task, language: familyOf, templates: options.templates, defaultMultiline,
+			store, translate, task: form.task, language: familyOf, site, defaultMultiline,
 			notification: options.notification,
 			onChange: refresh,
 			onApply: () => { void paste.apply(editor, manual); },

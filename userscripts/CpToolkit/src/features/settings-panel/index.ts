@@ -7,6 +7,8 @@ import {readToastSettings, TOAST_SETTINGS_ID, toastSettingsOptions} from "@domai
 import {createModal, type Modal} from "@ui/dialog/modal";
 import formCss from "@ui/form/form.css" with {type: "text"};
 import {h} from "@ui/element";
+import {createSiteTabs} from "@ui/tabs/site-tabs";
+import siteTabsCss from "@ui/tabs/site-tabs.css" with {type: "text"};
 import {createFeatureRow, type FeatureRow} from "./feature-row";
 import {createOptionField} from "./option-field";
 import panelCss from "./settings-panel.css" with {type: "text"};
@@ -62,8 +64,15 @@ function createPanelView(dependencies: SettingsPanelDependencies): SettingsPanel
 	// 機能が1つも動かないサイトのタブは出さない
 	const tabSites = sites.filter(({id}) => features.some(({routes}) => routes.some((route) => siteOf(route) === id)));
 	let selectedSite: string | null = tabSites.find(({id}) => id === currentSite)?.id ?? tabSites[0]?.id ?? null;
-	const tabs = h("div", {className: "site-tabs", role: "tablist", hidden: tabSites.length === 0});
-	tabs.setAttribute("aria-label", translate("settings.sites"));
+	const tabs = createSiteTabs({
+		label: translate("settings.sites"),
+		current: currentSite,
+		onSelect(id) {
+			selectedSite = id;
+			render();
+		},
+	});
+	tabs.element.hidden = tabSites.length === 0;
 	// 下の方の項目を変えても気づけるよう、スクロールしない足元の再読み込みボタンの横に置く
 	const notice = h("span", {className: "notice", role: "status", textContent: translate("settings.reloadNotice"), hidden: true});
 	const importError = h("p", {className: "error", textContent: translate("settings.importFailed"), hidden: true});
@@ -78,21 +87,9 @@ function createPanelView(dependencies: SettingsPanelDependencies): SettingsPanel
 		notice.hidden = selectedSite !== currentSite || !rows.some((row) => row.status().state === "reloadRequired");
 	};
 
-	const renderTabs = (): void => {
-		tabs.replaceChildren(...tabSites.map(({id, name}) => {
-			const tab = h("button", {type: "button", role: "tab", textContent: name, onclick: () => {
-				selectedSite = id;
-				render();
-			}});
-			tab.setAttribute("aria-selected", String(id === selectedSite));
-			if (id === currentSite) tab.setAttribute("aria-current", "page");
-			return tab;
-		}));
-	};
-
 	const render = (): void => {
 		rows = [];
-		renderTabs();
+		tabs.render(tabSites, selectedSite);
 		const store = settings.forSite(selectedSite);
 		const visible = selectedSite === null ? features : features.filter(({routes}) => routes.some((route) => siteOf(route) === selectedSite));
 		const showStatus = selectedSite === currentSite;
@@ -186,9 +183,9 @@ function createPanelView(dependencies: SettingsPanelDependencies): SettingsPanel
 		const created = createModal({
 			title: translate("settings.title"),
 			closeLabel: translate("settings.close"),
-			css: `${formCss}\n${panelCss}\n${shortcutListCss}`,
+			css: `${formCss}\n${siteTabsCss}\n${panelCss}\n${shortcutListCss}`,
 		});
-		created.body.append(tabs, content);
+		created.body.append(tabs.element, content);
 		created.footer.append(...createFooter());
 		settings.subscribe(refresh);
 		runtime.subscribe(refresh);

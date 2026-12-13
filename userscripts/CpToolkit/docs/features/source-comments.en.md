@@ -4,15 +4,16 @@
 
 > Insert your saved templates, and add your saved header and footer when you paste a complete solution.
 
-<p><img src="../images/source-comments.png" alt="Templates, header and footer"><br><sub>The management screen. Switch the kind with the tabs, choose an entry in the list on the left and edit it on the right.</sub></p>
+<p><img src="../images/source-comments.png" alt="Templates, header and footer"><br><sub>The management screen. Switch the site and the kind with the tabs, choose an entry in the list on the left and edit it on the right.</sub></p>
 
 ## The management screen
 
 Open it from the "Template" button near the editor. The button changes color when a header or a footer is added to the current task.
 
 - The "Templates", "Header" and "Footer" tabs each hold any number of entries. Add one with "+ New", and tidy up with "Duplicate" and "Delete".
-- Each entry has a name and a language. Headers and footers can also use "All languages".
-- The entry marked with "Use this one" is used, one per language. An entry for a language takes priority over one for all languages.
+- Each entry has a name, a language and the site it is used on. Headers and footers can also use "All languages".
+- A site tab lists the entries for that site only (marked "This site") and the entries for all sites. It opens on the current site.
+- The entry marked with "Use this one" is used, one per site and language. An entry for one site takes priority over one for all sites, and an entry for a language over one for all languages.
 - Entries are saved when you leave the input field. Ctrl+S (Cmd+S on Mac) also saves.
 
 | Key        | Action                                                           |
@@ -29,9 +30,9 @@ Open it from the "Template" button near the editor. The button changes color whe
 Save the code you start from, for each language.
 
 - "Insert into the editor" replaces the editor with the shown template. It asks first if the editor has code.
+- You can also insert the templates of another site from its tab.
 - Insertion adds the header and footer in the same way as pasting. The conversions of the [submission helper](submission-helper.en.md) are not applied.
-- With "Insert the template automatically when the editor is empty" in the detailed settings, the template in use is inserted when you open a task or change the language. If you have not changed the inserted code, it follows the language.
-- If you do not use templates, turn off "Use templates" in the detailed settings. The button then reads "Header/Footer".
+- With "Fill in the template when you open a problem" on the "Templates" tab, the template in use is inserted into an empty editor when you open a task or change the language. It is chosen per site (off at first). If you have not changed the inserted code, it follows the language.
 
 ## Header and footer
 
@@ -49,7 +50,16 @@ Adds comments you put in every solution, such as attached reference URLs, automa
 
 ## Variables and storage
 
-- `{url}`, `{task}` and `{contest}` become the task URL, the task ID and the contest ID.
+- Variables in templates, headers and footers are replaced with the current problem. Each site has its own set, and variables a site does not have are left as written.
+
+| Variable    | Value        | Sites                              |
+|-------------|--------------|------------------------------------|
+| `{url}`     | problem URL  | all                                |
+| `{task}`    | problem ID   | all (the number on yukicoder)      |
+| `{contest}` | contest ID   | AtCoder, Codeforces, AOJ (course ID) |
+| `{title}`   | problem name | all but paiza                      |
+| `{date}`    | today        | all                                |
+
 - Your entries are included in "Back up settings to a file" on the settings screen. "Reset to defaults" does not delete them.
 - Headers and footers from 3.5 and earlier are carried over: the entries saved with a name and the last content. The "Restore from history" list is not carried over.
 
@@ -57,8 +67,6 @@ Adds comments you put in every solution, such as attached reference URLs, automa
 
 | Setting                                                    | Default                |
 |------------------------------------------------------------|------------------------|
-| Use templates                                              | ON                     |
-| Insert the template automatically when the editor is empty | OFF                    |
 | Default comment style                                      | Single-line comments   |
 | Where to put the Local Runner header                       | Above the task header  |
 | Local Runner header name (empty for the language default)  | (empty)                |

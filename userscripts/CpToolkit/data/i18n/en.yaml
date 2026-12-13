@@ -194,10 +194,12 @@ sourceComments.runnerHeaderFailed: Could not read the Local Runner header
 sourceComments.placeholder: e.g. reference URLs
 sourceComments.commentOut: Comment out when inserting
 sourceComments.multiline: Use a multi-line comment
-sourceComments.templates: Use templates
-sourceComments.autoInsert: Insert the template automatically when the editor is empty
+sourceComments.autoInsert: "Fill in the template when you open a problem on {site}"
+sourceComments.autoInsertNote: Only when the editor is empty.
+sourceComments.site: Used on
+sourceComments.allSites: All sites
+sourceComments.siteOnly: This site
 sourceComments.panel: Template
-sourceComments.panelAffixOnly: Header/Footer
 sourceComments.tabTemplate: Templates
 sourceComments.tabHeader: Header
 sourceComments.tabFooter: Footer
@@ -224,7 +226,15 @@ sourceComments.applyHint: Ctrl+Enter to apply, Ctrl+S to save
 sourceComments.saved: Saved
 sourceComments.unsaved: Not saved
 sourceComments.apply: Apply to the code
-sourceComments.variables: "{url} becomes the task URL, {task} the task ID and {contest} the contest ID."
+sourceComments.variables: "Variables replaced on {site}: {list}"
+sourceComments.variableSeparator: ", "
+sourceComments.variableUrl: "{url} (problem URL)"
+sourceComments.variableTask: "{task} (problem ID)"
+sourceComments.variableTaskNumber: "{task} (problem number)"
+sourceComments.variableContest: "{contest} (contest ID)"
+sourceComments.variableCourse: "{contest} (course ID; empty for numbered problems)"
+sourceComments.variableTitle: "{title} (problem name)"
+sourceComments.variableDate: "{date} (today)"
 sourceComments.notInserted: Comments were not inserted
 sourceComments.unsupported: Nothing was inserted because the comment syntax of this language is unknown.
 taskStatus.title: Task status colors

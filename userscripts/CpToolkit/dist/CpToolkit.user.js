@@ -1555,6 +1555,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		kind: isKind,
 		name: isString,
 		language: isString,
+		site: isOptional(isString),
 		text: isString,
 		commentOut: isBoolean,
 		multiline: isOptional(isBoolean),
@@ -1567,6 +1568,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 			footer: isRecordOf(isString),
 		}),
 		overrides: isObjectOf({header: isRecordOf(isSnippetBody), footer: isRecordOf(isSnippetBody)}),
+		autoInsert: isOptional(isArrayOf(isString)),
 	});
 	var EMPTY_SNIPPETS = {
 		items: [],
@@ -1574,43 +1576,65 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		overrides: {header: {}, footer: {}},
 	};
 
-	function selectedSnippet({items, selected}, kind, language) {
-		const id = (language === null ? undefined : selected[kind][language]) ?? selected[kind][ALL_LANGUAGES];
+	function slotKey({site, language}) {
+		return site ? `${site}:${language}` : language;
+	}
+
+	function selectedSnippet({items, selected}, kind, language, site = null) {
+		const languages = language === null ? [ALL_LANGUAGES] : [language, ALL_LANGUAGES];
+		const keys = [
+			...(site === null ? [] : languages.map((value) => slotKey({site, language: value}))),
+			...languages,
+		];
+		const id = keys.map((key) => selected[kind][key]).find((value) => value !== undefined);
 		return items.find((item) => item.id === id && item.kind === kind) ?? null;
 	}
 
-	function effectiveAffix(snippets, kind, task, language) {
-		return snippets.overrides[kind][task] ?? selectedSnippet(snippets, kind, language);
+	function effectiveAffix(snippets, kind, task, language, site = null) {
+		return snippets.overrides[kind][task] ?? selectedSnippet(snippets, kind, language, site);
 	}
 
-	function isUsed({selected}, {id, kind, language}) {
-		return selected[kind][language] === id;
+	function isUsed({selected}, item) {
+		return selected[item.kind][slotKey(item)] === item.id;
+	}
+
+	function isAutoInsert({autoInsert}, site) {
+		return autoInsert?.includes(site) === true;
+	}
+
+	function setAutoInsert(snippets, site, enabled) {
+		const {autoInsert = [], ...rest} = snippets;
+		const others = autoInsert.filter((id) => id !== site);
+		const next = enabled ? [...others, site] : others;
+		return next.length > 0 ? {...rest, autoInsert: next} : rest;
 	}
 
 	function useSnippet(snippets, id, used) {
 		const item = snippets.items.find((candidate) => candidate.id === id);
 		if (!item || used === isUsed(snippets, item)) return snippets;
-		const {[item.language]: _previous, ...others} = snippets.selected[item.kind];
-		const next = used ? {...others, [item.language]: id} : others;
+		const {[slotKey(item)]: _previous, ...others} = snippets.selected[item.kind];
+		const next = used ? {...others, [slotKey(item)]: id} : others;
 		return {...snippets, selected: {...snippets.selected, [item.kind]: next}};
 	}
 
 	function addSnippet(snippets, draft) {
 		const id = String(snippets.items.reduce((largest, item) => Math.max(largest, Number(item.id) || 0), 0) + 1);
 		const added = {...snippets, items: [...snippets.items, {...draft, id}]};
-		const vacant = added.selected[draft.kind][draft.language] === undefined;
+		const vacant = added.selected[draft.kind][slotKey(draft)] === undefined;
 		return {snippets: vacant ? useSnippet(added, id, true) : added, id};
 	}
 
 	function updateSnippet(snippets, id, patch) {
 		const current = snippets.items.find((item) => item.id === id);
 		if (!current) return snippets;
-		const moved = patch.language !== undefined && patch.language !== current.language;
+		const {site, ...fields} = {...current, ...patch};
+		const target = site ? {...fields, site} : fields;
+		const moved = slotKey(target) !== slotKey(current);
 		const wasUsed = isUsed(snippets, current);
 		const base = moved ? useSnippet(snippets, id, false) : snippets;
-		const updated = {...base, items: base.items.map((item) => (item.id === id ? {...item, ...patch} : item))};
+		const updated = {...base, items: base.items.map((item) => (item.id === id ? target : item))};
 		if (!moved) return updated;
-		const vacant = updated.selected[current.kind][patch.language] === undefined;
+		const vacant = updated.selected[current.kind][slotKey(target)] === undefined;
 		return wasUsed && vacant ? useSnippet(updated, id, true) : updated;
 	}
 
@@ -1631,6 +1655,10 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 
 	function sameBody(a, b) {
 		return a.text === b.text && a.commentOut === b.commentOut && a.multiline === b.multiline;
+	}
+
+	function withoutRepeatedHash(task) {
+		return task.replace(/(\/problem(?:\/\d+)?\/([^/#?]+))#\2$/, "$1");
 	}
 
 	function migrateSnippets(legacy) {
@@ -1657,7 +1685,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 			const selected = used === null ? {} : {[ALL_LANGUAGES]: used};
 			snippets = {...snippets, selected: {...snippets.selected, [kind]: selected}};
 			for (const [task, body] of Object.entries(tasks))
-				snippets = setOverride(snippets, kind, task, bodyOf(body));
+				snippets = setOverride(snippets, kind, withoutRepeatedHash(task), bodyOf(body));
 		}
 		return snippets;
 	}
@@ -3984,6 +4012,61 @@ ${css}`,
 }
 `;
 
+	// CpToolkit/src/ui/tabs/site-tabs.ts
+	function createSiteTabs({label, current, onSelect}) {
+		const element = h("div", {className: "site-tabs", role: "tablist"});
+		element.setAttribute("aria-label", label);
+		return {
+			element,
+			render(sites, selected) {
+				element.replaceChildren(
+					...sites.map(({id, name}) => {
+						const tab = h("button", {
+							type: "button",
+							role: "tab",
+							textContent: name,
+							onclick: () => onSelect(id),
+						});
+						tab.dataset.site = id;
+						tab.setAttribute("aria-selected", String(id === selected));
+						if (id === current) tab.setAttribute("aria-current", "page");
+						return tab;
+					}),
+				);
+			},
+		};
+	}
+
+	// CpToolkit/src/ui/tabs/site-tabs.css
+	var site_tabs_default = `.site-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin-bottom: 16px;
+	border-bottom: 1px solid var(--cp-border);
+}
+
+.site-tabs button {
+	margin-bottom: -1px;
+	padding: 6px 12px;
+	font-size: 13px;
+	border: 1px solid transparent;
+	border-radius: 6px 6px 0 0;
+	background: none;
+	color: var(--cp-text-muted);
+	font-family: inherit;
+	cursor: pointer;
+}
+
+.site-tabs button[aria-selected="true"] {
+	border-color: var(--cp-border);
+	border-bottom-color: var(--cp-surface);
+	background: var(--cp-surface);
+	color: var(--cp-text);
+	font-weight: 600;
+}
+`;
+
 	// CpToolkit/src/ui/form/controls.ts
 	function createSwitch(accessibleName, onChange) {
 		const input = h("input", {type: "checkbox", ariaLabel: accessibleName});
@@ -4311,34 +4394,6 @@ button {
 	background: var(--cp-notice-surface);
 	color: var(--cp-notice-text);
 	font-size: 13px;
-}
-
-.site-tabs {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 4px;
-	margin-bottom: 16px;
-	border-bottom: 1px solid var(--cp-border);
-}
-
-.site-tabs button {
-	margin-bottom: -1px;
-	padding: 6px 12px;
-	font-size: 13px;
-	border: 1px solid transparent;
-	border-radius: 6px 6px 0 0;
-	background: none;
-	color: var(--cp-text-muted);
-	font-family: inherit;
-	cursor: pointer;
-}
-
-.site-tabs button[aria-selected="true"] {
-	border-color: var(--cp-border);
-	border-bottom-color: var(--cp-surface);
-	background: var(--cp-surface);
-	color: var(--cp-text);
-	font-weight: 600;
 }
 
 .error {
@@ -4968,8 +5023,15 @@ dialog {
 			features.some(({routes}) => routes.some((route) => siteOf(route) === id)),
 		);
 		let selectedSite = tabSites.find(({id}) => id === currentSite)?.id ?? tabSites[0]?.id ?? null;
-		const tabs = h("div", {className: "site-tabs", role: "tablist", hidden: tabSites.length === 0});
-		tabs.setAttribute("aria-label", translate("settings.sites"));
+		const tabs = createSiteTabs({
+			label: translate("settings.sites"),
+			current: currentSite,
+			onSelect(id) {
+				selectedSite = id;
+				render();
+			},
+		});
+		tabs.element.hidden = tabSites.length === 0;
 		const notice = h("span", {
 			className: "notice",
 			role: "status",
@@ -4986,27 +5048,9 @@ dialog {
 			notice.hidden =
 				selectedSite !== currentSite || !rows.some((row) => row.status().state === "reloadRequired");
 		};
-		const renderTabs = () => {
-			tabs.replaceChildren(
-				...tabSites.map(({id, name}) => {
-					const tab = h("button", {
-						type: "button",
-						role: "tab",
-						textContent: name,
-						onclick: () => {
-							selectedSite = id;
-							render();
-						},
-					});
-					tab.setAttribute("aria-selected", String(id === selectedSite));
-					if (id === currentSite) tab.setAttribute("aria-current", "page");
-					return tab;
-				}),
-			);
-		};
 		const render = () => {
 			rows = [];
-			renderTabs();
+			tabs.render(tabSites, selectedSite);
 			const store = settings.forSite(selectedSite);
 			const visible =
 				selectedSite === null
@@ -5103,10 +5147,11 @@ dialog {
 				title: translate("settings.title"),
 				closeLabel: translate("settings.close"),
 				css: `${form_default}
+${site_tabs_default}
 ${settings_panel_default}
 ${shortcut_list_default}`,
 			});
-			created.body.append(tabs, content);
+			created.body.append(tabs.element, content);
 			created.footer.append(...createFooter());
 			settings.subscribe(refresh);
 			runtime.subscribe(refresh);
@@ -5644,8 +5689,10 @@ ${page_button_places_default}`;
 		routes: {
 			page: "^/",
 		},
+		variables: ["url", "task", "contest", "title", "date"],
 		navigationLists: [],
 		submission: {
+			problemTitle: ".problemBody > h1",
 			editor: "ace",
 			replacesEditor: true,
 			codeTools: {
@@ -5677,8 +5724,10 @@ ${page_button_places_default}`;
 			virtual: "^/contests/[^/]+/virtual/?(\\?|$)",
 			user: "^/users/[^/?#]+/?(\\?(?!.*graph=(rank|dist)).*)?$",
 		},
+		variables: ["url", "task", "contest", "title", "date"],
 		navigationLists: ["#navbar-collapse .navbar-right", "#header .header-page"],
 		submission: {
+			problemTitle: "#main-container span.h2",
 			editor: "ace",
 			editorElements: ["#editor"],
 			textarea: "#plain-textarea",
@@ -5741,8 +5790,10 @@ ${page_button_places_default}`;
 			problem:
 				"^/(contest/[^/]+/problem|gym/[^/]+/problem|problemset/problem|group/[^/]+/contest/[^/]+/problem)/",
 		},
+		variables: ["url", "task", "contest", "title", "date"],
 		navigationLists: [],
 		submission: {
+			problemTitle: ".problem-statement .title",
 			editor: "ace",
 			editorElements: ["#editor"],
 			textarea:
@@ -5751,7 +5802,7 @@ ${page_button_places_default}`;
 				selector: '#editor, textarea[name="source"], textarea[data-cp-easy-test-source]',
 				before: true,
 			},
-			taskSelect: '[name="submittedProblemIndex"], [name="problemIndex"]',
+			taskSelect: '[name="submittedProblemIndex"], [name="problemIndex"], [name="submittedProblemCode"]',
 			submitButtons: [
 				".submit-form .submit",
 				".submitForm .submit",
@@ -5770,8 +5821,10 @@ ${page_button_places_default}`;
 			page: "^/",
 			submission: "^/submission/\\d+",
 		},
+		variables: ["url", "task", "title", "date"],
 		navigationLists: [],
 		submission: {
+			problemTitle: "h2.MuiTypography-h2",
 			editor: "monaco",
 			replacesEditor: true,
 			codeTools: {
@@ -5794,6 +5847,7 @@ ${page_button_places_default}`;
 		routes: {
 			page: "^/",
 		},
+		variables: ["url", "task", "date"],
 		navigationLists: [],
 		submission: {
 			editor: "ace",
@@ -5818,8 +5872,10 @@ ${page_button_places_default}`;
 			problem: "^/problems/",
 			submission: "^/submissions/\\d+",
 		},
+		variables: ["url", "task", "title", "date"],
 		navigationLists: [],
 		submission: {
+			problemTitle: "#content h3 > span",
 			editor: "codemirror",
 			editorElements: [".cm-source-editor .cm-content"],
 			textarea: "#source",
@@ -6035,10 +6091,12 @@ ${page_button_places_default}`;
 		"sourceComments.placeholder": "e.g. reference URLs",
 		"sourceComments.commentOut": "Comment out when inserting",
 		"sourceComments.multiline": "Use a multi-line comment",
-		"sourceComments.templates": "Use templates",
-		"sourceComments.autoInsert": "Insert the template automatically when the editor is empty",
+		"sourceComments.autoInsert": "Fill in the template when you open a problem on {site}",
+		"sourceComments.autoInsertNote": "Only when the editor is empty.",
+		"sourceComments.site": "Used on",
+		"sourceComments.allSites": "All sites",
+		"sourceComments.siteOnly": "This site",
 		"sourceComments.panel": "Template",
-		"sourceComments.panelAffixOnly": "Header/Footer",
 		"sourceComments.tabTemplate": "Templates",
 		"sourceComments.tabHeader": "Header",
 		"sourceComments.tabFooter": "Footer",
@@ -6065,7 +6123,15 @@ ${page_button_places_default}`;
 		"sourceComments.saved": "Saved",
 		"sourceComments.unsaved": "Not saved",
 		"sourceComments.apply": "Apply to the code",
-		"sourceComments.variables": "{url} becomes the task URL, {task} the task ID and {contest} the contest ID.",
+		"sourceComments.variables": "Variables replaced on {site}: {list}",
+		"sourceComments.variableSeparator": ", ",
+		"sourceComments.variableUrl": "{url} (problem URL)",
+		"sourceComments.variableTask": "{task} (problem ID)",
+		"sourceComments.variableTaskNumber": "{task} (problem number)",
+		"sourceComments.variableContest": "{contest} (contest ID)",
+		"sourceComments.variableCourse": "{contest} (course ID; empty for numbered problems)",
+		"sourceComments.variableTitle": "{title} (problem name)",
+		"sourceComments.variableDate": "{date} (today)",
 		"sourceComments.notInserted": "Comments were not inserted",
 		"sourceComments.unsupported": "Nothing was inserted because the comment syntax of this language is unknown.",
 		"taskStatus.title": "Task status colors",
@@ -6422,10 +6488,12 @@ ${page_button_places_default}`;
 		"sourceComments.placeholder": "参照元の URL など",
 		"sourceComments.commentOut": "挿入時にコメントアウトする",
 		"sourceComments.multiline": "複数行コメントにする",
-		"sourceComments.templates": "テンプレートを使う",
-		"sourceComments.autoInsert": "エディタが空のときは、テンプレートを自動で挿入する",
+		"sourceComments.autoInsert": "{site} で問題を開いたら、テンプレートを自動で入力する",
+		"sourceComments.autoInsertNote": "エディタが空のときだけ入力します。",
+		"sourceComments.site": "使うサイト",
+		"sourceComments.allSites": "すべてのサイト",
+		"sourceComments.siteOnly": "専用",
 		"sourceComments.panel": "Template",
-		"sourceComments.panelAffixOnly": "Header/Footer",
 		"sourceComments.tabTemplate": "テンプレート",
 		"sourceComments.tabHeader": "ヘッダー",
 		"sourceComments.tabFooter": "フッター",
@@ -6452,8 +6520,15 @@ ${page_button_places_default}`;
 		"sourceComments.saved": "保存済み",
 		"sourceComments.unsaved": "未保存",
 		"sourceComments.apply": "コードへ反映",
-		"sourceComments.variables":
-			"{url} は問題の URL、{task} は問題の ID、{contest} はコンテストの ID に置き換えます。",
+		"sourceComments.variables": "{site} で置き換える変数: {list}",
+		"sourceComments.variableSeparator": "、",
+		"sourceComments.variableUrl": "{url}（問題の URL）",
+		"sourceComments.variableTask": "{task}（問題の ID）",
+		"sourceComments.variableTaskNumber": "{task}（問題の No）",
+		"sourceComments.variableContest": "{contest}（コンテストの ID）",
+		"sourceComments.variableCourse": "{contest}（コースの ID。番号の問題では空）",
+		"sourceComments.variableTitle": "{title}（問題名）",
+		"sourceComments.variableDate": "{date}（今日の日付）",
 		"sourceComments.notInserted": "コメントを挿入していません",
 		"sourceComments.unsupported": "この言語はコメントの書き方が分からないので、挿入していません。",
 		"taskStatus.title": "提出結果による問題の色分け",
@@ -8370,6 +8445,24 @@ ${reason}`
 		}
 	}
 
+	// CpToolkit/src/adapters/page/problem-heading.ts
+	function headingText2(selector) {
+		const heading = document.querySelector(selector);
+		if (!heading) return "";
+		return [...heading.childNodes]
+			.filter((node) => node.nodeType === Node.TEXT_NODE)
+			.map((node) => node.textContent ?? "")
+			.join("")
+			.trim();
+	}
+
+	function problemHeading(headingSelector, taskSelector) {
+		const control = taskSelector ? document.querySelector(taskSelector) : null;
+		if (control instanceof HTMLSelectElement)
+			return control.value ? (control.selectedOptions[0]?.textContent ?? "") : "";
+		return headingSelector ? headingText2(headingSelector) : "";
+	}
+
 	// CpToolkit/src/adapters/judges/yukicoder.ts
 	var EDITOR_CONTENT = ".cm-source-editor .cm-content";
 
@@ -8394,6 +8487,12 @@ ${reason}`
 				testButtons: document.querySelector("#submit_form"),
 				results: document.querySelector("#content"),
 			};
+		}
+
+		taskUri() {
+			const number = /^No\.(\d+)/.exec(headingText2("#content h3"))?.[1];
+			if (!number || !/^\/problems\/(?:no\/)?\d+\/?$/.test(location.pathname)) return location.href;
+			return `${location.origin}/problems/no/${number}`;
 		}
 
 		get languageSelect() {
@@ -9317,6 +9416,9 @@ ${reason}`
 	}
 
 	function codeforcesTaskUri(selected) {
+		if (/\/problem\/(?:\d+\/)?[a-z]\d*\/?$/i.test(location.pathname)) return location.href.split("#")[0];
+		const code = /^(\d+)([a-z]\d*)$/i.exec(selected);
+		if (code) return `${location.origin}/problemset/problem/${code[1]}/${code[2].toUpperCase()}`;
 		if (!/^[a-z]\d*$/i.test(selected)) return null;
 		const contest = /^(.*\/(?:contest|gym)\/\d+)\/submit\/?$/.exec(location.pathname);
 		return contest ? `${location.origin}${contest[1]}/problem/${selected}` : null;
@@ -9364,6 +9466,7 @@ ${reason}`
 		let holding = false;
 		return {
 			task,
+			title: () => problemHeading(target.problemTitle, target.taskSelect),
 			language,
 			contextKey(editor) {
 				const selected = language(editor);
@@ -15442,113 +15545,6 @@ ${efficient_layout_default}`);
 		};
 	}
 
-	// CpToolkit/src/features/source-comments/session.ts
-	function initialSelection(snippets, kind, task, language) {
-		if (kind !== "template" && snippets.overrides[kind][task]) return {type: "override"};
-		const items = snippets.items.filter((item) => item.kind === kind);
-		const fallback =
-			kind === "template" && language !== null ? items.find((item) => item.language === language) : items[0];
-		const item = selectedSnippet(snippets, kind, language) ?? fallback;
-		return item ? {type: "item", id: item.id} : {type: "draft"};
-	}
-
-	function createSnippetSession({store, task, language, onWrite}, first) {
-		let kind = first;
-		let selection = {type: "draft"};
-		const write = (change) => {
-			store.update(change);
-			onWrite();
-		};
-		const add = (draft) =>
-			write((snippets) => {
-				const added = addSnippet(snippets, draft);
-				selection = {type: "item", id: added.id};
-				return added.snippets;
-			});
-		const currentItem = (snippets) => {
-			const current = selection;
-			return current.type === "item" ? snippets.items.find((item) => item.id === current.id) : undefined;
-		};
-		const reset = (next) => {
-			kind = next;
-			selection = initialSelection(store.read(), kind, task(), language());
-		};
-		return {
-			get kind() {
-				return kind;
-			},
-			get selection() {
-				return selection;
-			},
-			showTab: reset,
-			reload: () => reset(kind),
-			select(next) {
-				selection = next;
-			},
-			view(snippets) {
-				const item = currentItem(snippets);
-				const override =
-					kind !== "template" && selection.type === "override" ? snippets.overrides[kind][task()] : undefined;
-				const body = override ?? item;
-				return {
-					kind,
-					type: selection.type,
-					name: item?.name ?? "",
-					language: item?.language ?? (kind === "template" ? (language() ?? "cpp") : ALL_LANGUAGES),
-					text: body?.text ?? "",
-					commentOut: body?.commentOut ?? true,
-					...(body?.multiline !== undefined && {multiline: body.multiline}),
-					used: item !== undefined && isUsed(snippets, item),
-					canOverride:
-						kind !== "template" &&
-						selection.type !== "override" &&
-						snippets.overrides[kind][task()] === undefined,
-				};
-			},
-			save({name, language: target, ...body}) {
-				const slot = kind;
-				if (slot !== "template" && selection.type === "override") {
-					write((snippets) => setOverride(snippets, slot, task(), body));
-				} else if (selection.type === "item") {
-					const {id} = selection;
-					write((snippets) => updateSnippet(snippets, id, {name, language: target, ...body}));
-				} else {
-					if (!body.text.trim() && !name) return false;
-					add({kind, name, language: target, ...body});
-				}
-				return true;
-			},
-			use(used) {
-				const item = currentItem(store.read());
-				if (item) write((snippets) => useSnippet(snippets, item.id, used));
-			},
-			duplicate(untitled) {
-				const item = currentItem(store.read());
-				if (!item) return;
-				const {id: _id, ...draft} = item;
-				add({...draft, name: `${item.name || untitled} (2)`});
-			},
-			remove() {
-				const item = currentItem(store.read());
-				if (!item) return;
-				write((snippets) => removeSnippet(snippets, item.id));
-				reset(kind);
-			},
-			override({name: _name, language: _language, ...body}) {
-				const slot = kind;
-				if (slot === "template") return;
-				write((snippets) => setOverride(snippets, slot, task(), body));
-				selection = {type: "override"};
-			},
-			revert() {
-				const slot = kind;
-				if (slot === "template") return;
-				write((snippets) => setOverride(snippets, slot, task(), null));
-				reset(kind);
-			},
-		};
-	}
-
 	// CpToolkit/src/features/source-comments/snippet-list.ts
 	function languageName(translate, language) {
 		if (language === ALL_LANGUAGES) return translate("sourceComments.allLanguages");
@@ -15557,11 +15553,14 @@ ${efficient_layout_default}`);
 
 	function createSnippetList({translate, onSelect}) {
 		const element = h("nav", {className: "snippet-list"});
-		const entry = (label, selection, current, used) => {
+		const entry = (label, selection, current, used, siteOnly = false) => {
 			const button = h(
 				"button",
 				{type: "button", className: "snippet-entry", onclick: () => onSelect(selection)},
 				h("span", {className: "snippet-entry-name", textContent: label}),
+				...(siteOnly
+					? [h("span", {className: "snippet-site-only", textContent: translate("sourceComments.siteOnly")})]
+					: []),
 				...(used
 					? [h("span", {className: "snippet-used", textContent: translate("sourceComments.used")})]
 					: []),
@@ -15571,9 +15570,9 @@ ${efficient_layout_default}`);
 		};
 		return {
 			element,
-			render({snippets, kind, task, selection}) {
+			render({snippets, kind, site, current: onCurrentSite, task, selection}) {
 				const children = [];
-				if (kind !== "template" && snippets.overrides[kind][task]) {
+				if (kind !== "template" && onCurrentSite && snippets.overrides[kind][task]) {
 					children.push(
 						entry(
 							translate("sourceComments.overrideEntry"),
@@ -15583,7 +15582,7 @@ ${efficient_layout_default}`);
 						),
 					);
 				}
-				const items = snippets.items.filter((item) => item.kind === kind);
+				const items = snippets.items.filter((item) => item.kind === kind && (!item.site || item.site === site));
 				const languages = [ALL_LANGUAGES, ...languageCatalog.families.map(({id}) => id)];
 				for (const language of languages) {
 					const group = items.filter((item) => item.language === language);
@@ -15591,11 +15590,13 @@ ${efficient_layout_default}`);
 					children.push(h("h4", {textContent: languageName(translate, language)}));
 					for (const item of group) {
 						const current = selection.type === "item" && selection.id === item.id;
+						const used = selectedSnippet(snippets, kind, item.language, site)?.id === item.id;
 						const button = entry(
 							item.name || translate("sourceComments.untitled"),
 							{type: "item", id: item.id},
 							current,
-							isUsed(snippets, item),
+							used,
+							item.site !== undefined,
 						);
 						button.dataset.id = item.id;
 						children.push(button);
@@ -15614,6 +15615,7 @@ ${efficient_layout_default}`);
 	}
 
 	// CpToolkit/src/features/source-comments/snippet-editor.ts
+	var ALL_SITES2 = "all";
 	var PLACEHOLDERS = {
 		template: "sourceComments.templatePlaceholder",
 		header: "sourceComments.placeholder",
@@ -15639,6 +15641,12 @@ ${efficient_layout_default}`);
 		name.setAttribute("aria-label", translate("sourceComments.name"));
 		const language = h("select", {className: "snippet-language"});
 		language.setAttribute("aria-label", translate("sourceComments.language"));
+		const site = h("select", {className: "snippet-site"});
+		site.setAttribute("aria-label", translate("sourceComments.site"));
+		site.append(
+			h("option", {value: ALL_SITES2, textContent: translate("sourceComments.allSites")}),
+			...options.sites.map(({id, name: textContent}) => h("option", {value: id, textContent})),
+		);
 		const textarea = h("textarea", {className: "snippet-text", spellcheck: false, wrap: "off"});
 		textarea.addEventListener("keydown", (event) => insertTab(textarea, event));
 		const checkbox = (className, label, onChange) => {
@@ -15648,10 +15656,10 @@ ${efficient_layout_default}`);
 		const use = checkbox("snippet-use", "sourceComments.use", options.onUse);
 		const commentOut = checkbox("snippet-comment-out", "sourceComments.commentOut", onCommit);
 		const multiline = checkbox("snippet-multiline", "sourceComments.multiline", onCommit);
-		for (const field of [name, textarea, language, commentOut.input, multiline.input]) {
+		for (const field of [name, textarea, language, site, commentOut.input, multiline.input]) {
 			field.addEventListener("input", onInput);
 		}
-		for (const field of [name, textarea, language]) field.addEventListener("change", onCommit);
+		for (const field of [name, textarea, language, site]) field.addEventListener("change", onCommit);
 		const button = (className, label, onclick) => {
 			return h("button", {type: "button", className, textContent: translate(label), onclick});
 		};
@@ -15660,10 +15668,10 @@ ${efficient_layout_default}`);
 		const override = button("snippet-override", "sourceComments.override", options.onOverride);
 		const revert = button("snippet-revert", "sourceComments.revert", options.onRevert);
 		const note = h("p", {className: "snippet-note", textContent: translate("sourceComments.overrideNote")});
-		const header = h("div", {className: "snippet-row snippet-header"}, name, language);
+		const header = h("div", {className: "snippet-row snippet-header"}, name, language, site);
 		const checks = h("div", {className: "snippet-row"}, use.element, commentOut.element, multiline.element);
 		const actions = h("div", {className: "snippet-row"}, duplicate, remove, override, revert);
-		const variables = h("p", {className: "snippet-help", textContent: translate("sourceComments.variables")});
+		const variables = h("p", {className: "snippet-help"});
 		const setLanguages = (kind) => {
 			const ids = [
 				...(kind === "template" ? [] : [ALL_LANGUAGES]),
@@ -15679,6 +15687,7 @@ ${efficient_layout_default}`);
 				setLanguages(view.kind);
 				name.value = view.name;
 				language.value = view.language;
+				site.value = view.site;
 				textarea.value = view.text;
 				textarea.placeholder = translate(PLACEHOLDERS[view.kind]);
 				commentOut.input.checked = view.commentOut;
@@ -15702,13 +15711,211 @@ ${efficient_layout_default}`);
 				return {
 					name: name.value.trim(),
 					language: language.value,
+					site: site.value,
 					text: textarea.value,
 					commentOut: commentOut.input.checked,
 					multiline: multiline.input.checked,
 				};
 			},
 			focus: () => textarea.focus(),
+			setVariables(text) {
+				variables.textContent = text;
+			},
 		};
+	}
+
+	// CpToolkit/src/features/source-comments/session.ts
+	function initialSelection(snippets, kind, language, site, override) {
+		if (override) return {type: "override"};
+		const items = snippets.items.filter((item) => item.kind === kind && (!item.site || item.site === site));
+		const fallback =
+			kind === "template" && language !== null ? items.find((item) => item.language === language) : items[0];
+		const item = selectedSnippet(snippets, kind, language, site) ?? fallback;
+		return item ? {type: "item", id: item.id} : {type: "draft"};
+	}
+
+	function createSnippetSession({store, task, language, onWrite, currentSite}, first) {
+		let kind = first;
+		let site = currentSite;
+		let selection = {type: "draft"};
+		const write = (change) => {
+			store.update(change);
+			onWrite();
+		};
+		const add = (draft) =>
+			write((snippets) => {
+				const added = addSnippet(snippets, draft);
+				selection = {type: "item", id: added.id};
+				return added.snippets;
+			});
+		const currentItem = (snippets) => {
+			const current = selection;
+			return current.type === "item" ? snippets.items.find((item) => item.id === current.id) : undefined;
+		};
+		const reset = (next) => {
+			kind = next;
+			const snippets = store.read();
+			const override =
+				kind !== "template" && site === currentSite && snippets.overrides[kind][task()] !== undefined;
+			selection = initialSelection(snippets, kind, language(), site, override);
+		};
+		return {
+			get kind() {
+				return kind;
+			},
+			get site() {
+				return site;
+			},
+			get selection() {
+				return selection;
+			},
+			showTab: reset,
+			reload() {
+				site = currentSite;
+				reset(kind);
+			},
+			showSite(next) {
+				site = next;
+				reset(kind);
+			},
+			setAutoInsert(enabled) {
+				write((snippets) => setAutoInsert(snippets, site, enabled));
+			},
+			select(next) {
+				selection = next;
+			},
+			view(snippets) {
+				const item = currentItem(snippets);
+				const override =
+					kind !== "template" && selection.type === "override" ? snippets.overrides[kind][task()] : undefined;
+				const body = override ?? item;
+				return {
+					kind,
+					type: selection.type,
+					name: item?.name ?? "",
+					language: item?.language ?? (kind === "template" ? (language() ?? "cpp") : ALL_LANGUAGES),
+					text: body?.text ?? "",
+					commentOut: body?.commentOut ?? true,
+					...(body?.multiline !== undefined && {multiline: body.multiline}),
+					site: item ? (item.site ?? ALL_SITES2) : site,
+					used: item !== undefined && isUsed(snippets, item),
+					canOverride:
+						kind !== "template" &&
+						site === currentSite &&
+						selection.type !== "override" &&
+						snippets.overrides[kind][task()] === undefined,
+				};
+			},
+			save({name, language: target, site: owner, ...body}) {
+				const slot = kind;
+				const siteId = owner === ALL_SITES2 ? undefined : owner;
+				if (slot !== "template" && selection.type === "override") {
+					write((snippets) => setOverride(snippets, slot, task(), body));
+					return true;
+				}
+				if (selection.type === "item") {
+					const {id} = selection;
+					write((snippets) => updateSnippet(snippets, id, {name, language: target, site: siteId, ...body}));
+				} else {
+					if (!body.text.trim() && !name) return false;
+					add({kind, name, language: target, ...(siteId && {site: siteId}), ...body});
+				}
+				if (siteId) site = siteId;
+				return true;
+			},
+			use(used) {
+				const item = currentItem(store.read());
+				if (item) write((snippets) => useSnippet(snippets, item.id, used));
+			},
+			duplicate(untitled) {
+				const item = currentItem(store.read());
+				if (!item) return;
+				const {id: _id, ...draft} = item;
+				add({...draft, name: `${item.name || untitled} (2)`});
+			},
+			remove() {
+				const item = currentItem(store.read());
+				if (!item) return;
+				write((snippets) => removeSnippet(snippets, item.id));
+				reset(kind);
+			},
+			override({name: _name, language: _language, site: _site, ...body}) {
+				const slot = kind;
+				if (slot === "template") return;
+				write((snippets) => setOverride(snippets, slot, task(), body));
+				selection = {type: "override"};
+			},
+			revert() {
+				const slot = kind;
+				if (slot === "template") return;
+				write((snippets) => setOverride(snippets, slot, task(), null));
+				reset(kind);
+			},
+		};
+	}
+
+	// CpToolkit/src/domain/source/variables.ts
+	var PROBLEM_URL_PATTERNS = {
+		atcoder: /\/contests\/(?<contest>[^/]+)\/tasks\/(?<task>[^/]+)\/?$/,
+		codeforces: /\/(?:contest|gym|problemset\/problem)\/(?<contest>\d+)(?:\/problem)?\/(?<task>[A-Za-z]\d*)\/?$/,
+		yukicoder: /\/problems\/(?:no\/)?(?<task>\d+)\/?$/,
+		aoj: /\/(?<task>(?:(?<contest>[A-Z]+\d*)_\d+_[A-Z])|\d{4})\/?$/,
+		libraryChecker: /\/problem\/(?<task>[^/]+)\/?$/,
+	};
+
+	function problemIds(judgeId, pathname) {
+		const pattern = PROBLEM_URL_PATTERNS[judgeId];
+		if (!pattern) return {task: pathname.split("/").filter(Boolean).at(-1) ?? "", contest: ""};
+		const groups = pattern.exec(pathname)?.groups;
+		return {task: groups?.["task"] ?? "", contest: groups?.["contest"] ?? ""};
+	}
+
+	var TITLE_PREFIXES = {
+		atcoder: /^(?:[A-Z]{1,2}\d*|Ex)\s+-\s+/,
+		codeforces: /^[A-Z]\d*(?:\.| -)\s+/,
+	};
+
+	function problemTitle(judgeId, heading) {
+		const text = heading.replace(/\s+/g, " ").trim();
+		const prefix = TITLE_PREFIXES[judgeId];
+		return prefix ? text.replace(prefix, "") : text;
+	}
+
+	function localDate(now) {
+		const pad = (value) => String(value).padStart(2, "0");
+		return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+	}
+
+	// CpToolkit/src/features/source-comments/variables.ts
+	function problemVariables(judge, url, heading) {
+		const ids = () => problemIds(judge.id, new URL(url, location.href).pathname);
+		const values = {
+			url: () => url,
+			task: () => ids().task,
+			contest: () => ids().contest,
+			title: () => problemTitle(judge.id, heading),
+			date: () => localDate(new Date()),
+		};
+		return Object.fromEntries((judge.variables ?? []).map((name) => [name, values[name]()]));
+	}
+
+	var LABELS = {
+		url: "sourceComments.variableUrl",
+		task: "sourceComments.variableTask",
+		contest: "sourceComments.variableContest",
+		title: "sourceComments.variableTitle",
+		date: "sourceComments.variableDate",
+	};
+	var SITE_LABELS = {
+		yukicoder: {task: "sourceComments.variableTaskNumber"},
+		aoj: {contest: "sourceComments.variableCourse"},
+	};
+
+	function describeVariables(translate, {id, name, variables = []}) {
+		const list = variables.map((variable) => translate(SITE_LABELS[id]?.[variable] ?? LABELS[variable]));
+		return translate("sourceComments.variables")
+			.replace("{site}", name)
+			.replace("{list}", () => list.join(translate("sourceComments.variableSeparator")));
 	}
 
 	// CpToolkit/src/features/source-comments/source-comments.css
@@ -15721,6 +15928,24 @@ ${efficient_layout_default}`);
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
+}
+
+.site-tabs {
+	margin-bottom: 0;
+}
+
+.snippet-auto {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 12px;
+	font-size: 13px;
+}
+
+.snippet-auto label {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
 }
 
 .snippet-tabs {
@@ -15792,6 +16017,13 @@ ${efficient_layout_default}`);
 	font-size: 11px;
 }
 
+.snippet-site-only {
+	flex-shrink: 0;
+	margin-left: auto;
+	color: var(--cp-text-muted);
+	font-size: 11px;
+}
+
 .snippet-list .snippet-new {
 	justify-content: flex-start;
 	margin-top: 8px;
@@ -15824,6 +16056,7 @@ ${efficient_layout_default}`);
 
 .snippet-name,
 .snippet-language,
+.snippet-site,
 .snippet-text {
 	padding: 4px 8px;
 	border: 1px solid var(--cp-border);
@@ -15908,13 +16141,13 @@ ${efficient_layout_default}`);
 	var TOAST_DURATION_MS3 = 1e4;
 
 	function createCommentPanel(options) {
-		const {store, translate, task, templates, defaultMultiline, onChange} = options;
-		const kinds = SNIPPET_KINDS.filter((kind) => templates || kind !== "template");
-		const title = templates ? "sourceComments.panel" : "sourceComments.panelAffixOnly";
+		const {store, translate, task, site: currentSite, defaultMultiline, onChange} = options;
+		const title = "sourceComments.panel";
 		const modal = createModal({
 			title: translate(title),
 			closeLabel: translate("settings.close"),
-			css: source_comments_default,
+			css: `${site_tabs_default}
+${source_comments_default}`,
 		});
 		let dirty = false;
 		const button = h("button", {
@@ -15926,7 +16159,7 @@ ${efficient_layout_default}`);
 		const updateButton = () => {
 			const snippets = store.read();
 			const filled = ["header", "footer"].some((slot) =>
-				effectiveAffix(snippets, slot, task(), options.language())?.text.trim(),
+				effectiveAffix(snippets, slot, task(), options.language(), currentSite)?.text.trim(),
 			);
 			button.classList.toggle("btn-info", filled);
 			button.classList.toggle("btn-default", !filled);
@@ -15943,7 +16176,7 @@ ${efficient_layout_default}`);
 		});
 		const hint = h("span", {className: "snippet-hint"});
 		const primary = h("button", {type: "button", className: "primary", onclick: () => run()});
-		const tabs = kinds.map((value) => {
+		const tabs = SNIPPET_KINDS.map((value) => {
 			const tab = h("button", {
 				type: "button",
 				textContent: translate(TAB_LABELS[value]),
@@ -15957,26 +16190,52 @@ ${efficient_layout_default}`);
 				store,
 				task,
 				language: options.language,
+				currentSite,
 				onWrite() {
 					setStatus("sourceComments.saved");
 					updateButton();
 					onChange();
 				},
 			},
-			kinds[0],
+			"template",
 		);
-		const renderList = (snippets) =>
-			list.render({snippets, kind: session.kind, task: task(), selection: session.selection});
+		const siteTabs = createSiteTabs({
+			label: translate("settings.sites"),
+			current: currentSite,
+			onSelect: (id) => showSite(id),
+		});
+		const autoInsert = h("input", {
+			type: "checkbox",
+			className: "snippet-auto-insert",
+			onchange: () => session.setAutoInsert(autoInsert.checked),
+		});
+		const autoInsertLabel = h("span");
+		const autoInsertRow = h(
+			"div",
+			{className: "snippet-auto"},
+			h("label", {}, autoInsert, autoInsertLabel),
+			h("span", {className: "snippet-hint", textContent: translate("sourceComments.autoInsertNote")}),
+		);
+		const renderAround = (snippets) => {
+			const {kind, site, selection} = session;
+			const isTemplate = kind === "template";
+			for (const tab of tabs) tab.setAttribute("aria-selected", String(tab.dataset.tab === kind));
+			siteTabs.render(judges, site);
+			list.render({snippets, kind, site, current: site === currentSite, task: task(), selection});
+			autoInsertRow.hidden = !isTemplate;
+			autoInsert.checked = isAutoInsert(snippets, site);
+			const judge = judges.find(({id}) => id === site);
+			autoInsertLabel.textContent = translate("sourceComments.autoInsert").replace("{site}", judge.name);
+			editor.setVariables(describeVariables(translate, judge));
+			primary.hidden = !isTemplate && site !== currentSite;
+			hint.hidden = primary.hidden;
+			primary.textContent = translate(isTemplate ? "sourceComments.insert" : "sourceComments.apply");
+			hint.textContent = translate(isTemplate ? "sourceComments.insertHint" : "sourceComments.applyHint");
+		};
 		const show = () => {
 			const snippets = store.read();
-			const {kind} = session;
-			for (const tab of tabs) tab.setAttribute("aria-selected", String(tab.dataset.tab === kind));
-			renderList(snippets);
+			renderAround(snippets);
 			editor.show(session.view(snippets));
-			primary.textContent = translate(kind === "template" ? "sourceComments.insert" : "sourceComments.apply");
-			hint.textContent = translate(
-				kind === "template" ? "sourceComments.insertHint" : "sourceComments.applyHint",
-			);
 			dirty = false;
 		};
 		const commit = () => {
@@ -15984,7 +16243,7 @@ ${efficient_layout_default}`);
 			dirty = false;
 			if (!session.save(editor.read())) return setStatus(null);
 			const snippets = store.read();
-			renderList(snippets);
+			renderAround(snippets);
 			editor.showControls(session.view(snippets));
 		};
 		const select = (next) => {
@@ -15998,6 +16257,11 @@ ${efficient_layout_default}`);
 			session.showTab(next);
 			show();
 		};
+		const showSite = (next) => {
+			commit();
+			session.showSite(next);
+			show();
+		};
 		const discard = (action) => {
 			dirty = false;
 			action();
@@ -16006,6 +16270,7 @@ ${efficient_layout_default}`);
 		const list = createSnippetList({translate, onSelect: select});
 		const editor = createSnippetEditor({
 			translate,
+			sites: judges,
 			defaultMultiline,
 			onInput() {
 				dirty = true;
@@ -16039,6 +16304,7 @@ ${efficient_layout_default}`);
 		const run = () => {
 			commit();
 			if (session.kind !== "template") {
+				if (session.site !== currentSite) return;
 				options.onApply();
 				modal.close();
 				return;
@@ -16049,7 +16315,9 @@ ${efficient_layout_default}`);
 			options.onInsertTemplate(text);
 		};
 		modal.body.append(
+			siteTabs.element,
 			h("div", {className: "snippet-tabs", role: "tablist"}, ...tabs),
+			autoInsertRow,
 			h("div", {className: "snippet-layout"}, list.element, editor.element),
 		);
 		modal.footer.append(status, warning, h("span", {className: "comment-spacer"}), hint, primary);
@@ -16067,7 +16335,7 @@ ${efficient_layout_default}`);
 				setStatus("sourceComments.saved");
 			} else if (combo === "Alt+N") select({type: "draft"});
 			else if (tab) {
-				const next = kinds[Number(tab[1]) - 1];
+				const next = SNIPPET_KINDS[Number(tab[1]) - 1];
 				if (next) showTab(next);
 			} else return;
 			event.preventDefault();
@@ -16115,8 +16383,6 @@ ${efficient_layout_default}`);
 		routes: SUBMISSION_ROUTES,
 		phase: "ready",
 		options: {
-			templates: option.boolean(true, "sourceComments.templates"),
-			autoInsert: shownWhen(option.boolean(false, "sourceComments.autoInsert"), "templates", true),
 			style: option.select("line", "sourceComments.style", [
 				{value: "line", label: "sourceComments.styleLine"},
 				{value: "block", label: "sourceComments.styleBlock"},
@@ -16138,6 +16404,7 @@ ${efficient_layout_default}`);
 			const {options, judge, localRunner, editors, paste, state, translate, submissionForm} = services;
 			const target = judge?.submission;
 			if (!target) return;
+			const site = judge.id;
 			const form = await submissionForm(target);
 			const lookup = {delayMs: EDITOR_SETUP_DELAY_MS};
 			const editor = await editors.locate(target, lookup);
@@ -16160,19 +16427,9 @@ ${efficient_layout_default}`);
 				const family = familyOf();
 				return family ? commentSyntaxOf(languageCatalog, family) : null;
 			};
-			const fill = (text) => {
-				const url = form.task();
-				const page = new URL(url, location.href);
-				const task = (page.hash.slice(1) || page.pathname).split("/").filter(Boolean).at(-1) ?? "";
-				const contest =
-					contestIdOf(page.pathname) ??
-					(judge?.id === "codeforces"
-						? /\/(?:contest|gym|problemset\/problem)\/(\d+)(?:\/|$)/.exec(page.pathname)?.[1]
-						: undefined);
-				return fillVariables(text, {url, task, contest: contest ?? ""});
-			};
+			const fill = (text) => fillVariables(text, problemVariables(judge, form.task(), form.title()));
 			const render = (slot) => {
-				const body = effectiveAffix(store.read(), slot, form.task(), familyOf());
+				const body = effectiveAffix(store.read(), slot, form.task(), familyOf(), site);
 				const filled = body ? fill(body.text.trimEnd()) : "";
 				if (!body || !filled) return "";
 				if (!body.commentOut)
@@ -16256,10 +16513,9 @@ ${efficient_layout_default}`);
 				});
 			const isUntouched = () => autoInserted !== null && normalizeNewlines(editor.getValue()) === autoInserted;
 			const autoInsert = () => {
-				if (!options.templates || !options.autoInsert || (editor.getValue().trim() && !isUntouched()))
-					return false;
+				if (!isAutoInsert(store.read(), site) || (editor.getValue().trim() && !isUntouched())) return false;
 				const family = familyOf();
-				const template = family === null ? null : selectedSnippet(store.read(), "template", family);
+				const template = family === null ? null : selectedSnippet(store.read(), "template", family, site);
 				if (!template?.text.trim()) return false;
 				insertTemplate(template.text).then((inserted) => {
 					if (inserted) autoInserted = normalizeNewlines(editor.getValue());
@@ -16271,7 +16527,7 @@ ${efficient_layout_default}`);
 				translate,
 				task: form.task,
 				language: familyOf,
-				templates: options.templates,
+				site,
 				defaultMultiline,
 				notification: options.notification,
 				onChange: refresh,
@@ -18354,11 +18610,11 @@ ${wide_layout_default}`);
 		standingsLap,
 		tessokuDifficulty,
 		ratingGraph,
-		localRunner,
-		keyboardShortcuts,
-		submissionHelper,
 		easyTest,
+		submissionHelper,
+		keyboardShortcuts,
 		paizaLanguage,
+		localRunner,
 	];
 
 	// CpToolkit/src/app/bootstrap.ts

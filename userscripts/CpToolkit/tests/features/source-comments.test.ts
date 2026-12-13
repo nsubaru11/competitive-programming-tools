@@ -19,9 +19,10 @@ const target = {
 	editor: "ace",
 	editorElements: ["#editor"],
 	shortcut: "Ctrl+Shift+Enter",
-	submitButtons: ["#submit"]
+	submitButtons: ["#submit"],
+	problemTitle: "#main-container span.h2"
 } as const;
-const judge = {id: "atcoder", name: "AtCoder", matches: [], routes: {}, navigationLists: [], submission: target};
+const judge = {id: "atcoder", name: "AtCoder", matches: [], routes: {}, navigationLists: [], variables: ["url", "task", "contest", "title", "date"], submission: target} as const;
 const taskUrl = "https://atcoder.jp/contests/abc1/tasks/abc1_a";
 
 const offline = new LocalRunnerClient(new FakeHttpClient(() => ({status: 500, text: ""})), () => null);
@@ -587,6 +588,18 @@ describe("sourceComments", () => {
 		expect([...panelRoot().querySelectorAll(".snippet-entry-name")].map((entry) => entry.textContent)).toEqual(["saved", "名称未設定"]);
 	});
 
+	test("サイトの変数を置き換え、定義に無い変数は書いたまま残す", async () => {
+		const context = createContext();
+		document.body.insertAdjacentHTML("beforeend", '<div id="main-container"><span class="h2">A - Sum<a>Copy</a></span></div>');
+		await sourceComments.run(undefined, createFakeServices(context.services));
+		await flush();
+		openPanel();
+		setText(0, "{contest} {title} {date} {unknown}");
+		await context.pasteCode("code\n");
+		expect(context.code()).toMatch(/^\/\/ abc1 Sum \d{4}-\d{2}-\d{2} \{unknown\}\ncode\n$/);
+		expect(find(".snippet-help").textContent).toContain("{title}（問題名）");
+	});
+
 	test("テンプレートを挿入し、ヘッダーとフッターを付ける", async () => {
 		const context = await open();
 		setText(0, "{task}");
@@ -618,8 +631,9 @@ describe("sourceComments", () => {
 		const first = await open();
 		addTemplate("java template");
 		addTemplate("python template", "python3");
+		toggle(find<HTMLInputElement>(".snippet-auto-insert"), true);
 
-		const context = await reopen(first.state, taskUrl, {autoInsert: true});
+		const context = await reopen(first.state);
 		expect(context.code()).toBe("java template\n");
 		await context.changeLanguage(python);
 		await flush();
@@ -639,10 +653,38 @@ describe("sourceComments", () => {
 		expect(context.code()).toBe("");
 	});
 
-	test("テンプレートを使わない設定では、ヘッダーとフッターだけを扱う", async () => {
-		await open({templates: false});
-		expect(document.querySelector(".editor-buttons button")?.textContent).toBe("Header/Footer");
-		expect([...panelRoot().querySelectorAll<HTMLElement>("[data-tab]")].map((tab) => tab.dataset.tab)).toEqual(["header", "footer"]);
+	test("サイトのタブで、ほかのサイトの内容を見て挿入できる", async () => {
+		const context = await open();
+		addTemplate("for atcoder");
+		expect(find<HTMLSelectElement>(".snippet-site").value).toBe("atcoder");
+		click('[data-site="codeforces"]');
+		expect(panelRoot().querySelectorAll(".snippet-entry")).toHaveLength(0);
+		addTemplate("for codeforces");
+		expect(find<HTMLSelectElement>(".snippet-site").value).toBe("codeforces");
+		click(".modal-footer .primary");
+		await flush();
+		expect(context.code()).toBe("for codeforces\n");
+	});
+
+	test("サイト専用の内容は、そのサイトで共通の内容より優先する", async () => {
+		const context = await open();
+		setText(0, "common");
+		type(fields().language, "all");
+		type(find<HTMLSelectElement>(".snippet-site"), "all");
+		click(".snippet-new");
+		type(fields().textarea, "only codeforces");
+		type(find<HTMLSelectElement>(".snippet-site"), "codeforces");
+		// ほかのサイト専用にすると、そのサイトのタブへ移る
+		expect(find('[data-site="codeforces"]').getAttribute("aria-selected")).toBe("true");
+		expect(find<HTMLButtonElement>(".modal-footer .primary").hidden).toBe(true);
+		await context.pasteCode("code\n");
+		expect(context.code()).toBe("// common\ncode\n");
+
+		click('[data-site="atcoder"]');
+		click(".snippet-new");
+		type(fields().textarea, "only atcoder");
+		await context.pasteCode("code\n");
+		expect(context.code()).toBe("// only atcoder\ncode\n");
 	});
 
 	test("Ctrl+S で保存し、Alt+数字でタブを切り替える", async () => {

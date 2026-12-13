@@ -23,12 +23,17 @@ routes:
   virtual: '^/contests/[^/]+/virtual/?(\?|$)'
   user: '^/users/[^/?#]+/?(\?(?!.*graph=(rank|dist)).*)?$'
 
+# テンプレートなどで置き換える変数
+variables: [url, task, contest, title, date]
+
 # 設定画面へのリンクを追加するメニュー。ヘッダーの形が2種類あるため上から順に探す
 navigationLists:
   - '#navbar-collapse .navbar-right'  # コンテストのページ
   - '#header .header-page'            # それ以外のページ
 
 submission:
+  # 問題名を持つ見出し
+  problemTitle: '#main-container span.h2'
   editor: ace
   editorElements: ['#editor']
   textarea: '#plain-textarea'

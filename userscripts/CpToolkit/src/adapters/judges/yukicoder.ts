@@ -1,6 +1,7 @@
 import type {JudgeMounts, SampleBlockRef, SampleCase} from "@application/ports/judge-site";
 import type {PageBridge} from "@application/ports/page-bridge";
 import {type CodeMirrorContent, type CodeMirrorView, pageGlobals} from "@adapters/page/globals";
+import {headingText} from "@adapters/page/problem-heading";
 import {JudgeSiteBase} from "./site-base";
 
 const EDITOR_CONTENT = ".cm-source-editor .cm-content";
@@ -27,6 +28,13 @@ export class YukicoderSite extends JudgeSiteBase {
 			testButtons: document.querySelector("#submit_form"),
 			results: document.querySelector("#content"),
 		};
+	}
+
+	/** 同じ問題に問題 ID の URL と No の URL があるので、No の URL にそろえる。 */
+	override taskUri(): string {
+		const number = /^No\.(\d+)/.exec(headingText("#content h3"))?.[1];
+		if (!number || !/^\/problems\/(?:no\/)?\d+\/?$/.test(location.pathname)) return location.href;
+		return `${location.origin}/problems/no/${number}`;
 	}
 
 	protected get languageSelect(): HTMLSelectElement | null {

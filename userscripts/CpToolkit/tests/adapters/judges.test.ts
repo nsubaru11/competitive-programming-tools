@@ -6,6 +6,7 @@ import {languagesOf} from "@adapters/judges/languages";
 import {LibraryCheckerSite} from "@adapters/judges/library-checker";
 import {YukicoderSite} from "@adapters/judges/yukicoder";
 import {parseCodeforcesContestPage} from "@adapters/page/contest-tasks";
+import {createSubmissionForm} from "@adapters/page/submission-form";
 import {judges} from "@catalog/judges";
 import {codeToolAnchor} from "@ui/button/code-tools";
 import {createFakePage, FakeHttpClient} from "../support/fakes";
@@ -260,6 +261,34 @@ describe("YukicoderSite", () => {
 		content.append(document.createElement("div"));
 		await wait();
 		expect(listener).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("問題の URL", () => {
+	const codeforces = judges.find(({id}) => id === "codeforces")!.submission!;
+	const taskAt = async (path: string, form: string): Promise<string> => {
+		history.replaceState(null, "", path);
+		document.body.innerHTML = form;
+		const submission = await createSubmissionForm(codeforces, {judgeId: "codeforces", bridge: createFakePage(), judgeSite: async () => null});
+		return submission.task().slice(location.origin.length);
+	};
+
+	test("Codeforces の問題ページの提出欄は、URL に記号を重ねない", async () => {
+		const hidden = '<input type="hidden" name="submittedProblemIndex" value="A">';
+		expect(await taskAt("/contest/4/problem/A", hidden)).toBe("/contest/4/problem/A");
+		expect(await taskAt("/problemset/problem/4/A", hidden)).toBe("/problemset/problem/4/A");
+	});
+
+	test("Codeforces の提出ページは、選んだ問題の URL にする", async () => {
+		const select = '<select name="submittedProblemIndex"><option value="B" selected>B - Exam</option></select>';
+		expect(await taskAt("/contest/4/submit", select)).toBe("/contest/4/problem/B");
+		expect(await taskAt("/problemset/submit", '<input name="submittedProblemCode" value="4a">')).toBe("/problemset/problem/4/A");
+	});
+
+	test("yukicoder は、問題 ID の URL でも No の URL にそろえる", () => {
+		history.replaceState(null, "", "/problems/527");
+		document.body.innerHTML = '<div id="content"><h3>No.9001 練習問題<button>Copy</button></h3></div>';
+		expect(new YukicoderSite(bridge).taskUri()).toBe(`${location.origin}/problems/no/9001`);
 	});
 });
 

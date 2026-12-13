@@ -2,6 +2,8 @@ import {describe, expect, test} from "bun:test";
 import {fillVariables, insertFooter, insertHeader, isWholeCode, replaceBlock, toComment} from "@domain/source/comment";
 import {withoutPublicTypes} from "@domain/source/java-public";
 import {addSnippet, EMPTY_SNIPPETS, migrateSnippets, selectedSnippet, updateSnippet} from "@domain/source/snippets";
+import {localDate, problemIds, problemTitle} from "@domain/source/variables";
+import {judges} from "@catalog/judges";
 
 describe("ヘッダーとフッター", () => {
 	const c = {line: "//", open: "/*", close: "*/"};
@@ -151,5 +153,49 @@ describe("登録した内容", () => {
 		expect(selectedSnippet(same, "header", "java")?.name).toBe("n");
 		expect(selectedSnippet(same, "footer", "java")).toBeNull();
 		expect(migrateSnippets({header: empty, footer: empty})).toEqual(EMPTY_SNIPPETS);
+	});
+});
+
+describe("サイトごとの変数", () => {
+	test("問題の URL から、問題とコンテストの ID を読む", () => {
+		const cases: Array<[string, string, string, string]> = [
+			["atcoder", "/contests/abc001/tasks/abc001_a", "abc001_a", "abc001"],
+			["atcoder", "/contests/abc001/submit", "", ""],
+			["codeforces", "/contest/4/problem/A", "A", "4"],
+			["codeforces", "/problemset/problem/4/A", "A", "4"],
+			["codeforces", "/group/x/contest/12/problem/B2", "B2", "12"],
+			["codeforces", "/contest/4/submit", "", ""],
+			["yukicoder", "/problems/no/9001", "9001", ""],
+			["aoj", "/courses/lesson/2/ITP1/1/ITP1_1_A", "ITP1_1_A", "ITP1"],
+			["aoj", "/problems/DSL_1_A", "DSL_1_A", "DSL"],
+			["aoj", "/problems/0000", "0000", ""],
+			["libraryChecker", "/problem/aplusb", "aplusb", ""],
+			["paiza", "/works/mondai/abc", "abc", ""],
+		];
+		for (const [judge, path, task, contest] of cases) expect([judge, path, problemIds(judge, path)]).toEqual([judge, path, {task, contest}]);
+	});
+
+	test("問題名は、サイトが付ける記号を除く", () => {
+		expect(problemTitle("atcoder", "A - Welcome to AtCoder")).toBe("Welcome to AtCoder");
+		expect(problemTitle("codeforces", "A. Watermelon")).toBe("Watermelon");
+		expect(problemTitle("codeforces", "B2 - Name")).toBe("Name");
+		expect(problemTitle("yukicoder", " 練習  問題 ")).toBe("練習 問題");
+		expect(problemTitle("libraryChecker", "A + B")).toBe("A + B");
+	});
+
+	test("日付は手元の時刻で YYYY-MM-DD にする", () => {
+		expect(localDate(new Date(2026, 0, 5, 3))).toBe("2026-01-05");
+	});
+
+	test("サイトの定義にある変数の名前は、置き換えられるものだけ", () => {
+		const names = ["url", "task", "contest", "title", "date"];
+		for (const {variables} of judges) expect(variables?.every((name) => names.includes(name))).toBe(true);
+	});
+
+	test("Codeforces の、末尾に記号が重なった URL の内容を引き継ぐ", () => {
+		const body = {text: "x", commentOut: true};
+		const empty = {last: null, presets: [], tasks: {}};
+		const migrated = migrateSnippets({header: {...empty, tasks: {"https://codeforces.com/problemset/problem/4/A#A": body}}, footer: empty});
+		expect(Object.keys(migrated.overrides.header)).toEqual(["https://codeforces.com/problemset/problem/4/A"]);
 	});
 });

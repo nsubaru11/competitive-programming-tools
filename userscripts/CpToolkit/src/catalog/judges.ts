@@ -19,7 +19,8 @@ type RouteIdOf<J extends JudgeData> = J extends unknown ? `${J["id"]}:${Extract<
 /** YAML のルートから生成した ID。存在しないルートを指定するとコンパイルエラーになる。 */
 export type RouteId = RouteIdOf<JudgeData>;
 
-export const judges: readonly JudgeDefinition[] = [atcoder, codeforces, yukicoder, aoj, libraryChecker, paiza];
+// YAML の variables は文字列の配列として読まれるので、型を合わせる。名前はテストで確かめる
+export const judges = [atcoder, codeforces, yukicoder, aoj, libraryChecker, paiza] as readonly JudgeDefinition[];
 
 export const atcoderSampleSelectors: readonly {
 	readonly selector: string;

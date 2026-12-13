@@ -1,3 +1,4 @@
+import type {VariableName} from "@domain/source/variables";
 /** Java の提出を補助するための、サイトごとの情報。 */
 export type SubmissionTarget = {
 	readonly editor: "ace" | "monaco" | "codemirror";
@@ -6,6 +7,8 @@ export type SubmissionTarget = {
 	/** 読み込み直さずに問題を移り、そのたびにエディタを作り直すサイト。 */
 	readonly replacesEditor?: boolean;
 	readonly taskSelect?: string;
+	/** 問題名を持つ見出しのセレクタ。 */
+	readonly problemTitle?: string;
 	/** 整形や復元のボタンを置く場所。before なら、その要素の前に行を足して置く。divided なら、区切った枠に置く。 */
 	readonly codeTools?: {readonly selector: string; readonly before?: boolean; readonly divided?: boolean};
 	readonly submitButtons: readonly string[];
@@ -25,6 +28,8 @@ export type JudgeDefinition = {
 	readonly routes: Readonly<Record<string, string>>;
 	/** 設定画面へのリンクを追加するメニューのセレクタ。上から順に探す。 */
 	readonly navigationLists: readonly string[];
+	/** テンプレートなどで置き換える変数。 */
+	readonly variables?: readonly VariableName[];
 	readonly submission?: SubmissionTarget;
 };
 

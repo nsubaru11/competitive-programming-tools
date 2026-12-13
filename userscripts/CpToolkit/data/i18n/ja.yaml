@@ -195,10 +195,12 @@ sourceComments.runnerHeaderFailed: Local Runner のヘッダーを読めませ�
 sourceComments.placeholder: 参照元の URL など
 sourceComments.commentOut: 挿入時にコメントアウトする
 sourceComments.multiline: 複数行コメントにする
-sourceComments.templates: テンプレートを使う
-sourceComments.autoInsert: エディタが空のときは、テンプレートを自動で挿入する
+sourceComments.autoInsert: "{site} で問題を開いたら、テンプレートを自動で入力する"
+sourceComments.autoInsertNote: エディタが空のときだけ入力します。
+sourceComments.site: 使うサイト
+sourceComments.allSites: すべてのサイト
+sourceComments.siteOnly: 専用
 sourceComments.panel: Template
-sourceComments.panelAffixOnly: Header/Footer
 sourceComments.tabTemplate: テンプレート
 sourceComments.tabHeader: ヘッダー
 sourceComments.tabFooter: フッター
@@ -225,7 +227,15 @@ sourceComments.applyHint: Ctrl+Enter で反映、Ctrl+S で保存
 sourceComments.saved: 保存済み
 sourceComments.unsaved: 未保存
 sourceComments.apply: コードへ反映
-sourceComments.variables: "{url} は問題の URL、{task} は問題の ID、{contest} はコンテストの ID に置き換えます。"
+sourceComments.variables: "{site} で置き換える変数: {list}"
+sourceComments.variableSeparator: 、
+sourceComments.variableUrl: "{url}（問題の URL）"
+sourceComments.variableTask: "{task}（問題の ID）"
+sourceComments.variableTaskNumber: "{task}（問題の No）"
+sourceComments.variableContest: "{contest}（コンテストの ID）"
+sourceComments.variableCourse: "{contest}（コースの ID。番号の問題では空）"
+sourceComments.variableTitle: "{title}（問題名）"
+sourceComments.variableDate: "{date}（今日の日付）"
 sourceComments.notInserted: コメントを挿入していません
 sourceComments.unsupported: この言語はコメントの書き方が分からないので、挿入していません。
 taskStatus.title: 提出結果による問題の色分け

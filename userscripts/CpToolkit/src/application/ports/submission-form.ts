@@ -12,6 +12,8 @@ export type PendingWork = {
 export interface SubmissionForm {
 	/** いま提出しようとしている問題の URL。 */
 	task(): string;
+	/** 表示中か選んでいる問題の見出し。読めなければ空。 */
+	title(): string;
 
 	/** 提出する言語。ページで選んだ言語が分からないサイトでは、エディタの言語の種類から決める。分からなければ null。 */
 	language(editor: CodeEditor): JudgeLanguage | null;

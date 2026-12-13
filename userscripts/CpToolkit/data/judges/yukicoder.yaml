@@ -9,9 +9,14 @@ routes:
   problem: '^/problems/'
   submission: '^/submissions/\d+'
 
+# テンプレートなどで置き換える変数
+variables: [url, task, title, date]
+
 navigationLists: []
 
 submission:
+  # 問題名を持つ見出し
+  problemTitle: '#content h3 > span'
   editor: codemirror
   editorElements: ['.cm-source-editor .cm-content']
   textarea: '#source'

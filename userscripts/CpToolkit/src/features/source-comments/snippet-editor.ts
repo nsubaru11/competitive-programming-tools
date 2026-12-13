@@ -4,7 +4,13 @@ import {ALL_LANGUAGES, type SnippetDraft, type SnippetKind} from "@domain/source
 import {h} from "@ui/element";
 import {languageName, type Selection} from "./snippet-list";
 
-export type EditorValues = Omit<SnippetDraft, "kind">;
+/** サイトを限らないことを表す、選択欄の値。 */
+export const ALL_SITES = "all";
+
+export type EditorValues = Omit<SnippetDraft, "kind" | "site"> & {
+	/** 使うサイトの ID か ALL_SITES。 */
+	readonly site: string;
+};
 
 export type EditorView = EditorValues & {
 	readonly kind: SnippetKind;
@@ -28,6 +34,7 @@ type EditorActions = {
 
 type EditorOptions = EditorActions & {
 	readonly translate: Translate;
+	readonly sites: readonly {readonly id: string; readonly name: string}[];
 	/** 保存した内容に指定がないときの、複数行コメントの既定。 */
 	readonly defaultMultiline: boolean;
 };
@@ -55,6 +62,12 @@ export function createSnippetEditor(options: EditorOptions) {
 	name.setAttribute("aria-label", translate("sourceComments.name"));
 	const language = h("select", {className: "snippet-language"});
 	language.setAttribute("aria-label", translate("sourceComments.language"));
+	const site = h("select", {className: "snippet-site"});
+	site.setAttribute("aria-label", translate("sourceComments.site"));
+	site.append(
+		h("option", {value: ALL_SITES, textContent: translate("sourceComments.allSites")}),
+		...options.sites.map(({id, name: textContent}) => h("option", {value: id, textContent})),
+	);
 	const textarea = h("textarea", {className: "snippet-text", spellcheck: false, wrap: "off"});
 	textarea.addEventListener("keydown", (event) => insertTab(textarea, event));
 
@@ -65,10 +78,10 @@ export function createSnippetEditor(options: EditorOptions) {
 	const use = checkbox("snippet-use", "sourceComments.use", options.onUse);
 	const commentOut = checkbox("snippet-comment-out", "sourceComments.commentOut", onCommit);
 	const multiline = checkbox("snippet-multiline", "sourceComments.multiline", onCommit);
-	for (const field of [name, textarea, language, commentOut.input, multiline.input]) {
+	for (const field of [name, textarea, language, site, commentOut.input, multiline.input]) {
 		field.addEventListener("input", onInput);
 	}
-	for (const field of [name, textarea, language]) field.addEventListener("change", onCommit);
+	for (const field of [name, textarea, language, site]) field.addEventListener("change", onCommit);
 
 	const button = (className: string, label: MessageKey, onclick: () => void) => {
 		return h("button", {type: "button", className, textContent: translate(label), onclick});
@@ -79,10 +92,10 @@ export function createSnippetEditor(options: EditorOptions) {
 	const revert = button("snippet-revert", "sourceComments.revert", options.onRevert);
 	const note = h("p", {className: "snippet-note", textContent: translate("sourceComments.overrideNote")});
 
-	const header = h("div", {className: "snippet-row snippet-header"}, name, language);
+	const header = h("div", {className: "snippet-row snippet-header"}, name, language, site);
 	const checks = h("div", {className: "snippet-row"}, use.element, commentOut.element, multiline.element);
 	const actions = h("div", {className: "snippet-row"}, duplicate, remove, override, revert);
-	const variables = h("p", {className: "snippet-help", textContent: translate("sourceComments.variables")});
+	const variables = h("p", {className: "snippet-help"});
 
 	const setLanguages = (kind: SnippetKind): void => {
 		const ids = [...kind === "template" ? [] : [ALL_LANGUAGES], ...languageCatalog.families.map(({id}) => id)];
@@ -95,6 +108,7 @@ export function createSnippetEditor(options: EditorOptions) {
 			setLanguages(view.kind);
 			name.value = view.name;
 			language.value = view.language;
+			site.value = view.site;
 			textarea.value = view.text;
 			textarea.placeholder = translate(PLACEHOLDERS[view.kind]);
 			commentOut.input.checked = view.commentOut;
@@ -119,11 +133,16 @@ export function createSnippetEditor(options: EditorOptions) {
 			return {
 				name: name.value.trim(),
 				language: language.value,
+				site: site.value,
 				text: textarea.value,
 				commentOut: commentOut.input.checked,
 				multiline: multiline.input.checked,
 			};
 		},
 		focus: (): void => textarea.focus(),
+		/** 使える変数はサイトで違うので、開いているタブに合わせる。 */
+		setVariables(text: string): void {
+			variables.textContent = text;
+		},
 	};
 }

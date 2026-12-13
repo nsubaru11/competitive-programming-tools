@@ -9,6 +9,24 @@ dialog {
 	gap: 12px;
 }
 
+.site-tabs {
+	margin-bottom: 0;
+}
+
+.snippet-auto {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 12px;
+	font-size: 13px;
+}
+
+.snippet-auto label {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
 .snippet-tabs {
 	display: flex;
 	gap: 4px;
@@ -78,6 +96,13 @@ dialog {
 	font-size: 11px;
 }
 
+.snippet-site-only {
+	flex-shrink: 0;
+	margin-left: auto;
+	color: var(--cp-text-muted);
+	font-size: 11px;
+}
+
 .snippet-list .snippet-new {
 	justify-content: flex-start;
 	margin-top: 8px;
@@ -110,6 +135,7 @@ dialog {
 
 .snippet-name,
 .snippet-language,
+.snippet-site,
 .snippet-text {
 	padding: 4px 8px;
 	border: 1px solid var(--cp-border);

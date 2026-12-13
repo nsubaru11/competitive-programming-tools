@@ -67,9 +67,10 @@ export const features: readonly Feature[] = [
 	standingsLap,
 	tessokuDifficulty,
 	ratingGraph,
-	localRunner,
-	keyboardShortcuts,
-	submissionHelper,
 	easyTest,
+	submissionHelper,
+	keyboardShortcuts,
 	paizaLanguage,
+	// ほかの機能の付属なので、最後に並べる
+	localRunner,
 ];

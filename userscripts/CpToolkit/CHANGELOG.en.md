@@ -19,7 +19,10 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 - "Code header and footer" is now "Templates, header and footer", with a new management screen. You can save any number of templates, headers and footers, each with a name and a language ([Templates, header and footer](docs/features/source-comments.en.md)).
 - Named headers and footers, the last content and per-task content are carried over. "Restore from history" has been removed.
-- Added templates. Insert one with "Insert into the editor" or Ctrl+Enter. Automatic insertion into an empty editor can be turned on in the detailed settings (off by default).
+- Added templates. Insert one with "Insert into the editor" or Ctrl+Enter. Automatic insertion into an empty editor can be turned on per site on the management screen (off by default).
+- Each template, header and footer can be used on all sites or on one site. The site tabs on the management screen also show the entries of other sites.
+- Added the `{title}` (problem name) and `{date}` (today) variables, and defined which variables each site has. For AOJ course problems, `{contest}` is the course ID.
+- Fixed `{url}` ending with a duplicated `#A` on Codeforces and `{task}` becoming `submit` on its submit pages. On yukicoder, fixed the two URLs of one problem being treated as different problems.
 - "This task only" is now "Use different text for this task", which fixes a bug where the entered text could also be added to other tasks or overwrite the shared text.
 - Your entries are now included in the settings backup.
 - Redesigned submission notifications so the verdict is visible at a glance. Under “Notification design” in the advanced settings of “Submission notifications”, choose Badge (default), Tile, or Band. AC is green, wrong verdicts such as WA and TLE are orange, and others such as partial scores or internal errors are gray.

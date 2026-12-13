@@ -13,9 +13,14 @@ routes:
   page: '^/'
   submission: '^/submission/\d+'
 
+# テンプレートなどで置き換える変数
+variables: [url, task, title, date]
+
 navigationLists: []
 
 submission:
+  # 問題名を持つ見出し
+  problemTitle: 'h2.MuiTypography-h2'
   editor: monaco
   replacesEditor: true
   codeTools:
