@@ -32,7 +32,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 - Other on-page notifications now show their kind with a round icon instead of a colored left edge: red for failures and green for completed actions. Clarification and update notices are now blue.
 - Fixed CP Toolkit’s buttons not appearing on Library Checker after moving to a problem from the top page or another page. Buttons and paste handling now keep working after you move to another problem on AOJ and Library Checker.
 - The input box added below Codeforces problem pages now says what it is for.
-- Buttons that work on your code (“Header and footer” and “Restore Last Code”) are now grouped next to the editor, apart from the test and submit buttons. Their positions on AtCoder and yukicoder are unchanged.
+- Buttons that work on your code (“Header/Footer” and “Restore Last Code”) are now grouped next to the editor, apart from the test and submit buttons. The “Header and footer” button is now called “Header/Footer”. Their places on AtCoder and yukicoder are unchanged; on AtCoder a divider separates them from the site’s buttons.
 - Unselected tabs in the bottom panel are easier to read, and the result table now starts with the verdict, such as `AC` or `WA`.
 - Space is added at the end of the page so that the button that opens the bottom panel no longer covers buttons at the bottom of the page.
 - Fixed a bug that reused expired task lists on AtCoder. Opening the tasks page also makes fewer redundant requests.

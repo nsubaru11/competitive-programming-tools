@@ -6,8 +6,8 @@ export type SubmissionTarget = {
 	/** 読み込み直さずに問題を移り、そのたびにエディタを作り直すサイト。 */
 	readonly replacesEditor?: boolean;
 	readonly taskSelect?: string;
-	/** 整形や復元のボタンを置く場所。before なら、その要素の前に行を足して置く。 */
-	readonly codeTools?: {readonly selector: string; readonly before?: boolean};
+	/** 整形や復元のボタンを置く場所。before なら、その要素の前に行を足して置く。divided なら、区切った枠に置く。 */
+	readonly codeTools?: {readonly selector: string; readonly before?: boolean; readonly divided?: boolean};
 	readonly submitButtons: readonly string[];
 	/** セレクタだけでは特定できない場合に、表示文言で探す。 */
 	readonly labeledSubmit?: {

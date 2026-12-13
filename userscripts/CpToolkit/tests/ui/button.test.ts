@@ -33,6 +33,17 @@ describe("placeCodeTool", () => {
 		expect(parent.lastElementChild!.textContent).toBe("restore");
 	});
 
+	test("区切るサイトでは、サイトのボタンの後ろの枠にまとめる", () => {
+		document.body.innerHTML = '<div id="tools"><button>site</button></div>';
+		const place = {selector: "#tools", divided: true};
+		placeCodeTool(button("restore"), place, {last: true});
+		placeCodeTool(button("comments"), place);
+		const groups = document.querySelectorAll("#tools > [data-cp-code-group]");
+		expect(groups).toHaveLength(1);
+		expect(groups[0]!.previousElementSibling!.textContent).toBe("site");
+		expect([...groups[0]!.children].map(({textContent}) => textContent)).toEqual(["comments", "restore"]);
+	});
+
 	test("置き場所が無ければ置かない", () => {
 		document.body.innerHTML = "";
 		expect(placeCodeTool(button("a"), {selector: "#editor"})).toBe(false);

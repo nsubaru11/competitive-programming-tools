@@ -191,7 +191,7 @@ sourceComments.runnerHeaderNone: Do not add it
 sourceComments.runnerHeaderName: Local Runner header name (empty for the language default)
 sourceComments.runnerHeaderNameInvalid: "Use a name that starts with a letter or digit and contains only letters, digits, _ and - (the same rule as setheader in Local Runner)."
 sourceComments.runnerHeaderFailed: Could not read the Local Runner header
-sourceComments.panel: Header and footer
+sourceComments.panel: Header/Footer
 sourceComments.header: Header (top of the code)
 sourceComments.footer: Footer (bottom of the code)
 sourceComments.placeholder: e.g. reference URLs

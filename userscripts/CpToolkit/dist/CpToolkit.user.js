@@ -5090,9 +5090,20 @@ a:focus > .cp-settings-entry {
 	--cp-radius: 3px;
 }
 
-.editor-buttons > .cp-button {
+/* エディタの左の列は、サイトのボタンと区切り線で分ける。ボタンの間は、サイトのボタンの間隔にそろえる */
+.editor-buttons > [data-cp-code-group]:not(:empty) {
+	margin-top: 8px;
+	padding-top: 3px;
+	border-top: 1px solid #ddd;
+}
+
+.editor-buttons .cp-button {
 	--cp-height: 30px;
 	--cp-radius: 2px;
+	--cp-margin: 5px 0 0 3px;
+}
+
+.editor-buttons .cp-button:first-child {
 	--cp-margin: 5px 0 0;
 }
 
@@ -5173,6 +5184,12 @@ a:focus > .cp-settings-entry {
 :has(> #toggle_source_editor) > .cp-button {
 	--cp-height: 38px;
 	--cp-radius: 6px;
+}
+
+/* yukicoder のコードを扱うボタンは、上の「エディタの切り替え」と左端をそろえ、文字の大きさを近づける */
+:has(> #toggle_source_editor) > .cp-button {
+	--cp-font-size: 14px;
+	--cp-margin: 6px 6px 0 0;
 }
 
 /* yukicoder の入力サンプルのコピーは、見出しの横の Copy に置き換える */
@@ -5480,6 +5497,7 @@ ${page_button_places_default}`;
 			textarea: "#plain-textarea",
 			codeTools: {
 				selector: ".editor-buttons",
+				divided: true,
 			},
 			taskSelect: "#select-task",
 			submitButtons: ["#submit"],
@@ -5826,7 +5844,7 @@ ${page_button_places_default}`;
 		"sourceComments.runnerHeaderNameInvalid":
 			"Use a name that starts with a letter or digit and contains only letters, digits, _ and - (the same rule as setheader in Local Runner).",
 		"sourceComments.runnerHeaderFailed": "Could not read the Local Runner header",
-		"sourceComments.panel": "Header and footer",
+		"sourceComments.panel": "Header/Footer",
 		"sourceComments.header": "Header (top of the code)",
 		"sourceComments.footer": "Footer (bottom of the code)",
 		"sourceComments.placeholder": "e.g. reference URLs",
@@ -6192,7 +6210,7 @@ ${page_button_places_default}`;
 		"sourceComments.runnerHeaderNameInvalid":
 			"英数字で始まり、英数字、_、- だけを使う名前を書いてください（Local Runner の setheader と同じ規則）。",
 		"sourceComments.runnerHeaderFailed": "Local Runner のヘッダーを読めませんでした",
-		"sourceComments.panel": "ヘッダーとフッター",
+		"sourceComments.panel": "Header/Footer",
 		"sourceComments.header": "ヘッダー（コードの先頭）",
 		"sourceComments.footer": "フッター（コードの末尾）",
 		"sourceComments.placeholder": "参照元の URL など",
@@ -12534,6 +12552,7 @@ summary {
 	// CpToolkit/src/ui/button/code-tools.ts
 	var DEFAULT_PLACE = {selector: ".editor-buttons"};
 	var ROW_ATTRIBUTE = "data-cp-code-tools";
+	var GROUP_ATTRIBUTE = "data-cp-code-group";
 	var LAST_ATTRIBUTE = "data-cp-code-tool-last";
 
 	function codeToolAnchor(place = DEFAULT_PLACE) {
@@ -12544,7 +12563,13 @@ summary {
 		const anchor = codeToolAnchor(place);
 		if (!anchor) return false;
 		const beside = !place.before && anchor.matches("button, input, a, select, textarea, label");
-		const container = place.before ? rowBefore(anchor) : beside ? anchor.parentElement : anchor;
+		const container = place.before
+			? rowBefore(anchor)
+			: beside
+				? anchor.parentElement
+				: place.divided
+					? groupIn(anchor)
+					: anchor;
 		if (!container) return false;
 		const end = container.querySelector(`:scope > [${LAST_ATTRIBUTE}]`);
 		if (last) {
@@ -12554,6 +12579,15 @@ summary {
 		else if (end) end.before(button);
 		else container.append(button);
 		return true;
+	}
+
+	function groupIn(anchor) {
+		const existing = anchor.querySelector(`:scope > [${GROUP_ATTRIBUTE}]`);
+		if (existing) return existing;
+		const group = document.createElement("div");
+		group.setAttribute(GROUP_ATTRIBUTE, "");
+		anchor.append(group);
+		return group;
 	}
 
 	function rowBefore(anchor) {

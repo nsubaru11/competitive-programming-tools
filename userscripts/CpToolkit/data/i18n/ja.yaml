@@ -192,7 +192,7 @@ sourceComments.runnerHeaderNone: 付けない
 sourceComments.runnerHeaderName: Local Runner のヘッダーの名前（空欄なら言語の既定）
 sourceComments.runnerHeaderNameInvalid: 英数字で始まり、英数字、_、- だけを使う名前を書いてください（Local Runner の setheader と同じ規則）。
 sourceComments.runnerHeaderFailed: Local Runner のヘッダーを読めませんでした
-sourceComments.panel: ヘッダーとフッター
+sourceComments.panel: Header/Footer
 sourceComments.header: ヘッダー（コードの先頭）
 sourceComments.footer: フッター（コードの末尾）
 sourceComments.placeholder: 参照元の URL など

@@ -6,9 +6,20 @@
 	--cp-radius: 3px;
 }
 
-.editor-buttons > .cp-button {
+/* エディタの左の列は、サイトのボタンと区切り線で分ける。ボタンの間は、サイトのボタンの間隔にそろえる */
+.editor-buttons > [data-cp-code-group]:not(:empty) {
+	margin-top: 8px;
+	padding-top: 3px;
+	border-top: 1px solid #ddd;
+}
+
+.editor-buttons .cp-button {
 	--cp-height: 30px;
 	--cp-radius: 2px;
+	--cp-margin: 5px 0 0 3px;
+}
+
+.editor-buttons .cp-button:first-child {
 	--cp-margin: 5px 0 0;
 }
 
@@ -89,6 +100,12 @@
 :has(> #toggle_source_editor) > .cp-button {
 	--cp-height: 38px;
 	--cp-radius: 6px;
+}
+
+/* yukicoder のコードを扱うボタンは、上の「エディタの切り替え」と左端をそろえ、文字の大きさを近づける */
+:has(> #toggle_source_editor) > .cp-button {
+	--cp-font-size: 14px;
+	--cp-margin: 6px 6px 0 0;
 }
 
 /* yukicoder の入力サンプルのコピーは、見出しの横の Copy に置き換える */
