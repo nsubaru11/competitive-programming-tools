@@ -10,8 +10,13 @@ export function productNames(rule: Extract<Rule, {kind: "product"}>, scalarsOnly
 	});
 }
 
-function supports(spec: Spec, rule: Rule, items: Item[][]): boolean {
-	const all = flatItems(spec.input);
+/** 入れ子のケースやクエリは、外側とは別に検査する。 */
+function scopeOf(items: Item[]) {
+	const names = inputNames(items.filter((item) => !("cases" in item || "queries" in item)));
+	return {items, names, scalars: items.flatMap(scalarsOf)};
+}
+
+function supports(spec: Spec, rule: Rule, all: Item[], scopes: ReturnType<typeof scopeOf>[]): boolean {
 	switch (rule.kind) {
 		case "graph": {
 			const u = spec.variables[rule.u];
@@ -21,8 +26,8 @@ function supports(spec: Spec, rule: Rule, items: Item[][]): boolean {
 				&& all.some((item) => "rows" in item && item.rows.includes(rule.u) && item.rows.includes(rule.v));
 		}
 		case "distinctPairs":
-			return items.some((list) => {
-				const sequence = (name: string) => list.find((item) =>
+			return scopes.some(({items}) => {
+				const sequence = (name: string) => items.find((item) =>
 					"array" in item && item.array === name || "rows" in item && item.rows.includes(name));
 				const a = sequence(rule.left);
 				const b = sequence(rule.right);
@@ -34,18 +39,12 @@ function supports(spec: Spec, rule: Rule, items: Item[][]): boolean {
 				return names.includes(rule.left) && names.includes(rule.right);
 			});
 		case "sameLength":
-			return items.some((list) => {
-				const names = list.flatMap(scalarsOf);
-				return names.includes(rule.left) && names.includes(rule.right);
-			});
+			return scopes.some(({scalars}) => scalars.includes(rule.left) && scalars.includes(rule.right));
 		case "product": {
 			const names = productNames(rule);
 			const scalars = productNames(rule, true);
-			return names.length > 0 && items.some((list) => {
-				const available = inputNames(list.filter((item) => !("cases" in item || "queries" in item)));
-				const single = list.flatMap(scalarsOf);
-				return names.every((name) => available.includes(name)) && scalars.every((name) => single.includes(name));
-			});
+			return names.length > 0 && scopes.some((scope) =>
+				names.every((name) => scope.names.includes(name)) && scalars.every((name) => scope.scalars.includes(name)));
 		}
 		case "sum":
 		case "distinct":
@@ -55,10 +54,8 @@ function supports(spec: Spec, rule: Rule, items: Item[][]): boolean {
 			}
 			// 各ケースの総和も、まとめて相異なる値も、同じまとまりに対象がそろっていることが必要。
 			if (rule.kind === "sum" || rule.others) {
-				return items.some((list) => {
-					const names = inputNames(list.filter((item) => !("cases" in item || "queries" in item)));
-					return [rule.name, ...rule.others ?? []].every((name) => names.includes(name));
-				});
+				const targets = [rule.name, ...rule.others ?? []];
+				return scopes.some(({names}) => targets.every((name) => names.includes(name)));
 			}
 			break;
 		case "once":
@@ -72,8 +69,9 @@ function supports(spec: Spec, rule: Rule, items: Item[][]): boolean {
 }
 
 export function unsupportedRules(spec: Spec): string[] {
-	const scopes = [spec.input, ...flatItems(spec.input).flatMap((item) =>
-		"cases" in item ? [item.body] : "queries" in item ? item.types : [])];
-	return spec.rules.filter((rule) => !supports(spec, rule, scopes))
+	const all = flatItems(spec.input);
+	const scopes = [spec.input, ...all.flatMap((item) =>
+		"cases" in item ? [item.body] : "queries" in item ? item.types : [])].map(scopeOf);
+	return spec.rules.filter((rule) => !supports(spec, rule, all, scopes))
 		.map((rule) => `cannot apply this rule to the input format: ${JSON.stringify(rule)}`);
 }
