@@ -1,8 +1,10 @@
 /* ページに置くボタンの見た目。どのサイトでも、白地と細い枠にする。塗りのボタンはサイトの提出ボタンだけに残す。
    AtCoder の問題文の見出しの Copy は、隣に Run を置くので同じ見た目にする。
-   サイトのボタンのスタイル(Bootstrap 3 の状態の指定など)に勝つように、:is に ID の付くセレクタを含める。
+   サイトのボタンのスタイル(Bootstrap 3 の状態の指定など)に勝つように、ID の付く指定で詳細度を上げる。
+   :is() でまとめると、ブラウザがページの全要素に当てて調べるので、並べて書く。
    大きさと余白は変数にしてあるので、場所ごとの指定は変数だけを変える。cp-site-size の付くボタンは、大きさをサイトに任せる */
-:is(.cp-button, #task-statement .btn-copy.btn) {
+.cp-button.cp-button:not(#cp-none),
+#task-statement .btn-copy.btn {
 	box-sizing: border-box;
 	display: inline-flex;
 	align-items: center;
@@ -24,7 +26,8 @@
 	cursor: pointer;
 }
 
-:is(.cp-button, #task-statement .btn-copy.btn):not(.cp-site-size) {
+.cp-button.cp-button:not(#cp-none):not(.cp-site-size),
+#task-statement .btn-copy.btn:not(.cp-site-size) {
 	height: var(--cp-height, 26px);
 	padding: var(--cp-padding, 0 9px);
 	border-radius: var(--cp-radius, 6px);
@@ -37,87 +40,105 @@
 	margin: var(--cp-margin, 3px 0 3px 6px);
 }
 
-:is(.cp-button, #task-statement .btn-copy.btn):hover:not(.disabled, :disabled) {
+.cp-button.cp-button:not(#cp-none):hover:not(.disabled, :disabled),
+#task-statement .btn-copy.btn:hover:not(.disabled, :disabled) {
 	border-color: #afb8c1;
 	background: #f3f4f6;
 }
 
-:is(.cp-button, #task-statement .btn-copy.btn):active:not(.disabled, :disabled) {
+.cp-button.cp-button:not(#cp-none):active:not(.disabled, :disabled),
+#task-statement .btn-copy.btn:active:not(.disabled, :disabled) {
 	background: #e8eaed;
 }
 
-:is(.cp-button, #task-statement .btn-copy.btn):focus {
+.cp-button.cp-button:not(#cp-none):focus,
+#task-statement .btn-copy.btn:focus {
 	outline: none;
 }
 
 /* AtCoder はフォーカスの枠を !important で消すので、キーボードで位置が分かるように !important で出す */
-:is(.cp-button, #task-statement .btn-copy.btn):focus-visible {
+.cp-button.cp-button:not(#cp-none):focus-visible,
+#task-statement .btn-copy.btn:focus-visible {
 	outline: 2px solid #0969da !important;
 	outline-offset: 2px;
 }
 
 /* 色の意味は Bootstrap のクラスで決める。Run(primary)、Test & Submit と内容のある入力欄(info)、
    選択中の言語(success)、提出の中止(warning)、コードを書き換える操作(danger) */
-:is(.cp-button, #task-statement .btn-copy.btn).btn-info {
+.cp-button.cp-button:not(#cp-none).btn-info,
+#task-statement .btn-copy.btn.btn-info {
 	border-color: #0969da;
 	color: #0969da;
 	font-weight: 600;
 }
 
-:is(.cp-button, #task-statement .btn-copy.btn).btn-info:hover:not(.disabled, :disabled) {
+.cp-button.cp-button:not(#cp-none).btn-info:hover:not(.disabled, :disabled),
+#task-statement .btn-copy.btn.btn-info:hover:not(.disabled, :disabled) {
 	border-color: #0969da;
 	background: #eef5fd;
 }
 
 /* 主な操作の Run(primary)と Test & Submit(提出の行の info)は、薄い青の地で目立たせる */
-:is(.cp-button, #task-statement .btn-copy.btn):is(.btn-primary, .btn-info.cp-row) {
+.cp-button.cp-button:not(#cp-none):is(.btn-primary, .btn-info.cp-row),
+#task-statement .btn-copy.btn:is(.btn-primary, .btn-info.cp-row) {
 	border-color: #0969da;
 	background: #ddf0ff;
 	color: #0550ae;
 }
 
-:is(.cp-button, #task-statement .btn-copy.btn):is(.btn-primary, .btn-info.cp-row):hover:not(.disabled, :disabled) {
+.cp-button.cp-button:not(#cp-none):is(.btn-primary, .btn-info.cp-row):hover:not(.disabled, :disabled),
+#task-statement .btn-copy.btn:is(.btn-primary, .btn-info.cp-row):hover:not(.disabled, :disabled) {
 	border-color: #0969da;
 	background: #cce6ff;
 }
 
-:is(.cp-button, #task-statement .btn-copy.btn):is(.btn-primary, .btn-info.cp-row):active:not(.disabled, :disabled) {
+.cp-button.cp-button:not(#cp-none):is(.btn-primary, .btn-info.cp-row):active:not(.disabled, :disabled),
+#task-statement .btn-copy.btn:is(.btn-primary, .btn-info.cp-row):active:not(.disabled, :disabled) {
 	background: #b6ddff;
 }
 
-:is(.cp-button, #task-statement .btn-copy.btn).btn-success,
-:is(.cp-button, #task-statement .btn-copy.btn).btn-success:hover:not(.disabled, :disabled) {
+.cp-button.cp-button:not(#cp-none).btn-success,
+#task-statement .btn-copy.btn.btn-success,
+.cp-button.cp-button:not(#cp-none).btn-success:hover:not(.disabled, :disabled),
+#task-statement .btn-copy.btn.btn-success:hover:not(.disabled, :disabled) {
 	border-color: #0969da;
 	background: #ddf0ff;
 	color: #0550ae;
 	font-weight: 600;
 }
 
-:is(.cp-button, #task-statement .btn-copy.btn).btn-warning {
+.cp-button.cp-button:not(#cp-none).btn-warning,
+#task-statement .btn-copy.btn.btn-warning {
 	border-color: #9a6700;
 	color: #8a5300;
 	font-weight: 600;
 }
 
-:is(.cp-button, #task-statement .btn-copy.btn).btn-warning:hover:not(.disabled, :disabled) {
+.cp-button.cp-button:not(#cp-none).btn-warning:hover:not(.disabled, :disabled),
+#task-statement .btn-copy.btn.btn-warning:hover:not(.disabled, :disabled) {
 	border-color: #9a6700;
 	background: #fff8e5;
 }
 
 /* たまに使う操作なので、重ねたときだけ赤くする */
-:is(.cp-button, #task-statement .btn-copy.btn).btn-danger:hover:not(.disabled, :disabled) {
+.cp-button.cp-button:not(#cp-none).btn-danger:hover:not(.disabled, :disabled),
+#task-statement .btn-copy.btn.btn-danger:hover:not(.disabled, :disabled) {
 	border-color: #cf222e;
 	background: #fff1f1;
 	color: #cf222e;
 }
 
-:is(.cp-button, #task-statement .btn-copy.btn):is(.disabled, :disabled) {
+.cp-button.cp-button:not(#cp-none):is(.disabled, :disabled),
+#task-statement .btn-copy.btn:is(.disabled, :disabled) {
 	opacity: 0.45;
 	cursor: not-allowed;
 }
 
 /* 記号は歯車と同じく mask で描き、色は文字と同じにする */
-:is(.cp-run, .cp-copy, .cp-restore, #task-statement .btn-copy.btn)::before {
+.cp-run.cp-button:not(#cp-none)::before,
+.cp-copy.cp-button:not(#cp-none)::before,
+.cp-restore.cp-button:not(#cp-none)::before,
+#task-statement .btn-copy.btn::before {
 	content: "";
 	flex: none;
 	width: 11px;

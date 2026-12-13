@@ -41,6 +41,18 @@ describe("安全な DOM 操作", () => {
 	});
 });
 
+describe("ページ全体に当てる CSS", () => {
+	test("セレクタを :is() や :where() で始めない", async () => {
+		// クラスなどで絞れない書き方は、ブラウザがページの全要素に当てて調べるので、スタイルの計算が遅くなる
+		const violations: string[] = [];
+		for await (const file of new Glob("ui/button/*.css").scan({cwd: join(import.meta.dir, "../src")})) {
+			const text = await Bun.file(join(import.meta.dir, "../src", file)).text();
+			if (/^\s*:(?:is|where)\(/m.test(text.replace(/\/\*[\s\S]*?\*\//g, ""))) violations.push(file);
+		}
+		expect(violations).toEqual([]);
+	});
+});
+
 describe("機能の独立性", () => {
 	test("機能は他の機能を import しない", async () => {
 		const violations: string[] = [];
