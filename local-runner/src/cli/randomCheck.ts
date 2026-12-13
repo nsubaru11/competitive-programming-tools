@@ -88,6 +88,15 @@ export async function runRandomCheck(options: RandomCheckOptions): Promise<numbe
 		const status = failureOf(found)!.status;
 		const referenceFailed = found.actual === undefined;
 		console.log(`Seed ${seed}: ${referenceFailed ? "the expected solution failed" : "the outputs differ"} (${status})`);
+		// 縮小が中断されても、最初に見つけた反例を残す。
+		fs.mkdirSync(folder, {recursive: true});
+		const save = (result: Outcome) => {
+			fs.writeFileSync(path.join(folder, "fail.in"), result.input, "utf8");
+			const output = path.join(folder, "fail.out");
+			if (result.actual) fs.writeFileSync(output, result.reference.actualOutput, "utf8");
+			else fs.rmSync(output, {force: true});
+		};
+		save(found);
 		if (options.shrink && generator.spec) {
 			await shrinkInput(generator.spec, found.input, async (input) => {
 				const next = await compare(input, seed);
@@ -97,11 +106,7 @@ export async function runRandomCheck(options: RandomCheckOptions): Promise<numbe
 				return same;
 			});
 		}
-		fs.mkdirSync(folder, {recursive: true});
-		fs.writeFileSync(path.join(folder, "fail.in"), outcome.input, "utf8");
-		const output = path.join(folder, "fail.out");
-		if (outcome.actual) fs.writeFileSync(output, outcome.reference.actualOutput, "utf8");
-		else fs.rmSync(output, {force: true});
+		if (outcome !== found) save(outcome);
 		console.log(`Input${outcome === found ? "" : " (made smaller)"}:\n${indent(outcome.input)}`);
 		const program = outcome.actual ? actual : expected;
 		sampleJudge.printSampleResult(failureOf(outcome)!, program.restoreNames, options.display);
