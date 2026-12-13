@@ -8,7 +8,6 @@
 
 - A title such as "C - Mixture" becomes "ABC415 C - Mixture".
 - ABC, ARC, AGC, AHC, AWC and PAST are added with their number, ADT, JOI and JAG without it.
-- You can change the targets in the settings as comma-separated contest ID prefixes.
 
 ## Detailed settings
 
@@ -16,7 +15,7 @@
 |------------------------------------------------|------------------------------------------------|
 | Contests (comma-separated contest ID prefixes) | `abc, arc, agc, adt, awc, ahc, past, joi, jag` |
 
-<p><img src="../images/task-title.png" alt="Target contest setting"><br><sub>Choose in the detailed settings which contests get their name added to the title.</sub></p>
+<p><img src="../images/task-title.png" alt="Target contest setting"><br><sub>The field for the contests to add.</sub></p>
 
 ## Pages
 

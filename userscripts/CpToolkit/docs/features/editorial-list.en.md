@@ -8,9 +8,8 @@
 
 ## How it works
 
-- As you scroll, editorials load when they come into view. External links and editorials marked as spoilers stay collapsed.
-- Editorials are fetched at half-second intervals.
+As you scroll, editorials that come into view are fetched one by one at half-second intervals. External links and editorials marked as spoilers stay collapsed.
 
 ## Pages
 
-- Editorial page
+- AtCoder editorial pages

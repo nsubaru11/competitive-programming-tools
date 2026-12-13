@@ -13,4 +13,4 @@
 
 ## Pages
 
-- Tessoku task list
+- The task list of the AtCoder Tessoku book

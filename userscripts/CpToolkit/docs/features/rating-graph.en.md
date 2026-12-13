@@ -8,9 +8,10 @@
 
 ## How it works
 
-- View performances from rated contests on your own or another user's rating graph.
-- Toggle the overlay with the performance button. Choose “all” for the full history or “recent” for the latest results. The one being shown is highlighted.
-- The default range is the last 20 contests. In the detailed settings, enter a count such as `20` or a percentage such as `50%`.
+- It works on your own page and on other users' pages.
+- The performance button toggles the overlay.
+- “all” shows the full history and “recent” the latest results. The one being shown is highlighted.
+- The recent range is the last 20 contests by default. In the detailed settings, enter a count such as `20` or a percentage such as `50%`.
 
 ## Detailed settings
 
@@ -21,4 +22,4 @@
 
 ## Pages
 
-- User pages
+- AtCoder user pages

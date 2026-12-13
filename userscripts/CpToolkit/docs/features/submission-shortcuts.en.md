@@ -26,4 +26,4 @@
 
 ## Pages
 
-- Task pages
+- AtCoder task pages

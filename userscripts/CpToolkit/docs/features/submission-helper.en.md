@@ -10,25 +10,63 @@
 
 ## How it works
 
-- Pasting a complete solution transforms it into a form that can be submitted. Pasting part of the code into the editor leaves the code unchanged.
-- With [Local Runner integration](local-runner.en.md), the code is transformed with the Local Runner language that matches the language selected on the page. Local Runner's settings decide what is done: expanding libraries and renaming the class to `Main` for Java, and running the conversion command you set (`bundle`) and rewriting a debug variable for other languages.
-- On AtCoder and yukicoder the helper uses the language selected on the site, and on Codeforces the language selector of the submission form. On AOJ, paiza and Library Checker it does not read the selector and uses the language the editor reports. If the editor cannot tell the language, such as a shared C/C++ mode, the code is not transformed.
-- When Local Runner integration is disabled, the server is unreachable, or no compiler matches the selected language, the browser uses the basic transform described below for Java. For Python, C, C++, Go and Rust, it only rewrites the debug variable. **If Local Runner reports a transform error, the editor keeps the original code and skips the basic transform.**
-- The browser's basic transform sets a debug variable to `false` only if you enter its name in the submission helper settings. For languages other than Java, it is rewritten only when exactly one declaration or assignment exists outside blocks. If there are two or more, the original code is kept and a notification tells you so. With Local Runner, its `debugFlag` setting decides what is rewritten.
-- When turned on in the detailed settings, the outermost blocks and comments are folded after the transformed code is applied to the editor. Nested blocks are not folded. It is off by default. The keys for folding and for submitting are in [Keyboard shortcuts](keyboard-shortcuts.en.md).
-- The submission header is added by [Templates, header and footer](source-comments.en.md). On paiza, which does not have that feature, the submission helper adds the header for the language while Local Runner is running.
-- If you submit while the code is being transformed or the header is being fetched, the submission waits until they finish. It is not submitted if the task, language or code changes while waiting, or if the transform fails. A failed transform shows the imports that could not be found or the first error.
+Pasting a complete solution transforms it into a form that can be submitted. Pasting part of the code into the editor leaves the code unchanged.
+
+- If you submit while the code is being transformed or the header is being fetched, the submission waits until they finish.
+- It is not submitted if the task, language or code changes while waiting, or if the transform fails. A failed transform shows the imports that could not be found or the first error.
+- In the detailed settings, the outermost blocks and comments can be folded after the transform. Nested blocks are not folded.
+- The keys for submitting and folding are in [Keyboard shortcuts](keyboard-shortcuts.en.md).
 
 <p><img src="../images/submission-helper-imports.png" width="424" alt="Notification for imports that could not be found"><br><sub>Imports that could not be found are listed in a notification. Open “Full diagnostics” for details.</sub></p>
 
-## Java
+## What the transform does
 
-For library setup, supported imports, and **the limits on `import static` during bundling**, see [Java libraries in Local Runner (Japanese)](../../../../local-runner/README.md#java-のライブラリを使う).
+### How the language is chosen
 
-- The basic Java transform removes the package declaration and renames the top-level type that declares `main` to `Main`. An entry type already named `Main` keeps its name. The transform works on tokens, so it can also rename variables with the same name as the type. It preserves comments and strings. If it cannot identify the entry type, renaming would collide with an existing `Main`, or a member reference such as `new A().A` is ambiguous, it keeps the original code and shows a notification.
-- Only a `boolean name = true` declaration directly in the class that runs is set to `false` as the debug variable.
-- Use ordinary whitespace and line breaks in Java source. If the file declares a type or type parameter named `String`, or explicitly imports a different `String`, write the `main` parameter as `java.lang.String[]` or `java.lang.String...`.
-- If you set the library package (e.g. `lib`) in the detailed settings, pasting code that imports it while Local Runner is unreachable shows a notification with a link to the setup steps. Submitting that code as it is causes a compile error.
+| Site                        | Taken from                                 |
+|-----------------------------|--------------------------------------------|
+| AtCoder, yukicoder          | The language selected on the site          |
+| Codeforces                  | The language selector of the submission form |
+| AOJ, paiza, Library Checker | The language the editor reports            |
+
+If the editor cannot tell the language, such as a shared C/C++ mode, the code is not transformed.
+
+### With Local Runner
+
+With [Local Runner integration](local-runner.en.md), the code is transformed with the Local Runner language that matches the selected language. Local Runner's settings decide what is done.
+
+- For Java, it expands libraries and renames the class to `Main`.
+- For other languages, it runs the conversion command you set (`bundle`) and rewrites a debug variable. Local Runner's `debugFlag` setting decides which variable.
+
+For library setup, supported imports, and **the limits on `import static`**, see [Java libraries in Local Runner (Japanese)](../../../../local-runner/README.md#java-のライブラリを使う).
+
+If Local Runner reports a transform error, the editor keeps the original code and the basic transform below is skipped.
+
+### Basic transform
+
+The browser transforms the code itself when Local Runner integration is disabled, the server is unreachable, or no compiler matches the language.
+
+**Debug variable**: if you enter its name in the detailed settings, it is set to `false`.
+
+- In Java, the target is a `boolean name = true` declaration directly in the class that runs.
+- In Python, C, C++, Go and Rust, it is rewritten when exactly one declaration or assignment exists outside blocks. If there are two or more, the original code is kept and a notification tells you so.
+
+**Java class name**: the package declaration is removed, and the top-level type that declares `main` is renamed to `Main`.
+
+- An entry type already named `Main` keeps its name.
+- The transform works on tokens, so it can also rename variables with the same name as the type. It preserves comments and strings.
+- In these cases it keeps the original code and shows a notification.
+    - The entry type cannot be identified
+    - Renaming would collide with an existing `Main`
+    - A member reference such as `new A().A` is ambiguous
+- Use ordinary whitespace and line breaks.
+- If the file declares a type or type parameter named `String`, or imports a different `String`, write the `main` parameter as `java.lang.String[]` or `java.lang.String...`.
+
+**Libraries**: if you set the library package (e.g. `lib`) in the detailed settings, pasting code that imports it shows a notification with a link to the setup steps. Submitting that code as it is causes a compile error.
+
+## Submission header
+
+The header is added by [Templates, header and footer](source-comments.en.md). On paiza, which does not have that feature, the submission helper adds the header for the language while Local Runner is running.
 
 ## Detailed settings
 
@@ -41,11 +79,6 @@ For library setup, supported imports, and **the limits on `import static` during
 
 ## Pages
 
-- Task pages
-- Submit page
-- Custom test page
+- AtCoder task, submission and custom test pages
 - yukicoder problem pages
-- Codeforces
-- AOJ
-- Library Checker
-- paiza
+- Codeforces, AOJ, Library Checker and paiza pages with a submission form or an editor

@@ -10,4 +10,4 @@
 
 ## Pages
 
-- Submission list
+- AtCoder submission lists

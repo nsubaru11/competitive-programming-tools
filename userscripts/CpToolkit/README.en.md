@@ -25,21 +25,28 @@ We compared 26 separate public userscripts with CP Toolkit with its public featu
 
 ## 2. Usage
 
-Choose “Open settings” in Tampermonkey or “CP Toolkit” in the AtCoder header. Select a site in the tabs at the top, then toggle a feature or open its “Options”. Some settings, including the Local Runner URL, apply to all sites.
+### 2.1 Settings screen
+
+Open it from “Open settings” in Tampermonkey or “CP Toolkit” in the AtCoder header. Select a site in the tabs at the top, then toggle a feature or open its “Options”. Some settings, including the Local Runner URL, apply to all sites. The screen is available in Japanese and English.
 
 On the current site’s tab, each switch shows the feature’s status. “Not on this page” means the feature works on other pages. “Waiting” means the page is still loading. “Failed to start” means the feature could not start. If you see “Reload to apply”, choose “Reload page” at the bottom.
 
 <p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/images/settings.png" alt="CP Toolkit settings" width="640"><br><sub>The settings opened on an AtCoder task page.</sub></p>
 
-Use “Back up settings to a file” to save feature switches and options, and “Restore settings from a file” to load them. Confirming “Reset to defaults” resets all sites. The settings are available in Japanese and English.
+### 2.2 Notifications
 
 Under “Notifications” at the bottom of settings, choose the position and size of on-page notifications for each site. The default size is Standard. A feature’s options can override its position. Click or middle-click a notification to dismiss it. Hiding notifications also hides errors that explain why a test or submission did not start.
 
 Sounds for on-page success and error notifications can be enabled separately. Both are off by default. Depending on your browser’s autoplay settings, sounds may start working after you interact with the page.
 
-<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/images/settings-backup.png" alt="Notification and backup settings" width="640"><br><sub>Notification position, size and sounds, and settings backup.</sub></p>
+### 2.3 Backup and updates
 
-Choose “Open the changelog” at the bottom of settings to read the changes in your installed version. The result of “Check for updates” appears above the buttons. If a new version is available, choose “Update to” there to open the Tampermonkey update screen.
+- “Back up settings to a file” saves feature switches and options. “Restore settings from a file” loads them.
+- “Reset to defaults” resets all sites after you confirm.
+- “Open the changelog” at the bottom of settings shows the changes in your installed version.
+- The result of “Check for updates” appears above the buttons. If a new version is available, “Update to” there opens the Tampermonkey update screen.
+
+<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/images/settings-backup.png" alt="Notification and backup settings" width="640"><br><sub>Notification position, size and sounds, and settings backup.</sub></p>
 
 ## 3. Supported sites
 

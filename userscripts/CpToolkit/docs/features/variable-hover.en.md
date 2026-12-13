@@ -22,5 +22,5 @@
 
 ## Pages
 
-- Task pages
-- Printable task list
+- AtCoder task pages
+- AtCoder print pages that list all tasks

@@ -17,44 +17,61 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 2026-12-13
 
-- "Code header and footer" is now "Templates, header and footer", with a new management screen. You can save any number of templates, headers and footers, each with a name and a language ([Templates, header and footer](docs/features/source-comments.en.md)).
-- Named headers and footers, the last content and per-task content are carried over. "Restore from history" has been removed.
-- Added templates. Insert one with "Insert into the editor" or Ctrl+Enter. Automatic insertion into an empty editor can be turned on per site on the management screen (off by default).
-- Features on the settings screen are now in the same order as the feature list in the README. The Local Runner integration, which is not in the list, comes last.
-- Choose how each header and footer entry is commented: each line, one block, or no comment. The "Default comment style" setting has been removed; the choice saved with your entries is kept, even if you had set it to multi-line.
-- Fixed the same comment being added twice when you applied it after switching between per-line and block comments, or when blank lines followed the footer.
-- If another tab changes or deletes an entry you are editing, your edits are saved as a separate entry.
-- Pasting, switching languages, and saving or selecting templates are now faster.
-- Headers and footers now return when you switch back to the previous language or re-enable them. Automatically inserted templates still follow language changes after you edit only the header or footer settings.
-- Each template, header and footer can be used on all sites or on one site. The site tabs on the management screen also show the entries of other sites.
-- Added the `{title}` (problem name) and `{date}` (today) variables, and defined which variables each site has. For AOJ course problems, `{contest}` is the course ID.
-- Fixed `{url}` ending with a duplicated `#A` on Codeforces and `{task}` becoming `submit` on its submit pages. On yukicoder, fixed the two URLs of one problem being treated as different problems.
-- "This task only" is now "Use different text for this task", which fixes a bug where the entered text could also be added to other tasks or overwrite the shared text.
-- Templates, header and footer are no longer offered on paiza, because their buttons cannot be shown there. While Local Runner is running, the submission helper still adds the Local Runner header when you paste.
-- Your entries are now included in the settings backup.
-- Redesigned submission notifications so the verdict is visible at a glance. Under “Notification design” in the advanced settings of “Submission notifications”, choose Badge (default), Tile, or Band. AC is green, wrong verdicts such as WA and TLE are orange, and others such as partial scores or internal errors are gray.
-- “Submission notifications” now works on AOJ and Library Checker as well as AtCoder. It is off by default on these two sites. What starts tracking depends on the site (see [Submission notifications](docs/features/result-notifier.en.md#supported-sites)). Sites other than AtCoder have not been verified with real submissions yet.
-- Added “Submission notification design”, which replaces the verdict notifications Codeforces and yukicoder show themselves with CP Toolkit’s design. It is off by default (see [Submission notification design](docs/features/notification-design.en.md)). It has not been verified with real submissions yet.
-- Submission notifications can have their own size, separate from other notifications, under “Notification size” in the advanced settings.
-- The Easy Test+ panel at the bottom of the page now slides open and closed.
-- Buttons added to pages now share one design on every site: white with a thin border, a light blue fill for the main actions “Run” and “Test & Submit” and for the selected language, and icons on “Run”, “Copy” and “Restore Last Code”. AtCoder’s “Copy” buttons in problem statements and the links to submission lists look the same. Buttons in the submit row match the height of the site’s button.
-- Every “Copy” button now turns its icon into a check mark when pressed. The label no longer changes to “Copied!”, and AtCoder’s balloon no longer appears.
-- The performance button and “all” / “recent” of the rating graph now sit on the same row as the “Rating” tabs. The range that is shown is highlighted.
-- The “Copy” button at the top right of AtCoder samples is now hidden, as it does the same as the one next to the heading.
-- On AtCoder, buttons now show a focus ring when you move to them with the keyboard.
-- “Language switch buttons” now works on Codeforces, yukicoder, AOJ and Library Checker as well as AtCoder. Choose the languages from the gear button below the language selector ([Language switch buttons](docs/features/language-buttons.en.md)). The gear now matches the one in the CP Toolkit menu entry.
-- Added “Copy samples”. It puts buttons that copy each sample input and output on AOJ, Library Checker and Codeforces, and each sample input on yukicoder, next to the headings. On yukicoder and Codeforces it replaces the site’s copy button (see [Copy samples](docs/features/sample-copy.en.md)).
-- Easy Test+ now works on AOJ and Library Checker. It is off by default; open the settings screen from the Tampermonkey menu to turn it on (see [Easy Test+](docs/features/easy-test.en.md#aoj-and-library-checker)). Submitting with “Test & Submit” has not been verified on these two sites.
-- Other on-page notifications now show their kind with a round icon instead of a colored left edge: red for failures and green for completed actions. Clarification and update notices are now blue.
-- Fixed CP Toolkit’s buttons not appearing on Library Checker after moving to a problem from the top page or another page. Buttons and paste handling now keep working after you move to another problem on AOJ and Library Checker.
-- The input box added below Codeforces problem pages now says what it is for.
-- Buttons that work on your code (“Template” and “Restore Last Code”) are now grouped next to the editor, apart from the test and submit buttons. The “Header and footer” button is now called “Template”. Their places on AtCoder and yukicoder are unchanged; on AtCoder a divider separates them from the site’s buttons.
-- Unselected tabs in the bottom panel are easier to read, and the result table now starts with the verdict, such as `AC` or `WA`.
-- Space is added at the end of the page so that the button that opens the bottom panel no longer covers buttons at the bottom of the page.
-- Fixed a bug that reused expired task lists on AtCoder. Opening the tasks page also makes fewer redundant requests.
-- Reduced the work needed to color the Tasks dropdown, prepare “Open multiple tasks”, and display settings.
-- Reduced processing when hovering over numbers and variables, and when the statement or standings change.
-- Reduced work when no submissions are pending and fixed a memory leak when the timer for submission notifications fails to start.
+- Before you update
+    - “Code header and footer” is now “Templates, header and footer”, and the “Header and footer” button is now “Template”. Entries saved under a name, the last content and per-task content are carried over.
+    - “Restore from history” has been removed. To keep text, save it under a name; you can have any number of entries.
+    - The “Default comment style” setting has been removed, because you now choose the style for each entry. The choice saved with your entries is kept, even if you had set it to multi-line.
+    - Templates, header and footer are no longer offered on paiza, because their buttons cannot be shown there. While Local Runner is running, the submission helper still adds the Local Runner header when you paste.
+- Templates, header and footer
+    - The management screen is new. You can save any number of templates, headers and footers, each with a name and a language ([Templates, header and footer](docs/features/source-comments.en.md)).
+    - Added templates. Insert one with “Insert into the editor” or Ctrl+Enter. Automatic insertion into an empty editor can be turned on per site on the management screen (off by default).
+    - Each entry can be used on all sites or on one site. The site tabs on the management screen also show the entries of other sites.
+    - Choose how each header and footer entry is commented: each line, one block, or no comment.
+    - Added the `{title}` (problem name) and `{date}` (today) variables, and defined which variables each site has. For AOJ course problems, `{contest}` is the course ID.
+    - “This task only” is now “Use different text for this task”.
+    - If another tab changes or deletes an entry you are editing, your edits are saved as a separate entry instead of overwriting it.
+    - Headers and footers return when you switch back to the previous language or re-enable them. An automatically inserted template still follows language changes after you edit the header or footer.
+    - Your entries are now included in the settings backup.
+    - Pasting and switching languages are faster.
+    - Fixed `{url}` ending with a duplicated `#A` on Codeforces and `{task}` becoming `submit` on its submit pages.
+    - On yukicoder, fixed the two URLs of one problem being treated as different problems.
+    - Fixed text entered for “This task only” also being added to other tasks or overwriting the shared text.
+    - Fixed the same comment being added twice when you applied it after changing the comment style, or when blank lines followed the footer.
+- Submission notifications
+    - A new design shows the verdict at a glance: AC is green, wrong verdicts such as WA and TLE are orange, and others such as partial scores or internal errors are gray. Under “Notification design” in the advanced settings, choose Badge (default), Tile, or Band.
+    - Under “Notification size” in the advanced settings, they can have a size of their own.
+    - They now work on AOJ and Library Checker as well as AtCoder, off by default on these two sites. What starts tracking depends on the site (see [Supported sites](docs/features/result-notifier.en.md#supported-sites)).
+    - Added “Submission notification design”, which replaces the verdict notifications Codeforces and yukicoder show themselves with CP Toolkit’s design. It is off by default (see [Submission notification design](docs/features/notification-design.en.md)).
+    - Sites other than AtCoder have not been verified with real submissions yet.
+    - Reduced work when no submissions are pending, and fixed a memory leak when the timer that checks results fails to start.
+- Easy Test+
+    - Now works on AOJ and Library Checker. It is off by default; open the settings screen from the Tampermonkey menu to turn it on (see [Easy Test+](docs/features/easy-test.en.md#aoj-and-library-checker)). Submitting with “Test & Submit” has not been verified on these two sites.
+    - The panel at the bottom of the page slides open and closed.
+    - Unselected tabs of the panel are easier to read, and the result table starts with the verdict, such as `AC` or `WA`.
+    - Added space at the end of the page so that the button that opens the panel no longer covers buttons there.
+- Look and placement of buttons
+    - Buttons added to pages share one design on every site: white with a thin border, a light blue fill for “Run”, “Test & Submit” and the selected language, and icons on “Run”, “Copy” and “Restore Last Code”. AtCoder’s “Copy” buttons in problem statements and the links to submission lists look the same. Buttons in the submit row match the height of the site’s button.
+    - Buttons that work on your code (“Template” and “Restore Last Code”) are grouped next to the editor, apart from the test and submit buttons. Their places on AtCoder and yukicoder are unchanged; on AtCoder a divider separates them from the site’s buttons.
+    - Every “Copy” button turns its icon into a check mark when pressed. The label no longer changes to “Copied!”, and AtCoder’s balloon no longer appears.
+    - The “Copy” button at the top right of AtCoder samples is hidden, because it does the same as the one next to the heading.
+    - On AtCoder, buttons show a focus ring when you move to them with the keyboard.
+- Language switch buttons
+    - Now work on Codeforces, yukicoder, AOJ and Library Checker as well as AtCoder ([Language switch buttons](docs/features/language-buttons.en.md)).
+    - Choose the languages from the gear button below the language selector. The gear now matches the one in the CP Toolkit menu entry.
+- Copy samples (new)
+    - Puts buttons that copy each sample input and output on AOJ, Library Checker and Codeforces, and each sample input on yukicoder, next to the headings ([Copy samples](docs/features/sample-copy.en.md)).
+    - On yukicoder and Codeforces it replaces the site’s copy button.
+- Performance on the rating graph
+    - The performance button and “all” / “recent” now sit on the same row as the “Rating” tabs.
+    - The range that is shown is highlighted.
+- Other changes
+    - Features on the settings screen are in the same order as the feature list in the README. The Local Runner integration, which is not in the list, comes last.
+    - Other on-page notifications show their kind with a round icon instead of a colored left edge: red for failures, green for completed actions, and blue for clarification and update notices.
+    - The input box added below Codeforces problem pages now says what it is for.
+    - Reduced the work needed to color the Tasks dropdown, prepare “Open multiple tasks”, and display settings.
+    - Reduced processing when hovering over numbers and variables, and when the statement or standings change.
+    - Fixed CP Toolkit’s buttons not appearing on Library Checker after moving to a problem from the top page or another page. Buttons and paste handling keep working after you move to another problem on AOJ and Library Checker.
+    - Fixed a bug that reused expired task lists on AtCoder, and made opening the tasks page send fewer redundant requests.
 
 ### 3.5.0
 
@@ -104,32 +121,38 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 2026-11-30
 
-- Added “First task button”, which adds a button to open the first task to the popup shown when a contest starts. It appears for contests you have registered for.
-- Added “Editorial dropdown”, which lets you jump from the “Editorial” tab to the editorial page of a task that has one.
-- Added “Contest name in the tab title”, which adds the contest name to the beginning of the tab title of task pages such as ABC. You can change the targets in the settings screen.
-- Added “Lap times in standings”, which shows the time since the previous AC next to each solve time in the standings.
-- Added “Copy as string”, which shows code in a statement inside quotes or other wrappers and copies it on click. This feature is off by default.
-- Made the buttons and switches in the settings screen larger. In the detailed settings, option names are now placed next to checkboxes and color swatches, and small options sit in two columns, so the screen is shorter. The width settings of “Side-by-side samples” now show only the option for the selected sizing mode.
-- Renamed the rating graph setting “Show only recent results at first” to “Default view”, now chosen with “all” and “recent” buttons. “Range of recent results” is now “Range of the latest results”. Your settings carry over.
-- Easy Test+ now explains why it cannot go on with testing, submitting or restoring code with an on-screen notice in the corner instead of a browser dialog.
-- On-screen notices can now be shown at the top left, top right, bottom left or bottom right, or hidden. Set this for each site under “Notifications” in the settings screen, and override it per feature in the options of features that show notices.
-- On-screen notices can now also be closed with a middle click.
-- Fixed a bug on AtCoder tutorial pages such as APG4b, where code in the body was treated as sample input and output and given a “Run” button.
-- Headings written with full-width numbers, or in forms such as “Input Example #1”, are now read as sample headings. This fixes samples not being read, or code in the body being taken as a sample, for tasks with such headings.
-- Fixed a bug where line breaks in samples were lost for some old tasks whose samples are in fields with line numbers.
-- Fixed a bug where “Copy All” in “Copy statement” copied part or all of the body incorrectly on tutorial pages and on old tasks that are not divided into sections.
-- Fixed “Copy statement” bugs: a “\” was added to symbols in code fields, line breaks in fields with line numbers were broken, the same code appeared twice, and math was duplicated in plain text.
-- Fixed a bug where “Statement highlighting” also colored digits inside code fields on tutorial pages.
+- New features
+    - Added “First task button”, which adds a button to open the first task to the popup shown when a contest starts. It appears for contests you have registered for.
+    - Added “Editorial dropdown”, which lets you jump from the “Editorial” tab to the editorial page of a task that has one.
+    - Added “Contest name in the tab title”, which adds the contest name to the beginning of the tab title of task pages such as ABC. You can change the targets in the settings screen.
+    - Added “Lap times in standings”, which shows the time since the previous AC next to each solve time in the standings.
+    - Added “Copy as string”, which shows code in a statement inside quotes or other wrappers and copies it on click. This feature is off by default.
+- Settings screen
+    - Made the buttons and switches in the settings screen larger. In the detailed settings, option names are now placed next to checkboxes and color swatches, and small options sit in two columns, so the screen is shorter. The width settings of “Side-by-side samples” now show only the option for the selected sizing mode.
+    - Renamed the rating graph setting “Show only recent results at first” to “Default view”, now chosen with “all” and “recent” buttons. “Range of recent results” is now “Range of the latest results”. Your settings carry over.
+- On-screen notices
+    - Easy Test+ now explains why it cannot go on with testing, submitting or restoring code with an on-screen notice in the corner instead of a browser dialog.
+    - On-screen notices can now be shown at the top left, top right, bottom left or bottom right, or hidden. Set this for each site under “Notifications” in the settings screen, and override it per feature in the options of features that show notices.
+    - On-screen notices can now also be closed with a middle click.
+- Bug fixes
+    - Fixed a bug on AtCoder tutorial pages such as APG4b, where code in the body was treated as sample input and output and given a “Run” button.
+    - Headings written with full-width numbers, or in forms such as “Input Example #1”, are now read as sample headings. This fixes samples not being read, or code in the body being taken as a sample, for tasks with such headings.
+    - Fixed a bug where line breaks in samples were lost for some old tasks whose samples are in fields with line numbers.
+    - Fixed a bug where “Copy All” in “Copy statement” copied part or all of the body incorrectly on tutorial pages and on old tasks that are not divided into sections.
+    - Fixed “Copy statement” bugs: a “\” was added to symbols in code fields, line breaks in fields with line numbers were broken, the same code appeared twice, and math was duplicated in plain text.
+    - Fixed a bug where “Statement highlighting” also colored digits inside code fields on tutorial pages.
 
 ### 3.1.1
 
 2026-11-29
 
-- “Submit” and folding in “Keyboard shortcuts” now work only on pages that have a submission form or an editor. On AtCoder these are the task, submission and code test pages.
-- The result tabs, the verdict labels and “Restore Last Code” of Easy Test+ can now be used with the keyboard.
-- The runtime selector and the input fields of Easy Test+ can now be told apart by screen readers.
-- Fixed a bug where, after dragging across the tab strip of the Easy Test+ panel with touch or a pen, merely moving the pointer without pressing changed the panel height.
-- Made rendering lighter when a page opens. The gear of “CP Toolkit” in the header now changes to the same Bootstrap icon as AtCoder uses.
+- Easy Test+
+    - The result tabs, the verdict labels and “Restore Last Code” of Easy Test+ can now be used with the keyboard.
+    - The runtime selector and the input fields of Easy Test+ can now be told apart by screen readers.
+    - Fixed a bug where, after dragging across the tab strip of the Easy Test+ panel with touch or a pen, merely moving the pointer without pressing changed the panel height.
+- Other changes
+    - “Submit” and folding in “Keyboard shortcuts” now work only on pages that have a submission form or an editor. On AtCoder these are the task, submission and code test pages.
+    - Made rendering lighter when a page opens. The gear of “CP Toolkit” in the header now changes to the same Bootstrap icon as AtCoder uses.
 
 ### 3.1.0
 
@@ -159,15 +182,20 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 2026-11-23 ・ [Greasy Fork](https://greasyfork.org/en/scripts/603262-cp-toolkit?version=2007945)
 
-- **If you use the submission helper, turn it on in the settings screen after updating.** Even if you used the former “Java submission helper”, the new “Submission helper” is off by default. If you update from Greasy Fork version 2.1.6, the changes to Java `import`, debug variables and submission headers described in [2.1.7](#217) and [2.2.0](#220) also apply.
-- If you let Local Runner convert code or fetch submission headers, update Local Runner to 2.0.0 or later. Running with Easy Test+ still works with Local Runner 1.x.
-- Settings of supported sites can now be saved per site. Choose the site in the tabs of the settings screen to see the features and options available there. Until you set something individually, the previous values are used, and values such as the Local Runner URL are shared by all sites. Backing up and restoring settings and reloading the page are available from the same screen.
-- Keyboard shortcuts can now be changed in the settings screen. In AtCoder contests you can switch tasks and go to the standings, your submissions and the editorials, and on supported task pages you can copy a sample by number. The default for submitting is `Ctrl+Shift+Enter`. In the editor you can fold and unfold the block at the cursor, and Mac Command and Option keys are supported.
-- The submission helper can now rewrite the specified debug variables of Python, C, C++, Go and Rust even without Local Runner. You can also choose to fold only the outermost blocks and comments after pasting the whole code.
-- If you press submit while conversion or header fetching is in progress, submission now waits until it finishes. If the code, language or task changes while waiting, or if conversion fails, the submission is canceled. Also fixed duplicate header insertion, and a header being inserted merely by switching the language of an empty editor.
-- Easy Test+ now keeps a manually chosen runtime, and can run samples on Codeforces that have no copy button. Fixed a case where output cut off midway was judged correct, and the comparison of exponent notation with a tolerance. When line numbers shift because of a Local Runner header or conversion, the error field now shows the difference in line count from the editor.
-- Easy Test+ can now retry after loading in-browser Python fails. Also fixed Wandbox rewriting even nested Java types.
-- Fixed restoring settings accepting unrelated JSON, and submissions scheduled for a distant date running earlier than the scheduled time. Scheduled submissions for the next day or later now also show the date.
+- Before you update
+    - **If you use the submission helper, turn it on in the settings screen after updating.** Even if you used the former “Java submission helper”, the new “Submission helper” is off by default. If you update from Greasy Fork version 2.1.6, the changes to Java `import`, debug variables and submission headers described in [2.1.7](#217) and [2.2.0](#220) also apply.
+    - If you let Local Runner convert code or fetch submission headers, update Local Runner to 2.0.0 or later. Running with Easy Test+ still works with Local Runner 1.x.
+- Settings screen and keyboard shortcuts
+    - Settings of supported sites can now be saved per site. Choose the site in the tabs of the settings screen to see the features and options available there. Until you set something individually, the previous values are used, and values such as the Local Runner URL are shared by all sites. Backing up and restoring settings and reloading the page are available from the same screen.
+    - Keyboard shortcuts can now be changed in the settings screen. In AtCoder contests you can switch tasks and go to the standings, your submissions and the editorials, and on supported task pages you can copy a sample by number. The default for submitting is `Ctrl+Shift+Enter`. In the editor you can fold and unfold the block at the cursor, and Mac Command and Option keys are supported.
+- Submission helper
+    - The submission helper can now rewrite the specified debug variables of Python, C, C++, Go and Rust even without Local Runner. You can also choose to fold only the outermost blocks and comments after pasting the whole code.
+    - If you press submit while conversion or header fetching is in progress, submission now waits until it finishes. If the code, language or task changes while waiting, or if conversion fails, the submission is canceled. Also fixed duplicate header insertion, and a header being inserted merely by switching the language of an empty editor.
+- Easy Test+
+    - Easy Test+ now keeps a manually chosen runtime, and can run samples on Codeforces that have no copy button. Fixed a case where output cut off midway was judged correct, and the comparison of exponent notation with a tolerance. When line numbers shift because of a Local Runner header or conversion, the error field now shows the difference in line count from the editor.
+    - Easy Test+ can now retry after loading in-browser Python fails. Also fixed Wandbox rewriting even nested Java types.
+- Other changes
+    - Fixed restoring settings accepting unrelated JSON, and submissions scheduled for a distant date running earlier than the scheduled time. Scheduled submissions for the next day or later now also show the date.
 
 ---
 
@@ -326,13 +354,16 @@ The changes in this version were released in [2.0.0](#200).
 
 2026-11-05 ・ [Greasy Fork](https://greasyfork.org/en/scripts/603262-cp-toolkit?version=1987263)
 
-- Removed the coloring of the AtCoder results table. Performance and rating can already be told apart by text color, and coloring the background as well made the numbers harder to read.
-- Removed the setting that automatically opens the collapsed parts of AtCoder statements from “Menu hover”. Opening the header dropdowns with the mouse still works.
-- On AtCoder task pages, AC submissions can now also be opened sorted by execution time and by memory. You can choose the buttons to show in the detailed settings. The buttons are not shown during contests.
-- On AtCoder task and submission pages, you can now specify separately whether multi-line comments are used for the header and the footer.
-- Adjusted the AtCoder display: the default width of one sample pair in side-by-side samples is 23% of the window width. Also removed the contest category label of “Next contests” and the editor border shown when the page is widened.
-- On the AtCoder submission list, the selection is now reflected in the language field even when the capitalization of the language name differs between the URL and the options.
-- The compiler name chosen in Easy Test+ is now passed to your own execution server.
+- Removed
+    - Removed the coloring of the AtCoder results table. Performance and rating can already be told apart by text color, and coloring the background as well made the numbers harder to read.
+    - Removed the setting that automatically opens the collapsed parts of AtCoder statements from “Menu hover”. Opening the header dropdowns with the mouse still works.
+- Added
+    - On AtCoder task pages, AC submissions can now also be opened sorted by execution time and by memory. You can choose the buttons to show in the detailed settings. The buttons are not shown during contests.
+    - On AtCoder task and submission pages, you can now specify separately whether multi-line comments are used for the header and the footer.
+- Changes to display and behavior
+    - Adjusted the AtCoder display: the default width of one sample pair in side-by-side samples is 23% of the window width. Also removed the contest category label of “Next contests” and the editor border shown when the page is widened.
+    - On the AtCoder submission list, the selection is now reflected in the language field even when the capitalization of the language name differs between the URL and the options.
+    - The compiler name chosen in Easy Test+ is now passed to your own execution server.
 
 ### 1.0.32
 

@@ -8,47 +8,64 @@
 
 <p><img src="../images/easy-test.png" alt="Easy Test+"><br><sub>“Test &amp; Submit” and “Test All Samples” below the submission form. All samples run and the results appear below.</sub></p>
 
-## How it works
-
 Easy Test+ is based on [AtCoder Easy Test v2](https://greasyfork.org/scripts/433152). Enable one or the other to avoid duplicate buttons.
 
-### Running tests and submitting
+## Running and submitting
 
-- Click “Run” beside a sample to test that case, or “Test All Samples” to run them all. Use the bottom panel to enter your own input.
-- “Test & Submit” submits once every sample passes. A change to the tested source, task, language or environment cancels submission and keeps the results. Cancel the pending submission while the tests are running to keep the results without submitting.
-- If no samples are found, “Test All Samples” and “Test & Submit” skip testing and submission.
+| Action           | What it does                                        |
+|------------------|-----------------------------------------------------|
+| Run              | Runs that sample                                    |
+| Test All Samples | Runs all samples                                    |
+| Test & Submit    | Runs all samples and submits the code if they pass |
+
+- The bottom panel runs your own input.
+- Cancel the pending submission while the tests are running to stop the automatic submission.
+- If the code, task, language or environment differs between the start of the tests and the submission, the submission is canceled and the results are kept.
+- If no samples are found, nothing is tested or submitted.
+- <kbd>Ctrl</kbd>+<kbd>Enter</kbd> tests and submits, and <kbd>Alt</kbd>+<kbd>Enter</kbd> tests all samples. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>D</kbd> toggles the bottom panel. You can change the keys in the detailed settings of [Keyboard shortcuts](keyboard-shortcuts.en.md).
+
+<p><img src="../images/easy-test-panel.png" alt="Result for each sample"><br><sub>The bottom panel. Switch samples with the tabs at the top. It shows the expected output, standard input, verdict, exit code, time, memory and standard output.</sub></p>
+
+## Reading the results
+
 - When Local Runner truncates the output at its limit, the result is `OLE` even if the beginning matches.
-- When Local Runner transforms the code (for example, adds imports for a Java library) and line numbers in errors are shifted from the editor, the error field starts with the number of shifted lines. This also applies to compile errors.
-
-### AOJ and Library Checker
-
-- On these two sites, open the settings screen from the Tampermonkey menu and turn the feature on. The buttons are placed again when you move to another problem without reloading the page.
-- AOJ samples come from AOJ's sample API; for problems the API has no samples for, they are read from the statement, below headings such as "Sample Input". They are not available on pages whose URL has no problem number, such as the Arena.
-- On Library Checker, choose a language first.
-- Output is compared as text with the allowable error, so a correct answer can show `WA` on problems that accept several outputs.
-- Submitting with "Test & Submit" has not been verified on these two sites.
-
-<p><img src="../images/easy-test-aoj.png" alt="Buttons added to the AOJ editor"><br><sub>A problem page on AOJ. The code buttons are above the editor, and “Test &amp; Submit” and “Test All Samples” are below it.</sub></p>
+- When Local Runner transforms the code and line numbers in errors are shifted from the editor (for example, by imports added for a Java library), the error field starts with the number of shifted lines. This also applies to compile errors.
 
 ### Comparing output
 
-- Enter a positive tolerance such as `1e-6` or `0.001`. An invalid value such as `10^-6` blocks testing and submission.
-- Tolerance applies only when both tokens are written entirely as integers or decimals and at least one is a decimal. Exponential notation such as `1e3` is compared as text.
-- Starting a test locks the tolerance field and its checkbox. You can change them again once all pending tests have finished.
+- Enter a positive tolerance such as `1e-6` or `0.001`. An invalid value such as `10^-6` turns the field red and blocks testing and submission.
+- Tolerance applies when both values are written as integers or decimals and at least one is a decimal. Exponential notation such as `1e3` is compared as text.
+- The tolerance and its checkbox are fixed when you press a run button. You can change them again once all pending tests have finished.
 
-### Execution environments
+## Execution environments
 
-- Options depend on the site and language. They include AtCoder custom tests, Python in the browser, PaizaIO and Wandbox. C++ on Wandbox supports AtCoder Library.
-- Automatic selection checks the available environments at run time and prefers a compatible Local Runner. A manual choice is saved per language and retries stay on that environment. Automatic retries also exclude PaizaIO and Wandbox as fallback destinations.
-- AtCoder custom tests run one at a time. In browsers with Web Locks, tests started in other tabs join the same queue.
-- Enable [Local Runner integration](local-runner.en.md) to run supported languages on the configured server. When precompilation is on and the server has a compatible environment, Easy Test+ also sends the code as you edit, even when another environment is selected. The bundled runner reports cumulative allocation for Java and peak memory usage for C, C++ and Python.
+Depending on the site and language, you can choose AtCoder custom tests, Python in the browser, PaizaIO, Wandbox and others. C++ on Wandbox supports AtCoder Library.
 
-### Saved code and shortcuts
+- "Automatic" checks the candidates at each run and prefers a compatible Local Runner.
+- A manual choice is saved per language, and retries stay on that environment.
+- When an automatically chosen environment returns an internal error, the run is retried on another candidate, other than PaizaIO and Wandbox.
+- AtCoder custom tests run one at a time. In browsers with Web Locks, tests started in other tabs also wait their turn.
 
-- Easy Test+ keeps the last code you ran for each task, up to 10 tasks by default. Choose “Restore Last Code” to restore it for the current task.
-- Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to test and submit, <kbd>Alt</kbd>+<kbd>Enter</kbd> to test all samples, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>D</kbd> to toggle the bottom panel. You can change the keys in the detailed settings of [Keyboard shortcuts](keyboard-shortcuts.en.md).
+### Local Runner
 
-<p><img src="../images/easy-test-panel.png" alt="Result for each sample"><br><sub>The bottom panel. Switch samples with the tabs at the top. It shows the expected output, standard input, verdict, exit code, time, memory and standard output.</sub></p>
+With [Local Runner integration](local-runner.en.md), supported languages run on the configured server. The bundled runner reports cumulative allocation for Java and peak memory usage for C, C++ and Python.
+
+When precompilation is on and the server has a compatible environment, the code you are editing is sent to the server even if another environment is selected.
+
+## Saved code
+
+The last code you ran is kept for each task, for the latest 10 tasks by default. "Restore Last Code" restores it for the current task.
+
+## AOJ and Library Checker
+
+- Open the settings screen from the Tampermonkey menu and turn the feature on.
+- The buttons are placed again when you move to another problem without reloading the page.
+- AOJ samples come from AOJ's sample API. For problems the API has no samples for, they are read from the statement, below headings such as "Sample Input". They are not available on pages whose URL has no problem number, such as the Arena.
+- On Library Checker, choose a language first.
+- Output is compared as text with the allowable error, so a correct answer can show `WA` on problems that accept several outputs.
+- Submitting with "Test & Submit" has not been verified.
+
+<p><img src="../images/easy-test-aoj.png" alt="Buttons added to the AOJ editor"><br><sub>A problem page on AOJ. The code buttons are above the editor, and “Test &amp; Submit” and “Test All Samples” are below it.</sub></p>
 
 ## Detailed settings
 
@@ -61,9 +78,5 @@ Easy Test+ is based on [AtCoder Easy Test v2](https://greasyfork.org/scripts/433
 
 ## Pages
 
-- Task pages
-- Submit page
-- yukicoder problem pages
-- Codeforces problem pages
-- AOJ problem pages
-- Library Checker problem pages
+- AtCoder task and submission pages
+- Codeforces, yukicoder, AOJ and Library Checker problem pages

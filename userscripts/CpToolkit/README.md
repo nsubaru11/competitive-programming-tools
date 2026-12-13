@@ -25,21 +25,28 @@
 
 ## 2. 使い方
 
-Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolkit」から設定画面を開きます。上部のタブでサイトを選び、各機能のスイッチや「詳細設定」を変更します。Local Runner の URL など、一部の設定は全サイトで共通です。
+### 2.1 設定画面
+
+Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolkit」から開きます。上部のタブでサイトを選び、各機能のスイッチや「詳細設定」を変更します。Local Runner の URL など、一部の設定は全サイトで共通です。画面は日本語と英語に対応しています。
 
 現在のサイトのタブでは、スイッチの横に機能の状態が表示されます。「このページは対象外」は別のページで使える機能、「待機中」はページの読み込み待ち、「起動に失敗」は機能を開始できなかったことを示します。「再読み込みで反映」と表示されたら、下部の「ページを再読み込み」を押してください。
 
 <p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/images/settings.png" alt="CP Toolkit の設定画面" width="640"><br><sub>AtCoder の問題ページで開いた設定画面。</sub></p>
 
-「設定をファイルにバックアップ」で機能の ON/OFF と詳細設定を保存し、「ファイルから設定を復元」で読み込めます。「初期設定に戻す」を選んで確認すると、全サイトの設定が初期化されます。設定画面は日本語と英語に対応しています。
+### 2.2 通知
 
 設定画面下部の「通知」で、サイトごとに画面内の通知の位置とサイズを選べます。サイズの既定値は「標準」です。機能ごとの位置は、その機能の「詳細設定」で変えられます。通知はクリックまたは中クリックで閉じます。非表示にすると、実行や提出が始まらなかった理由を知らせるエラー通知も表示されません。
 
 画面内の成功通知とエラー通知には、別々に音を付けられます。既定ではどちらもオフです。ブラウザの自動再生設定によっては、ページを操作した後に音が鳴るようになります。
 
-<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/images/settings-backup.png" alt="通知とバックアップの設定" width="640"><br><sub>通知の位置・サイズ・音と、設定のバックアップ。</sub></p>
+### 2.3 バックアップと更新
 
-設定画面下部の「変更履歴を開く」で使用中の版の変更点を確認できます。「更新を確認」を押すと、結果がボタンの上に表示されます。新版がある場合は、同じ場所の「更新する」から Tampermonkey の更新画面を開けます。
+- 「設定をファイルにバックアップ」で、機能の ON/OFF と詳細設定を保存します。「ファイルから設定を復元」で読み込めます。
+- 「初期設定に戻す」は、確認の後、全サイトの設定を初期化します。
+- 設定画面下部の「変更履歴を開く」で、使用中の版の変更点を確かめられます。
+- 「更新を確認」は、結果をボタンの上に表示します。新版がある場合は、「更新する」から Tampermonkey の更新画面を開けます。
+
+<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/images/settings-backup.png" alt="通知とバックアップの設定" width="640"><br><sub>通知の位置・サイズ・音と、設定のバックアップ。</sub></p>
 
 ## 3. 対象サイト
 
@@ -362,9 +369,7 @@ AtCoder Custom Default Submissions、AtCoder Easy Test for Java、AtCoder Highli
 
 配布物には第三者のコードと turndown を含むので、ライセンスは `MIT AND Apache-2.0 AND 0BSD` です。各機能の出典は [SOURCES.md](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/SOURCES.md)、第三者のコードのライセンスは [THIRD_PARTY_NOTICES.md](https://github.com/nsubaru11/competitive-programming-tools/blob/main/THIRD_PARTY_NOTICES.md) にあります。
 
-開発の情報は [DEVELOPMENT.md](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/DEVELOPMENT.md) にまとめています。
-
-個別の UserScript と比べた性能の計測結果は [PERFORMANCE.md](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/PERFORMANCE.md) にまとめています。
+開発の情報は [DEVELOPMENT.md](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/DEVELOPMENT.md)、個別の UserScript と比べた性能の計測結果は [PERFORMANCE.md](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/PERFORMANCE.md) にまとめています。
 
 ## 9. 不具合と要望
 

@@ -4,23 +4,34 @@
 
 > Submit, copy samples, switch tasks, open pages and more with keys you choose.
 
-## How it works
+## Assigning keys
 
-- In the detailed settings, double-click or right-click an action to open the key input (with the keyboard, select the action and press <kbd>Enter</kbd>). Press the keys to assign and choose “OK”. Each action takes one combination.
+In the detailed settings, double-click or right-click an action to open the key input (with the keyboard, select the action and press <kbd>Enter</kbd>). Press the keys to assign and choose “OK”. Each action takes one combination.
+
+- Keys are set per site. Only the actions that work on that site are shown, grouped by the pages they work on.
 - “Remove” leaves the key empty, so the action has no key. <kbd>Esc</kbd> cannot be assigned; it closes the input without changes.
-- You can assign letters, digits, symbols, F1 to F12, <kbd>Enter</kbd>, <kbd>Space</kbd>, <kbd>Tab</kbd>, <kbd>Backspace</kbd>, <kbd>Delete</kbd> and arrows, combined with modifier keys. Keys the browser takes first, such as <kbd>Ctrl</kbd>+<kbd>W</kbd>, cannot be assigned.
+- Choose “Find by shortcut” at the top right of the list and press keys to show only the actions that use them. Actions that combine modifiers with a number or letter are found by the modifiers alone or by the whole combination. “Remove” clears the search.
+- Under “On-page notifications” in the detailed settings, choose where this feature shows its notifications. The default is “Use the common setting”.
+
+<p><img src="../images/keyboard-shortcuts-settings.png" alt="Keyboard shortcut settings"><br><sub>The detailed settings on the Library Checker tab. The eight keys that work on that site are listed.</sub></p>
+
+### Keys you can use
+
+- Letters, digits, symbols, F1 to F12, <kbd>Enter</kbd>, <kbd>Space</kbd>, <kbd>Tab</kbd>, <kbd>Backspace</kbd>, <kbd>Delete</kbd> and arrows, combined with modifier keys. Keys the browser takes first, such as <kbd>Ctrl</kbd>+<kbd>W</kbd>, cannot be assigned.
+- Letters and digits are shown as printed on the key (`Shift+1`, not `!`). The same goes for `[` and `]` (e.g. `Ctrl+Shift+[`).
 - On a Mac, `Ctrl` is the control key, `Alt` is the option key and `Cmd` is the command key. The default keys combine control and option, so they work on a Mac as they are.
-- Every key works whether or not you are in the submission field or the editor. Most actions use three modifier keys so that they do not overlap with the keys of the sites and Easy Test+.
-- Letters and digits are shown as printed on the key, not as the character Shift or other modifiers produce (`Shift+1`, not `!`). The same goes for `[` and `]` (e.g. `Ctrl+Shift+[`).
-- For actions that have a button, hover over the button to see the assigned key.
+
+## What the keys do
+
+Every key works even when you are in the submission field or the editor. Most actions use three modifier keys so that they do not overlap with the keys of the sites and Easy Test+. For actions that have a button, hover over the button to see the assigned key.
+
+<p><img src="../images/keyboard-shortcuts.png" alt="Shortcut shown on the submit button"><br><sub>Hover over the submit button to see the assigned key.</sub></p>
 
 ### Submitting and testing
 
 - If you press the submit key while the [submission helper](submission-helper.en.md) is transforming pasted code, the code is submitted after the transform finishes.
 - Folding folds the innermost block around the cursor (such as `{}` or a comment) that is not folded yet. The unfold key opens the fold on the cursor line. Any language works. This does not work in the yukicoder editor.
 - The test keys work on pages where [Easy Test+](easy-test.en.md) is enabled.
-
-<p><img src="../images/keyboard-shortcuts.png" alt="Shortcut shown on the submit button"><br><sub>Hover over the submit button to see the assigned key.</sub></p>
 
 ### Copying samples and the statement
 
@@ -30,21 +41,14 @@
 
 ### Switching tasks and opening pages
 
-- The previous and next task keys work on task pages. For the task key, press the modifiers followed by A to Z. The task letters are ignored: A, B, C… count from the top of the task list. Tasks after the 26th cannot be opened.
+- The previous and next task keys work on task pages.
+- For the task key, press the modifiers followed by A to Z. The task letters are ignored: A, B, C… count from the top of the task list. Tasks after the 26th cannot be opened.
 - Tasks open in the same tab. The task list, my submissions, the standings, the editorial, the custom test and AC submissions open in a new tab so that the current page stays open.
 - On a task page, the editorial key opens the editorial of that task. Codeforces has no editorial page, so this key does nothing there.
 - AC submissions open the same lists as the [AC submission buttons](submission-shortcuts.en.md). They work even for orders whose button is hidden.
 - The post to X opens with the title and URL of the current page. You post it yourself from the opened page.
 
-## Detailed settings
-
-Keys are set per site, and only the actions that work on that site are shown, grouped by the pages they work on.
-
-Choose “Find by shortcut” at the top right of the list and press keys to show only the actions that use them. Actions that combine modifiers with a number or letter are found by the modifiers alone or by the whole combination. “Remove” clears the search.
-
-<p><img src="../images/keyboard-shortcuts-settings.png" alt="Keyboard shortcut settings"><br><sub>The detailed settings on the Library Checker tab. Only the eight keys that work on that site are listed.</sub></p>
-
-Under “On-page notifications” in the detailed settings, choose where this feature shows its notifications. The default is “Use the common setting”.
+## Default keys
 
 ### Global
 
@@ -95,11 +99,7 @@ If several actions share a key, they are tried in this order, and the first one 
 
 ## Pages
 
-- AtCoder (including the top page)
-- Codeforces
-- AOJ
-- Library Checker
-- paiza
-- yukicoder task pages
+- AtCoder (including the top page), Codeforces, AOJ, Library Checker and paiza
+- yukicoder problem pages
 
 Copying samples works on task pages of AtCoder, Codeforces and yukicoder. Switching tasks and opening contest pages work on contest pages of AtCoder and Codeforces.

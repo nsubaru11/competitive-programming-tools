@@ -6,9 +6,16 @@
 
 ## How it works
 
-- [Easy Test+](easy-test.en.md) uses this connection to run code. The [submission helper](submission-helper.en.md) uses it to prepare submissions, and [Templates, header and footer](source-comments.en.md) uses it for the submission header (on paiza, the submission helper adds it).
-- Set the URL of your own server. You can use [Local Runner](../../../../local-runner/README.md) or any server that implements the same API. Local Runner needs a separate installation.
-- If you run Local Runner on your computer with its default settings, use `http://localhost:8080` as the server URL.
+These features share the connection.
+
+- Running code with [Easy Test+](easy-test.en.md)
+- Transforming submissions with the [submission helper](submission-helper.en.md)
+- Adding the submission header ([Templates, header and footer](source-comments.en.md); the submission helper on paiza)
+
+Enter the URL of your own server.
+
+- Use [Local Runner](../../../../local-runner/README.md) or any server that implements the same API. Local Runner needs a separate installation.
+- If you run Local Runner on your computer with its default settings, the URL is `http://localhost:8080`.
 
 Easy Test+ works with Local Runner 1.x. Transforming submissions and fetching headers need Local Runner 2.0.0 or later.
 
@@ -49,9 +56,6 @@ The full types are in [local-runner.ts](https://github.com/nsubaru11/competitive
 
 ## Pages
 
-- Contest pages
-- Codeforces
+- AtCoder contest pages
+- Codeforces, AOJ, Library Checker and paiza
 - yukicoder problem pages
-- AOJ
-- Library Checker
-- paiza

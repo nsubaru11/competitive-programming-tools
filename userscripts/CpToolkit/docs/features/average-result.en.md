@@ -13,4 +13,4 @@
 
 ## Pages
 
-- Submission details
+- AtCoder submission detail pages

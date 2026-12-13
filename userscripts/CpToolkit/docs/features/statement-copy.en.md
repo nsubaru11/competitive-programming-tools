@@ -8,10 +8,9 @@
 
 ## How it works
 
-- Choose “Copy” beside a section heading to copy that section.
-- “Copy All” includes the task title, URL and all sections before the first sample in the displayed language.
+- “Copy” beside a section heading copies that section.
+- “Copy All” next to the task title copies the title, the URL and all sections before the first sample, in the displayed language. You can also run it with [Keyboard shortcuts](keyboard-shortcuts.en.md).
 - Choose Markdown or plain text in the detailed settings.
-- You can also run “Copy All” with [Keyboard shortcuts](keyboard-shortcuts.en.md).
 
 ## Detailed settings
 
@@ -21,4 +20,4 @@
 
 ## Pages
 
-- Task pages
+- AtCoder task pages

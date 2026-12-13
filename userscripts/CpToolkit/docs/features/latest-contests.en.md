@@ -8,8 +8,7 @@
 
 ## How it works
 
-- Hover over “Next contests” in the header to see the upcoming contests listed on the home page.
-- The list is fetched when you open “Next contests” and cached for one hour.
+Hover over “Next contests” in the header to see the upcoming contests listed on the home page. The list is fetched when you open it and reused for one hour.
 
 ## Pages
 

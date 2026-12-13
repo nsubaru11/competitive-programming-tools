@@ -6,9 +6,16 @@
 
 ## 使い方
 
-- [Easy Test+](easy-test.md) での実行と、[提出補助](submission-helper.md) での提出用の変換、[テンプレートとヘッダー・フッター](source-comments.md) での提出用のヘッダー（paiza では提出補助が付けます）に使う共通設定です。
-- 接続先には、自分のサーバーの URL を指定します。[Local Runner](../../../../local-runner/README.md) か、同じ API に対応するサーバーを使えます。Local Runner は別途導入が必要です。
-- 手元で Local Runner を既定の設定で起動した場合は、接続先に `http://localhost:8080` を使います。
+接続先は、次の機能で共通です。
+
+- [Easy Test+](easy-test.md) の実行
+- [提出補助](submission-helper.md) の提出用の変換
+- 提出用のヘッダーの追加（[テンプレートとヘッダー・フッター](source-comments.md)。paiza では提出補助）
+
+接続先には、自分のサーバーの URL を指定します。
+
+- サーバーは、[Local Runner](../../../../local-runner/README.md) か、同じ API に対応するものを使います。Local Runner は別途導入が必要です。
+- 手元の Local Runner を既定の設定で起動した場合、URL は `http://localhost:8080` です。
 
 Easy Test+ の実行は Local Runner 1.x でも使えます。提出補助の変換と、ヘッダーの取得には 2.0.0 以降が必要です。
 
@@ -39,7 +46,7 @@ Easy Test+ の実行は Local Runner 1.x でも使えます。提出補助の変
     - `family` は言語の種類の ID（`cpp`、`python3`、`java` など）です。あれば、`language` からの判定の代わりに使います。
     - `match` は語の配列です。同じ種類の実行環境が複数あるとき、ページの言語の表記にその語を含むものを先頭にし、残りは `list` の順に並べます。たとえば PyPy の実行環境に `["PyPy"]` を付けると、PyPy のページで先に選ばれます。
 - メモリは、`peakMemory` があれば使用量として、`memory` があれば累積の割り当て量として表示します。
-- `lineOffset` の `header` と `transform` の和が 0 でなければ、エラーの欄に、エディタの行よりずれている行数を表示します。`transform` が `null`(bundle を通したか、Java の字句を読み切れず分からない)なら表示しません。コンパイルエラーの応答にも付けます。
+- `lineOffset` の `header` と `transform` の和が 0 でなければ、エラーの欄に、エディタの行よりずれている行数を表示します。`transform` が `null`（bundle を通したか、Java の字句を読み切れず分からない）なら表示しません。コンパイルエラーの応答にも付けます。
 - `run` の `status` は `success`、`compileError`、`timeLimitExceeded`、`runtimeError`、`internalError`、`badRequest` のいずれかです。
 - `run` は、そのソースのコンパイルが終わるのを待ってから実行します。コンパイルエラーなら、`status` を `compileError`、`stderr` をエラーの内容にして返してください。
 - Easy Test+ は最後の編集から約180 ms 後に `precompile` を送ります。応答を待つ間は CP Toolkit のほかの要求も止まるので、コンパイルを待たずに返してください。同じソースの `run` が来たら、その結果を使えます。
@@ -49,9 +56,6 @@ Easy Test+ の実行は Local Runner 1.x でも使えます。提出補助の変
 
 ## 動くページ
 
-- コンテストのページ
-- Codeforces
+- AtCoder のコンテストのページ
+- Codeforces、AOJ、Library Checker、paiza
 - yukicoder の問題ページ
-- AOJ
-- Library Checker
-- paiza

@@ -14,13 +14,9 @@
 - On Codeforces, it replaces the site’s “Copy”, so the notice in the bottom right no longer appears.
 - AtCoder has its own buttons, so none are added there.
 
-## Options
+## Pages
 
-There are no options.
-
-## Where it works
-
-- Problem pages on AOJ
-- Problem pages on Codeforces
-- Problem pages on Library Checker
-- Problem pages on yukicoder
+- AOJ problem pages
+- Codeforces problem pages
+- Library Checker problem pages
+- yukicoder problem pages

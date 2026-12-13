@@ -23,4 +23,4 @@
 
 ## Pages
 
-- Contest pages
+- AtCoder contest pages

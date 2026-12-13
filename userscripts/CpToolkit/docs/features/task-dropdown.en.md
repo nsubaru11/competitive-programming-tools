@@ -8,11 +8,10 @@
 
 ## How it works
 
-- Turns the Tasks tab of a contest into a dropdown that opens each task.
 - Choose "Open in a new tab" to open tasks in new tabs.
-- “Open multiple tasks” opens up to 20 tasks at once, optionally in reverse order. For longer lists, choose a range.
+- “Open multiple tasks” opens all tasks or a range, up to 20 at once, optionally in reverse order. For 21 or more tasks, choose a range.
 - The task list is fetched once per contest and remembered for 10 days.
 
 ## Pages
 
-- Contest pages
+- AtCoder contest pages
