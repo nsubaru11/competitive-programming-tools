@@ -35,13 +35,12 @@ type DockEntry = {
 export function createDock({css, toggleLabel, closeLabel}: DockOptions): Dock {
 	const tabs = h("div", {className: "dock-tabs"});
 	const content = h("div", {className: "dock-content"});
-	const panel = h("div", {className: "dock-panel", hidden: true}, tabs, content);
+	const panel = h("div", {className: "dock-panel"}, tabs, content);
+	// 開閉は滑らかに動かすので、要素を hidden にせず、data-open を見て CSS が位置を決める
 	const setOpen = (open: boolean): void => {
-		panel.hidden = !open;
-		toggleButton.dataset.open = String(open);
+		dock.dataset.open = String(open);
 	};
-	// hidden は "until-found" も取るので、閉じていれば false 以外になる
-	const toggle = (): void => setOpen(panel.hidden !== false);
+	const toggle = (): void => setOpen(dock.dataset.open !== "true");
 	const toggleButton = h("button", {
 		type: "button",
 		className: "dock-toggle",
@@ -50,6 +49,7 @@ export function createDock({css, toggleLabel, closeLabel}: DockOptions): Dock {
 		onclick: toggle,
 	});
 	const dock = h("div", {className: "dock"}, toggleButton, panel);
+	setOpen(false);
 
 	const host = h("div");
 	host.attachShadow({mode: "open"}).append(h("style", {textContent: `${themeCss}\n${dockCss}\n${css}`}), dock);

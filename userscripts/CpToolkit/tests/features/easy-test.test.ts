@@ -79,6 +79,7 @@ describe("easyTest", () => {
 
 	const button = (label: string) => [...document.querySelectorAll("button")].find(({textContent}) => textContent === label);
 	const dock = () => shadowRoots().find((root) => root.querySelector(".dock"));
+	const dockOpen = () => dock()?.querySelector<HTMLElement>(".dock")?.dataset.open;
 	const tabs = () => [...(dock()?.querySelectorAll<HTMLElement>(".dock-tab") ?? [])];
 	const tabLabels = () => tabs().map(({firstChild}) => firstChild?.textContent);
 	const activeTab = () => tabs().find(({dataset}) => dataset.active === "true")?.firstChild?.textContent;
@@ -469,9 +470,9 @@ describe("easyTest", () => {
 		button("Test All Samples")?.click();
 		await wait(30);
 		expect(activeTab()).toBe("#3 Sample 1");
-		expect(dock()?.querySelector<HTMLElement>(".dock-panel")?.hidden).toBe(true);
+		expect(dockOpen()).toBe("false");
 		dock()?.querySelector<HTMLElement>(".dock-toggle")?.click();
-		expect(dock()?.querySelector<HTMLElement>(".dock-panel")?.hidden).toBe(false);
+		expect(dockOpen()).toBe("true");
 		expect(activeTab()).toBe("#3 Sample 1");
 	});
 
@@ -544,7 +545,7 @@ describe("easyTest", () => {
 		expect(label?.type).toBe("button");
 		label?.click();
 		expect(activeTab()).toBe("#2 Sample 2");
-		expect(dock()?.querySelector<HTMLElement>(".dock-panel")?.hidden).toBe(false);
+		expect(dockOpen()).toBe("true");
 	});
 
 	test("見出しに置くサイトでは、Run をコピーのボタンより後ろに並べる", async () => {
@@ -566,10 +567,10 @@ describe("easyTest", () => {
 		});
 		button("Run")?.click();
 		await wait();
-		expect(dock()?.querySelector<HTMLElement>(".dock-panel")?.hidden).toBe(true);
+		expect(dockOpen()).toBe("false");
 		finish();
 		await wait();
-		expect(dock()?.querySelector<HTMLElement>(".dock-panel")?.hidden).toBe(false);
+		expect(dockOpen()).toBe("true");
 		expect(activeTab()).toBe("#1 Sample 1");
 	});
 

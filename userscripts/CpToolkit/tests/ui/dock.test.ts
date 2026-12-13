@@ -27,7 +27,17 @@ describe("パネル", () => {
 		expect(label?.type).toBe("button");
 		label?.click();
 		expect(label?.parentElement?.dataset.active).toBe("true");
-		expect(find(".dock-panel").hidden).toBe(false);
+		expect(find(".dock").dataset.open).toBe("true");
+	});
+
+	test("閉じた状態で作り、開閉ボタンで切り替える", () => {
+		open();
+		const state = () => find(".dock").dataset.open;
+		expect(state()).toBe("false");
+		find(".dock-toggle").click();
+		expect(state()).toBe("true");
+		find(".dock-toggle").click();
+		expect(state()).toBe("false");
 	});
 
 	test("高さのドラッグは、pointerup なしで中断されても終わる", () => {

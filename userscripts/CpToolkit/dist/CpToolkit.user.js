@@ -12217,19 +12217,41 @@ ${inner}
 	height: 36px;
 }
 
+/* 閉じている間はパネルの高さだけ画面の下へ送る。開閉ボタンは枠の外に置くので、上端に残る */
 .dock {
 	position: fixed;
 	right: 0;
 	bottom: 0;
 	left: 0;
 	z-index: 2147482000;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
 	pointer-events: none;
+	transition: translate 0.2s ease-out;
+}
+
+.dock[data-open="false"] {
+	translate: 0 100%;
+}
+
+/* 閉じたパネルは、滑り終えてから隠して、キーボードと読み上げの対象から外す */
+.dock[data-open="false"] .dock-panel {
+	visibility: hidden;
+	transition: visibility 0s 0.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.dock,
+	.dock[data-open="false"] .dock-panel {
+		transition: none;
+	}
 }
 
 .dock-toggle {
+	position: absolute;
+	right: 0;
+	bottom: 100%;
+	left: 0;
+	width: max-content;
+	margin: 0 auto;
 	padding: 10px 3em;
 	border: 0;
 	border-radius: 5px 5px 0 0;
@@ -12244,7 +12266,7 @@ ${inner}
 	content: "\\25B2";
 }
 
-.dock-toggle[data-open="true"]::before {
+.dock[data-open="true"] .dock-toggle::before {
 	content: "\\25BC";
 }
 
@@ -12352,12 +12374,11 @@ ${inner}
 	function createDock({css, toggleLabel, closeLabel}) {
 		const tabs = h("div", {className: "dock-tabs"});
 		const content = h("div", {className: "dock-content"});
-		const panel = h("div", {className: "dock-panel", hidden: true}, tabs, content);
+		const panel = h("div", {className: "dock-panel"}, tabs, content);
 		const setOpen = (open) => {
-			panel.hidden = !open;
-			toggleButton.dataset.open = String(open);
+			dock.dataset.open = String(open);
 		};
-		const toggle = () => setOpen(panel.hidden !== false);
+		const toggle = () => setOpen(dock.dataset.open !== "true");
 		const toggleButton = h("button", {
 			type: "button",
 			className: "dock-toggle",
@@ -12366,6 +12387,7 @@ ${inner}
 			onclick: toggle,
 		});
 		const dock = h("div", {className: "dock"}, toggleButton, panel);
+		setOpen(false);
 		const host = h("div");
 		host.attachShadow({mode: "open"}).append(
 			h("style", {
