@@ -182,9 +182,6 @@ languageButtons.hint: チェックした言語のボタンを選択欄の下に�
 
 sourceComments.title: テンプレートとヘッダー・フッター
 sourceComments.description: 登録したテンプレートを挿入し、貼り付けたコードの先頭と末尾に登録した文を追加します。
-sourceComments.style: 既定のコメントの形式
-sourceComments.styleLine: 単一行コメントを並べる
-sourceComments.styleBlock: 複数行コメント
 sourceComments.runnerHeader: Local Runner のヘッダーの置き場所
 sourceComments.runnerHeaderAbove: 問題ごとのヘッダーの上
 sourceComments.runnerHeaderBelow: 問題ごとのヘッダーの下
@@ -193,8 +190,11 @@ sourceComments.runnerHeaderName: Local Runner のヘッダーの名前（空欄�
 sourceComments.runnerHeaderNameInvalid: 英数字で始まり、英数字、_、- だけを使う名前を書いてください（Local Runner の setheader と同じ規則）。
 sourceComments.runnerHeaderFailed: Local Runner のヘッダーを読めませんでした
 sourceComments.placeholder: 参照元の URL など
-sourceComments.commentOut: 挿入時にコメントアウトする
-sourceComments.multiline: 複数行コメントにする
+sourceComments.format: コメント
+sourceComments.formatLine: 行ごとにコメント
+sourceComments.formatBlock: 全体をまとめてコメント
+sourceComments.formatNone: コメントにしない（書いたまま）
+sourceComments.formatSymbols: "{format}（{symbols}）"
 sourceComments.autoInsert: "{site} で問題を開いたら、テンプレートを自動で入力する"
 sourceComments.autoInsertNote: エディタが空のときだけ入力します。
 sourceComments.site: 使うサイト

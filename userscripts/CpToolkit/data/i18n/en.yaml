@@ -181,9 +181,6 @@ languageButtons.hint: Buttons for the checked languages appear below the languag
 
 sourceComments.title: Templates, header and footer
 sourceComments.description: Insert your saved templates, and add your saved header and footer when you paste a complete solution.
-sourceComments.style: Default comment style
-sourceComments.styleLine: Single-line comments
-sourceComments.styleBlock: Multi-line comment
 sourceComments.runnerHeader: Where to put the Local Runner header
 sourceComments.runnerHeaderAbove: Above the task header
 sourceComments.runnerHeaderBelow: Below the task header
@@ -192,8 +189,11 @@ sourceComments.runnerHeaderName: Local Runner header name (empty for the languag
 sourceComments.runnerHeaderNameInvalid: "Use a name that starts with a letter or digit and contains only letters, digits, _ and - (the same rule as setheader in Local Runner)."
 sourceComments.runnerHeaderFailed: Could not read the Local Runner header
 sourceComments.placeholder: e.g. reference URLs
-sourceComments.commentOut: Comment out when inserting
-sourceComments.multiline: Use a multi-line comment
+sourceComments.format: Comment
+sourceComments.formatLine: Comment each line
+sourceComments.formatBlock: One block comment
+sourceComments.formatNone: No comment (insert as written)
+sourceComments.formatSymbols: "{format} ({symbols})"
 sourceComments.autoInsert: "Fill in the template when you open a problem on {site}"
 sourceComments.autoInsertNote: Only when the editor is empty.
 sourceComments.site: Used on

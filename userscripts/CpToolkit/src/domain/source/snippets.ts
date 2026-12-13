@@ -11,7 +11,7 @@ export const ALL_LANGUAGES = "all";
 export type SnippetBody = {
 	readonly text: string;
 	readonly commentOut: boolean;
-	/** 複数行コメントで書くか。省略すると詳細設定の既定に従う。 */
+	/** 全体をまとめてコメントするか。省略すると行ごとに書く。 */
 	readonly multiline?: boolean;
 };
 

@@ -41,8 +41,7 @@ Adds comments you put in every solution, such as attached reference URLs, automa
 - When pasting replaces the whole code, the header is added to the top and the footer to the bottom. Pasting part of the code adds nothing.
 - "Apply to the code" adds them to the code now in the editor, without waiting for a paste.
 - "Use different text for this task" creates text for that task alone. The shared text does not change. "Back to the shared text" removes it.
-- Each entry has "Use a multi-line comment". Without it, single-line comments are used. The initial state follows "Default comment style" in the detailed settings.
-- Without "Comment out when inserting", the text is inserted as written, so write the comment markers yourself.
+- For headers and footers, choose how each entry is written under "Comment". "Comment each line" puts `//` or the like on every line, and "One block comment" wraps the text in `/* */` or the like (not offered for languages without it). "No comment" inserts the text as written, so write the comment markers yourself.
 - Changing the language also switches the comment syntax. Once you edit the inserted part, it is no longer rewritten.
 - For languages whose comment syntax is unknown, nothing is inserted and a notification tells you so.
 - If a header is set in [Local Runner](local-runner.en.md), a full paste adds the selected language’s header above the task header. In the detailed settings, you can put it below or leave it out. The same header is never added twice.
@@ -67,7 +66,6 @@ Adds comments you put in every solution, such as attached reference URLs, automa
 
 | Setting                                                    | Default                |
 |------------------------------------------------------------|------------------------|
-| Default comment style                                      | Single-line comments   |
 | Where to put the Local Runner header                       | Above the task header  |
 | Local Runner header name (empty for the language default)  | (empty)                |
 | On-page notifications                                      | Use the common setting |

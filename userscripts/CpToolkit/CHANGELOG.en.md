@@ -21,6 +21,8 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 - Named headers and footers, the last content and per-task content are carried over. "Restore from history" has been removed.
 - Added templates. Insert one with "Insert into the editor" or Ctrl+Enter. Automatic insertion into an empty editor can be turned on per site on the management screen (off by default).
 - Features on the settings screen are now in the same order as the feature list in the README. The Local Runner integration, which is not in the list, comes last.
+- Choose how each header and footer entry is commented: each line, one block, or no comment. The "Default comment style" setting has been removed; the choice saved with your entries is kept, even if you had set it to multi-line.
+- Fixed the same comment being added twice when you applied it after switching between per-line and block comments, or when blank lines followed the footer.
 - Each template, header and footer can be used on all sites or on one site. The site tabs on the management screen also show the entries of other sites.
 - Added the `{title}` (problem name) and `{date}` (today) variables, and defined which variables each site has. For AOJ course problems, `{contest}` is the course ID.
 - Fixed `{url}` ending with a duplicated `#A` on Codeforces and `{task}` becoming `submit` on its submit pages. On yukicoder, fixed the two URLs of one problem being treated as different problems.

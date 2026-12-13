@@ -6077,9 +6077,6 @@ ${page_button_places_default}`;
 		"sourceComments.title": "Templates, header and footer",
 		"sourceComments.description":
 			"Insert your saved templates, and add your saved header and footer when you paste a complete solution.",
-		"sourceComments.style": "Default comment style",
-		"sourceComments.styleLine": "Single-line comments",
-		"sourceComments.styleBlock": "Multi-line comment",
 		"sourceComments.runnerHeader": "Where to put the Local Runner header",
 		"sourceComments.runnerHeaderAbove": "Above the task header",
 		"sourceComments.runnerHeaderBelow": "Below the task header",
@@ -6089,8 +6086,11 @@ ${page_button_places_default}`;
 			"Use a name that starts with a letter or digit and contains only letters, digits, _ and - (the same rule as setheader in Local Runner).",
 		"sourceComments.runnerHeaderFailed": "Could not read the Local Runner header",
 		"sourceComments.placeholder": "e.g. reference URLs",
-		"sourceComments.commentOut": "Comment out when inserting",
-		"sourceComments.multiline": "Use a multi-line comment",
+		"sourceComments.format": "Comment",
+		"sourceComments.formatLine": "Comment each line",
+		"sourceComments.formatBlock": "One block comment",
+		"sourceComments.formatNone": "No comment (insert as written)",
+		"sourceComments.formatSymbols": "{format} ({symbols})",
 		"sourceComments.autoInsert": "Fill in the template when you open a problem on {site}",
 		"sourceComments.autoInsertNote": "Only when the editor is empty.",
 		"sourceComments.site": "Used on",
@@ -6474,9 +6474,6 @@ ${page_button_places_default}`;
 		"sourceComments.title": "テンプレートとヘッダー・フッター",
 		"sourceComments.description":
 			"登録したテンプレートを挿入し、貼り付けたコードの先頭と末尾に登録した文を追加します。",
-		"sourceComments.style": "既定のコメントの形式",
-		"sourceComments.styleLine": "単一行コメントを並べる",
-		"sourceComments.styleBlock": "複数行コメント",
 		"sourceComments.runnerHeader": "Local Runner のヘッダーの置き場所",
 		"sourceComments.runnerHeaderAbove": "問題ごとのヘッダーの上",
 		"sourceComments.runnerHeaderBelow": "問題ごとのヘッダーの下",
@@ -6486,8 +6483,11 @@ ${page_button_places_default}`;
 			"英数字で始まり、英数字、_、- だけを使う名前を書いてください（Local Runner の setheader と同じ規則）。",
 		"sourceComments.runnerHeaderFailed": "Local Runner のヘッダーを読めませんでした",
 		"sourceComments.placeholder": "参照元の URL など",
-		"sourceComments.commentOut": "挿入時にコメントアウトする",
-		"sourceComments.multiline": "複数行コメントにする",
+		"sourceComments.format": "コメント",
+		"sourceComments.formatLine": "行ごとにコメント",
+		"sourceComments.formatBlock": "全体をまとめてコメント",
+		"sourceComments.formatNone": "コメントにしない（書いたまま）",
+		"sourceComments.formatSymbols": "{format}（{symbols}）",
 		"sourceComments.autoInsert": "{site} で問題を開いたら、テンプレートを自動で入力する",
 		"sourceComments.autoInsertNote": "エディタが空のときだけ入力します。",
 		"sourceComments.site": "使うサイト",
@@ -15455,7 +15455,7 @@ ${efficient_layout_default}`);
 	});
 
 	// CpToolkit/src/features/source-comments/blocks.ts
-	function createBlockComposer({order, render, syntaxOf, onUnsupported}) {
+	function createBlockComposer({order, render, variants, syntaxOf, onUnsupported}) {
 		let inserted = {};
 		let previousSyntax = {};
 		let applied = false;
@@ -15491,7 +15491,12 @@ ${efficient_layout_default}`);
 			for (const slot of refresh ? [] : order) {
 				const block = blocks[slot];
 				if (!block) continue;
-				const rest = replaceBlock(body, block, "", slot === "footer", syntax);
+				const target = slot === "footer" ? insertFooter(body, "", syntax) : body;
+				let rest = null;
+				for (const candidate of [block, ...(slot === "runner" ? [] : variants(slot))]) {
+					rest = replaceBlock(target, candidate, "", slot === "footer", syntax);
+					if (rest !== null) break;
+				}
 				if (rest !== null) body = rest;
 				else if (slot === "runner") {
 					const offset = headerOffset(body, syntax);
@@ -15543,6 +15548,36 @@ ${efficient_layout_default}`);
 				applied = false;
 			},
 		};
+	}
+
+	// CpToolkit/src/features/source-comments/comment-format.ts
+	function commentFormatOf({commentOut, multiline}) {
+		if (!commentOut) return "none";
+		return multiline ? "block" : "line";
+	}
+
+	function commentFields(format) {
+		return {commentOut: format !== "none", multiline: format === "block"};
+	}
+
+	function commentChoices(translate, family) {
+		const syntax = family === null ? null : commentSyntaxOf(languageCatalog, family);
+		const block =
+			syntax?.open !== undefined && syntax.close !== undefined ? `${syntax.open} ${syntax.close}` : null;
+		const withSymbols = (label, symbols) => {
+			return symbols
+				? translate("sourceComments.formatSymbols")
+						.replace("{format}", label)
+						.replace("{symbols}", () => symbols)
+				: label;
+		};
+		return [
+			{value: "line", label: withSymbols(translate("sourceComments.formatLine"), syntax?.line ?? block)},
+			...(syntax && block === null
+				? []
+				: [{value: "block", label: withSymbols(translate("sourceComments.formatBlock"), block)}]),
+			{value: "none", label: translate("sourceComments.formatNone")},
+		];
 	}
 
 	// CpToolkit/src/features/source-comments/snippet-list.ts
@@ -15631,7 +15666,7 @@ ${efficient_layout_default}`);
 	}
 
 	function createSnippetEditor(options) {
-		const {translate, defaultMultiline, onInput, onCommit} = options;
+		const {translate, onInput, onCommit} = options;
 		const name = h("input", {
 			type: "text",
 			className: "snippet-name",
@@ -15654,12 +15689,16 @@ ${efficient_layout_default}`);
 			return {element: h("label", {}, input, translate(label)), input};
 		};
 		const use = checkbox("snippet-use", "sourceComments.use", options.onUse);
-		const commentOut = checkbox("snippet-comment-out", "sourceComments.commentOut", onCommit);
-		const multiline = checkbox("snippet-multiline", "sourceComments.multiline", onCommit);
-		for (const field of [name, textarea, language, site, commentOut.input, multiline.input]) {
+		const format = h("select", {className: "snippet-format"});
+		const formatField = h("label", {}, translate("sourceComments.format"), format);
+		let chosen = "line";
+		format.addEventListener("input", () => {
+			chosen = format.value;
+		});
+		for (const field of [name, textarea, language, site, format]) {
 			field.addEventListener("input", onInput);
 		}
-		for (const field of [name, textarea, language, site]) field.addEventListener("change", onCommit);
+		for (const field of [name, textarea, language, site, format]) field.addEventListener("change", onCommit);
 		const button = (className, label, onclick) => {
 			return h("button", {type: "button", className, textContent: translate(label), onclick});
 		};
@@ -15669,9 +15708,14 @@ ${efficient_layout_default}`);
 		const revert = button("snippet-revert", "sourceComments.revert", options.onRevert);
 		const note = h("p", {className: "snippet-note", textContent: translate("sourceComments.overrideNote")});
 		const header = h("div", {className: "snippet-row snippet-header"}, name, language, site);
-		const checks = h("div", {className: "snippet-row"}, use.element, commentOut.element, multiline.element);
+		const checks = h("div", {className: "snippet-row"}, use.element, formatField);
 		const actions = h("div", {className: "snippet-row"}, duplicate, remove, override, revert);
 		const variables = h("p", {className: "snippet-help"});
+		const setFormats = (family) => {
+			const choices = commentChoices(translate, family === ALL_LANGUAGES ? null : family);
+			format.replaceChildren(...choices.map(({value, label}) => h("option", {value, textContent: label})));
+			format.value = choices.some(({value}) => value === chosen) ? chosen : "line";
+		};
 		const setLanguages = (kind) => {
 			const ids = [
 				...(kind === "template" ? [] : [ALL_LANGUAGES]),
@@ -15690,18 +15734,17 @@ ${efficient_layout_default}`);
 				site.value = view.site;
 				textarea.value = view.text;
 				textarea.placeholder = translate(PLACEHOLDERS[view.kind]);
-				commentOut.input.checked = view.commentOut;
-				multiline.input.checked = view.multiline ?? defaultMultiline;
+				chosen = commentFormatOf(view);
 				this.showControls(view);
 			},
-			showControls({kind, type, used, canOverride}) {
+			showControls({kind, type, used, canOverride, language: family}) {
+				setFormats(family);
 				const isOverride = type === "override";
 				note.hidden = !isOverride;
 				header.hidden = isOverride;
 				use.element.hidden = type !== "item";
 				use.input.checked = used;
-				commentOut.element.hidden = kind === "template";
-				multiline.element.hidden = kind === "template";
+				formatField.hidden = kind === "template";
 				duplicate.hidden = type !== "item";
 				remove.hidden = type !== "item";
 				override.hidden = !canOverride;
@@ -15713,8 +15756,7 @@ ${efficient_layout_default}`);
 					language: language.value,
 					site: site.value,
 					text: textarea.value,
-					commentOut: commentOut.input.checked,
-					multiline: multiline.input.checked,
+					...commentFields(chosen),
 				};
 			},
 			focus: () => textarea.focus(),
@@ -16061,6 +16103,7 @@ dialog {
 .snippet-name,
 .snippet-language,
 .snippet-site,
+.snippet-format,
 .snippet-text {
 	padding: 4px 8px;
 	border: 1px solid var(--cp-border);
@@ -16148,7 +16191,7 @@ dialog {
 	var TOAST_DURATION_MS3 = 1e4;
 
 	function createCommentPanel(options) {
-		const {store, translate, task, site: currentSite, defaultMultiline, onChange} = options;
+		const {store, translate, task, site: currentSite, onChange} = options;
 		const title = "sourceComments.panel";
 		const modal = createModal({
 			title: translate(title),
@@ -16278,7 +16321,6 @@ ${source_comments_default}`,
 		const editor = createSnippetEditor({
 			translate,
 			sites: judges,
-			defaultMultiline,
 			onInput() {
 				dirty = true;
 				setStatus("sourceComments.unsaved");
@@ -16390,10 +16432,6 @@ ${source_comments_default}`,
 		routes: SUBMISSION_ROUTES,
 		phase: "ready",
 		options: {
-			style: option.select("line", "sourceComments.style", [
-				{value: "line", label: "sourceComments.styleLine"},
-				{value: "block", label: "sourceComments.styleBlock"},
-			]),
 			runnerHeader: option.select("above", "sourceComments.runnerHeader", [
 				{value: "above", label: "sourceComments.runnerHeaderAbove"},
 				{value: "below", label: "sourceComments.runnerHeaderBelow"},
@@ -16426,7 +16464,6 @@ ${source_comments_default}`,
 				}),
 			);
 			const store = new SnippetStore(state);
-			const defaultMultiline = options.style === "block";
 			let contentRevision = 0;
 			let autoInserted = null;
 			const familyOf = () => form.language(editor)?.family ?? editor.commentFamily?.() ?? null;
@@ -16435,26 +16472,39 @@ ${source_comments_default}`,
 				return family ? commentSyntaxOf(languageCatalog, family) : null;
 			};
 			const fill = (text) => fillVariables(text, problemVariables(judge, form.task(), form.title()));
-			const render = (slot) => {
+			const bodyOf = (slot) => {
 				const body = effectiveAffix(store.read(), slot, form.task(), familyOf(), site);
 				const filled = body ? fill(body.text.trimEnd()) : "";
-				if (!body || !filled) return "";
-				if (!body.commentOut)
-					return `${filled}
-`;
+				return body && filled ? {body, filled} : null;
+			};
+			const commented = (filled, style) => {
 				const syntax = syntaxOf();
-				const comment =
-					syntax && toComment(filled, syntax, (body.multiline ?? defaultMultiline) ? "block" : "line");
+				const comment = syntax && toComment(filled, syntax, style);
 				return comment === null
 					? null
 					: `${comment}
 `;
+			};
+			const render = (slot) => {
+				const found = bodyOf(slot);
+				if (!found) return "";
+				const {body, filled} = found;
+				return body.commentOut
+					? commented(filled, body.multiline ? "block" : "line")
+					: `${filled}
+`;
+			};
+			const variants = (slot) => {
+				const found = bodyOf(slot);
+				if (!found) return [];
+				return ["line", "block"].flatMap((style) => commented(found.filled, style) ?? []);
 			};
 			const order =
 				options.runnerHeader === "above" ? ["runner", "header", "footer"] : ["header", "runner", "footer"];
 			const blocks = createBlockComposer({
 				order,
 				render,
+				variants,
 				syntaxOf,
 				onUnsupported: (unsupported) => panel.setUnsupported(unsupported),
 			});
@@ -16535,7 +16585,6 @@ ${source_comments_default}`,
 				task: form.task,
 				language: familyOf,
 				site,
-				defaultMultiline,
 				notification: options.notification,
 				onChange: refresh,
 				onApply: () => {

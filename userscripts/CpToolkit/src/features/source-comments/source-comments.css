@@ -140,6 +140,7 @@ dialog {
 .snippet-name,
 .snippet-language,
 .snippet-site,
+.snippet-format,
 .snippet-text {
 	padding: 4px 8px;
 	border: 1px solid var(--cp-border);

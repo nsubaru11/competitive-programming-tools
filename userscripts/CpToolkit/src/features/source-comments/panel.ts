@@ -30,8 +30,6 @@ type PanelOptions = {
 	readonly language: () => string | null;
 	/** 表示中のページのサイト。 */
 	readonly site: string;
-	/** 保存した内容に指定がないときの、複数行コメントの既定。 */
-	readonly defaultMultiline: boolean;
 	/** 通知の表示先の設定。 */
 	readonly notification: Toast["place"];
 	/** 保存した内容が変わった。 */
@@ -51,7 +49,7 @@ export type CommentPanel = {
 
 /** テンプレート、ヘッダー、フッターの管理画面と、それを開くボタン。内容を付ける問題ではボタンの色を変える。 */
 export function createCommentPanel(options: PanelOptions): CommentPanel {
-	const {store, translate, task, site: currentSite, defaultMultiline, onChange} = options;
+	const {store, translate, task, site: currentSite, onChange} = options;
 	const title: MessageKey = "sourceComments.panel";
 	const modal = createModal({title: translate(title), closeLabel: translate("settings.close"), css: `${siteTabsCss}\n${css}`});
 	/** 入力中で、まだ保存していない。 */
@@ -166,7 +164,6 @@ export function createCommentPanel(options: PanelOptions): CommentPanel {
 	const editor = createSnippetEditor({
 		translate,
 		sites: judges,
-		defaultMultiline,
 		onInput() {
 			dirty = true;
 			setStatus("sourceComments.unsaved");

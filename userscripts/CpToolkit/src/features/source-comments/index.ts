@@ -4,8 +4,8 @@ import {commentSyntaxOf} from "@domain/execution/language";
 import {SUBMISSION_ROUTES} from "@domain/page/route";
 import {option, sharedAcrossSites} from "@domain/settings/option";
 import {featureToastPlaceOption} from "@domain/settings/toast-place";
-import {fillVariables, isWholeCode, toComment} from "@domain/source/comment";
-import {type AffixKind, effectiveAffix, isAutoInsert, selectedSnippet} from "@domain/source/snippets";
+import {type CommentStyle, fillVariables, isWholeCode, toComment} from "@domain/source/comment";
+import {type AffixKind, effectiveAffix, isAutoInsert, selectedSnippet, type SnippetBody} from "@domain/source/snippets";
 import {LocalRunnerError} from "@application/execution/local-runner";
 import {defineFeature} from "@application/feature/definition";
 import {EDITOR_SETUP_DELAY_MS} from "@application/ports/code-editor";
@@ -26,10 +26,6 @@ export const sourceComments = defineFeature({
 	routes: SUBMISSION_ROUTES,
 	phase: "ready",
 	options: {
-		style: option.select("line", "sourceComments.style", [
-			{value: "line", label: "sourceComments.styleLine"},
-			{value: "block", label: "sourceComments.styleBlock"},
-		]),
 		runnerHeader: option.select("above", "sourceComments.runnerHeader", [
 			{value: "above", label: "sourceComments.runnerHeaderAbove"},
 			{value: "below", label: "sourceComments.runnerHeaderBelow"},
@@ -55,7 +51,6 @@ export const sourceComments = defineFeature({
 		if (!target.replacesEditor && !codeToolAnchor(target.codeTools) && !submitButton()) return;
 		form.holdSubmitWhile(paste, () => showActionWarning({place: options.notification, title: translate("submissionHelper.submitChanged"), detail: ""}));
 		const store = new SnippetStore(state);
-		const defaultMultiline = options.style === "block";
 		let contentRevision = 0;
 		/** 自動で挿入した直後のコード。変えていなければ、言語や問題に合わせて入れ直せる。 */
 		let autoInserted: string | null = null;
@@ -69,18 +64,31 @@ export const sourceComments = defineFeature({
 		/** {url} などを、表示中の問題の情報に置き換える。 */
 		const fill = (text: string): string => fillVariables(text, problemVariables(judge, form.task(), form.title()));
 
-		const render = (slot: AffixKind): string | null => {
+		const bodyOf = (slot: AffixKind): {readonly body: SnippetBody; readonly filled: string} | null => {
 			const body = effectiveAffix(store.read(), slot, form.task(), familyOf(), site);
 			const filled = body ? fill(body.text.trimEnd()) : "";
-			if (!body || !filled) return "";
-			if (!body.commentOut) return `${filled}\n`;
+			return body && filled ? {body, filled} : null;
+		};
+		const commented = (filled: string, style: CommentStyle): string | null => {
 			const syntax = syntaxOf();
-			const comment = syntax && toComment(filled, syntax, (body.multiline ?? defaultMultiline) ? "block" : "line");
+			const comment = syntax && toComment(filled, syntax, style);
 			return comment === null ? null : `${comment}\n`;
+		};
+		const render = (slot: AffixKind): string | null => {
+			const found = bodyOf(slot);
+			if (!found) return "";
+			const {body, filled} = found;
+			return body.commentOut ? commented(filled, body.multiline ? "block" : "line") : `${filled}\n`;
+		};
+		/** 同じ内容をほかの形式で書いたコメント。形式を変える前に付けた分を、置き換えるために使う。 */
+		const variants = (slot: AffixKind): readonly string[] => {
+			const found = bodyOf(slot);
+			if (!found) return [];
+			return (["line", "block"] as const).flatMap((style) => commented(found.filled, style) ?? []);
 		};
 
 		const order: Slot[] = options.runnerHeader === "above" ? ["runner", "header", "footer"] : ["header", "runner", "footer"];
-		const blocks = createBlockComposer({order, render, syntaxOf, onUnsupported: (unsupported) => panel.setUnsupported(unsupported)});
+		const blocks = createBlockComposer({order, render, variants, syntaxOf, onUnsupported: (unsupported) => panel.setUnsupported(unsupported)});
 
 		const runnerHeader = async (): Promise<string> => {
 			const language = form.language(editor);
@@ -141,7 +149,7 @@ export const sourceComments = defineFeature({
 		};
 
 		const panel = createCommentPanel({
-			store, translate, task: form.task, language: familyOf, site, defaultMultiline,
+			store, translate, task: form.task, language: familyOf, site,
 			notification: options.notification,
 			onChange: refresh,
 			onApply: () => { void paste.apply(editor, manual); },

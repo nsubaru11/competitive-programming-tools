@@ -10,6 +10,8 @@ type ComposerOptions = {
 	readonly order: readonly Slot[];
 	/** 付ける内容。コメントを書けない言語なら null。 */
 	readonly render: (slot: AffixKind) => string | null;
+	/** 同じ内容を、ほかの形式で書いたもの。 */
+	readonly variants: (slot: AffixKind) => readonly string[];
 	readonly syntaxOf: () => CommentSyntax | null;
 	readonly onUnsupported: (unsupported: boolean) => void;
 };
@@ -21,7 +23,7 @@ export type Composition = {
 };
 
 /** ヘッダーとフッターを付けたコードを作り、挿入した部分を覚えて書き直せるようにする。 */
-export function createBlockComposer({order, render, syntaxOf, onUnsupported}: ComposerOptions) {
+export function createBlockComposer({order, render, variants, syntaxOf, onUnsupported}: ComposerOptions) {
 	let inserted: Blocks = {};
 	let previousSyntax: CommentSyntax = {};
 	let applied = false;
@@ -62,7 +64,13 @@ export function createBlockComposer({order, render, syntaxOf, onUnsupported}: Co
 		for (const slot of refresh ? [] : order) {
 			const block = blocks[slot];
 			if (!block) continue;
-			const rest = replaceBlock(body, block, "", slot === "footer", syntax);
+			// フッターは、後ろに空行が足されていても同じものとみなす
+			const target = slot === "footer" ? insertFooter(body, "", syntax) : body;
+			let rest: string | null = null;
+			for (const candidate of [block, ...slot === "runner" ? [] : variants(slot)]) {
+				rest = replaceBlock(target, candidate, "", slot === "footer", syntax);
+				if (rest !== null) break;
+			}
 			if (rest !== null) body = rest;
 			else if (slot === "runner") {
 				const offset = headerOffset(body, syntax);

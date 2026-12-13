@@ -2,6 +2,7 @@ import {languageCatalog} from "@catalog/tables";
 import type {MessageKey, Translate} from "@catalog/messages";
 import {ALL_LANGUAGES, type SnippetDraft, type SnippetKind} from "@domain/source/snippets";
 import {h} from "@ui/element";
+import {commentChoices, commentFields, type CommentFormat, commentFormatOf} from "./comment-format";
 import {languageName, type Selection} from "./snippet-list";
 
 /** サイトを限らないことを表す、選択欄の値。 */
@@ -35,8 +36,6 @@ type EditorActions = {
 type EditorOptions = EditorActions & {
 	readonly translate: Translate;
 	readonly sites: readonly {readonly id: string; readonly name: string}[];
-	/** 保存した内容に指定がないときの、複数行コメントの既定。 */
-	readonly defaultMultiline: boolean;
 };
 
 const PLACEHOLDERS: Readonly<Record<SnippetKind, MessageKey>> = {
@@ -57,7 +56,7 @@ function insertTab(textarea: HTMLTextAreaElement, event: KeyboardEvent): void {
 
 /** 選んだ内容を編集する欄。 */
 export function createSnippetEditor(options: EditorOptions) {
-	const {translate, defaultMultiline, onInput, onCommit} = options;
+	const {translate, onInput, onCommit} = options;
 	const name = h("input", {type: "text", className: "snippet-name", placeholder: translate("sourceComments.name"), spellcheck: false});
 	name.setAttribute("aria-label", translate("sourceComments.name"));
 	const language = h("select", {className: "snippet-language"});
@@ -76,12 +75,17 @@ export function createSnippetEditor(options: EditorOptions) {
 		return {element: h("label", {}, input, translate(label)), input};
 	};
 	const use = checkbox("snippet-use", "sourceComments.use", options.onUse);
-	const commentOut = checkbox("snippet-comment-out", "sourceComments.commentOut", onCommit);
-	const multiline = checkbox("snippet-multiline", "sourceComments.multiline", onCommit);
-	for (const field of [name, textarea, language, site, commentOut.input, multiline.input]) {
+	const format = h("select", {className: "snippet-format"});
+	const formatField = h("label", {}, translate("sourceComments.format"), format);
+	/** 選んだ形式。その言語で選べないときは行ごとに表示し、言語を戻せば元の指定になるように覚えておく。 */
+	let chosen: CommentFormat = "line";
+	format.addEventListener("input", () => {
+		chosen = format.value as CommentFormat;
+	});
+	for (const field of [name, textarea, language, site, format]) {
 		field.addEventListener("input", onInput);
 	}
-	for (const field of [name, textarea, language, site]) field.addEventListener("change", onCommit);
+	for (const field of [name, textarea, language, site, format]) field.addEventListener("change", onCommit);
 
 	const button = (className: string, label: MessageKey, onclick: () => void) => {
 		return h("button", {type: "button", className, textContent: translate(label), onclick});
@@ -93,10 +97,15 @@ export function createSnippetEditor(options: EditorOptions) {
 	const note = h("p", {className: "snippet-note", textContent: translate("sourceComments.overrideNote")});
 
 	const header = h("div", {className: "snippet-row snippet-header"}, name, language, site);
-	const checks = h("div", {className: "snippet-row"}, use.element, commentOut.element, multiline.element);
+	const checks = h("div", {className: "snippet-row"}, use.element, formatField);
 	const actions = h("div", {className: "snippet-row"}, duplicate, remove, override, revert);
 	const variables = h("p", {className: "snippet-help"});
 
+	const setFormats = (family: string): void => {
+		const choices = commentChoices(translate, family === ALL_LANGUAGES ? null : family);
+		format.replaceChildren(...choices.map(({value, label}) => h("option", {value, textContent: label})));
+		format.value = choices.some(({value}) => value === chosen) ? chosen : "line";
+	};
 	const setLanguages = (kind: SnippetKind): void => {
 		const ids = [...kind === "template" ? [] : [ALL_LANGUAGES], ...languageCatalog.families.map(({id}) => id)];
 		language.replaceChildren(...ids.map((id) => h("option", {value: id, textContent: languageName(translate, id)})));
@@ -111,19 +120,18 @@ export function createSnippetEditor(options: EditorOptions) {
 			site.value = view.site;
 			textarea.value = view.text;
 			textarea.placeholder = translate(PLACEHOLDERS[view.kind]);
-			commentOut.input.checked = view.commentOut;
-			multiline.input.checked = view.multiline ?? defaultMultiline;
+			chosen = commentFormatOf(view);
 			this.showControls(view);
 		},
 		/** 入力中の値を変えずに、使える操作だけを合わせ直す。 */
-		showControls({kind, type, used, canOverride}: EditorView): void {
+		showControls({kind, type, used, canOverride, language: family}: EditorView): void {
+			setFormats(family);
 			const isOverride = type === "override";
 			note.hidden = !isOverride;
 			header.hidden = isOverride;
 			use.element.hidden = type !== "item";
 			use.input.checked = used;
-			commentOut.element.hidden = kind === "template";
-			multiline.element.hidden = kind === "template";
+			formatField.hidden = kind === "template";
 			duplicate.hidden = type !== "item";
 			remove.hidden = type !== "item";
 			override.hidden = !canOverride;
@@ -135,8 +143,7 @@ export function createSnippetEditor(options: EditorOptions) {
 				language: language.value,
 				site: site.value,
 				text: textarea.value,
-				commentOut: commentOut.input.checked,
-				multiline: multiline.input.checked,
+				...commentFields(chosen),
 			};
 		},
 		focus: (): void => textarea.focus(),

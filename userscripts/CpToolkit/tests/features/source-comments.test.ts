@@ -153,8 +153,7 @@ const fields = () => ({
 	name: find<HTMLInputElement>(".snippet-name"),
 	language: find<HTMLSelectElement>(".snippet-language"),
 	use: find<HTMLInputElement>(".snippet-use"),
-	commentOut: find<HTMLInputElement>(".snippet-comment-out"),
-	multiline: find<HTMLInputElement>(".snippet-multiline"),
+	format: find<HTMLSelectElement>(".snippet-format"),
 });
 
 /** 0 はヘッダー、1 はフッターの入力欄。 */
@@ -256,7 +255,7 @@ describe("sourceComments", () => {
 
 	test("先頭と末尾以外の同じ文字列を設定変更で書き換えない", async () => {
 		const context = await open();
-		toggle(slot(0).commentOut, false);
+		type(slot(0).format, "none");
 		setText(0, "print(1)");
 		await context.pasteCode("x=2\nprint(1)\nprint(x)\n");
 		setText(0, "print(9)");
@@ -324,7 +323,8 @@ describe("sourceComments", () => {
 	});
 
 	test("複数行コメントを選べる", async () => {
-		const context = await open({style: "block"});
+		const context = await open();
+		type(slot(0).format, "block");
 		setText(0, "header");
 		await context.pasteCode("class Main {}\n");
 		expect(context.code()).toBe("/*\nheader\n*/\nclass Main {}\n");
@@ -332,8 +332,8 @@ describe("sourceComments", () => {
 
 	test("ヘッダーとフッターで、コメントの形式を別々に選べる", async () => {
 		const context = await open();
-		expect(slot(0).multiline.checked).toBe(false);
-		toggle(slot(0).multiline, true);
+		expect(slot(0).format.value).toBe("line");
+		type(slot(0).format, "block");
 		setText(0, "header");
 		setText(1, "footer");
 		await context.pasteCode("code\n");
@@ -375,9 +375,27 @@ describe("sourceComments", () => {
 		expect(context.code()).toBe("(* a *)\n(* b *)\ncode\n");
 	});
 
+	test("コメントの選択肢は内容の言語に合わせ、まとめて囲めない言語では行ごとにする", async () => {
+		const context = await open();
+		const choices = () => [...slot(0).format.options].map((option) => option.textContent);
+		setText(0, "header");
+		type(slot(0).language, "cpp");
+		type(slot(0).format, "block");
+		expect(choices()).toEqual(["行ごとにコメント（//）", "全体をまとめてコメント（/* */）", "コメントにしない（書いたまま）"]);
+
+		type(slot(0).language, "bash");
+		expect(choices()).toEqual(["行ごとにコメント（#）", "コメントにしない（書いたまま）"]);
+		expect(slot(0).format.value).toBe("line");
+
+		type(slot(0).language, "java");
+		expect(slot(0).format.value).toBe("block");
+		await context.pasteCode("code\n");
+		expect(context.code()).toBe("/*\nheader\n*/\ncode\n");
+	});
+
 	test("コメントアウトしない設定では、書いた文字列をそのまま挿入する", async () => {
 		const context = await open();
-		toggle(slot(0).commentOut, false);
+		type(slot(0).format, "none");
 		setText(0, "/* written by hand */");
 		await context.pasteCode("code\n");
 		expect(context.code()).toBe("/* written by hand */\ncode\n");
@@ -412,6 +430,21 @@ describe("sourceComments", () => {
 		setText(0, "header");
 		await context.pasteCode("// header\ncode\n");
 		expect(context.code()).toBe("// header\ncode\n");
+	});
+
+	test("形式を変えてから反映し直すと、前の形式のコメントを重ねずに置き換える", async () => {
+		const context = await open();
+		type(slot(0).format, "block");
+		setText(0, "note");
+		await context.pasteCode("// note\ncode\n");
+		expect(context.code()).toBe("/*\nnote\n*/\ncode\n");
+	});
+
+	test("後ろに空行があっても、同じフッターを重ねない", async () => {
+		const context = await open();
+		setText(1, "end");
+		await context.pasteCode("code\n// end\n\n");
+		expect(context.code()).toBe("code\n// end\n");
 	});
 
 	test("内容を変えると、挿入した部分も書き換える", async () => {
