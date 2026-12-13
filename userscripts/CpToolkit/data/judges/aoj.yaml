@@ -16,8 +16,9 @@ navigationLists: []
 submission:
   editor: ace
   replacesEditor: true
-  codeTools: {selector: '#editorTop'}
-  editorElements: ['#editor', '#editor-div']
+  # 提出の詳細などの表示の画面も同じ部品を使うので、言語の選択欄がある解く画面に限る
+  codeTools: {selector: '#editorTop:has(.el-select)'}
+  editorElements: ['#editorTop:has(.el-select) ~ #editor', '#editor-div']
   submitButtons:
     - '.editorFooter .submitBtn'
     - '#submit_button'

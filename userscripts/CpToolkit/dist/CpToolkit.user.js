@@ -5445,9 +5445,9 @@ ${page_button_places_default}`;
 			editor: "ace",
 			replacesEditor: true,
 			codeTools: {
-				selector: "#editorTop",
+				selector: "#editorTop:has(.el-select)",
 			},
-			editorElements: ["#editor", "#editor-div"],
+			editorElements: ["#editorTop:has(.el-select) ~ #editor", "#editor-div"],
 			submitButtons: [".editorFooter .submitBtn", "#submit_button"],
 		},
 	};
@@ -7461,7 +7461,9 @@ ${reason}`
 	// CpToolkit/src/adapters/judges/aoj.ts
 	var SAMPLE_API_URL = "https://judgedat.u-aizu.ac.jp/testcases/samples/";
 	var PROBLEM_ID_PATTERN = /\/(\d{4}|[A-Z]+\d*_\d+_[A-Z])\/?$/;
-	var FOOTER = ".editorFooter";
+	var EDITOR_TOP = "#editorTop:has(.el-select)";
+	var EDITOR = `${EDITOR_TOP} ~ #editor`;
+	var FOOTER = `${EDITOR_TOP} ~ .editorFooter`;
 	var LANGUAGE_INPUT = "#editorTop .el-select input";
 	var LANGUAGE_LABELS = {JAVA: "Java", Python: "Python 2"};
 
@@ -7507,7 +7509,7 @@ ${reason}`
 	class AojSite extends SinglePageSite {
 		id = "aoj";
 		languageOption = ".el-select-dropdown__item";
-		editorElement = "#editor";
+		editorElement = EDITOR;
 		http;
 		cache = new Map();
 
@@ -7525,7 +7527,7 @@ ${reason}`
 		}
 
 		get editor() {
-			const element = pageGlobals().document?.querySelector("#editor");
+			const element = pageGlobals().document?.querySelector(EDITOR);
 			return element ? (pageGlobals().ace?.edit(element) ?? null) : null;
 		}
 
@@ -13786,7 +13788,7 @@ ${efficient_layout_default}`);
 	var TASK_LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 	var SAMPLE_ROUTES = ["atcoder:task", "atcoder:submit", "codeforces:problem", "yukicoder:problem"];
 	var GLOBAL = {title: "keyboardShortcuts.groupGlobal"};
-	var EDITOR = {title: "keyboardShortcuts.groupEditor"};
+	var EDITOR2 = {title: "keyboardShortcuts.groupEditor"};
 	var PROBLEM = {
 		title: "keyboardShortcuts.groupProblem",
 		note: {message: "keyboardShortcuts.groupProblemNote", sites: ["atcoder"]},
@@ -13812,9 +13814,9 @@ ${efficient_layout_default}`);
 	var CONTEST_SITES = ["atcoder", "codeforces"];
 	var featureOptions3 = {
 		openSettings: shortcutOption("Ctrl+I", "keyboardShortcuts.openSettings", GLOBAL),
-		submit: shortcutOption("Ctrl+Shift+Enter", "keyboardShortcuts.submit", EDITOR),
-		fold: onSites(shortcutOption("Ctrl+Shift+[", "keyboardShortcuts.fold", EDITOR), NOT_YUKICODER),
-		unfold: onSites(shortcutOption("Ctrl+Shift+]", "keyboardShortcuts.unfold", EDITOR), NOT_YUKICODER),
+		submit: shortcutOption("Ctrl+Shift+Enter", "keyboardShortcuts.submit", EDITOR2),
+		fold: onSites(shortcutOption("Ctrl+Shift+[", "keyboardShortcuts.fold", EDITOR2), NOT_YUKICODER),
+		unfold: onSites(shortcutOption("Ctrl+Shift+]", "keyboardShortcuts.unfold", EDITOR2), NOT_YUKICODER),
 		testAndSubmit: onSites(
 			shortcutOption("Ctrl+Enter", "keyboardShortcuts.testAndSubmit", PROBLEM),
 			EASY_TEST_SITES,

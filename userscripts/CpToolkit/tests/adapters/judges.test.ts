@@ -6,6 +6,8 @@ import {languagesOf} from "@adapters/judges/languages";
 import {LibraryCheckerSite} from "@adapters/judges/library-checker";
 import {YukicoderSite} from "@adapters/judges/yukicoder";
 import {parseCodeforcesContestPage} from "@adapters/page/contest-tasks";
+import {judges} from "@catalog/judges";
+import {codeToolAnchor} from "@ui/button/code-tools";
 import {createFakePage, FakeHttpClient} from "../support/fakes";
 
 const bridge = createFakePage();
@@ -354,6 +356,19 @@ describe("AOJ", () => {
 		expect(http.requests).toHaveLength(0);
 	});
 
+	test("提出の詳細などで、同じ部品がコードを表示していても、エディタとして扱わない", () => {
+		const target = judges.find(({id}) => id === "aoj")!.submission!;
+		const found = () => [new AojSite(api()).mounts.testButtons, codeToolAnchor(target.codeTools), document.querySelector(target.editorElements.join(","))];
+		// 表示の画面の上の欄には、言語の選択欄が無い
+		document.body.innerHTML = `<div id="submissionDetail"><div id="editorTop"><h3>Judge ID</h3></div><div id="editor"></div><div class="editorFooter"></div></div>`;
+		expect(found()).toEqual([null, null, null]);
+
+		// 解く画面の上に重ねて表示しても、解く画面のエディタを選ぶ
+		document.body.insertAdjacentHTML("beforeend", `<div id="problem">${page}</div>`);
+		document.querySelector("#problem #editorTop")!.insertAdjacentHTML("afterend", '<div id="editor"></div>');
+		expect(found()).toEqual(["#problem .editorFooter", "#problem #editorTop", "#problem #editor"].map((selector) => document.querySelector(selector)));
+	});
+
 	test("言語の表記は、種類を判定できる形にする", () => {
 		document.body.innerHTML = page;
 		const site = new AojSite(api());
@@ -407,7 +422,7 @@ describe("アプリ内で画面が切り替わるサイト", () => {
 		site.onLanguageChange(languages);
 		expect(views).not.toHaveBeenCalled();
 
-		document.body.innerHTML = `<div id="editor"><textarea></textarea></div><li class="el-select-dropdown__item">JAVA</li>
+		document.body.innerHTML = `<div id="editorTop"><div class="el-select"><input></div></div><div id="editor"><textarea></textarea></div><li class="el-select-dropdown__item">JAVA</li>
 			<div class="editorFooter"><button class="submitBtn">Sign In</button><button class="submitBtn">Submit</button></div>`;
 		await flush();
 		expect(views).toHaveBeenCalledTimes(1);

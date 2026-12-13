@@ -8,7 +8,13 @@ import {headingText, nextPre, samplesAfter, SinglePageSite} from "./single-page-
 const SAMPLE_API_URL = "https://judgedat.u-aizu.ac.jp/testcases/samples/";
 /** コースの問題は ITP1_1_A の形、それ以外は4桁の番号。 */
 const PROBLEM_ID_PATTERN = /\/(\d{4}|[A-Z]+\d*_\d+_[A-Z])\/?$/;
-const FOOTER = ".editorFooter";
+/**
+ * 提出の詳細や解答の解説なども、同じ ID とクラスの部品でコードを表示する。
+ * 言語の選択欄があるのは解く画面だけなので、エディタはその隣に限る。
+ */
+const EDITOR_TOP = "#editorTop:has(.el-select)";
+const EDITOR = `${EDITOR_TOP} ~ #editor`;
+const FOOTER = `${EDITOR_TOP} ~ .editorFooter`;
 const LANGUAGE_INPUT = "#editorTop .el-select input";
 /** 言語の種類を判定できる表記にそろえる。AOJ の「Python」は Python 2。 */
 const LANGUAGE_LABELS: Readonly<Record<string, string>> = {JAVA: "Java", Python: "Python 2"};
@@ -62,7 +68,7 @@ export function aojSubmitButton(): HTMLElement | null {
 export class AojSite extends SinglePageSite {
 	readonly id = "aoj";
 	protected readonly languageOption = ".el-select-dropdown__item";
-	protected readonly editorElement = "#editor";
+	protected readonly editorElement = EDITOR;
 	private readonly http: HttpClient;
 	private readonly cache = new Map<string, Promise<readonly ApiSample[]>>();
 
@@ -81,7 +87,7 @@ export class AojSite extends SinglePageSite {
 	}
 
 	private get editor(): AceEditor | null {
-		const element = pageGlobals().document?.querySelector("#editor");
+		const element = pageGlobals().document?.querySelector(EDITOR);
 		return element ? pageGlobals().ace?.edit(element) ?? null : null;
 	}
 

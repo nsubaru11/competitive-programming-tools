@@ -28,6 +28,7 @@ test("正解、不正解、どちらでもない判定を分ける", () => {
 });
 
 describe("AOJ の提出結果", () => {
+	const editorTop = `<div id="editorTop"><div class="el-select"></div></div>`;
 	const record = (judgeId: number, status: number, submissionDate: number) => ({
 		judgeId, status, submissionDate, problemId: "ITP1_1_A", language: "JAVA", cpuTime: 3, memory: 24_000, accuracy: "1/2",
 	});
@@ -35,7 +36,7 @@ describe("AOJ の提出結果", () => {
 
 	test("提出ボタンを押した時刻を、判定を待つ提出にする", () => {
 		const source = new AojResultSource(respond([]), new MemoryStore());
-		const {found, stop, click} = watchClicks(source, `<div class="editorFooter"><button class="submitBtn">Sign In</button><button class="submitBtn" id="submit">Submit</button></div>`);
+		const {found, stop, click} = watchClicks(source, `${editorTop}<div class="editorFooter"><button class="submitBtn">Sign In</button><button class="submitBtn" id="submit">Submit</button></div>`);
 		document.querySelector<HTMLElement>(".submitBtn")!.click();
 		expect(found).toHaveLength(0);
 		click();
@@ -48,7 +49,7 @@ describe("AOJ の提出結果", () => {
 
 	test("押したときの問題名を覚える", () => {
 		const source = new AojResultSource(respond([]), new MemoryStore());
-		const {found, stop, click} = watchClicks(source, `<div class="problemBody"><h1>Hello World</h1></div><div class="editorFooter"><button class="submitBtn" id="submit">Submit</button></div>`);
+		const {found, stop, click} = watchClicks(source, `<div class="problemBody"><h1>Hello World</h1></div>${editorTop}<div class="editorFooter"><button class="submitBtn" id="submit">Submit</button></div>`);
 		click();
 		stop();
 		expect(found[0]?.taskName).toBe("Hello World");
