@@ -1,5 +1,5 @@
 import {baseName, evaluate} from "./expression";
-import {type Spec, type Variable} from "./spec";
+import {flatItems, scalarsOf, type Spec, type Variable} from "./spec";
 
 const NAME = /^\|?[A-Za-z](_(\{[^}]*\}|\w+))?\|?$/;
 
@@ -40,7 +40,7 @@ function topLevelComma(text: string): number {
  */
 /** 添字の範囲の注記 "(0 <= i < K)" と、値の言い換え "(=131072)"、"= 2*10^5" を除く。 */
 function withoutNotes(source: string): string {
-	const math = source.replace(/\(\s*=\s*\d+\s*\)/g, "").replace(/(?<=<=?\s*)(\d[\d^* ]*)=\s*(\d[\d^* {}]*)(?=$|<)/g,
+	const math = source.replace(/\b([a-z])\(i\)/g, "$1_{i}").replace(/\(\s*=\s*\d+\s*\)/g, "").replace(/(?<=<=?\s*)(\d[\d^* ]*)=\s*(\d[\d^* {}]*)(?=$|<)/g,
 		(whole, a: string, b: string) => evaluate(a, {}) === evaluate(b, {}) ? b : whole).replace(/[.,]\s*$/, "");
 	const stripped = math.replace(/[\s,]*\((?=[^()]*(?<![A-Za-z_{\\])[ijk](?![A-Za-z}]))[^()]*\)\s*$/, "");
 	return /<|>|=|\\in/.test(stripped) ? stripped : math;
@@ -77,9 +77,9 @@ export function applyChain(source: string, spec: Spec, names: ReadonlySet<string
 		}
 	}
 	// "NM <= 5 * 10^5" は積
-	const product = math.match(/^([A-Z])([A-Z])\s*<=\s*([0-9^* ]+)$/);
-	if (product && names.has(product[1]!) && names.has(product[2]!)) {
-		spec.rules.push({kind: "product", expr: `${product[1]}*${product[2]}`, max: product[3]!});
+	const product = math.match(/^(?:(\d+)\s*<=\s*)?([A-Z])([A-Z])\s*<=\s*([0-9^* ]+)$/);
+	if (product && names.has(product[2]!) && names.has(product[3]!)) {
+		spec.rules.push({kind: "product", expr: `${product[2]}*${product[3]}`, ...(product[1] && {min: product[1]}), max: product[4]!});
 		return true;
 	}
 	// "A_i \in {1, 2, 3}"
@@ -137,7 +137,12 @@ export function applyChain(source: string, spec: Spec, names: ReadonlySet<string
 			?? operands[0]!.match(/^\|?([A-Za-z])_\{?1\}?\|?\s*\+.*\.\.\.\s*\+\s*\|?\1_/);
 		if (total) {
 			if (!names.has(total[1]!)) return false;
-			spec.rules.push({kind: "sum", name: total[1]!, max: operators[at] === "<" ? `(${operands[at + 1]})-1` : operands[at + 1]!});
+			const min = at === 0 ? undefined : operators[0] === "<" ? `(${operands[0]})+1` : operands[0];
+			const max = operators[at] === "<" ? `(${operands[at + 1]})-1` : operands[at + 1]!;
+			// 行ごとに長さが付く形式では L_i が各回の単一の値 L になる。総和は全行で取る。
+			const name = total[1]!;
+			const scalar = flatItems(spec.input).some((item) => scalarsOf(item).includes(name));
+			spec.rules.push({kind: "sum", name, max, ...(min && {min}), ...(!scalar && {perCase: true})});
 			return true;
 		}
 	}
@@ -183,7 +188,9 @@ export function applyChain(source: string, spec: Spec, names: ReadonlySet<string
 		if (interior && !isNames(operand)) {
 			// 積や和でなければ、読み違えないようにあきらめる
 			if (!/[*+]/.test(operand)) return false;
-			spec.rules.push({kind: "product", expr: operand, min: operands[i - 1]!, max: operands[i + 1]!});
+			const min = operators[i - 1] === "<" ? `(${operands[i - 1]})+1` : operands[i - 1]!;
+			const max = operators[i] === "<" ? `(${operands[i + 1]})-1` : operands[i + 1]!;
+			spec.rules.push({kind: "product", expr: operand, min, max});
 			used = true;
 			continue;
 		}

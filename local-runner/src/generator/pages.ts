@@ -6,6 +6,8 @@ import {normalizeTex} from "./expression";
 export type Sample = {input: string; output?: string};
 
 export type ProblemText = {
+	/** サイトから取得した問題文。入力例が取れなければ、形式を確かめられていない。 */
+	fetched?: boolean;
 	/** 「入力」の欄の <pre>。 */
 	format: string[];
 	samples: Sample[];
@@ -13,6 +15,8 @@ export type ProblemText = {
 	clauses: string[];
 	/** 読み取らない説明文。条件らしい語がないかだけを調べる。 */
 	prose?: string;
+	/** 本文で順列として与えられる入力の名前。 */
+	permutations?: string[];
 	/** clauses が、説明文の中の数式を抜き出しただけのもの。 */
 	inline?: boolean;
 	/** Codeforces の「Input」の段落。 */
@@ -68,9 +72,13 @@ export function atcoderPage(html: string): ProblemText {
 	} catch {
 		// 入出力例の無いページ
 	}
+	// 制約欄の範囲だけでは、本文で入力として与えられる順列を普通の配列と誤認する。
+	const statement = sectionsNamed(japanese, /^問題文$/).map((body) => textOf(math(body))).join("\n");
+	const permutations = [...statement.matchAll(/順列\s*\$([A-Za-z])\$\s*(?:が|を)\s*与え/g)].map((match) => match[1]!);
 	return {
 		format: sectionsNamed(japanese, /^(入力|Input)$/).slice(0, 1).flatMap((body) => preBlocks(math(body))),
 		clauses: sectionsNamed(japanese, /^(制約|Constraints)$/).flatMap((body) => clausesOf(math(body))),
+		...(permutations.length && {permutations}),
 		samples,
 	};
 }
@@ -115,8 +123,12 @@ const wholeMath = (text: string) => text.replace(/の(各)?要素/g, "").replace
 
 export function aojPage(html: string): ProblemText {
 	const sampleBlocks = (name: RegExp) => sectionsNamed(html, name).flatMap((body) => preBlocks(body).slice(0, 1));
-	const inputs = sampleBlocks(/^(Sample Input|入力例|入力の例)/i);
-	const outputs = sampleBlocks(/^(Sample Output|Output for the Sample|出力例|出力の例|入力例に対する出力)/i);
+	// 新しい問題は、見出しではなく表に入力と出力を並べる
+	const table = [...(html.match(/<table class="ioexample">([\s\S]*?)<\/table>/i)?.[1] ?? "").matchAll(/<tr>([\s\S]*?)<\/tr>/gi)]
+		.map((row) => preBlocks(row[1]!)).filter((cells) => cells.length === 2);
+	const headed = sampleBlocks(/^(Sample Input|入力例|入力の例|Input \d)/i);
+	const inputs = headed.length > 0 ? headed : table.map((cells) => cells[0]!);
+	const outputs = headed.length > 0 ? sampleBlocks(/^(Sample Output|Output for the Sample|出力例|出力の例|入力例に対する出力|Output \d)/i) : table.map((cells) => cells[1]!);
 	const input = sectionsNamed(html, /^(Input|入力)$/i);
 	const listed = sectionsNamed(html, /^(Constraints|制約)$/i).flatMap((body) => clausesOf(body.replace(/<\/?var>/gi, ""))).map(wholeMath);
 	const prose = textOf(input.join("\n"));

@@ -45,8 +45,12 @@ async function libraryChecker(id: string): Promise<ProblemText> {
 	return problem;
 }
 
-/** AtCoder は、開催中でも読めるように設定のセッションを付ける。 */
 export async function problemText(target: Target): Promise<ProblemText> {
+	return {...await read(target), fetched: true};
+}
+
+/** AtCoder は、開催中でも読めるように設定のセッションを付ける。 */
+async function read(target: Target): Promise<ProblemText> {
 	if (target.site === "libraryChecker") return libraryChecker(target.id);
 	if (target.site === "aoj") {
 		const problem = aojPage(await aojDescription(target.id));
@@ -62,6 +66,6 @@ export async function problemText(target: Target): Promise<ProblemText> {
 		}
 		throw new Error("Could not get the Codeforces statement: Codeforces refused the request.");
 	}
-	const read = target.site === "atcoder" ? atcoderPage : yukicoderPage;
-	return read(await atcoder.httpGetText(target.url, target.site === "atcoder" ? atcoder.toCookieHeader() : ""));
+	const parse = target.site === "atcoder" ? atcoderPage : yukicoderPage;
+	return parse(await atcoder.httpGetText(target.url, target.site === "atcoder" ? atcoder.toCookieHeader() : ""));
 }

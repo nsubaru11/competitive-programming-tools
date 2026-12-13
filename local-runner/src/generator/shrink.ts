@@ -67,14 +67,30 @@ function* withoutElement(spec: Spec, nodes: Node[]): Generator<Node[]> {
 	const vertexName = graph ? spec.variables[graph.u]?.max : undefined;
 	for (const [s, scope] of scopes(spec, nodes).entries()) {
 		const env = scalarEnv(scope);
-		for (const [name, size] of Object.entries(env)) {
-			if (size < 1) continue;
+		// 単独の数や数字だけの文字列を、取り除ける要素の個数として使わない。
+		const sizes = new Set<string>();
+		for (const item of scope.items) {
+			if ("array" in item) sizes.add(item.length);
+			if ("rows" in item) sizes.add(item.count);
+			if ("grid" in item) {
+				sizes.add(item.height);
+				sizes.add(item.width);
+			}
+			for (const name of scalarsOf(item)) {
+				const variable = spec.variables[name];
+				if (variable?.charset && variable.length && variable.minLength === undefined) sizes.add(variable.length);
+			}
+		}
+		if (graph && vertexName && (graph.tree || graph.connected)) sizes.add(vertexName);
+		for (const name of sizes) {
+			const size = env[name]!;
+			if (spec.variables[name]?.charset || !Number.isSafeInteger(size) || size < 1) continue;
 			for (let index = size - 1; index >= 0; index--) {
 				const copy = clone(nodes);
 				const target = scopes(spec, copy)[s]!;
 				const scalar = findScalar(target, name)!;
-				if (name === vertexName) {
-					if (!removeVertex(target, graph!, index + 1, spec)) continue;
+				if (name === vertexName && graph && spec.variables[graph.u]?.min === "1") {
+					if (!removeVertex(target, graph, index + 1, spec)) continue;
 				} else if (!removeIndex(spec, target, name, index)) continue;
 				scalar.values[scalar.at] = String(size - 1);
 				yield copy;
@@ -90,7 +106,7 @@ function removeIndex(spec: Spec, scope: Scope, name: string, index: number): boo
 		const node = scope.nodes[i]!;
 		if ("array" in item && item.length === name && "values" in node) {
 			const at = item.prefix?.length ?? 0;
-			const [value] = node.values.splice(at + index, 1);
+			const [value] = node.values.splice(item.reverse ? node.values.length - 1 - index : at + index, 1);
 			if (spec.rules.some((rule) => rule.kind === "permutation" && rule.name === item.array)) {
 				node.values.forEach((other, k) => {
 					if (k >= at && Number(other) > Number(value)) node.values[k] = String(Number(other) - 1);
@@ -111,7 +127,8 @@ function removeIndex(spec: Spec, scope: Scope, name: string, index: number): boo
 			}
 		} else if ("line" in item && "values" in node) {
 			item.line.forEach((variable, k) => {
-				if (spec.variables[variable]?.charset && spec.variables[variable]?.length === name) {
+				const definition = spec.variables[variable];
+				if (definition?.charset && definition.length === name && definition.minLength === undefined) {
 					node.values[k] = node.values[k]!.slice(0, index) + node.values[k]!.slice(index + 1);
 					removed = true;
 				}

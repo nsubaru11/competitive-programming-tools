@@ -1,6 +1,6 @@
 import {applyChain, variableOf} from "./constraints";
 import {baseName, normalizeTex} from "./expression";
-import {flatItems, type GraphRule, type Spec} from "./spec";
+import {flatItems, type GraphRule, scalarsOf, type Spec} from "./spec";
 
 const CHARSETS: ReadonlyArray<readonly [RegExp, string]> = [
 	[/英小文字/, "abcdefghijklmnopqrstuvwxyz"],
@@ -17,6 +17,42 @@ const literal = (text: string) => text.replace(/\\mathrm|\\texttt|[{}`"'「」 ]
 const INDEX_RANGE = /(^|[^A-Za-z_{])[ij]([^A-Za-z]|$)|^\s*\(?\s*1\s*<=\s*k\s*<=?\s*[A-Za-z]\s*\)?\s*$/;
 /** かっこで囲んだ式だけの注記。 */
 const INDEX_NOTE = /^\s*\(\s*1\s*<=?\s*[ijk]\s*<=?[^<]*(,\s*1\s*<=?\s*[ijk]\s*<=?[^<]*)*\)\s*$/;
+
+/** "(u_1,v_1), ..., (u_M,v_M)" や "(L_i,R_i)" のような、同じ組の並び。 */
+function pairOf(math: string): [string, string] | null {
+	const plain = math.replace(/_(\{[^}]*\}|\w+)/g, "").replace(/\.\.\.|\s/g, "");
+	const pairs = [...plain.matchAll(/\(([A-Za-z]),([A-Za-z])\)/g)];
+	if (pairs.length === 0 || plain.replace(/\([A-Za-z],[A-Za-z]\)|,/g, "") !== "") return null;
+	const [, left, right] = pairs[0]!;
+	return pairs.every((pair) => pair[1] === left && pair[2] === right) ? [left!, right!] : null;
+}
+
+/** 「相異なる」と書かれた数式が、組、1つの並び、複数の並びや値のどれを指すかを見分ける。 */
+function distinct(math: string, spec: Spec, names: ReadonlySet<string>): boolean {
+	const pair = pairOf(math);
+	if (pair) {
+		spec.rules.push({kind: "distinctPairs", left: pair[0], right: pair[1]});
+		return true;
+	}
+	const targets = [...new Set(baseName(math).split(",").map((name) => name.trim()).filter((name) => name && name !== "..."))];
+	if (targets.length < 2) {
+		for (const name of targets) spec.rules.push({kind: "distinct", name});
+		return targets.length === 1;
+	}
+	if (!targets.every((name) => names.has(name))) return false;
+	// "L_1, ..., L_N, R_1, ..., R_N" は、全部の値が相異なる
+	if (math.includes("...")) {
+		spec.rules.push({kind: "distinct", name: targets[0]!, others: targets.slice(1)});
+		return true;
+	}
+	// "A, B, C" や "A_i, B_i" は、2つずつ異なる。並びの名前だけなら、どちらとも取れるので読まない
+	const scalars = new Set(flatItems(spec.input).flatMap(scalarsOf));
+	if (!/_\{?i\}?/.test(math) && !targets.every((name) => scalars.has(name))) return false;
+	for (const [i, left] of targets.entries()) {
+		for (const right of targets.slice(i + 1)) spec.rules.push({kind: "relation", left, op: "!=", right});
+	}
+	return true;
+}
 
 /**
  * 日本語の制約を1文読む。文の全体がひな形に一致したときだけ spec に反映する。
@@ -86,6 +122,8 @@ export function readJapanese(clause: string, spec: Spec, names: ReadonlySet<stri
 			return old === undefined || old === spec.variables[name]?.[key as "min" | "max"];
 		}));
 	}
+	// "`0 $p$ $x$` 形式のクエリについて"
+	if (match("`[^`]*`(?:形式)?の?クエリ(?:について|に対して|において|では)?[:：]?")) return true;
 	// 後に続く制約の前置き
 	if (match("(?:全ての|すべての|各)?(?:クエリ|テストケース)は(?:以下|次)の(?:制約|条件)を満たす")) return true;
 
@@ -180,11 +218,8 @@ export function readJapanese(clause: string, spec: Spec, names: ReadonlySet<stri
 		return true;
 	}
 	if ((found = match("Mは(?:相異なる|互いに異なる)素数"))) {
-		for (const name of list(found[1])) {
-			variableOf(spec, name).prime = true;
-			spec.rules.push({kind: "distinct", name});
-		}
-		return true;
+		for (const name of list(found[1])) variableOf(spec, name).prime = true;
+		return distinct(math(found[1]), spec, names);
 	}
 
 	if ((found = match("MとMの長さは(?:等しい|同じ)")) || (found = match("Mの長さはMの長さと(?:等しい|同じ)"))) {
@@ -192,12 +227,17 @@ export function readJapanese(clause: string, spec: Spec, names: ReadonlySet<stri
 		return true;
 	}
 	if ((found = match("M(?:は|は、)?(?:M)?の?(?:順列|並び替え|並べ替え)")) || (found = match("Mは、?Mを並び(?:替え|替えた|換え)(?:たもの)?"))) {
-		spec.rules.push({kind: "permutation", name: list(found[1])[0]!});
+		const name = list(found[1])[0]!;
+		spec.rules.push({kind: "permutation", name});
+		if (found[2] !== undefined && /^\s*[({[]?\s*0\s*,/.test(math(found[2]))) variableOf(spec, name).min = "0";
 		return true;
 	}
 	if ((found = match("M(?:の(?:各)?要素)?(?:は|はすべて|は全て)(?:(?:すべて|全て)?(?:互いに)?(?:相異なる|相違なる|異なる))(?:整数)?"))) {
-		for (const name of list(found[1])) spec.rules.push({kind: "distinct", name});
-		return true;
+		// 「L_i,R_i はすべて相異なる」は各組か全要素かを区別できない。
+		const values = math(found[1]);
+		if (/すべて|全て/.test(skeleton) && /_\{?i/.test(values) && !values.includes("...") && !pairOf(values)
+			&& new Set(list(found[1])).size > 1) return false;
+		return distinct(values, spec, names);
 	}
 	if ((found = match("M(?:ならば?|のとき)、?M"))) {
 		const [condition, conclusion] = [math(found[1]), math(found[2])];
@@ -216,7 +256,7 @@ export function readJapanese(clause: string, spec: Spec, names: ReadonlySet<stri
 		return true;
 	}
 
-	if (match("(?:どの(?:⟨\\d+⟩(?:つ|個)の)?|任意の(?:⟨\\d+⟩(?:つ|個)の)?)(?:都市|頂点|町|島|部屋|マス|駅)(?:間も|の間も|から(?:どの|他の)(?:都市|頂点|町|島|部屋|駅)へも).*(?:行き来|到達|移動)(?:可能|できる)")) return graph({connected: true});
+	if (match("(?:どの(?:⟨\\d+⟩(?:つ|個)の)?|任意の(?:⟨\\d+⟩(?:つ|個)の)?)(?:都市|頂点|町|街|島|部屋|マス|駅)(?:同士も|間も|の間も|から(?:どの|他の)(?:都市|頂点|町|街|島|部屋|駅)へも).*(?:行き来|到達|移動)(?:可能|できる)")) return graph({connected: true});
 	if (match("Mは連結")) return graph({connected: true});
 	if (match("Mは(?:頂点Mを根とした)?(?:根付き)?木(?:をなす|である|構造をなす)?")) return graph({tree: true, simple: true, connected: true});
 	if (match("(?:自己(?:ループ|辺)(?:や|と|および|・))?多重辺は(?:存在しない|ない)")) return graph({simple: true});
@@ -234,7 +274,13 @@ export function readJapanese(clause: string, spec: Spec, names: ReadonlySet<stri
 	if ((found = match("(?:(?:[^⟨⟩]|⟨\\d+⟩(?:つ|個)の)*?(?:テストケース|クエリ|入力|ファイル)[^⟨⟩]*?)?M(?:の長さ)?の(?:総和|和|合計)(?:は|が)、?(?:それぞれ)?M(?:以下|を超えない)"))) {
 		const parts = math(found[1]).split(/[+,]/).map((part) => baseName(part.replace(/\|/g, "")));
 		if (!parts.every((part) => names.has(part))) return false;
-		for (const name of parts) spec.rules.push({kind: "sum", name, max: math(found[2])});
+		const max = math(found[2]);
+		if (math(found[1]).includes("+")) {
+			if (math(found[1]).includes(",")) return false;
+			spec.rules.push({kind: "sum", name: parts[0]!, others: parts.slice(1), max});
+		} else {
+			for (const name of parts) spec.rules.push({kind: "sum", name, max});
+		}
 		return true;
 	}
 	return false;

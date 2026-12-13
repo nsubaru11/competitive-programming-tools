@@ -48,7 +48,7 @@ export function baseName(token: string): string {
 }
 
 /** 式の値。知らない変数や読めない書き方があれば NaN。 */
-export function evaluate(expression: string, variables: Readonly<Record<string, number>>): number {
+export function evaluate(expression: string, variables: Readonly<Record<string, number>>, sequences?: ReadonlyMap<string, string[]>): number {
 	const source = expression.replace(/\^\{([^}]*)\}/g, "^($1)").replace(/\s+/g, "");
 	const tokens = source.match(/\d+(\.\d+)?|floor|min|max|\|[A-Za-z](_\w+)?\||[A-Za-z](_(\{[^}]*\}|\w+))?|[-+*/^(),{}]/g) ?? [];
 	if (tokens.join("") !== source) return Number.NaN;
@@ -91,13 +91,20 @@ export function evaluate(expression: string, variables: Readonly<Record<string, 
 			return value;
 		}
 		if (token === "floor" || token === "min" || token === "max") {
-			at++;
+			if (tokens[at++] !== "(") return Number.NaN;
+			// max(y) や min(y) の引数が単独の列なら、その列全体の値を使う。
+			const column = sequences?.get(tokens[at]!);
+			if (column && token !== "floor" && tokens[at + 1] === ")") {
+				at += 2;
+				const select = token === "max" ? Math.max : Math.min;
+				return column.reduce((best, text) => select(best, Number(text)), token === "max" ? -Infinity : Infinity);
+			}
 			const values = [sum()];
 			while (peek() === ",") {
 				at++;
 				values.push(sum());
 			}
-			at++;
+			if (tokens[at++] !== ")") return Number.NaN;
 			return token === "floor" ? Math.floor(values[0]!) : token === "min" ? Math.min(...values) : Math.max(...values);
 		}
 		if (/^\d/.test(token)) return Number(token);

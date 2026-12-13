@@ -237,6 +237,67 @@ test("shrinks a failing input within the constraints", async () => {
 	expect(await shrinkInput(spec, "4\n3 9 1 7\n", fails)).toBe("1\n5\n");
 });
 
+test("makes the two halves of a line separately", () => {
+	const spec = analyze("atcoder", japanese(["$X_1$ $Y_1$ $X_2$ $Y_2$\n"], ["$0 \\le X_1, Y_1, X_2, Y_2 \\le 1000$"]));
+	expect(inputs(spec).some((input) => {
+		const [a, b, c, d] = numbers(lines(input)[0]!);
+		return a !== c || b !== d;
+	})).toBe(true);
+});
+
+test("keeps the values of two arrays distinct from each other", () => {
+	const spec = analyze("atcoder", japanese(["$N$\n$L_1$ $\\ldots$ $L_N$\n$R_1$ $\\ldots$ $R_N$\n"], [
+		"$1 \\le N \\le 5$", "$1 \\le L_i, R_i \\le 10$", "$L_1, \\dots, L_N, R_1, \\dots, R_N$ はすべて相異なる",
+	]));
+	for (const input of inputs(spec)) {
+		const values = lines(input).slice(1).join(" ").split(" ");
+		expect(new Set(values).size).toBe(values.length);
+	}
+});
+
+test("reads pairs written as tuples", () => {
+	const spec = analyze("atcoder", japanese(["$N$ $M$\n$u_1$ $v_1$\n$\\vdots$\n$u_M$ $v_M$\n"], [
+		"$1 \\le N \\le 5$", "$1 \\le M \\le 5$", "$1 \\le u_i, v_i \\le 5$", "$(u_1,v_1),(u_2,v_2),\\dots,(u_M,v_M)$ は相異なる",
+	]));
+	expect(spec.rules).toContainEqual({kind: "distinctPairs", left: "u", right: "v"});
+	for (const input of inputs(spec)) {
+		const rows = lines(input).slice(1);
+		expect(new Set(rows).size).toBe(rows.length);
+	}
+});
+
+test("reads lines written again around an omission", () => {
+	const spec = analyze("libraryChecker", japanese(["$T$\n$a_1$ $b_1$\n$\\vdots$\n$a_1$ $b_1$\n"], ["$1 \\le T \\le 10$", "$0 \\le a_1, b_1 \\le 9$"]));
+	for (const input of inputs(spec)) expect(lines(input)).toHaveLength(Number(lines(input)[0]) + 1);
+});
+
+test("reads a matrix written as a TeX environment", () => {
+	const spec = analyze("yukicoder", japanese(["$N$\n$\\begin{matrix} A_{1,1} & \\cdots & A_{1,N} \\\\ \\vdots & \\ddots & \\vdots \\\\ A_{N,1} & \\cdots & A_{N,N} \\end{matrix}$\n"], [
+		"$1 \\le N \\le 5$", "$0 \\le A_{i,j} \\le 9$",
+	]));
+	for (const input of inputs(spec)) {
+		const [n, ...rows] = lines(input);
+		expect(rows).toHaveLength(Number(n));
+		for (const row of rows) expect(numbers(row)).toHaveLength(Number(n));
+	}
+});
+
+test("reads AOJ samples written under numbered headings or in a table", () => {
+	const headed = aojPage("<h3>Input</h3><pre>\n$N$\n</pre><h3>Examples</h3><h3>Input 1</h3><pre>\n4\n</pre><h3>Output 1</h3><pre>\n10\n</pre>");
+	const table = aojPage("<h3>Input</h3><pre>\n$N$\n</pre><h3>Examples</h3><table class=\"ioexample\"><tr><th>Input</th><th>Output</th></tr><tr><td><pre>4\n</pre></td><td><pre>10\n</pre></td></tr></table>");
+	for (const problem of [headed, table]) expect(problem.samples.map((sample) => sample.input.trim())).toEqual(["4"]);
+});
+
+test("does not trust a format that no sample confirmed", () => {
+	const spec = analyze("aoj", {...japanese(["$N$\n"], ["$1 \\le N \\le 10$"]), fetched: true});
+	expect(spec.unreflected).toEqual(["there is no sample to check the format against"]);
+});
+
+test("checks a sample whose array is empty", () => {
+	const spec = analyze("atcoder", japanese(["$N$\n$A_1$ $\\ldots$ $A_N$\n$K$\n"], ["$0 \\le N \\le 3$", "$1 \\le A_i, K \\le 9$"], ["0\n\n5\n"]));
+	inputs(spec);
+});
+
 test("identifies problem URLs", () => {
 	expect(targetOf("https://codeforces.com/contest/4/problem/a")?.id).toBe("4A");
 	expect(targetOf("https://codeforces.com/problemset/problem/4/A")?.id).toBe("4A");

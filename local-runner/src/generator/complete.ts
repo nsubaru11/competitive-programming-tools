@@ -23,6 +23,21 @@ export function assumeTree(spec: Spec, statement: string): void {
 	}
 }
 
+/** 二部グラフと明記されていれば、単純性は左右の頂点の組が重複しないことを表す。 */
+export function reflectBipartite(spec: Spec, statement: string): void {
+	// 「二部グラフかどうか判定する」のように、求める性質として出てくる場合は除く。
+	if (!/二部グラフ[^。\n]{0,40}が与えられ|(?:is a|given (?:a|an)) (?:simple )?bipartite graph/i.test(statement)) return;
+	spec.rules = spec.rules.map((rule) => {
+		if (rule.kind !== "graph") return rule;
+		if (rule.tree || rule.connected) {
+			spec.unreflected.push("cannot check connectivity across the two parts of a bipartite graph");
+			return rule;
+		}
+		if (!rule.simple) return rule;
+		return {kind: "distinctPairs", left: rule.u, right: rule.v};
+	});
+}
+
 /**
  * 大小関係は、同じ行の値なら作るときに合わせる。別の行の値との関係は、後に作る方の範囲にする。
  * 範囲にできないもの(行番号との関係、並びどうしの関係)は、読めなかったことにする。
@@ -69,9 +84,11 @@ export function fillProductRanges(spec: Spec, names: ReadonlySet<string>): void 
 export function fillSumRanges(spec: Spec): void {
 	for (const rule of spec.rules) {
 		if (rule.kind !== "sum") continue;
-		const variable = spec.variables[rule.name];
-		if (variable && variable.min !== undefined && !variable.charset) variable.max ??= rule.max;
-		if (variable?.charset && variable.minLength !== undefined) variable.length ??= rule.max;
+		for (const name of [rule.name, ...rule.others ?? []]) {
+			const variable = spec.variables[name];
+			if (variable && variable.min !== undefined && !variable.charset) variable.max ??= rule.max;
+			if (variable?.charset && variable.minLength !== undefined) variable.length ??= rule.max;
+		}
 	}
 }
 

@@ -6,16 +6,17 @@
 /** 入力の行の並び。上から順に読む。 */
 export type Item =
 	| {line: string[]}
-	/** prefix は同じ行で配列より前に並ぶ値: "K A_1 ... A_K"。start は最初の添字(省くと 1)。 */
-	| {array: string; length: string; prefix?: string[]; start?: number}
-	| {rows: string[]; count: string}
+	/** prefix は同じ行で配列より前に並ぶ値: "K A_1 ... A_K"。start は最小の添字(省くと 1)。 */
+	| {array: string; length: string; prefix?: string[]; start?: number; reverse?: boolean; packed?: boolean}
+	| {rows: string[]; count: string; start?: number}
 	| {grid: string; height: string; width: string; spaced: boolean}
 	/** lower は i 行目が i 個、upper は i 行目が size - i 個(size - 1 行)。 */
 	| {triangle: string; size: string; shape: "lower" | "upper"}
 	/** cases の回数だけ body を繰り返す。 */
 	| {cases: string; body: Item[]}
 	/** クエリを queries 回。各回は types のどれかで、行の先頭の数で見分ける。 */
-	| {queries: string; types: Item[][]};
+	/** start は最初のクエリの番号(省くと 1)。 */
+	| {queries: string; types: Item[][]; start?: number};
 
 export type Variable = {
 	min?: string;
@@ -34,13 +35,15 @@ export type Variable = {
 export type Rule =
 	| {kind: "sorted"; name: string; strict: boolean}
 	| {kind: "permutation"; name: string}
-	| {kind: "distinct"; name: string}
+	/** others があれば、name と others の値の全部が相異なる。 */
+	| {kind: "distinct"; name: string; others?: string[]}
 	| {kind: "relation"; left: string; op: "<" | "<=" | "!="; right: string}
 	| {kind: "graph"; u: string; v: string; simple?: boolean; connected?: boolean; tree?: boolean}
-	| {kind: "sum"; name: string; max: string}
+	/** others は合算する変数。perCase がなければ入力全体で合算する。 */
+	| {kind: "sum"; name: string; max: string; min?: string; others?: string[]; perCase?: boolean}
 	| {kind: "product"; expr: string; max: string; min?: string}
 	| {kind: "sameLength"; left: string; right: string}
-	/** 同じ行の (left, right) の組が重ならない。 */
+	/** 同じ添字の (left, right) の組が重ならない。 */
 	| {kind: "distinctPairs"; left: string; right: string; unordered?: boolean}
 	/** 添字が index の要素は value である(op が != なら value でない)。 */
 	| {kind: "element"; name: string; index: string; op: "=" | "!="; value: string}
