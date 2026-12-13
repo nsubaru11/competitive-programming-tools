@@ -42,10 +42,9 @@
     - 詳細設定の「通知のサイズ」で、ほかの通知とは別の大きさにできます。
     - AtCoder に加えて、AOJ と Library Checker でも使えるようになりました。この2サイトは既定で OFF です。確認を始める操作はサイトごとに違います（[対応サイト](docs/features/result-notifier.md#対応サイト)）。
     - 「提出結果の通知デザイン」を追加しました。Codeforces と yukicoder がもともと出す判定の通知を、CP Toolkit のデザインに置き換えます。既定は OFF です（[提出結果の通知デザイン](docs/features/notification-design.md)）。
-    - AtCoder 以外のサイトは、実際の提出での確認が済んでいません。
     - 判定待ちの提出がないときの処理を減らし、結果を確認するタイマーの起動に失敗するとメモリが解放されない不具合を修正しました。
 - Easy Test+
-    - AOJ と Library Checker でも使えるようになりました。既定は OFF で、Tampermonkey のメニューから設定画面を開いて有効にします（[Easy Test+](docs/features/easy-test.md#aoj-と-library-checker)）。この2サイトの「Test & Submit」は、提出までの確認が済んでいません。
+    - AOJ と Library Checker でも使えるようになりました。既定は OFF で、Tampermonkey のメニューから設定画面を開いて有効にします（[Easy Test+](docs/features/easy-test.md#aoj-と-library-checker)）。
     - 画面下部のパネルが、滑らかに開閉するようになりました。
     - パネルの選んでいないタブを読みやすくし、結果の表の先頭に `AC` や `WA` などの判定を表示するようにしました。
     - パネルを開閉するボタンがページ末尾のボタンに重ならないように、ページの末尾に余白を足しました。

@@ -42,10 +42,9 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
     - Under “Notification size” in the advanced settings, they can have a size of their own.
     - They now work on AOJ and Library Checker as well as AtCoder, off by default on these two sites. What starts tracking depends on the site (see [Supported sites](docs/features/result-notifier.en.md#supported-sites)).
     - Added “Submission notification design”, which replaces the verdict notifications Codeforces and yukicoder show themselves with CP Toolkit’s design. It is off by default (see [Submission notification design](docs/features/notification-design.en.md)).
-    - Sites other than AtCoder have not been verified with real submissions yet.
     - Reduced work when no submissions are pending, and fixed a memory leak when the timer that checks results fails to start.
 - Easy Test+
-    - Now works on AOJ and Library Checker. It is off by default; open the settings screen from the Tampermonkey menu to turn it on (see [Easy Test+](docs/features/easy-test.en.md#aoj-and-library-checker)). Submitting with “Test & Submit” has not been verified on these two sites.
+    - Now works on AOJ and Library Checker. It is off by default; open the settings screen from the Tampermonkey menu to turn it on (see [Easy Test+](docs/features/easy-test.en.md#aoj-and-library-checker)).
     - The panel at the bottom of the page slides open and closed.
     - Unselected tabs of the panel are easier to read, and the result table starts with the verdict, such as `AC` or `WA`.
     - Added space at the end of the page so that the button that opens the panel no longer covers buttons there.

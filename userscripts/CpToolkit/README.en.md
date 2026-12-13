@@ -79,8 +79,6 @@ Sounds for on-page success and error notifications can be enabled separately. Bo
 </tr>
 </tbody></table>
 
-Submission notifications and their design have not been verified with real submissions on sites other than AtCoder.
-
 ## 4. Feature list
 
 All features are enabled from the start, except those marked <sub>off by default</sub>. Click a feature name to open its detail page.

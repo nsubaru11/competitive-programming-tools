@@ -20,9 +20,9 @@
 | AOJ             | Off     | You press the submit button on a problem page                               | 2 seconds                             |
 | Library Checker | Off     | You press the submit button on a problem page and reach the submission page | 2 seconds                             |
 
-On AOJ, the script looks for the record created after you pressed the submit button, so you are notified even if judging has finished before the next page opens. It gives up if no record appears within three minutes. AOJ can also send its own notifications to people who allow browser notifications; whether verdicts are sent that way has not been checked.
+On AOJ, the script looks for the record created after you pressed the submit button, so you are notified even if judging has finished before the next page opens. It gives up if no record appears within three minutes.
 
-paiza is not supported. Sites other than AtCoder have not been verified with real submissions yet.
+paiza is not supported.
 
 ## Notification designs
 

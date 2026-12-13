@@ -101,8 +101,7 @@ Variables in templates, headers and footers are replaced with the current task. 
 
 ## Saved entries
 
-- They are included in "Back up settings to a file" on the settings screen. "Reset to defaults" does not delete them.
-- Headers and footers from 3.5 and earlier are carried over: the entries saved with a name and the last content. The "Restore from history" list is not carried over.
+They are included in "Back up settings to a file" on the settings screen. "Reset to defaults" does not delete them.
 
 ## Detailed settings
 

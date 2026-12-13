@@ -23,7 +23,7 @@ In the detailed settings, double-click or right-click an action to open the key 
 
 ## What the keys do
 
-Every key works even when you are in the submission field or the editor. Most actions use three modifier keys so that they do not overlap with the keys of the sites and Easy Test+. For actions that have a button, hover over the button to see the assigned key.
+Every key works even when you are in the submission field or the editor. For actions that have a button, hover over the button to see the assigned key.
 
 <p><img src="../images/keyboard-shortcuts.png" alt="Shortcut shown on the submit button"><br><sub>Hover over the submit button to see the assigned key.</sub></p>
 
@@ -43,7 +43,7 @@ Every key works even when you are in the submission field or the editor. Most ac
 
 - The previous and next task keys work on task pages.
 - For the task key, press the modifiers followed by A to Z. The task letters are ignored: A, B, C… count from the top of the task list. Tasks after the 26th cannot be opened.
-- Tasks open in the same tab. The task list, my submissions, the standings, the editorial, the custom test and AC submissions open in a new tab so that the current page stays open.
+- Tasks open in the same tab. The task list, my submissions, the standings, the editorial, the custom test and AC submissions open in a new tab.
 - On a task page, the editorial key opens the editorial of that task. Codeforces has no editorial page, so this key does nothing there.
 - AC submissions open the same lists as the [AC submission buttons](submission-shortcuts.en.md). They work even for orders whose button is hidden.
 - The post to X opens with the title and URL of the current page. You post it yourself from the opened page.

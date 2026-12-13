@@ -10,7 +10,7 @@
 
 - Codeforces and yukicoder show their own verdict notifications. When this feature is on, it hides them and shows the same content in the design of [Submission notifications](result-notifier.en.md). It is off by default, and the site's notification is left as it is while it is off.
 - Notifications appear when the site's own notification does. Nothing appears where the site shows none. For example, yukicoder reloads the page instead of notifying you while the submission's own page is open.
-- When a notification appears, the script shows what it said right away. It then reads the submission record and, once it finds the task name, running time and memory, updates the same notification. On Codeforces it reads your submission list, up to three times with short pauses while the verdict is still pending there. On yukicoder it reads the submission's page once. If it cannot, the first content stays. Desktop notifications cannot be updated, so they are sent after the record has been read.
+- The notification appears right away, and the task name, running time and memory are added once they are known. If they cannot be read, what the site's notification said stays. Desktop notifications are sent after the details have been read.
 - Notifications it cannot read, such as announcements, are left as the site shows them.
 - If the site shows the same notification in several tabs, a tab you are not using may send a desktop notification.
 - Setting “On-page notifications” to “Keep the site's notification” leaves the site's notification visible and shows no CP Toolkit notification on the page. The same applies with “Use the common setting” while the common setting is “Do not show”. Desktop notifications have their own setting.
@@ -29,8 +29,6 @@
 |------------|-------------------------------------------------------------------------------|
 | Codeforces | The box in the corner of the screen, such as “Accepted” (English locale only) |
 | yukicoder  | The box listing the task name, submission number and verdict                  |
-
-Neither site has been verified with real submissions yet.
 
 ## Detailed settings
 

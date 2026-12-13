@@ -63,7 +63,6 @@ The last code you ran is kept for each task, for the latest 10 tasks by default.
 - AOJ samples come from AOJ's sample API. For problems the API has no samples for, they are read from the statement, below headings such as "Sample Input". They are not available on pages whose URL has no problem number, such as the Arena.
 - On Library Checker, choose a language first.
 - Output is compared as text with the allowable error, so a correct answer can show `WA` on problems that accept several outputs.
-- Submitting with "Test & Submit" has not been verified.
 
 <p><img src="../images/easy-test-aoj.png" alt="Buttons added to the AOJ editor"><br><sub>A problem page on AOJ. The code buttons are above the editor, and “Test &amp; Submit” and “Test All Samples” are below it.</sub></p>
 
