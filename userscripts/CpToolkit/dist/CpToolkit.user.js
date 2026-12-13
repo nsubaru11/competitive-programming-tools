@@ -15919,11 +15919,12 @@ ${efficient_layout_default}`);
 	}
 
 	// CpToolkit/src/features/source-comments/source-comments.css
-	var source_comments_default = `dialog {
-	width: min(880px, calc(100vw - 32px));
+	var source_comments_default = `/* 長いコードを編集できる広さにする。開くたびや内容を選び直すたびに大きさが変わらないよう、高さも決める */
+dialog {
+	width: min(1120px, calc(100vw - 32px));
+	height: min(960px, calc(100vh - 64px));
 }
 
-/* 開くたびや内容を選び直すたびに大きさが変わらないようにする */
 .modal-body {
 	display: flex;
 	flex-direction: column;
@@ -15969,6 +15970,7 @@ ${efficient_layout_default}`);
 	display: grid;
 	grid-template-columns: 200px minmax(0, 1fr);
 	gap: 16px;
+	flex: 1 0 auto;
 	min-height: 360px;
 }
 
@@ -15976,7 +15978,9 @@ ${efficient_layout_default}`);
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
-	max-height: 440px;
+	/* 一覧の長さで画面の中身が伸びないようにし、エディタの欄の高さに合わせる */
+	height: 0;
+	min-height: 100%;
 	padding-right: 8px;
 	border-right: 1px solid var(--cp-border);
 	overflow-y: auto;
@@ -16072,7 +16076,7 @@ ${efficient_layout_default}`);
 }
 
 .snippet-text {
-	flex: 1;
+	flex: 1 0 auto;
 	width: 100%;
 	min-height: 240px;
 	padding: 8px;
@@ -16120,9 +16124,12 @@ ${efficient_layout_default}`);
 @media (max-width: 640px) {
 	.snippet-layout {
 		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto 1fr;
 	}
 
 	.snippet-list {
+		height: auto;
+		min-height: 0;
 		max-height: 160px;
 		padding-right: 0;
 		padding-bottom: 8px;
