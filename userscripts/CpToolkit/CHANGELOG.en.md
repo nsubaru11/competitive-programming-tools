@@ -20,6 +20,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 - "Code header and footer" is now "Templates, header and footer", with a new management screen. You can save any number of templates, headers and footers, each with a name and a language ([Templates, header and footer](docs/features/source-comments.en.md)).
 - Named headers and footers, the last content and per-task content are carried over. "Restore from history" has been removed.
 - Added templates. Insert one with "Insert into the editor" or Ctrl+Enter. Automatic insertion into an empty editor can be turned on per site on the management screen (off by default).
+- Features on the settings screen are now in the same order as the feature list in the README. The Local Runner integration, which is not in the list, comes last.
 - Each template, header and footer can be used on all sites or on one site. The site tabs on the management screen also show the entries of other sites.
 - Added the `{title}` (problem name) and `{date}` (today) variables, and defined which variables each site has. For AOJ course problems, `{contest}` is the course ID.
 - Fixed `{url}` ending with a duplicated `#A` on Codeforces and `{task}` becoming `submit` on its submit pages. On yukicoder, fixed the two URLs of one problem being treated as different problems.

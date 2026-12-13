@@ -157,7 +157,7 @@ YAML の型は `scripts/gen-data-types.ts` が `<name>.d.yaml.ts` として生�
 1. `src/features/<機能名>/index.ts` で `defineFeature` を使って宣言します。
 2. 文言のキーを `data/i18n/ja.yaml` と `en.yaml` に追加します。
 3. 対象ページが新しければ `data/judges/*.yaml` の `routes` に追加します。
-4. `src/app/registry.ts` に登録します。
+4. `src/app/registry.ts` に登録します。設定画面はこの順に表示するので、`README.md` と `README.en.md` の機能一覧と同じ順にします。
 
 貼り付けたコードを加工する機能は、`editor.onPaste` ではなく `paste.add` に登録します。加工の順番が結果に影響するので、`order` の小さいものから順に実行します。
 
