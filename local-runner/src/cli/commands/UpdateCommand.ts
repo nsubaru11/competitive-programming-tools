@@ -27,7 +27,7 @@ async function stopServer(): Promise<void> {
 	await postToRunner({mode: "shutdown"}, 3000);
 	const deadline = Date.now() + SERVER_STOP_WAIT_MS;
 	while (await getRunnerStatus(1000)) {
-		if (Date.now() > deadline) throw new Error("The Local Runner server did not stop. Stop it with stop and run update again.");
+		if (Date.now() > deadline) throw new Error("The Local Runner server did not stop. Stop it with lr stop and run lr update again.");
 		await new Promise((resolve) => setTimeout(resolve, 200));
 	}
 }
@@ -35,10 +35,11 @@ async function stopServer(): Promise<void> {
 /** 配布元の新しいバージョンへ入れ替える。設定ファイルには触れない。 */
 export class UpdateCommand implements Command {
 	readonly name = "update";
-	readonly usageLines = [
-		"  update                                  (update Local Runner to the latest release)",
-		"  update --check                          (only show whether a newer release exists)",
-	];
+	readonly summary = "update Local Runner to the latest release";
+	readonly usage = [
+		["update"],
+		["update --check", "only show whether a newer release exists"],
+	] as const;
 
 	async execute(args: readonly string[]): Promise<number> {
 		const [option, extra] = args;
@@ -52,11 +53,11 @@ export class UpdateCommand implements Command {
 		const majorChange = release.version.split(".")[0] !== VERSION.split(".")[0];
 		console.log(majorChange ? "Major update: review the release migration notes before installing." : "No major-version migration is required.");
 		if (option === "--check") {
-			console.log("Run update to install it.");
+			console.log("Run lr update to install it.");
 			return 0;
 		}
 		if (isSourceCheckout()) {
-			throw new Error("This Local Runner runs from the source of the repository, so update does not replace it. Update the repository instead (git pull).");
+			throw new Error("This Local Runner runs from the source of the repository, so lr update does not replace it. Update the repository instead (git pull).");
 		}
 
 		const showProgress = process.stdout.isTTY === true;

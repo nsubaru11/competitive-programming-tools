@@ -14,7 +14,7 @@ const AUTH_ERROR_MESSAGE = [
 	"[auth] ERROR: REVEL_SESSION is missing, expired, or has been replaced.",
 	"",
 	"Save a new one with:",
-	"  setsession",
+	"  lr setsession",
 ].join("\n");
 
 function ensureNotLoginPage(body: string, url: string) {

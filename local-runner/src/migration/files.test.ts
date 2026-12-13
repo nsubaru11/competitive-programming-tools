@@ -2,7 +2,7 @@ import {afterEach, beforeEach, describe, expect, test} from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {legacyFiles, removeLegacyFiles} from "./files";
+import {legacyFiles, legacyWrappers, removeLegacyFiles} from "./files";
 
 let dir: string;
 
@@ -38,5 +38,17 @@ describe("removeLegacyFiles", () => {
 		expect(fs.existsSync(log)).toBe(false);
 		expect(fs.existsSync(session)).toBe(true);
 		expect(removeLegacyFiles([workDir, log, missing])).toEqual([]);
+	});
+});
+
+describe("legacyWrappers", () => {
+	test("以前の配布物の起動スクリプトだけを選び、同じ名前でも中身が違うファイルは残す", () => {
+		fs.writeFileSync(path.join(dir, "test.cmd"), '@call "%~dp0_runner.cmd" test %*');
+		fs.writeFileSync(path.join(dir, "_runner.cmd"), 'set "CLI_BIN=%BASE_DIR%\\bin\\local-runner.exe"');
+		fs.writeFileSync(path.join(dir, "update.cmd"), '@"%~dp0local-runner.exe" update %*');
+		fs.writeFileSync(path.join(dir, "run.cmd"), "@echo mine");
+		fs.writeFileSync(path.join(dir, "lr.cmd"), "local-runner.exe");
+
+		expect(legacyWrappers(dir)).toEqual([path.join(dir, "test.cmd"), path.join(dir, "update.cmd"), path.join(dir, "_runner.cmd")]);
 	});
 });

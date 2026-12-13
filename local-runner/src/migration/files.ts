@@ -15,6 +15,22 @@ export function legacyFiles(platform = process.platform, homeDir = os.homedir(),
 	];
 }
 
+/** 3.0.0 で lr にまとめる前の、コマンドごとの起動スクリプト。 */
+const LEGACY_WRAPPERS = ["cacheclear", "crosscheck", "localtest", "run", "serve", "setheader", "setlib", "setsession", "settings", "status", "stop", "submit", "test", "toclip", "tomain", "update"];
+
+/**
+ * 導入先の bin に残った、以前の起動スクリプト。update は配布物に無いファイルを消さないので、ここで消す。
+ * 利用者が置いた同じ名前のファイルを消さないよう、中身が以前の配布物のものだけを選ぶ。
+ */
+export function legacyWrappers(binDir: string): string[] {
+	const contains = (file: string, text: string) => fs.existsSync(file) && fs.readFileSync(file, "utf8").includes(text);
+	// update.cmd だけは _runner.cmd を通さず、実行ファイルを直接呼んでいた。
+	const marker = (name: string) => name === "update" ? `local-runner.exe" update` : "%~dp0_runner.cmd";
+	const wrappers = LEGACY_WRAPPERS.filter((name) => contains(path.join(binDir, `${name}.cmd`), marker(name))).map((name) => path.join(binDir, `${name}.cmd`));
+	const runner = path.join(binDir, "_runner.cmd");
+	return contains(runner, "local-runner.exe") ? [...wrappers, runner] : wrappers;
+}
+
 /** 残っているものを消し、消せたものを返す。消せなければ残し、次の起動でまた試す。 */
 export function removeLegacyFiles(targets = legacyFiles()): string[] {
 	return targets.filter((target) => {

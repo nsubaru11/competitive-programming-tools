@@ -5,18 +5,19 @@ import {deleteSetting, setSetting} from "../../settings/settings";
 import type {Command} from "./Command";
 import {CliUsageError} from "./Command";
 
-const RESTART_HINT = "If Local Runner is running, apply this with stop and serve.";
+const RESTART_HINT = "If Local Runner is running, apply this with lr stop and lr serve.";
 
 const LIBRARY_SETTING = ["languages", "java", "library"] as const;
 
 /** Java のライブラリの場所を設定する。設定はこのリポジトリのファイルに置き、WSL のサーバーからも読む。 */
 export class SetLibCommand implements Command {
 	readonly name = "setlib";
-	readonly usageLines = [
-		"  setlib <path>                           (set the folder of the Java library)",
-		"  setlib                                  (show the current folder)",
-		"  setlib --clear                          (stop using the Java library)",
-	];
+	readonly summary = "set the folder of the Java library";
+	readonly usage = [
+		["setlib <path>", "set the folder"],
+		["setlib", "show the current folder"],
+		["setlib --clear", "stop using the Java library"],
+	] as const;
 
 	async execute(args: string[]): Promise<number> {
 		const [target, extra] = args;

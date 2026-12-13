@@ -7,10 +7,10 @@ import * as source from "./source";
 /** ローカルの .in/.out をサンプルとして実行・判定する（AtCoder へはアクセスしない）。DEBUG は既定で有効。 */
 export class LocalTestCommand implements Command {
 	readonly name = "localtest";
-	readonly usageLines = [
-		"  localtest [-d|--debug[=true|false]] [--lang=<name>] [--no-header|--header=<name>] [--full] [--wa-only] [--max-lines=N] [--time-limit=N] <sourceFile> [testDir]",
-		"                                          (run local .in/.out samples; DEBUG is on by default)",
-	];
+	readonly summary = "run local .in/.out samples";
+	readonly usage = [
+		["localtest [options] <sourceFile> [testDir]", "DEBUG is on by default"],
+	] as const;
 
 	async execute(args: readonly string[]): Promise<number> {
 		let debug = true; // 既定で DEBUG 有効。-d/--debug で上書き。

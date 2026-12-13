@@ -7,10 +7,11 @@ import {TaskCommand, type TaskRunContext} from "./TaskCommand";
  */
 export class TestCommand extends TaskCommand {
 	readonly name = "test";
-	readonly usageLines = [
-		"  test [-d|--debug[=true|false]] [--lang=<name>] [--no-header|--header=<name>] [--full] [--wa-only] [--max-lines=N] <taskScreenName> <sourceFile>",
-		"  test [...options] <sourceFile>          (infer from folder and file name; extension optional)",
-	];
+	readonly summary = "run the samples of an AtCoder task";
+	readonly usage = [
+		["test [options] <taskScreenName> <sourceFile>"],
+		["test [options] <sourceFile>", "infer from folder and file name; extension optional"],
+	] as const;
 	protected readonly allowForce = false;
 	protected readonly debug = true;
 	protected readonly supportsDebugOption = true;

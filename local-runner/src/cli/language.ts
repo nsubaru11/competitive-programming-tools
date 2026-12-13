@@ -14,7 +14,7 @@ export type SourceLanguage = {
 	readonly submit?: string;
 };
 
-function languageNames(settings: Settings): string[] {
+export function languageNames(settings: Settings): string[] {
 	return Object.entries(settings.languages)
 		.filter(([name, language]) => name === "java" || (language as CommandLanguageSettings).enabled !== false)
 		.map(([name]) => name);

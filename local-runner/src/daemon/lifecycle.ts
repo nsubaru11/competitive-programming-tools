@@ -87,7 +87,7 @@ async function bootstrap() {
 		const configured = config.SETTINGS.languages.java.library;
 		logging.logWarn(configured
 			? `Java library not found: ${configured}. Starting without it.`
-			: "Java library is not set. Starting without it. To use one, run setlib <path>.");
+			: "Java library is not set. Starting without it. To use one, run lr setlib <path>.");
 	} else {
 		logging.logInfo(`Library source: ${libraryRoots.source}`);
 		logging.logInfo(`Prepared library source: ${libraryRoots.prepared}`);

@@ -75,7 +75,7 @@ copy("LICENSE");
 copy("local-runner/release/README.md", "README.md");
 copy("local-runner/settings.schema.json");
 for (const name of fs.readdirSync(path.join(RUNNER_DIR, "bin"))) {
-	if (name.endsWith(".cmd") || name.endsWith(".ps1") || name.endsWith(".sh")) copy(`local-runner/bin/${name}`);
+	if (name.endsWith(".cmd") || name.endsWith(".ps1") || name.endsWith(".sh") || name === "lr") copy(`local-runner/bin/${name}`);
 }
 
 const version = (JSON.parse(fs.readFileSync(path.join(RUNNER_DIR, "package.json"), "utf8")) as {version: string}).version;

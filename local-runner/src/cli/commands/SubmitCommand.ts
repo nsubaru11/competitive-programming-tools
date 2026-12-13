@@ -5,10 +5,11 @@ import {TaskCommand, type TaskRunContext} from "./TaskCommand";
 /** サンプルが全 AC なら（-f 指定時は非 AC でも）AtCoder へ提出し、結果をポーリング表示する。 */
 export class SubmitCommand extends TaskCommand {
 	readonly name = "submit";
-	readonly usageLines = [
-		"  submit [-f|--force] [--lang=<name>] [--no-header|--header=<name>] [--full] [--wa-only] [--max-lines=N] <taskScreenName> <sourceFile>",
-		"  submit [...options] <sourceFile>        (infer from folder and file name; extension optional)",
-	];
+	readonly summary = "test the samples and submit to AtCoder";
+	readonly usage = [
+		["submit [options] <taskScreenName> <sourceFile>"],
+		["submit [options] <sourceFile>", "infer from folder and file name; extension optional"],
+	] as const;
 	protected readonly allowForce = true;
 	protected readonly debug = false;
 

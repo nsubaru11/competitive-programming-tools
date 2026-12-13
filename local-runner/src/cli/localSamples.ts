@@ -28,10 +28,20 @@ export function loadLocalSamples(sourceFilePath: string, testDir?: string): Loca
 	throw new Error(`No local sample (.in/.out) pairs found. Looked in:\n  ${tried.join("\n  ")}`);
 }
 
-function buildAutoDirs(sourceDir: string, stem: string): string[] {
-	// src/java のように言語別フォルダがある場合は src の親をコンテストフォルダとして扱う。
+/** src/java のように言語別フォルダがある場合は src の親を、ほかはソースのフォルダの親をコンテストフォルダとして扱う。 */
+function contestDir(sourceDir: string): string {
 	const parent = path.dirname(sourceDir);
-	const root = path.basename(parent).toLowerCase() === "src" ? path.dirname(parent) : parent; // 例: .../prelim2025
+	return path.basename(parent).toLowerCase() === "src" ? path.dirname(parent) : parent; // 例: .../prelim2025
+}
+
+/** ソースの問題のフォルダ。入出力例と gen.json を置く。 */
+export function problemFolder(sourceFilePath: string): string {
+	const resolved = path.resolve(sourceFilePath);
+	return path.join(contestDir(path.dirname(resolved)), path.basename(resolved, path.extname(resolved)));
+}
+
+function buildAutoDirs(sourceDir: string, stem: string): string[] {
+	const root = contestDir(sourceDir);
 	const dirs: string[] = [path.join(root, stem)]; // <root>/A（問題フォルダが src と並列のとき）
 	for (const name of TEST_DIR_NAMES) {
 		dirs.push(path.join(root, name));        // <root>/judgedata

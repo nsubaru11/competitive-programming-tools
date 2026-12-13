@@ -6,7 +6,7 @@ import {VERSION} from "../../version";
 import * as color from "../../utils/color";
 import {getRunnerStatus} from "../../runnerClient";
 import * as sampleCache from "../sampleCache";
-import type {Command} from "./Command";
+import {CliUsageError, type Command} from "./Command";
 
 /** ミリ秒を "1h 23m 45s" のような短い表記にする。 */
 function formatUptime(ms: number): string {
@@ -36,11 +36,13 @@ function countSampleCacheEntries(): number {
  */
 export class StatusCommand implements Command {
 	readonly name = "status";
-	readonly usageLines = [
-		"  status                                  (show the Local Runner server status; exit code 0 if running, 1 if stopped)",
-	];
+	readonly summary = "show the Local Runner server status";
+	readonly usage = [
+		["status", "exit code 0 if running, 1 if stopped"],
+	] as const;
 
-	async execute(): Promise<number> {
+	async execute(args: readonly string[]): Promise<number> {
+		if (args.length > 0) throw new CliUsageError("status takes no arguments.");
 		const isSupportCliColor: boolean = color.supportsCliColor();
 		const info = await getRunnerStatus(3000);
 		if (info?.status === "starting") {
@@ -54,9 +56,9 @@ export class StatusCommand implements Command {
 			console.log(`Local Runner: ${label} (${CLI_CONFIG.defaultLocalRunnerUrl})`);
 			console.log(`  version:       ${VERSION}`);
 			console.log(`  settings:      ${SETTINGS_FILE}`);
-			console.log(`  java library:  ${configuredLibrarySourceRoot() ?? "not set (setlib <path>)"}`);
+			console.log(`  java library:  ${configuredLibrarySourceRoot() ?? "not set (lr setlib <path>)"}`);
 			console.log(`  sample cache:  ${sampleCacheCount} task(s) (${sampleCache.getSampleCacheDir() || "-"})`);
-			console.log("  To start it: serve");
+			console.log("  To start it: lr serve");
 			return 1;
 		}
 
@@ -76,18 +78,18 @@ export class StatusCommand implements Command {
 		for (const skipped of info.skippedLanguages) {
 			console.log(`  not available: ${isSupportCliColor ? color.colorizeWarning(skipped, "cli") : skipped}`);
 		}
-		console.log(`  java library:  ${info.librarySource ?? "not loaded (setlib <path>)"}`);
+		console.log(`  java library:  ${info.librarySource ?? "not loaded (lr setlib <path>)"}`);
 		console.log(`  compile cache: ${info.compileCacheSize}/${info.compileCacheMax} entries`);
 		console.log(`  base dir:      ${info.baseDir}`);
 		console.log(`  log file:      ${info.logFile}`);
 		console.log(`  sample cache:  ${sampleCacheCount} task(s) (${sampleCache.getSampleCacheDir() || "-"})`);
 		console.log(`  settings:      ${info.settingsFile}`);
 		if (info.settingsDigest !== serverSettingsDigest(SETTINGS)) {
-			const note = "The settings changed after the server started. Apply them with stop and serve.";
+			const note = "The settings changed after the server started. Apply them with lr stop and lr serve.";
 			console.log(isSupportCliColor ? `  ${color.ANSI.YELLOW}${note}${color.ANSI.RESET}` : `  ${note}`);
 		}
 		if (info.latestVersion) {
-			const note = `Local Runner ${info.latestVersion} is available. Run update to install it.`;
+			const note = `Local Runner ${info.latestVersion} is available. Run lr update to install it.`;
 			console.log(isSupportCliColor ? `  ${color.ANSI.YELLOW}${note}${color.ANSI.RESET}` : `  ${note}`);
 		}
 		return 0;

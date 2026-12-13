@@ -25,7 +25,7 @@ export async function checkForUpdate(
 		const release = await findNewerRelease(repository, currentVersion, fetchImpl);
 		if (release === null) return;
 		availableVersion = release.version;
-		notify(`Local Runner ${release.version} is available (running: ${currentVersion}). Run update to install it.`);
+		notify(`Local Runner ${release.version} is available (running: ${currentVersion}). Run lr update to install it.`);
 	} catch {
 		// オフラインのときなど。次の起動でまた確かめる
 	}

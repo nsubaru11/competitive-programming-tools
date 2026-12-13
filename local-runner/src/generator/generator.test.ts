@@ -1,0 +1,246 @@
+import {describe, expect, test} from "bun:test";
+import {analyze} from "./analyze";
+import {generateInput} from "./generate";
+import {parseInput} from "./input";
+import {aojPage, libraryCheckerPage, type ProblemText, yukicoderPage} from "./pages";
+import {shrinkInput} from "./shrink";
+import {formatSpec, parseSpec, type Spec} from "./spec";
+import {targetOf} from "./target";
+
+const japanese = (format: string[], clauses: string[], samples: string[] = []): ProblemText =>
+	({format, clauses, samples: samples.map((input) => ({input}))});
+
+const lines = (text: string) => text.replace(/\n$/, "").split("\n");
+const numbers = (line: string) => line.split(" ").map(Number);
+
+/** 読み取れていることを確かめてから、いくつかのシードで入力を作る。 */
+function inputs(spec: Spec, count = 50): string[] {
+	expect(spec.unreflected).toEqual([]);
+	return Array.from({length: count}, (_, i) => {
+		const input = generateInput(spec, i + 1);
+		expect(parseInput(spec, input)).not.toHaveProperty("error");
+		return input;
+	});
+}
+
+describe("analyze", () => {
+	test("reads a permutation and its constraints", () => {
+		const spec = analyze("atcoder", japanese(["$N$\n$P_1$ $P_2$ $\\ldots$ $P_N$\n"], [
+			"$1 \\leq N \\leq 2 \\times 10^5$", "$(P_1, \\dots, P_N)$ は $(1, \\dots, N)$ の順列",
+		], ["3\n2 3 1\n"]));
+		for (const input of inputs(spec)) {
+			const [n, values] = lines(input);
+			expect(numbers(values!).toSorted((a, b) => a - b)).toEqual(Array.from({length: Number(n)}, (_, i) => i + 1));
+		}
+	});
+
+	test("reads a tree", () => {
+		const spec = analyze("atcoder", japanese(["$N$\n$u_1$ $v_1$\n$\\vdots$\n$u_{N-1}$ $v_{N-1}$\n"], [
+			"$2 \\leq N \\leq 100$", "$1 \\leq u_i, v_i \\leq N$", "与えられるグラフは木",
+		]));
+		for (const input of inputs(spec)) {
+			const [first, ...edges] = lines(input);
+			const parent = Array.from({length: Number(first) + 1}, (_, i) => i);
+			const find = (x: number): number => parent[x] === x ? x : find(parent[x]!);
+			expect(edges).toHaveLength(Number(first) - 1);
+			for (const edge of edges) {
+				const [u, v] = numbers(edge);
+				expect(find(u!)).not.toBe(find(v!));
+				parent[find(u!)] = find(v!);
+			}
+		}
+	});
+
+	test("keeps a length and its array on the same line", () => {
+		const spec = analyze("atcoder", japanese(["$N$\n$K$ $A_1$ $A_2$ $\\ldots$ $A_K$\n"], [
+			"$1 \\leq N \\leq 10$", "$1 \\leq K \\leq N$", "$1 \\leq A_i \\leq 100$",
+		], ["5\n2 10 20\n"]));
+		for (const input of inputs(spec)) {
+			const [k, ...values] = numbers(lines(input)[1]!);
+			expect(values).toHaveLength(k!);
+		}
+	});
+
+	test("reads query types", () => {
+		const spec = analyze("atcoder", japanese(["$N$ $Q$\n$\\rm{Query}$$_1$\n$\\vdots$\n$\\rm{Query}$$_Q$\n", "1 $p$ $x$\n", "2 $p$\n"], [
+			"$1 \\le N \\le 10^6$", "$1 \\le Q \\le 3 \\times 10^5$", "全てのクエリは以下の制約を満たす", "$1 \\le p \\le N$", "$1 \\le x \\le 10^6$",
+		], ["3 2\n1 2 5\n2 3\n"]));
+		const seen = new Set<string>();
+		for (const input of inputs(spec)) {
+			const [head, ...queries] = lines(input);
+			const [n, q] = numbers(head!);
+			expect(queries).toHaveLength(q!);
+			for (const query of queries) {
+				const [type, p] = numbers(query);
+				seen.add(String(type));
+				expect(p!).toBeLessThanOrEqual(n!);
+				expect(query.split(" ")).toHaveLength(type === 1 ? 3 : 2);
+			}
+		}
+		expect([...seen].sort()).toEqual(["1", "2"]);
+	});
+
+	test("keeps a relation between values on different lines", () => {
+		const spec = analyze("atcoder", japanese(["$N$\n$K$\n"], ["$1 \\le K \\le N \\le 10$"], ["3\n2\n"]));
+		for (const input of inputs(spec)) {
+			const [n, k] = lines(input).map(Number);
+			expect(k!).toBeLessThanOrEqual(n!);
+		}
+	});
+
+	test("does not ignore a relation with the row number", () => {
+		const spec = analyze("atcoder", japanese(["$N$\n$A_1$ $A_2$ $\\ldots$ $A_N$\n"], ["$2 \\le N \\le 10$", "$1 \\le A_i \\le N$", "$A_i \\neq i$"]));
+		expect(spec.unreflected).not.toEqual([]);
+	});
+
+	test("repeats rows whose length is written on each row", () => {
+		const spec = analyze("atcoder", japanese(["$N$\n$L_1$ $A_{1,1}$ $\\ldots$ $A_{1,L_1}$\n$L_2$ $A_{2,1}$ $\\ldots$ $A_{2,L_2}$\n$\\vdots$\n$L_N$ $A_{N,1}$ $\\ldots$ $A_{N,L_N}$\n"], [
+			"$1 \\le N \\le 10$", "$1 \\le L_i$", "$L_i$ の総和は $100$ 以下", "$1 \\le A_{i,j} \\le 9$",
+		], ["2\n1 3\n2 4 5\n"]));
+		for (const input of inputs(spec)) {
+			const [n, ...rows] = lines(input);
+			expect(rows).toHaveLength(Number(n));
+			for (const row of rows) expect(numbers(row)).toHaveLength(numbers(row)[0]! + 1);
+		}
+	});
+
+	test("does not include the ends of a strict chain", () => {
+		const spec = analyze("yukicoder", japanese(["$N$\n$c_1$ $c_2$ $\\ldots$ $c_N$\n"], [
+			"$1 \\leq N \\leq 5$", "$0 \\leq c_1 < c_2 < \\dots < c_N < 6$",
+		]));
+		for (const input of inputs(spec)) {
+			const values = numbers(lines(input)[1]!);
+			expect(values.every((value, i) => value < 6 && (i === 0 || values[i - 1]! < value))).toBe(true);
+		}
+	});
+
+	test("keeps a fixed element and builds a tree from N - 1 edges", () => {
+		const spec = analyze("libraryChecker", libraryCheckerPage([
+			"## @{keyword.statement}", "$N$ 頂点の木が与えられる。", "## @{keyword.constraints}", "- $2 \\leq N \\leq 20$", "- $0 \\leq a_i \\leq 5$", "- $a_0 = 0$", "- $0 \\leq u_i, v_i < N$",
+			"## @{keyword.input}", "~~~", "$N$", "$a_0$ $a_1$ $\\cdots$ $a_{N-1}$", "$u_0$ $v_0$", "$\\vdots$", "$u_{N-2}$ $v_{N-2}$", "~~~",
+		].join("\n"), ""));
+		expect(spec.rules.map((rule) => rule.kind)).toContain("graph");
+		for (const input of inputs(spec)) expect(lines(input)[1]!.startsWith("0")).toBe(true);
+		expect(parseSpec(formatSpec(spec))).toEqual({url: undefined, ...spec});
+	});
+
+	test("reads the constraints section and the test case block of yukicoder", () => {
+		const spec = analyze("yukicoder", yukicoderPage([
+			"<h4>入力</h4><pre>\\(T\\)</pre><p>続いて \\(T\\) 個</p><pre>\\(N\\)\n</pre>",
+			"<h4>制約</h4><ul><li>$1\\leq T\\leq 5$</li><li>$1≦N≦100$</li></ul>",
+		].join("")));
+		for (const input of inputs(spec)) {
+			const [t, ...cases] = lines(input);
+			expect(cases).toHaveLength(Number(t));
+		}
+	});
+
+	test("reads an AOJ format written without <pre>", () => {
+		const spec = analyze("aoj", aojPage([
+			"<h2>Input</h2><blockquote>$N$ $M$<br>$p_1$ $q_1$<br>:<br>$p_M$ $q_M$</blockquote>",
+			"<h2>Constraints</h2><ul><li>1 ≤ N ≤ 10</li><li>1 ≤ M ≤ 10</li><li>1 ≤ p_i, q_i ≤ N</li></ul>",
+		].join("")));
+		for (const input of inputs(spec)) {
+			const [head, ...rows] = lines(input);
+			expect(rows).toHaveLength(numbers(head!)[1]!);
+		}
+	});
+
+	test("reads a grid with cells that appear exactly once", () => {
+		const spec = analyze("atcoder", japanese(["$H$ $W$\n$A_{1,1}A_{1,2}\\cdots A_{1,W}$\n$\\vdots$\n$A_{H,1}A_{H,2}\\cdots A_{H,W}$\n"], [
+			"$2 \\le H,W \\le 500$", "$A_{i,j}$ は ., #, S, G のいずれか", "S と G は $A_{i,j}$ にそれぞれちょうど $1$ つずつ存在する",
+		], ["2 3\nS.#\n..G\n"]));
+		for (const input of inputs(spec)) {
+			const cells = lines(input).slice(1).join("");
+			expect(cells.match(/S/g)).toHaveLength(1);
+			expect(cells.match(/G/g)).toHaveLength(1);
+		}
+	});
+
+	test("repeats unsubscripted lines", () => {
+		const spec = analyze("libraryChecker", japanese(["$T$\n$A$ $B$\n$\\vdots$\n$A$ $B$\n"], [
+			"$1 \\leq T \\leq 1000000$", "$0 \\leq A, B \\leq 1000000000000000000$",
+		]));
+		for (const input of inputs(spec, 5)) expect(lines(input)).toHaveLength(Number(lines(input)[0]) + 1);
+	});
+
+	test("reads English test cases with a sum bound", () => {
+		const spec = analyze("codeforces", {format: [], clauses: [], samples: [{input: "2\n3\n1 2 3\n1\n5\n"}], paragraphs: [
+			"The first line contains a single integer $t$ ($1 \\le t \\le 100$) — the number of test cases.",
+			"The first line of each test case contains a single integer $n$ ($1 \\le n \\le 10^5$).",
+			"The second line of each test case contains $n$ integers $a_1, a_2, \\ldots, a_n$ ($1 \\le a_i \\le 10^9$).",
+			"It is guaranteed that the sum of $n$ over all test cases does not exceed $2 \\cdot 10^5$.",
+		]});
+		inputs(spec);
+	});
+
+	test("keeps conditions it cannot read", () => {
+		const spec = analyze("atcoder", japanese(["$N$\n"], ["$1 \\leq N \\leq 10$", "答えが存在することが保証される"]));
+		expect(spec.unreflected).toEqual(["unread: 答えが存在することが保証される"]);
+	});
+
+	test("reports a sample that does not match", () => {
+		const spec = analyze("atcoder", japanese(["$N$\n"], ["$1 \\leq N \\leq 10$"], ["11\n"]));
+		expect(spec.unreflected[0]).toStartWith("sample 1 does not match");
+	});
+});
+
+test("keeps the lengths of two strings equal, within a total length", () => {
+	const spec = analyze("atcoder", japanese(["$T$\n$\\text{case}_1$\n$\\vdots$\n$\\text{case}_T$\n", "$A$\n$B$\n"], [
+		"$1 \\le T \\le 10000$", "$A,B$ は 0, 1 からなる文字列", "$2 \\le |A|=|B| \\le 10^6$", "ひとつの入力について、 $|A|$ の総和は $10^6$ を超えない",
+	], ["1\n010\n011\n"]));
+	for (const input of inputs(spec)) {
+		const [, ...strings] = lines(input);
+		for (let i = 0; i < strings.length; i += 2) expect(strings[i]!).toHaveLength(strings[i + 1]!.length);
+	}
+});
+
+test("orders two values of a line as the relation requires", () => {
+	const spec = analyze("libraryChecker", japanese(["$N$ $Q$\n$l_0$ $r_0$\n$\\vdots$\n$l_{Q-1}$ $r_{Q-1}$\n"], [
+		"$1 \\leq N, Q \\leq 500000$", "$0 \\leq l_i < r_i \\leq N$",
+	]));
+	for (const input of inputs(spec)) {
+		for (const query of lines(input).slice(1)) {
+			const [l, r] = numbers(query);
+			expect(l!).toBeLessThan(r!);
+		}
+	}
+});
+
+test("reads Library Checker query types from the statement", () => {
+	const statement = "## @{keyword.statement}\n\n- `$t_i$ = 0 $u$ $x$`: add.\n- `$t_i$ = 1 $u$`: print.\n";
+	const problem = libraryCheckerPage(`${statement}\n## @{keyword.constraints}\n\n- $1 \\leq N, Q \\leq @{param.MAX}$\n- $0 \\leq u < N$\n- $0 \\leq x \\leq 9$\n\n## @{keyword.input}\n\n~~~\n$N$ $Q$\n$\\textrm{Query}_0$\n:\n$\\textrm{Query}_{Q - 1}$\n~~~\n`, "[params]\nMAX = 500000\n");
+	const spec = analyze("libraryChecker", {...problem, samples: []});
+	for (const input of inputs(spec)) {
+		for (const query of lines(input).slice(1)) expect(query.split(" ")).toHaveLength(query.startsWith("0 ") ? 3 : 2);
+	}
+});
+
+test("reads characters listed in an English sentence", () => {
+	const spec = analyze("codeforces", {format: [], clauses: [], samples: [{input: "0110\n"}], paragraphs: [
+		"The only line contains a single string $s$ ($1 \\le |s| \\le 500$) consisting of characters $\\texttt{0}$ and $\\texttt{1}$.",
+	]});
+	for (const input of inputs(spec)) expect(input).toMatch(/^[01]+\n$/);
+});
+
+test("the same seed gives the same input, and the file round-trips", () => {
+	const spec = analyze("atcoder", japanese(["$N$\n$A_1$ $\\ldots$ $A_N$\n"], ["$1 \\le N \\le 100$", "$-10^9 \\le A_i \\le 10^9$"]));
+	const again = parseSpec(formatSpec(spec));
+	expect(again.input).toEqual(spec.input);
+	expect(generateInput(again, 7)).toBe(generateInput(spec, 7));
+});
+
+test("shrinks a failing input within the constraints", async () => {
+	const spec = analyze("atcoder", japanese(["$N$\n$A_1$ $\\ldots$ $A_N$\n"], ["$1 \\le N \\le 100$", "$1 \\le A_i \\le 100$"]));
+	// 値 5 以上があると失敗する解答
+	const fails = async (input: string) => numbers(lines(input)[1]!).some((value) => value >= 5);
+	expect(await shrinkInput(spec, "4\n3 9 1 7\n", fails)).toBe("1\n5\n");
+});
+
+test("identifies problem URLs", () => {
+	expect(targetOf("https://codeforces.com/contest/4/problem/a")?.id).toBe("4A");
+	expect(targetOf("https://codeforces.com/problemset/problem/4/A")?.id).toBe("4A");
+	expect(targetOf("https://atcoder.jp/contests/abc400/tasks/abc400_c?lang=en")?.id).toBe("abc400_c");
+	expect(targetOf("https://onlinejudge.u-aizu.ac.jp/courses/lesson/2/ITP1/1/ITP1_1_A")?.id).toBe("ITP1_1_A");
+	expect(targetOf("https://example.com/problem/1")).toBeNull();
+});

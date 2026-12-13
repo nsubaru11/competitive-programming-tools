@@ -22,7 +22,7 @@ function resolveSubmissionHeaderEntry(header: LocalRunnerHeaderOption, languageK
 	const names = typeof header === "string" ? [header] : languageKeys;
 	const found = names.map((name) => ({name, file: config.resolveSubmissionHeaderFile(name)})).find(({file}) => file !== null);
 	if (found === undefined || found.file === null) {
-		if (typeof header === "string") throw new Error(`Header is not set: ${header}. Set it with setheader ${header} <file>.`);
+		if (typeof header === "string") throw new Error(`Header is not set: ${header}. Set it with lr setheader ${header} <file>.`);
 		return null;
 	}
 	if (!fs.existsSync(found.file)) throw new Error(`Header file not found: ${found.file}`);
@@ -60,7 +60,7 @@ export function applySubmissionHeader<T extends LocalRunnerTransformResponse>(
 
 /** ヘッダーを読めなかったことを、警告として足す。ヘッダーは実行に要らないので、処理は止めない。 */
 function withHeaderWarning<T extends LocalRunnerTransformResponse>(response: T, error: string): T {
-	const warning = `${error.replace(/\.?$/, ".")} The header was not added. Fix it with setheader, or use --no-header.`;
+	const warning = `${error.replace(/\.?$/, ".")} The header was not added. Fix it with lr setheader, or use --no-header.`;
 	return {...response, warnings: [...response.warnings ?? [], warning]};
 }
 

@@ -25,7 +25,7 @@ export function detectContestId(startDir: string): string {
 	}
 	throw new Error(
 		`Could not find the contest name from the folders (no contest folder above src).\n` +
-		`  Use the full form: test <contestId>_<task> <sourceFile>`,
+		`  Use the full form: lr test <contestId>_<task> <sourceFile>`,
 	);
 }
 

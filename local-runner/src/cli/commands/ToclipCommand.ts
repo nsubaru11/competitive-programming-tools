@@ -6,9 +6,10 @@ import * as source from "./source";
 /** 提出用に変換したソースを、ファイルを介さずクリップボードへコピーする。 */
 export class ToclipCommand implements Command {
 	readonly name = "toclip";
-	readonly usageLines = [
-		"  toclip [--lang=<name>] [--no-header|--header=<name>] <sourceFile>",
-	];
+	readonly summary = "copy the source to submit to the clipboard";
+	readonly usage = [
+		["toclip [options] <sourceFile>"],
+	] as const;
 
 	async execute(args: readonly string[]): Promise<number> {
 		const {positionals, lang, header} = options.parseSourceArgs(args, 1);
