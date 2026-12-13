@@ -1,55 +1,117 @@
 dialog {
-	width: min(960px, calc(100vw - 32px));
+	width: min(880px, calc(100vw - 32px));
 }
 
-.comment-slots {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	gap: 20px;
+/* 開くたびや内容を選び直すたびに大きさが変わらないようにする */
+.modal-body {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
 }
 
-.comment-slot {
+.snippet-tabs {
+	display: flex;
+	gap: 4px;
+}
+
+.snippet-tabs button {
+	border-color: transparent;
+	background: transparent;
+	color: var(--cp-text-muted);
+}
+
+.snippet-tabs button[aria-selected="true"] {
+	border-color: var(--cp-accent);
+	color: var(--cp-text);
+	font-weight: 600;
+}
+
+.snippet-layout {
 	display: grid;
-	align-content: start;
+	grid-template-columns: 200px minmax(0, 1fr);
+	gap: 16px;
+	min-height: 360px;
+}
+
+.snippet-list {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	max-height: 440px;
+	padding-right: 8px;
+	border-right: 1px solid var(--cp-border);
+	overflow-y: auto;
+}
+
+.snippet-list h4 {
+	margin: 8px 0 2px;
+	color: var(--cp-text-muted);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.snippet-list button {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	border-color: transparent;
+	background: transparent;
+	text-align: left;
+}
+
+.snippet-list button[aria-current="true"] {
+	background: var(--cp-surface-muted);
+	font-weight: 600;
+}
+
+.snippet-entry-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.snippet-used {
+	flex-shrink: 0;
+	color: var(--cp-accent);
+	font-size: 11px;
+}
+
+.snippet-list .snippet-new {
+	justify-content: flex-start;
+	margin-top: 8px;
+	color: var(--cp-accent);
+}
+
+.snippet-editor {
+	display: flex;
+	flex-direction: column;
 	gap: 8px;
 	min-width: 0;
 }
 
-.comment-slot h3 {
-	margin: 0;
-	font-size: 14px;
-	font-weight: 600;
-}
-
-.comment-slot textarea {
-	width: 100%;
-	min-height: 160px;
-	padding: 8px;
-	border: 1px solid var(--cp-border);
-	border-radius: 6px;
-	background: var(--cp-surface);
-	color: var(--cp-text);
-	font: 13px/1.5 Consolas, Monaco, "Courier New", monospace;
-	resize: vertical;
-}
-
-.comment-row {
+.snippet-row {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px 16px;
 }
 
-.comment-row label {
+.snippet-row label {
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
 }
 
-.comment-row select {
-	flex: 1 1 160px;
-	min-width: 0;
-	padding: 4px;
+.snippet-header {
+	gap: 8px;
+}
+
+.snippet-name,
+.snippet-language,
+.snippet-text {
+	padding: 4px 8px;
 	border: 1px solid var(--cp-border);
 	border-radius: 6px;
 	background: var(--cp-surface);
@@ -57,10 +119,40 @@ dialog {
 	font: inherit;
 }
 
-.comment-help {
-	margin: 16px 0 0;
-	color: var(--cp-text-muted);
+.snippet-name {
+	flex: 1 1 160px;
+	min-width: 0;
+}
+
+.snippet-text {
+	flex: 1;
+	width: 100%;
+	min-height: 240px;
+	padding: 8px;
+	font: 13px/1.5 Consolas, Monaco, "Courier New", monospace;
+	tab-size: 4;
+	resize: vertical;
+}
+
+.snippet-note {
+	margin: 0;
+	padding: 6px 10px;
+	border-radius: 6px;
+	background: var(--cp-notice-surface);
+	color: var(--cp-notice-text);
 	font-size: 13px;
+}
+
+.snippet-help {
+	margin: 0;
+	color: var(--cp-text-muted);
+	font-size: 12px;
+}
+
+.snippet-status,
+.snippet-hint {
+	color: var(--cp-text-muted);
+	font-size: 12px;
 }
 
 .comment-warning {
@@ -70,4 +162,24 @@ dialog {
 
 .comment-spacer {
 	margin-left: auto;
+}
+
+.modal-footer .primary {
+	border-color: var(--cp-accent);
+	background: var(--cp-accent);
+	color: var(--cp-on-accent);
+}
+
+@media (max-width: 640px) {
+	.snippet-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.snippet-list {
+		max-height: 160px;
+		padding-right: 0;
+		padding-bottom: 8px;
+		border-right: 0;
+		border-bottom: 1px solid var(--cp-border);
+	}
 }

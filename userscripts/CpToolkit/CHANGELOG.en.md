@@ -17,6 +17,11 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 2026-12-13
 
+- "Code header and footer" is now "Templates, header and footer", with a new management screen. You can save any number of templates, headers and footers, each with a name and a language ([Templates, header and footer](docs/features/source-comments.en.md)).
+- Named headers and footers, the last content and per-task content are carried over. "Restore from history" has been removed.
+- Added templates. Insert one with "Insert into the editor" or Ctrl+Enter. Automatic insertion into an empty editor can be turned on in the detailed settings (off by default).
+- "This task only" is now "Use different text for this task", which fixes a bug where the entered text could also be added to other tasks or overwrite the shared text.
+- Your entries are now included in the settings backup.
 - Redesigned submission notifications so the verdict is visible at a glance. Under “Notification design” in the advanced settings of “Submission notifications”, choose Badge (default), Tile, or Band. AC is green, wrong verdicts such as WA and TLE are orange, and others such as partial scores or internal errors are gray.
 - “Submission notifications” now works on AOJ and Library Checker as well as AtCoder. It is off by default on these two sites. What starts tracking depends on the site (see [Submission notifications](docs/features/result-notifier.en.md#supported-sites)). Sites other than AtCoder have not been verified with real submissions yet.
 - Added “Submission notification design”, which replaces the verdict notifications Codeforces and yukicoder show themselves with CP Toolkit’s design. It is off by default (see [Submission notification design](docs/features/notification-design.en.md)). It has not been verified with real submissions yet.
@@ -32,7 +37,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 - Other on-page notifications now show their kind with a round icon instead of a colored left edge: red for failures and green for completed actions. Clarification and update notices are now blue.
 - Fixed CP Toolkit’s buttons not appearing on Library Checker after moving to a problem from the top page or another page. Buttons and paste handling now keep working after you move to another problem on AOJ and Library Checker.
 - The input box added below Codeforces problem pages now says what it is for.
-- Buttons that work on your code (“Header/Footer” and “Restore Last Code”) are now grouped next to the editor, apart from the test and submit buttons. The “Header and footer” button is now called “Header/Footer”. Their places on AtCoder and yukicoder are unchanged; on AtCoder a divider separates them from the site’s buttons.
+- Buttons that work on your code (“Template” and “Restore Last Code”) are now grouped next to the editor, apart from the test and submit buttons. The “Header and footer” button is now called “Template”. Their places on AtCoder and yukicoder are unchanged; on AtCoder a divider separates them from the site’s buttons.
 - Unselected tabs in the bottom panel are easier to read, and the result table now starts with the verdict, such as `AC` or `WA`.
 - Space is added at the end of the page so that the button that opens the bottom panel no longer covers buttons at the bottom of the page.
 - Fixed a bug that reused expired task lists on AtCoder. Opening the tasks page also makes fewer redundant requests.

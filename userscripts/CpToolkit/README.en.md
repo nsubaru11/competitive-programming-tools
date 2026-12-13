@@ -56,19 +56,19 @@ Choose “Open the changelog” at the bottom of settings to read the changes in
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>yukicoder&emsp;</td>
-<td>Language switch buttons, Copy samples, Easy Test+, Submission notification design, Keyboard shortcuts, Submission helper, Code header and footer</td>
+<td>Language switch buttons, Copy samples, Easy Test+, Submission notification design, Keyboard shortcuts, Submission helper, Templates, header and footer</td>
 </tr>
 <tr>
 <td>Codeforces&emsp;</td>
-<td>Language switch buttons, Copy samples, Easy Test+, Submission notification design, Keyboard shortcuts, Submission helper, Code header and footer</td>
+<td>Language switch buttons, Copy samples, Easy Test+, Submission notification design, Keyboard shortcuts, Submission helper, Templates, header and footer</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>AOJ, Library Checker&emsp;</td>
-<td>Language switch buttons, Copy samples, Easy Test+, Submission notifications, Keyboard shortcuts, Submission helper, Code header and footer</td>
+<td>Language switch buttons, Copy samples, Easy Test+, Submission notifications, Keyboard shortcuts, Submission helper, Templates, header and footer</td>
 </tr>
 <tr>
 <td>paiza&emsp;</td>
-<td>Keyboard shortcuts, Submission helper, paiza language selection, Code header and footer</td>
+<td>Keyboard shortcuts, Submission helper, paiza language selection, Templates, header and footer</td>
 </tr>
 </tbody></table>
 
@@ -154,8 +154,8 @@ All features are enabled from the start, except those marked <sub>off by default
 <td>Pin frequently used submission languages and switch between them with one click.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/source-comments.en.md"><strong>Code header and footer</strong></a>&emsp;</td>
-<td>Add a saved header and footer when you paste a complete solution.</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/source-comments.en.md"><strong>Templates, header and footer</strong></a>&emsp;</td>
+<td>Insert your saved templates, and add your saved header and footer when you paste a complete solution.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/submission-shortcuts.en.md"><strong>AC submission buttons</strong></a>&emsp;</td>

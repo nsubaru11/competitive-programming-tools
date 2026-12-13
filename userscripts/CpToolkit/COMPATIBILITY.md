@@ -21,7 +21,7 @@ CP Toolkit と機能が重ならないので、そのまま併用できます。
 | [AtCoder Submission User Colorizer](https://greasyfork.org/scripts/397710)                    | morioprog | 提出一覧のユーザー名の色付け             |
 | [Disable Google AI Search & Hide Button (for AtCoder)](https://greasyfork.org/scripts/549396) | ぱるま    | コンテスト中の Google の AI 検索の無効化 |
 
-テンプレートのスクリプトはコードの本体を入れます。CP Toolkit の「コードのヘッダーとフッター」はコードの先頭と末尾へ追記するだけなので、併用できます。
+テンプレートのスクリプトはコードの本体を入れます。CP Toolkit にもテンプレートがあるので、併用する場合はどちらかの自動挿入だけを使ってください。CP Toolkit の自動挿入は既定で OFF です。
 
 ## 併用を推奨しないスクリプト
 

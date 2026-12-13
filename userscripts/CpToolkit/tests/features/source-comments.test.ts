@@ -5,6 +5,7 @@ import {LocalRunnerClient} from "@application/execution/local-runner";
 import type {CodeEditor} from "@application/ports/code-editor";
 import type {JudgeSite} from "@application/ports/judge-site";
 import {PastePipeline} from "@application/source/paste-pipeline";
+import {registerShortcut} from "@ui/shortcuts";
 import {sourceComments} from "@features/source-comments/index";
 import {createFakePage, createFakeServices, FakeHttpClient, MemoryStore} from "../support/fakes";
 
@@ -125,43 +126,80 @@ async function open(options?: unknown, localRunner?: LocalRunnerClient) {
 }
 
 const panelRoot = (): ShadowRoot => {
-	const root = [...document.body.children].flatMap((element) => element.shadowRoot ?? []).findLast((candidate) => candidate.querySelector(".comment-slots"));
+	const root = [...document.body.children].flatMap((element) => element.shadowRoot ?? []).findLast((candidate) => candidate.querySelector(".snippet-layout"));
 	if (!root) throw new Error("panel is not open");
 	return root;
 };
 
 const openPanel = (): void => document.querySelector<HTMLButtonElement>(".editor-buttons button")?.click();
 
-const slot = (index: number) => {
-	const element = panelRoot().querySelectorAll(".comment-slot")[index];
-	if (!element) throw new Error("slot not found");
-	const [taskOnly, commentOut, multiline] = element.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
-	const [history, presets] = element.querySelectorAll("select");
-	return {
-		textarea: element.querySelector("textarea") as HTMLTextAreaElement,
-		taskOnly: taskOnly as HTMLInputElement,
-		commentOut: commentOut as HTMLInputElement,
-		multiline: multiline as HTMLInputElement,
-		history: history as HTMLSelectElement,
-		presets: presets as HTMLSelectElement,
-		buttons: element.querySelectorAll("button"),
-	};
+const find = <T extends Element = HTMLElement>(selector: string): T => {
+	const element = panelRoot().querySelector<T>(selector);
+	if (!element) throw new Error(`not found: ${selector}`);
+	return element;
 };
 
-function setText(index: number, value: string): void {
-	const {textarea} = slot(index);
-	textarea.value = value;
-	textarea.dispatchEvent(new Event("change"));
+const click = (selector: string): void => find<HTMLButtonElement>(selector).click();
+
+/** タブを切り替える。開いているタブを押し直すと入力中の欄が戻るので、押さない。 */
+function showTab(kind: "template" | "header" | "footer"): void {
+	const tab = find(`[data-tab="${kind}"]`);
+	if (tab.getAttribute("aria-selected") !== "true") tab.click();
 }
+
+const fields = () => ({
+	textarea: find<HTMLTextAreaElement>(".snippet-text"),
+	name: find<HTMLInputElement>(".snippet-name"),
+	language: find<HTMLSelectElement>(".snippet-language"),
+	use: find<HTMLInputElement>(".snippet-use"),
+	commentOut: find<HTMLInputElement>(".snippet-comment-out"),
+	multiline: find<HTMLInputElement>(".snippet-multiline"),
+});
+
+/** 0 はヘッダー、1 はフッターの入力欄。 */
+const slot = (index: number) => {
+	showTab(index === 0 ? "header" : "footer");
+	return fields();
+};
+
+function change(element: Element): void {
+	element.dispatchEvent(new Event("input"));
+	element.dispatchEvent(new Event("change"));
+}
+
+function type(element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, value: string): void {
+	element.value = value;
+	change(element);
+}
+
+const setText = (index: number, value: string): void => type(slot(index).textarea, value);
 
 function toggle(input: HTMLInputElement, checked: boolean): void {
 	input.checked = checked;
-	input.dispatchEvent(new Event("change"));
+	change(input);
 }
 
-function select(element: HTMLSelectElement, value: string): void {
-	element.value = value;
-	element.dispatchEvent(new Event("change"));
+/** テンプレートを1つ登録する。言語は今の言語になる。 */
+function addTemplate(value: string, language?: string): void {
+	showTab("template");
+	click(".snippet-new");
+	if (language) type(fields().language, language);
+	type(fields().textarea, value);
+}
+
+const press = (key: string, code: string, modifiers: KeyboardEventInit): void => {
+	find("dialog").dispatchEvent(new KeyboardEvent("keydown", {key, code, bubbles: true, cancelable: true, ...modifiers}));
+};
+
+/** 開いているパネルを閉じて、別の状態で作り直す。 */
+async function reopen(state: MemoryStore, task = taskUrl, options?: unknown) {
+	document.body.innerHTML = '<div class="editor-buttons"></div>';
+	const context = createContext();
+	context.setTask(task);
+	await sourceComments.run(options, createFakeServices({...context.services, state}));
+	await flush();
+	openPanel();
+	return context;
 }
 
 beforeEach(() => {
@@ -463,75 +501,186 @@ describe("sourceComments", () => {
 		expect(context.code()).toBe("// task\n// server\n\ntyped\n");
 	});
 
-	test("前回の内容を次の問題でも使い、ヘッダーとフッターは別々に記憶する", async () => {
-		const first = createContext();
-		await sourceComments.run(undefined, createFakeServices(first.services));
-		await flush();
-		openPanel();
+	test("使っている内容を次の問題でも使い、ヘッダーとフッターは別々に記憶する", async () => {
+		const context = await open();
 		setText(0, "shared header");
 
-		document.body.innerHTML = '<div class="editor-buttons"></div>';
-		const second = createContext();
-		second.setTask(`${taskUrl}x`);
-		await sourceComments.run(undefined, createFakeServices({...second.services, state: first.state}));
-		await flush();
-		openPanel();
+		await reopen(context.state, `${taskUrl}x`);
 
 		expect(slot(0).textarea.value).toBe("shared header");
 		expect(slot(1).textarea.value).toBe("");
 	});
 
-	test("「この問題のみ」の内容は他の問題へ持ち越さない", async () => {
+	test("この問題だけの内容を作っても共通の内容は変わらず、戻せる", async () => {
 		const context = await open();
 		setText(0, "shared");
-		toggle(slot(0).taskOnly, true);
-		setText(0, "only here");
+		click(".snippet-override");
+		type(fields().textarea, "only here");
+		await context.pasteCode("code\n");
+		expect(context.code()).toBe("// only here\ncode\n");
 
-		document.body.innerHTML = '<div class="editor-buttons"></div>';
-		const other = createContext();
-		other.setTask(`${taskUrl}x`);
-		await sourceComments.run(undefined, createFakeServices({...other.services, state: context.state}));
-		await flush();
-		openPanel();
+		await reopen(context.state, `${taskUrl}x`);
 		expect(slot(0).textarea.value).toBe("shared");
-		expect(slot(0).taskOnly.checked).toBe(false);
 
-		document.body.innerHTML = '<div class="editor-buttons"></div>';
-		const same = createContext();
-		await sourceComments.run(undefined, createFakeServices({...same.services, state: context.state}));
+		await reopen(context.state);
+		expect(slot(0).textarea.value).toBe("only here");
+		const confirm = window.confirm;
+		window.confirm = () => true;
+		click(".snippet-revert");
+		window.confirm = confirm;
+		expect(fields().textarea.value).toBe("shared");
+	});
+
+	test("入力の途中でこの問題だけにしても、入力した内容は他の問題に残らない", async () => {
+		await open();
+		setText(0, "shared");
+		click(".snippet-override");
+		type(fields().textarea, "special");
+		click('[data-id="1"]');
+		expect(fields().textarea.value).toBe("shared");
+	});
+
+	test("複製、削除、使う内容の切り替えができる", async () => {
+		const context = await open();
+		setText(0, "first");
+		click(".snippet-duplicate");
+		type(fields().textarea, "second");
+		await context.pasteCode("code\n");
+		expect(context.code()).toBe("// first\ncode\n");
+
+		toggle(fields().use, true);
+		expect(context.code()).toBe("// second\ncode\n");
+
+		const confirm = window.confirm;
+		window.confirm = () => true;
+		click(".snippet-delete");
+		window.confirm = confirm;
+		expect(panelRoot().querySelectorAll(".snippet-entry")).toHaveLength(1);
+		expect(fields().textarea.value).toBe("first");
+	});
+
+	test("言語を指定した内容は、その言語で優先して使う", async () => {
+		const context = await open();
+		setText(0, "common");
+		click(".snippet-new");
+		type(fields().language, "python3");
+		type(fields().textarea, "for python");
+		await context.pasteCode("code\n");
+		expect(context.code()).toBe("// common\ncode\n");
+
+		await context.changeLanguage(python);
+		expect(context.code()).toBe("# for python\ncode\n");
+	});
+
+	test("3.5 までのヘッダーとフッターを引き継ぐ", async () => {
+		const context = createContext();
+		context.state.set("source-comments:header:last", {text: "last", commentOut: true});
+		context.state.set("source-comments:header:presets", [{name: "saved", text: "preset", commentOut: true}]);
+		context.state.set("source-comments:footer:tasks", {[taskUrl]: {text: "task footer", commentOut: true}});
+		await sourceComments.run(undefined, createFakeServices(context.services));
 		await flush();
 		openPanel();
-		expect(slot(0).textarea.value).toBe("only here");
-		expect(slot(0).taskOnly.checked).toBe(true);
+
+		await context.pasteCode("code\n");
+		expect(context.code()).toBe("// last\ncode\n// task footer\n");
+		showTab("header");
+		expect([...panelRoot().querySelectorAll(".snippet-entry-name")].map((entry) => entry.textContent)).toEqual(["saved", "名称未設定"]);
 	});
 
-	test("履歴から復元する", async () => {
-		await open();
-		setText(0, "old");
-		setText(0, "new");
-
-		const {history: historySelect, textarea} = slot(0);
-		expect([...historySelect.options].map((option) => option.textContent).slice(1)).toEqual(["new", "old"]);
-		select(historySelect, "1");
-		expect(textarea.value).toBe("old");
+	test("テンプレートを挿入し、ヘッダーとフッターを付ける", async () => {
+		const context = await open();
+		setText(0, "{task}");
+		addTemplate("class Main {}");
+		click(".modal-footer .primary");
+		await flush();
+		expect(context.code()).toBe("// abc1_a\nclass Main {}\n");
 	});
 
-	test("名前を付けて保存し、呼び出して削除できる", async () => {
+	test("内容のあるエディタは、確認してから置き換える", async () => {
+		const context = await open();
+		addTemplate("template");
+		context.setCode("typed\n");
+		const confirm = window.confirm;
+		window.confirm = () => false;
+		click(".modal-footer .primary");
+		await flush();
+		expect(context.code()).toBe("typed\n");
+
+		window.confirm = () => true;
+		openPanel();
+		press("Enter", "Enter", {ctrlKey: true});
+		await flush();
+		window.confirm = confirm;
+		expect(context.code()).toBe("template\n");
+	});
+
+	test("自動挿入は空のときだけ行い、変えていなければ言語に合わせて入れ直す", async () => {
+		const first = await open();
+		addTemplate("java template");
+		addTemplate("python template", "python3");
+
+		const context = await reopen(first.state, taskUrl, {autoInsert: true});
+		expect(context.code()).toBe("java template\n");
+		await context.changeLanguage(python);
+		await flush();
+		expect(context.code()).toBe("python template\n");
+
+		context.setCode("edited\n");
+		await context.changeLanguage(java);
+		await flush();
+		expect(context.code()).toBe("edited\n");
+	});
+
+	test("自動挿入は、選ばなければ行わない", async () => {
+		const first = await open();
+		addTemplate("java template");
+
+		const context = await reopen(first.state);
+		expect(context.code()).toBe("");
+	});
+
+	test("テンプレートを使わない設定では、ヘッダーとフッターだけを扱う", async () => {
+		await open({templates: false});
+		expect(document.querySelector(".editor-buttons button")?.textContent).toBe("Header/Footer");
+		expect([...panelRoot().querySelectorAll<HTMLElement>("[data-tab]")].map((tab) => tab.dataset.tab)).toEqual(["header", "footer"]);
+	});
+
+	test("Ctrl+S で保存し、Alt+数字でタブを切り替える", async () => {
+		const context = await open();
+		press("2", "Digit2", {altKey: true});
+		const {textarea} = fields();
+		textarea.value = "saved by key";
+		textarea.dispatchEvent(new Event("input"));
+		expect(find(".snippet-status").textContent).toBe("未保存");
+		press("s", "KeyS", {ctrlKey: true});
+		expect(find(".snippet-status").textContent).toBe("保存済み");
+		await context.pasteCode("code\n");
+		expect(context.code()).toBe("// saved by key\ncode\n");
+	});
+
+	test("画面を開いている間は、ページのキー操作を実行しない", async () => {
+		const handler = mock(() => true);
+		const unregister = registerShortcut("Ctrl+Enter", handler, {inTextFields: true});
 		await open();
-		const prompt = window.prompt;
-		window.prompt = () => "reference";
-		setText(0, "saved text");
-		const {buttons, presets, textarea} = slot(0);
-		buttons[0]?.click();
-		window.prompt = prompt;
-		expect([...presets.options].map((option) => option.value)).toEqual(["", "reference"]);
+		const event = () => new KeyboardEvent("keydown", {key: "Enter", code: "Enter", ctrlKey: true, bubbles: true});
+		document.body.dispatchEvent(event());
+		expect(handler).not.toHaveBeenCalled();
+		find<HTMLDialogElement>("dialog").close();
+		await flush();
+		document.body.dispatchEvent(event());
+		expect(handler).toHaveBeenCalledTimes(1);
+		unregister();
+	});
 
-		setText(0, "changed");
-		select(presets, "reference");
-		expect(textarea.value).toBe("saved text");
-
-		buttons[1]?.click();
-		expect([...slot(0).presets.options].map((option) => option.value)).toEqual([""]);
+	test("閉じるときに、入力中の内容を保存する", async () => {
+		const context = await open();
+		const {textarea} = slot(0);
+		textarea.value = "not yet saved";
+		textarea.dispatchEvent(new Event("input"));
+		find<HTMLDialogElement>("dialog").close();
+		await flush();
+		await context.pasteCode("code\n");
+		expect(context.code()).toBe("// not yet saved\ncode\n");
 	});
 
 	test("内容があるとボタンの色を変える", async () => {

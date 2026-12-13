@@ -56,19 +56,19 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>yukicoder&emsp;</td>
-<td>言語の切り替えボタン、入出力例のコピー、Easy Test+、提出結果の通知デザイン、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
+<td>言語の切り替えボタン、入出力例のコピー、Easy Test+、提出結果の通知デザイン、ショートカットキー、提出補助、テンプレートとヘッダー・フッター</td>
 </tr>
 <tr>
 <td>Codeforces&emsp;</td>
-<td>言語の切り替えボタン、入出力例のコピー、Easy Test+、提出結果の通知デザイン、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
+<td>言語の切り替えボタン、入出力例のコピー、Easy Test+、提出結果の通知デザイン、ショートカットキー、提出補助、テンプレートとヘッダー・フッター</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td>AOJ、Library Checker&emsp;</td>
-<td>言語の切り替えボタン、入出力例のコピー、Easy Test+、提出結果の通知、ショートカットキー、提出補助、コードのヘッダーとフッター</td>
+<td>言語の切り替えボタン、入出力例のコピー、Easy Test+、提出結果の通知、ショートカットキー、提出補助、テンプレートとヘッダー・フッター</td>
 </tr>
 <tr>
 <td>paiza&emsp;</td>
-<td>ショートカットキー、提出補助、paiza の言語選択、コードのヘッダーとフッター</td>
+<td>ショートカットキー、提出補助、paiza の言語選択、テンプレートとヘッダー・フッター</td>
 </tr>
 </tbody></table>
 
@@ -154,8 +154,8 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 <td>よく使う提出言語を登録し、ボタンひとつで切り替えられます。</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/source-comments.md"><strong>コードのヘッダーとフッター</strong></a>&emsp;</td>
-<td>コード全体を貼り付けると、登録した文を先頭と末尾に追加します。</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/source-comments.md"><strong>テンプレートとヘッダー・フッター</strong></a>&emsp;</td>
+<td>登録したテンプレートを挿入し、貼り付けたコードの先頭と末尾に登録した文を追加します。</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/submission-shortcuts.md"><strong>AC 提出へのボタン</strong></a>&emsp;</td>

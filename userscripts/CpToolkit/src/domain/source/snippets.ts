@@ -1,0 +1,168 @@
+import {type Guard, isArrayOf, isBoolean, isObjectOf, isOptional, isRecordOf, isString} from "@domain/validation/guards";
+
+/** ヘッダーとフッターは貼り付けに自動で付け、テンプレートは書き始めるコードとして挿入する。 */
+export type AffixKind = "header" | "footer";
+export type SnippetKind = "template" | AffixKind;
+
+export const SNIPPET_KINDS: readonly SnippetKind[] = ["template", "header", "footer"];
+/** 言語を限らない内容の language。テンプレートには使わない。 */
+export const ALL_LANGUAGES = "all";
+
+export type SnippetBody = {
+	readonly text: string;
+	readonly commentOut: boolean;
+	/** 複数行コメントで書くか。省略すると詳細設定の既定に従う。 */
+	readonly multiline?: boolean;
+};
+
+export type SnippetDraft = SnippetBody & {
+	readonly kind: SnippetKind;
+	/** 空なら、画面で既定の名前を表示する。 */
+	readonly name: string;
+	/** 言語の種類(languages.yaml の id)か ALL_LANGUAGES。 */
+	readonly language: string;
+};
+
+export type Snippet = SnippetDraft & {readonly id: string};
+
+export type Snippets = {
+	readonly items: readonly Snippet[];
+	/** 種類と言語ごとの、使っている内容の id。 */
+	readonly selected: Readonly<Record<SnippetKind, Readonly<Record<string, string>>>>;
+	/** この問題だけの内容。共通の内容より優先する。 */
+	readonly overrides: Readonly<Record<AffixKind, Readonly<Record<string, SnippetBody>>>>;
+};
+
+/** 3.5 までの保存形式。ヘッダーとフッターを別々に持つ。 */
+export type LegacySlot = {
+	readonly last: SnippetBody | null;
+	readonly presets: ReadonlyArray<SnippetBody & {readonly name: string}>;
+	readonly tasks: Readonly<Record<string, SnippetBody>>;
+};
+
+const isKind: Guard<SnippetKind> = (value): value is SnippetKind => SNIPPET_KINDS.some((kind) => kind === value);
+
+export const isSnippetBody: Guard<SnippetBody> = isObjectOf<SnippetBody>({
+	text: isString,
+	commentOut: isBoolean,
+	multiline: isOptional(isBoolean),
+});
+
+const isSnippet: Guard<Snippet> = isObjectOf<Snippet>({
+	id: isString,
+	kind: isKind,
+	name: isString,
+	language: isString,
+	text: isString,
+	commentOut: isBoolean,
+	multiline: isOptional(isBoolean),
+});
+
+export const isSnippets: Guard<Snippets> = isObjectOf<Snippets>({
+	items: isArrayOf(isSnippet),
+	selected: isObjectOf<Snippets["selected"]>({
+		template: isRecordOf(isString),
+		header: isRecordOf(isString),
+		footer: isRecordOf(isString),
+	}),
+	overrides: isObjectOf<Snippets["overrides"]>({header: isRecordOf(isSnippetBody), footer: isRecordOf(isSnippetBody)}),
+});
+
+export const EMPTY_SNIPPETS: Snippets = {
+	items: [],
+	selected: {template: {}, header: {}, footer: {}},
+	overrides: {header: {}, footer: {}},
+};
+
+/** その言語で使う内容。言語ごとの指定が無ければ、すべての言語向けを使う。 */
+export function selectedSnippet({items, selected}: Snippets, kind: SnippetKind, language: string | null): Snippet | null {
+	const id = (language === null ? undefined : selected[kind][language]) ?? selected[kind][ALL_LANGUAGES];
+	return items.find((item) => item.id === id && item.kind === kind) ?? null;
+}
+
+/** 問題に付けるヘッダーかフッター。この問題だけの内容があれば、それを使う。 */
+export function effectiveAffix(snippets: Snippets, kind: AffixKind, task: string, language: string | null): SnippetBody | null {
+	return snippets.overrides[kind][task] ?? selectedSnippet(snippets, kind, language);
+}
+
+export function isUsed({selected}: Snippets, {id, kind, language}: Snippet): boolean {
+	return selected[kind][language] === id;
+}
+
+/** 使う内容を切り替える。同じ種類と言語では1つだけを使う。 */
+export function useSnippet(snippets: Snippets, id: string, used: boolean): Snippets {
+	const item = snippets.items.find((candidate) => candidate.id === id);
+	if (!item || used === isUsed(snippets, item)) return snippets;
+	const {[item.language]: _previous, ...others} = snippets.selected[item.kind];
+	const next = used ? {...others, [item.language]: id} : others;
+	return {...snippets, selected: {...snippets.selected, [item.kind]: next}};
+}
+
+/** 同じ種類と言語で使っている内容が無ければ、追加したものを使う。 */
+export function addSnippet(snippets: Snippets, draft: SnippetDraft): {readonly snippets: Snippets; readonly id: string} {
+	const id = String(snippets.items.reduce((largest, item) => Math.max(largest, Number(item.id) || 0), 0) + 1);
+	const added = {...snippets, items: [...snippets.items, {...draft, id}]};
+	const vacant = added.selected[draft.kind][draft.language] === undefined;
+	return {snippets: vacant ? useSnippet(added, id, true) : added, id};
+}
+
+export function updateSnippet(snippets: Snippets, id: string, patch: Partial<Omit<SnippetDraft, "kind">>): Snippets {
+	const current = snippets.items.find((item) => item.id === id);
+	if (!current) return snippets;
+	const moved = patch.language !== undefined && patch.language !== current.language;
+	const wasUsed = isUsed(snippets, current);
+	// 言語を変えるときは、前の言語の指定を外してから付け直す
+	const base = moved ? useSnippet(snippets, id, false) : snippets;
+	const updated = {...base, items: base.items.map((item) => (item.id === id ? {...item, ...patch} : item))};
+	if (!moved) return updated;
+	const vacant = updated.selected[current.kind][patch.language!] === undefined;
+	return wasUsed && vacant ? useSnippet(updated, id, true) : updated;
+}
+
+export function removeSnippet(snippets: Snippets, id: string): Snippets {
+	const without = useSnippet(snippets, id, false);
+	return {...without, items: without.items.filter((item) => item.id !== id)};
+}
+
+/** この問題だけの内容を保存する。null なら消して、共通の内容に戻す。 */
+export function setOverride(snippets: Snippets, kind: AffixKind, task: string, body: SnippetBody | null): Snippets {
+	const {[task]: _previous, ...others} = snippets.overrides[kind];
+	const next = body === null ? others : {...others, [task]: body};
+	return {...snippets, overrides: {...snippets.overrides, [kind]: next}};
+}
+
+function bodyOf({text, commentOut, multiline}: SnippetBody): SnippetBody {
+	return {text, commentOut, ...(multiline !== undefined && {multiline})};
+}
+
+function sameBody(a: SnippetBody, b: SnippetBody): boolean {
+	return a.text === b.text && a.commentOut === b.commentOut && a.multiline === b.multiline;
+}
+
+/**
+ * 3.5 までの内容を引き継ぐ。名前を付けて保存したものと前回の内容を一覧にし、前回の内容を使う。
+ * 前回の内容が保存したものと同じなら、二重に作らない。
+ */
+export function migrateSnippets(legacy: Readonly<Record<AffixKind, LegacySlot>>): Snippets {
+	let snippets = EMPTY_SNIPPETS;
+	for (const kind of ["header", "footer"] as const) {
+		const {last, presets, tasks} = legacy[kind];
+		const current = last?.text.trim() ? last : null;
+		let used: string | null = null;
+		for (const preset of presets) {
+			const added = addSnippet(snippets, {...bodyOf(preset), kind, name: preset.name, language: ALL_LANGUAGES});
+			snippets = added.snippets;
+			if (current && sameBody(preset, current)) used ??= added.id;
+		}
+		if (current && used === null) {
+			const added = addSnippet(snippets, {...bodyOf(current), kind, name: "", language: ALL_LANGUAGES});
+			snippets = added.snippets;
+			used = added.id;
+		}
+		// 追加した順で先頭が使われるので、前回の内容に合わせ直す。前回が空なら何も使わない
+		const selected: Readonly<Record<string, string>> = used === null ? {} : {[ALL_LANGUAGES]: used};
+		snippets = {...snippets, selected: {...snippets.selected, [kind]: selected}};
+		for (const [task, body] of Object.entries(tasks)) snippets = setOverride(snippets, kind, task, bodyOf(body));
+	}
+	return snippets;
+}

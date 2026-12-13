@@ -314,7 +314,7 @@ C・C++ の既定設定では、デバッグ時に `-DLOCAL` を付けてコン�
 
 ## 提出用ヘッダー
 
-提出物の先頭に付けるコメントなどのファイルを、`lr setheader` で設定できます。言語の既定のヘッダーと、名前付きのヘッダーの2通りがあります。ソースを受け取るコマンド(`lr run`、`lr test`、`lr localtest`、`lr crosscheck`、`lr submit`、`lr tomain`、`lr toclip`)と CP Toolkit の「コードのヘッダーとフッター」が使います。言語の名前には、設定での名前(`java`、`cpp`、`pypy` など)か、言語の種類(`python3` など)を書きます。
+提出物の先頭に付けるコメントなどのファイルを、`lr setheader` で設定できます。言語の既定のヘッダーと、名前付きのヘッダーの2通りがあります。ソースを受け取るコマンド(`lr run`、`lr test`、`lr localtest`、`lr crosscheck`、`lr submit`、`lr tomain`、`lr toclip`)と CP Toolkit の「テンプレートとヘッダー・フッター」が使います。言語の名前には、設定での名前(`java`、`cpp`、`pypy` など)か、言語の種類(`python3` など)を書きます。
 
 ```bash
 # java の既定のヘッダー。--header を付けなければこれを使う

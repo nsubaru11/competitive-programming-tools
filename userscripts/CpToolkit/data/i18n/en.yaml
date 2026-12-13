@@ -179,8 +179,8 @@ languageButtons.description: Pin frequently used submission languages and switch
 languageButtons.configure: Choose languages for the buttons
 languageButtons.hint: Buttons for the checked languages appear below the language selector.
 
-sourceComments.title: Code header and footer
-sourceComments.description: Add a saved header and footer when you paste a complete solution.
+sourceComments.title: Templates, header and footer
+sourceComments.description: Insert your saved templates, and add your saved header and footer when you paste a complete solution.
 sourceComments.style: Default comment style
 sourceComments.styleLine: Single-line comments
 sourceComments.styleBlock: Multi-line comment
@@ -191,18 +191,38 @@ sourceComments.runnerHeaderNone: Do not add it
 sourceComments.runnerHeaderName: Local Runner header name (empty for the language default)
 sourceComments.runnerHeaderNameInvalid: "Use a name that starts with a letter or digit and contains only letters, digits, _ and - (the same rule as setheader in Local Runner)."
 sourceComments.runnerHeaderFailed: Could not read the Local Runner header
-sourceComments.panel: Header/Footer
-sourceComments.header: Header (top of the code)
-sourceComments.footer: Footer (bottom of the code)
 sourceComments.placeholder: e.g. reference URLs
-sourceComments.taskOnly: This task only
 sourceComments.commentOut: Comment out when inserting
 sourceComments.multiline: Use a multi-line comment
-sourceComments.restoreHistory: Restore from history
-sourceComments.restorePreset: Load a saved entry
-sourceComments.savePreset: Save with a name
-sourceComments.removePreset: Delete
-sourceComments.presetName: Name to save as
+sourceComments.templates: Use templates
+sourceComments.autoInsert: Insert the template automatically when the editor is empty
+sourceComments.panel: Template
+sourceComments.panelAffixOnly: Header/Footer
+sourceComments.tabTemplate: Templates
+sourceComments.tabHeader: Header
+sourceComments.tabFooter: Footer
+sourceComments.allLanguages: All languages
+sourceComments.language: Language
+sourceComments.name: Name
+sourceComments.untitled: Untitled
+sourceComments.new: "+ New"
+sourceComments.used: In use
+sourceComments.use: Use this one
+sourceComments.duplicate: Duplicate
+sourceComments.remove: Delete
+sourceComments.removeConfirm: Delete this entry?
+sourceComments.override: Use different text for this task
+sourceComments.overrideEntry: This task only
+sourceComments.overrideNote: You are editing the text for this task only. The shared text does not change.
+sourceComments.revert: Back to the shared text
+sourceComments.revertConfirm: Delete the text for this task and go back to the shared text?
+sourceComments.templatePlaceholder: Code to start from
+sourceComments.insert: Insert into the editor
+sourceComments.insertConfirm: Replace the code in the editor with this template?
+sourceComments.insertHint: Ctrl+Enter to insert, Ctrl+S to save
+sourceComments.applyHint: Ctrl+Enter to apply, Ctrl+S to save
+sourceComments.saved: Saved
+sourceComments.unsaved: Not saved
 sourceComments.apply: Apply to the code
 sourceComments.variables: "{url} becomes the task URL, {task} the task ID and {contest} the contest ID."
 sourceComments.notInserted: Comments were not inserted

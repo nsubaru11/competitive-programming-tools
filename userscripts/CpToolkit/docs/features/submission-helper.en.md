@@ -16,7 +16,7 @@
 - When Local Runner integration is disabled, the server is unreachable, or no compiler matches the selected language, the browser uses the basic transform described below for Java. For Python, C, C++, Go and Rust, it only rewrites the debug variable. **If Local Runner reports a transform error, the editor keeps the original code and skips the basic transform.**
 - The browser's basic transform sets a debug variable to `false` only if you enter its name in the submission helper settings. For languages other than Java, it is rewritten only when exactly one declaration or assignment exists outside blocks. If there are two or more, the original code is kept and a notification tells you so. With Local Runner, its `debugFlag` setting decides what is rewritten.
 - When turned on in the detailed settings, the outermost blocks and comments are folded after the transformed code is applied to the editor. Nested blocks are not folded. It is off by default. The keys for folding and for submitting are in [Keyboard shortcuts](keyboard-shortcuts.en.md).
-- The submission header is added by [Code header and footer](source-comments.en.md).
+- The submission header is added by [Templates, header and footer](source-comments.en.md).
 - If you submit while the code is being transformed or the header is being fetched, the submission waits until they finish. It is not submitted if the task, language or code changes while waiting, or if the transform fails. A failed transform shows the imports that could not be found or the first error.
 
 <p><img src="../images/submission-helper-imports.png" width="424" alt="Notification for imports that could not be found"><br><sub>Imports that could not be found are listed in a notification. Open “Full diagnostics” for details.</sub></p>

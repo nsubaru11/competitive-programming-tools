@@ -1,6 +1,7 @@
 import {describe, expect, test} from "bun:test";
 import {fillVariables, insertFooter, insertHeader, isWholeCode, replaceBlock, toComment} from "@domain/source/comment";
 import {withoutPublicTypes} from "@domain/source/java-public";
+import {addSnippet, EMPTY_SNIPPETS, migrateSnippets, selectedSnippet, updateSnippet} from "@domain/source/snippets";
 
 describe("ヘッダーとフッター", () => {
 	const c = {line: "//", open: "/*", close: "*/"};
@@ -118,5 +119,37 @@ describe("Java の public な型", () => {
 	test("public な型がなければ変えない", () => {
 		const source = "class Main {\n\tpublic int value;\n}\n";
 		expect(withoutPublicTypes(source)).toBe(source);
+	});
+});
+
+describe("登録した内容", () => {
+	const draft = {kind: "header", name: "", language: "all", text: "a", commentOut: true} as const;
+
+	test("同じ種類と言語で最初に追加したものを使い、言語を指定したものを優先する", () => {
+		const first = addSnippet(EMPTY_SNIPPETS, draft);
+		const second = addSnippet(first.snippets, {...draft, text: "b"});
+		const java = addSnippet(second.snippets, {...draft, language: "java", text: "j"});
+		expect(selectedSnippet(java.snippets, "header", "python3")?.text).toBe("a");
+		expect(selectedSnippet(java.snippets, "header", "java")?.text).toBe("j");
+		expect(selectedSnippet(java.snippets, "footer", "java")).toBeNull();
+	});
+
+	test("言語を変えると、使う指定も移す", () => {
+		const {snippets, id} = addSnippet(EMPTY_SNIPPETS, draft);
+		const moved = updateSnippet(snippets, id, {language: "java"});
+		expect(selectedSnippet(moved, "header", "java")?.id).toBe(id);
+		expect(selectedSnippet(moved, "header", "cpp")).toBeNull();
+	});
+
+	test("前回の内容と同じ名前付きの保存は、二重にしない。空の前回は何も使わない", () => {
+		const empty = {last: null, presets: [], tasks: {}};
+		const same = migrateSnippets({
+			header: {last: {text: "x", commentOut: true}, presets: [{name: "n", text: "x", commentOut: true}], tasks: {}},
+			footer: {last: {text: "", commentOut: true}, presets: [{name: "m", text: "y", commentOut: true}], tasks: {}},
+		});
+		expect(same.items.map(({kind, name}) => [kind, name])).toEqual([["header", "n"], ["footer", "m"]]);
+		expect(selectedSnippet(same, "header", "java")?.name).toBe("n");
+		expect(selectedSnippet(same, "footer", "java")).toBeNull();
+		expect(migrateSnippets({header: empty, footer: empty})).toEqual(EMPTY_SNIPPETS);
 	});
 });

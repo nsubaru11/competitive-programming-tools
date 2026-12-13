@@ -119,6 +119,16 @@ describe("SettingsService", () => {
 		expect(settings.storedOptions("a")).toEqual({width: "80%"});
 	});
 
+	test("登録したテンプレート、ヘッダー、フッターもバックアップに含める", () => {
+		store.set("source-comments:header:last", {text: "header", commentOut: true});
+		const exported = settings.exportJson();
+		expect(JSON.parse(exported).snippets.items).toHaveLength(1);
+
+		const other = new MemoryStore();
+		expect(new SettingsService(other).importJson(exported)).toBe(true);
+		expect(other.get("source-comments:snippets")).toEqual(JSON.parse(exported).snippets);
+	});
+
 	test("読み込めない内容では現在の設定を変更しない", () => {
 		settings.setEnabled("a", false);
 		const unrelated = [

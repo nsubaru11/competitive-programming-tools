@@ -6,7 +6,7 @@
 
 ## How it works
 
-- [Easy Test+](easy-test.en.md) uses this connection to run code. The [submission helper](submission-helper.en.md) uses it to prepare submissions, and [Code header and footer](source-comments.en.md) uses it for the submission header.
+- [Easy Test+](easy-test.en.md) uses this connection to run code. The [submission helper](submission-helper.en.md) uses it to prepare submissions, and [Templates, header and footer](source-comments.en.md) uses it for the submission header.
 - Set the URL of your own server. You can use [Local Runner](../../../../local-runner/README.md) or any server that implements the same API. Local Runner needs a separate installation.
 - If you run Local Runner on your computer with its default settings, use `http://localhost:8080` as the server URL.
 
@@ -32,7 +32,7 @@ Easy Test+ works with Local Runner 1.x. Transforming submissions and fetching he
 | `run`        | Easy Test+                    | `sourceCode`, `stdin`, `compilerName`, `debug`                                  | `status`, `exitCode`, `stdout`, `stderr`, `time` (ms), `memory` (cumulative allocation in KB; 0 hides it), `peakMemory` (optional; peak usage in KB), `lineOffset` (optional; lines added by the transformation)                          |
 | `transform`  | Submission helper             | `sourceCode`, `compilerName`, `header: false`, `debug: false`, `validate: true` | `status` (`success` or `compileError`), `sourceCode`, `diagnostics`, `diagnosticItems` and `inlinedClasses`. An import diagnostic can include `importName`.                                                                               |
 | `status`     | Submission helper and headers | None                                                                            | `{status: "running", version: "2.0.0"}`, with the running server’s version.                                                                                                                                                               |
-| `header`     | Code header and footer        | `compilerName`, `header`                                                        | `{status: "success", header}`. `header` is the text to put at the top of the submission, or `null` when none is set. A request `header` of `true` means the language default, and a string means the header with that name                |
+| `header`     | Templates, header and footer  | `compilerName`, `header`                                                        | `{status: "success", header}`. `header` is the text to put at the top of the submission, or `null` when none is set. A request `header` of `true` means the language default, and a string means the header with that name                |
 
 - `compilerName` is the value returned by `list`. A server that handles several languages uses it to pick one.
 - Each entry of `list` may also carry `family` and `match`.

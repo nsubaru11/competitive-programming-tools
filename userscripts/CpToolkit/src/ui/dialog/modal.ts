@@ -14,6 +14,8 @@ export type ModalOptions = {
 };
 
 export type Modal = {
+	/** キー操作や、閉じたことを受け取るための dialog。 */
+	readonly element: HTMLDialogElement;
 	readonly body: HTMLElement;
 	readonly footer: HTMLElement;
 	open(): void;
@@ -60,6 +62,7 @@ export function createModal({title, closeLabel, css}: ModalOptions): Modal {
 	host.attachShadow({mode: "open"}).append(h("style", {textContent: `${themeCss}\n${modalCss}\n${css}`}), dialog);
 
 	return {
+		element: dialog,
 		body,
 		footer,
 		open() {

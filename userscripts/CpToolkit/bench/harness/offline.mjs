@@ -94,7 +94,7 @@ export const OFFLINE_CHECKS = {
 	"offline-task": {
 		reservation: {feature: "submission-timer", selector: "#ac-sub-timer-btn, #submit + button", text: ["提出の予約", "Submission Timer"]},
 		languageButtons: {feature: "language-buttons", selector: "#select-lang button .cp-gear, #select-lang button .glyphicon-cog, #atcoder-language-buttons-config"},
-		sourceComments: {feature: "source-comments", selector: ".editor-buttons button", text: ["ヘッダー", "Header/Footer"]},
+		sourceComments: {feature: "source-comments", selector: ".editor-buttons button", text: ["ヘッダー", "Header/Footer", "Template"]},
 		easyTest: {feature: "easy-test", selector: ".form-code-submit button, #task-statement button", text: "Test All"},
 	},
 	"offline-paiza": {language: {feature: "paiza-language", selector: "#language_id", value: "python"}},

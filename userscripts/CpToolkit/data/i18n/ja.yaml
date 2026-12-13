@@ -180,8 +180,8 @@ languageButtons.description: よく使う提出言語を登録し、ボタンひ
 languageButtons.configure: ボタンにする言語を選ぶ
 languageButtons.hint: チェックした言語のボタンを選択欄の下に表示します。
 
-sourceComments.title: コードのヘッダーとフッター
-sourceComments.description: コード全体を貼り付けると、登録した文を先頭と末尾に追加します。
+sourceComments.title: テンプレートとヘッダー・フッター
+sourceComments.description: 登録したテンプレートを挿入し、貼り付けたコードの先頭と末尾に登録した文を追加します。
 sourceComments.style: 既定のコメントの形式
 sourceComments.styleLine: 単一行コメントを並べる
 sourceComments.styleBlock: 複数行コメント
@@ -192,18 +192,38 @@ sourceComments.runnerHeaderNone: 付けない
 sourceComments.runnerHeaderName: Local Runner のヘッダーの名前（空欄なら言語の既定）
 sourceComments.runnerHeaderNameInvalid: 英数字で始まり、英数字、_、- だけを使う名前を書いてください（Local Runner の setheader と同じ規則）。
 sourceComments.runnerHeaderFailed: Local Runner のヘッダーを読めませんでした
-sourceComments.panel: Header/Footer
-sourceComments.header: ヘッダー（コードの先頭）
-sourceComments.footer: フッター（コードの末尾）
 sourceComments.placeholder: 参照元の URL など
-sourceComments.taskOnly: この問題のみ
 sourceComments.commentOut: 挿入時にコメントアウトする
 sourceComments.multiline: 複数行コメントにする
-sourceComments.restoreHistory: 履歴から復元
-sourceComments.restorePreset: 保存した名前から呼び出す
-sourceComments.savePreset: 名前を付けて保存
-sourceComments.removePreset: 削除
-sourceComments.presetName: 保存する名前
+sourceComments.templates: テンプレートを使う
+sourceComments.autoInsert: エディタが空のときは、テンプレートを自動で挿入する
+sourceComments.panel: Template
+sourceComments.panelAffixOnly: Header/Footer
+sourceComments.tabTemplate: テンプレート
+sourceComments.tabHeader: ヘッダー
+sourceComments.tabFooter: フッター
+sourceComments.allLanguages: すべての言語
+sourceComments.language: 言語
+sourceComments.name: 名前
+sourceComments.untitled: 名称未設定
+sourceComments.new: "＋ 新規"
+sourceComments.used: 使用中
+sourceComments.use: この内容を使う
+sourceComments.duplicate: 複製
+sourceComments.remove: 削除
+sourceComments.removeConfirm: この内容を削除します。よろしいですか?
+sourceComments.override: この問題だけ別の内容にする
+sourceComments.overrideEntry: この問題だけの内容
+sourceComments.overrideNote: この問題だけの内容を編集しています。共通の内容は変わりません。
+sourceComments.revert: 共通に戻す
+sourceComments.revertConfirm: この問題だけの内容を削除して、共通の内容に戻します。よろしいですか?
+sourceComments.templatePlaceholder: 書き始めるコード
+sourceComments.insert: エディタに挿入
+sourceComments.insertConfirm: エディタの内容をテンプレートに置き換えます。よろしいですか?
+sourceComments.insertHint: Ctrl+Enter で挿入、Ctrl+S で保存
+sourceComments.applyHint: Ctrl+Enter で反映、Ctrl+S で保存
+sourceComments.saved: 保存済み
+sourceComments.unsaved: 未保存
 sourceComments.apply: コードへ反映
 sourceComments.variables: "{url} は問題の URL、{task} は問題の ID、{contest} はコンテストの ID に置き換えます。"
 sourceComments.notInserted: コメントを挿入していません

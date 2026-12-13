@@ -11,6 +11,7 @@ import {
 	updateSiteFeatureSettings,
 } from "@domain/settings/settings";
 import type {KeyValueStore} from "@application/ports/key-value-store";
+import {SnippetStore} from "@application/source/snippet-store";
 
 const STORAGE_KEY = "settings";
 
@@ -98,8 +99,10 @@ export class SettingsService implements FeatureSettingsStore {
 		this.commit(createDefaultSettings());
 	}
 
+	/** 設定と、登録したテンプレート、ヘッダー、フッター。 */
 	exportJson(): string {
-		return JSON.stringify(this.settings, null, "\t");
+		const snippets = new SnippetStore(this.store).exportData();
+		return JSON.stringify({...this.settings, ...(snippets && {snippets})}, null, "\t");
 	}
 
 	/** JSON として読めない場合は false を返し、現在の設定を変更しない。 */
@@ -113,6 +116,8 @@ export class SettingsService implements FeatureSettingsStore {
 		// 書き出した設定の形でなければ、ほかの JSON を読んで全サイトの設定を既定値に戻さないよう、変更しない。
 		if (!isSettingsBackup(parsed)) return false;
 		this.commit(parseSettings(parsed));
+		// 登録した内容を持たないバックアップ(3.5 まで)では、今の内容を残す
+		new SnippetStore(this.store).importData((parsed as {snippets?: unknown}).snippets);
 		return true;
 	}
 
