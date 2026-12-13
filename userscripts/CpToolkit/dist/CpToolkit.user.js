@@ -5263,7 +5263,17 @@ a:focus > .cp-settings-entry {
 /* エディタの左の列は、サイトのボタンと区切り線で分ける。ボタンの間は、サイトのボタンの間隔にそろえる */
 .editor-buttons > [data-cp-code-group]:not(:empty) {
 	margin-top: 8px;
-	padding-top: 3px;
+}
+
+/*
+ * 線は欄の幅ではなく、上に並ぶサイトのボタンの幅にする。欄の幅で1〜4列に変わるので、
+ * ボタン(幅 128px、間隔 3px)が入る数の幅にする。サイトのボタンは4つなので、4列が上限
+ */
+.editor-buttons > [data-cp-code-group]:not(:empty)::before {
+	content: "";
+	display: block;
+	width: min(521px, max(128px, round(down, 100% + 3px, 131px) - 3px));
+	margin: 0 0 3px auto;
 	border-top: 1px solid #ddd;
 }
 
@@ -5537,6 +5547,13 @@ a:focus > .cp-settings-entry {
 	border-color: #cf222e;
 	background: #fff1f1;
 	color: #cf222e;
+}
+
+/* テンプレートなどを開くボタンは、重ねたときに橙にする。内容を付ける状態(info)より後に書いて上書きする */
+.cp-button.cp-button:not(#cp-none).cp-template:hover:not(.disabled, :disabled) {
+	border-color: #bc4c00;
+	background: #fff4e8;
+	color: #bc4c00;
 }
 
 .cp-button.cp-button:not(#cp-none):is(.disabled, :disabled),
@@ -15880,7 +15897,7 @@ ${efficient_layout_default}`);
 		let dirty = false;
 		const button = h("button", {
 			type: "button",
-			className: `btn btn-default btn-sm ${PAGE_BUTTON_CLASS}`,
+			className: `btn btn-default btn-sm cp-template ${PAGE_BUTTON_CLASS}`,
 			textContent: translate(title),
 			onclick: () => open(),
 		});

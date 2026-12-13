@@ -56,7 +56,7 @@ export function createCommentPanel(options: PanelOptions): CommentPanel {
 
 	const button = h("button", {
 		type: "button",
-		className: `btn btn-default btn-sm ${PAGE_BUTTON_CLASS}`,
+		className: `btn btn-default btn-sm cp-template ${PAGE_BUTTON_CLASS}`,
 		textContent: translate(title),
 		onclick: () => open(),
 	});

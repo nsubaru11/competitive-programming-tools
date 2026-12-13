@@ -128,6 +128,13 @@
 	color: #cf222e;
 }
 
+/* テンプレートなどを開くボタンは、重ねたときに橙にする。内容を付ける状態(info)より後に書いて上書きする */
+.cp-button.cp-button:not(#cp-none).cp-template:hover:not(.disabled, :disabled) {
+	border-color: #bc4c00;
+	background: #fff4e8;
+	color: #bc4c00;
+}
+
 .cp-button.cp-button:not(#cp-none):is(.disabled, :disabled),
 #task-statement .btn-copy.btn:is(.disabled, :disabled) {
 	opacity: 0.45;
