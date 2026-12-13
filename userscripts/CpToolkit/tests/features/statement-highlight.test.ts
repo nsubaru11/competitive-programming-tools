@@ -112,6 +112,29 @@ describe("statementHighlight", () => {
 		}
 	});
 
+	test("同じ行にある日英の制限を一度の走査で処理し、コード欄の更新では走査しない", async () => {
+		// 前のテストで予約された強調が残っていると、走査の回数に混ざるので、先に終わらせる
+		await wait(150);
+		renderStatement("実行時間制限：3 sec / Memory Limit: 512 MiB");
+		const pre = document.createElement("pre");
+		document.getElementById("task-statement")!.append(pre);
+		const walker = spyOn(document, "createTreeWalker");
+		const dispose = await run(statementHighlight);
+		try {
+			await wait(150);
+			expect(document.querySelector(".cp-time-limit")?.textContent).toBe("3");
+			expect(document.querySelector(".cp-memory-limit")?.textContent).toBe("512");
+			const scans = walker.mock.calls.length;
+			expect(walker.mock.calls.filter(([root]) => root === document.getElementById("main-container"))).toHaveLength(1);
+			pre.append("123");
+			await wait(150);
+			expect(walker.mock.calls.length).toBe(scans);
+		} finally {
+			dispose?.();
+			walker.mockRestore();
+		}
+	});
+
 	test("設定した色を反映する", async () => {
 		document.body.innerHTML = '<div id="task-statement"></div>';
 		const dispose = await run(statementHighlight, {numberColor: "#112233"});

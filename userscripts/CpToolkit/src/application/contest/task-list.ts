@@ -26,24 +26,25 @@ export type TaskPageParser = (html: string) => readonly ContestTask[];
 /** 問題一覧を取得する。一度取得したコンテストは保持期間内ならキャッシュを使う。 */
 export async function loadContestTasks(
 	contestId: string,
-	{site, state, parse, cacheDays}: {
+	{site, state, parse, cacheDays, readCurrent}: {
 		site: HttpClient;
 		state: KeyValueStore;
 		parse: TaskPageParser;
 		cacheDays: number;
+		readCurrent?: () => readonly ContestTask[];
 	},
 ): Promise<readonly ContestTask[] | null> {
 	const cache = readStored(state, CACHE_KEY, isRecordOf(isCacheEntry), {});
 	const now = Date.now();
-	const fresh = Object.entries(cache).filter(([, entry]) => now - entry.lastAccess < cacheDays * DAY_MS);
-	let tasks = cache[contestId]?.tasks ?? null;
-	if (!tasks) {
+	const fresh = Object.fromEntries(Object.entries(cache).filter(([, entry]) => now - entry.lastAccess < cacheDays * DAY_MS));
+	let tasks = fresh[contestId]?.tasks ?? readCurrent?.();
+	if (!tasks?.length) {
 		const response = await site.send({url: `/contests/${contestId}/tasks`});
 		if (response.status !== 200) return null;
 		tasks = parse(response.text);
 	}
 	// 開始前は一覧が空のことがあるので、空の結果は記憶しない
-	const entries = tasks.length > 0 ? [...fresh, [contestId, {tasks, lastAccess: now}]] : fresh;
-	state.set(CACHE_KEY, Object.fromEntries(entries));
+	if (tasks.length > 0) fresh[contestId] = {tasks, lastAccess: now};
+	state.set(CACHE_KEY, fresh);
 	return tasks;
 }

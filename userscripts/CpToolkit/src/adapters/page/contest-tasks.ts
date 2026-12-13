@@ -1,8 +1,8 @@
 import type {ContestTask} from "@application/contest/task-list";
 
 /** AtCoder の問題一覧のページから、問題を順番どおりに読む。 */
-export function parseAtCoderTaskPage(html: string): readonly ContestTask[] {
-	const page = new DOMParser().parseFromString(html, "text/html");
+export function parseAtCoderTaskPage(source: string | Document): readonly ContestTask[] {
+	const page = typeof source === "string" ? new DOMParser().parseFromString(source, "text/html") : source;
 	return [...page.querySelectorAll("#contest-nav-tabs + .col-sm-12 tbody tr")].flatMap((row) => {
 		const [labelCell, nameCell] = row.querySelectorAll("td");
 		const link = labelCell?.querySelector("a");

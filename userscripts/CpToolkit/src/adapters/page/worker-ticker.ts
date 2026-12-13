@@ -14,23 +14,29 @@ function tickOnPage(intervalMs: number, listener: () => void): () => void {
  */
 export class WorkerTicker implements Ticker {
 	start(intervalMs: number, listener: () => void): () => void {
-		let stop: () => void;
+		let worker: Worker | undefined;
+		let url: string | undefined;
+		let stop = (): void => {
+			if (worker) {
+				worker.onerror = null;
+				worker.terminate();
+			}
+			if (url) URL.revokeObjectURL(url);
+			worker = undefined;
+			url = undefined;
+		};
 		const fallBack = (): void => {
 			stop();
 			stop = tickOnPage(intervalMs, listener);
 		};
 		try {
-			const url = URL.createObjectURL(new Blob([WORKER_SOURCE], {type: "text/javascript"}));
-			const worker = new Worker(url);
-			stop = () => {
-				worker.terminate();
-				URL.revokeObjectURL(url);
-			};
+			url = URL.createObjectURL(new Blob([WORKER_SOURCE], {type: "text/javascript"}));
+			worker = new Worker(url);
 			worker.onmessage = () => listener();
 			worker.onerror = fallBack;
 			worker.postMessage(intervalMs);
 		} catch {
-			stop = tickOnPage(intervalMs, listener);
+			fallBack();
 		}
 		return () => stop();
 	}

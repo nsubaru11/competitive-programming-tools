@@ -16,21 +16,38 @@ function isPinClick(event: Event): event is MouseEvent {
 function watchStatement(statement: Element, targets: MathTargets, signal: AbortSignal): () => void {
 	let pinned: string | null = null;
 	let highlighted: readonly Element[] = [];
+	let cached: ReturnType<typeof collectMathTokens> | undefined;
+	let observer: MutationObserver | undefined;
+	const invalidate = (): void => {
+		cached = undefined;
+		observer?.disconnect();
+	};
+	signal.addEventListener("abort", invalidate, {once: true});
 
 	const tokenAt = (target: EventTarget | null) => {
 		if (!(target instanceof Element) || !target.closest(".katex-html .mord")) return null;
-		const tokens = collectMathTokens(statement, targets);
+		// 最初に指したときだけ収集し、KaTeX が描き直したら次の操作で読み直す。
+		if (observer?.takeRecords().length) invalidate();
+		if (!cached) {
+			cached = collectMathTokens(statement, targets);
+			observer ??= new MutationObserver(invalidate);
+			observer.observe(statement, {subtree: true, childList: true, characterData: true, attributeFilter: ["class"]});
+		}
+		const tokens = cached;
 		const token = tokens.find(({elements}) => elements.some((element) => element.contains(target)));
 		return token ? {key: token.key, tokens} : null;
 	};
 
 	const highlight = (key: string | null, tokens: ReturnType<typeof collectMathTokens> = []): void => {
+		if (observer?.takeRecords().length) invalidate();
 		for (const element of highlighted) element.classList.remove(HIGHLIGHT_CLASS, PINNED_CLASS);
 		highlighted = key === null ? [] : tokens
 			.filter((token) => token.key === key)
 			.flatMap(({elements}) => elements);
 		const names = pinned === null ? [HIGHLIGHT_CLASS] : [HIGHLIGHT_CLASS, PINNED_CLASS];
 		for (const element of highlighted) element.classList.add(...names);
+		// 自分が付け外ししたクラスの変更だけを捨てる。
+		observer?.takeRecords();
 	};
 
 	statement.addEventListener("mouseover", (event) => {

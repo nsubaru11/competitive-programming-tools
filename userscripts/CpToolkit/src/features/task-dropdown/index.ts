@@ -80,7 +80,7 @@ export const taskDropdown = defineFeature({
 
 		const category = contestCategory(contestCatalog, contestId, tasks.length);
 		const ranges = readStored(state, RANGES_KEY, isRecordOf(isTaskRange), {});
-		const modal = createOpenTasksModal({
+		const createModal = () => createOpenTasksModal({
 			tasks,
 			maxTabs: contestCatalog.maxTabsAtOnce,
 			savedRange: ranges[category] ?? null,
@@ -95,8 +95,10 @@ export const taskDropdown = defineFeature({
 			href: "#",
 			textContent: `${translate("taskDropdown.openAtOnce")}...`,
 		}), "glyphicon-sort-by-attributes-alt");
+		let modal: ReturnType<typeof createOpenTasksModal> | undefined;
 		openAtOnce.addEventListener("click", (event) => {
 			event.preventDefault();
+			modal ??= createModal();
 			modal.open();
 		});
 		menu.append(h("li", {}, openAtOnce), h("li", {className: "divider"}));

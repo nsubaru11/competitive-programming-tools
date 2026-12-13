@@ -80,7 +80,10 @@ export function createServices(
 		const judgeId = page?.judge.id;
 		const contestId = contestIdOf(location.pathname);
 		if (judgeId === "atcoder" && contestId) {
-			return loadContestTasks(contestId, {site, state, parse: parseAtCoderTaskPage, cacheDays: contestCatalog.taskCacheDays});
+			return loadContestTasks(contestId, {
+				site, state, parse: parseAtCoderTaskPage, cacheDays: contestCatalog.taskCacheDays,
+				...(page?.routeIds.has("atcoder:tasks") && {readCurrent: () => parseAtCoderTaskPage(document)}),
+			});
 		}
 		const contestPage = contestPagesOf(judgeId, location.pathname)?.tasks;
 		if (judgeId !== "codeforces" || !contestPage) return null;

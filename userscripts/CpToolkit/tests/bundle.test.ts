@@ -21,6 +21,13 @@ describe("配布物", () => {
 	let code: string;
 	const commands = new Map<string, () => void>();
 	const addListener = spyOn(document, "addEventListener");
+	const observers = new Set<MutationObserver>();
+	class BundleObserver extends MutationObserver {
+		override observe(target: Node, options?: MutationObserverInit): void {
+			observers.add(this);
+			super.observe(target, options);
+		}
+	}
 
 	function createGmApi(stored: Record<string, unknown> = {}): GmApi {
 		return {
@@ -44,7 +51,7 @@ describe("配布物", () => {
 	const injectedCss = (): string => [...document.querySelectorAll("style")].map((style) => style.textContent).join("\n");
 
 	function run(api: GmApi): void {
-		new Function(...Object.keys(api), code)(...Object.values(api));
+		new Function("MutationObserver", ...Object.keys(api), code)(BundleObserver, ...Object.values(api));
 	}
 
 	const nextTask = () => new Promise((resolve) => setTimeout(resolve));
@@ -57,6 +64,8 @@ describe("配布物", () => {
 		// document はテストファイルをまたいで共有されるので、起動した配布物の処理を残さない
 		for (const [type, listener, options] of addListener.mock.calls) document.removeEventListener(type, listener, options);
 		addListener.mockClear();
+		for (const observer of observers) observer.disconnect();
+		observers.clear();
 		commands.clear();
 		delete document.documentElement.dataset.cpToolkit;
 	});

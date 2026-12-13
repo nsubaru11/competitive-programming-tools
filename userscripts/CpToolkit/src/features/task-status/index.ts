@@ -93,19 +93,30 @@ export const taskStatus = defineFeature({
 		document.documentElement.style.setProperty("--cp-task-rejected", options.rejectedColor);
 
 		// 提出一覧などの表にも問題へのリンクがあるので、表を塗るのは問題一覧のページだけにする
-		const links = isOnRoute("atcoder:tasks") ? `${TASK_TABLE_LINKS}, ${TASK_MENU_LINKS}` : TASK_MENU_LINKS;
 		let statuses: Promise<TaskStatuses> | null = null;
-		const paintAll = (): void => {
+		const paintResults = (links: string): void => {
 			statuses ??= loadStatuses(site, contestId).catch(() => new Map());
 			void statuses.then((loaded) => paint(loaded, links));
 		};
 
-		if (isOnRoute("atcoder:tasks")) paintAll();
-		// 問題のドロップダウンは、開かれるまで取得しない
-		document.querySelector("#contest-nav-tabs")?.addEventListener("mouseover", (event) => {
-			if (event.target instanceof Element && event.target.closest(".dropdown")?.querySelector(".cp-task-menu")) {
-				paintAll();
-			}
-		});
+		if (isOnRoute("atcoder:tasks")) paintResults(TASK_TABLE_LINKS);
+		// 判定とメニューはどちらもページごとに一度だけ取得する。
+		const tabs = document.querySelector("#contest-nav-tabs");
+		const enter = (event: Event): void => {
+			if (!(event.target instanceof Element)) return;
+			const menu = event.target.closest(".dropdown")?.querySelector(".cp-task-menu");
+			if (!menu) return;
+			tabs?.removeEventListener("mouseover", enter);
+			tabs?.removeEventListener("focusin", enter);
+			// 問題一覧の通信中に開いたら、項目がまとめて追加されるのを待つ。
+			if (menu.querySelector('a[href*="/tasks/"]')) return paintResults(TASK_MENU_LINKS);
+			const observer = new MutationObserver(() => {
+				observer.disconnect();
+				paintResults(TASK_MENU_LINKS);
+			});
+			observer.observe(menu, {childList: true});
+		};
+		tabs?.addEventListener("mouseover", enter);
+		tabs?.addEventListener("focusin", enter);
 	},
 });

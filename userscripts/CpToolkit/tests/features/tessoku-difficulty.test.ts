@@ -3,7 +3,8 @@ import type {Feature} from "@application/feature/definition";
 import {tessokuDifficulty} from "@features/tessoku-difficulty/index";
 import {createFakeServices} from "../support/fakes";
 
-const run = (feature: Feature, options?: unknown, overrides = {}) => feature.run(options, createFakeServices(overrides));
+const run = (feature: Feature, options?: unknown, overrides = {}) =>
+	feature.run(options, createFakeServices({contestTasks: async () => [], ...overrides}));
 
 describe("tessokuDifficulty", () => {
 	const page = (rows: string) => `<div id="main-container"><div class="row"><div></div><div>
@@ -25,5 +26,18 @@ describe("tessokuDifficulty", () => {
 		document.querySelector("button")?.click();
 		expect(links()[0]).toBe("【☆1】 正方形");
 		expect(links()[1]).toBe("【☆4】 二次元累積和");
+	});
+
+	test("表を書き換える前に、問題の一覧を読ませる", async () => {
+		document.body.innerHTML = page(`<tr><td>A01</td><td><a href="#">正方形</a></td></tr>`);
+		const read: Array<string | null | undefined> = [];
+		await run(tessokuDifficulty, undefined, {
+			contestTasks: async () => {
+				read.push(document.querySelector("tbody a")?.textContent);
+				return [];
+			},
+		});
+
+		expect(read).toEqual(["正方形"]);
 	});
 });

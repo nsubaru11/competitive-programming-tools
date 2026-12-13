@@ -35,10 +35,25 @@ const STATUS_MESSAGES: Readonly<Record<FeatureStatus["state"], MessageKey>> = {
 	failed: "status.failed",
 };
 
-function createOptionsSection({feature, settings, translate, shortcutDialog}: FeatureRowParams): HTMLElement | null {
+function createOptionsSection(params: FeatureRowParams): HTMLElement | null {
+	const {feature, settings, translate} = params;
 	// ほかのサイトでは意味の無い項目は出さない
 	const definitions = Object.entries(feature.options).filter(([, definition]) => isOptionOnSite(definition, settings.site));
 	if (definitions.length === 0) return null;
+	const section = h("details", {className: "feature-options"}, h("summary", {textContent: translate("settings.options")}));
+	const populate = (): void => {
+		if (!section.open) return;
+		section.removeEventListener("toggle", populate);
+		section.append(createFields(params, definitions));
+	};
+	section.addEventListener("toggle", populate);
+	return section;
+}
+
+function createFields(
+	{feature, settings, translate, shortcutDialog}: FeatureRowParams,
+	definitions: readonly [string, Feature["options"][string]][],
+): HTMLElement {
 	const values: Record<string, unknown> = {...normalizeOptions(feature.options, settings.storedOptions(feature.id))};
 	const fields: HTMLElement[] = [];
 	const shortcuts: ShortcutEntry[] = [];
@@ -65,12 +80,7 @@ function createOptionsSection({feature, settings, translate, shortcutDialog}: Fe
 	if (shortcuts.length > 0) {
 		fields.push(createShortcutList({entries: shortcuts, site: settings.site, translate, dialog: shortcutDialog}));
 	}
-	return h(
-		"details",
-		{className: "feature-options"},
-		h("summary", {textContent: translate("settings.options")}),
-		h("div", {className: "feature-fields"}, ...fields),
-	);
+	return h("div", {className: "feature-fields"}, ...fields);
 }
 
 export function createFeatureRow(params: FeatureRowParams): FeatureRow {

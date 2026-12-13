@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, test} from "bun:test";
+import {beforeEach, describe, expect, spyOn, test} from "bun:test";
 import type {Feature, FeatureServices} from "@application/feature/definition";
 import type {HttpRequest, Notification} from "@application/ports/services";
 import {resultNotifier} from "@features/result-notifier/index";
@@ -49,6 +49,16 @@ describe("resultNotifier", () => {
 		};
 		return {services, sent, site, state, ticker};
 	}
+
+	test("別のタブから空の一覧が届いても時計を起動しない", async () => {
+		const {services, state, ticker} = openSubmissions(() => statusJson("AC"));
+		document.body.replaceChildren();
+		const start = spyOn(ticker, "start");
+		const dispose = await run(resultNotifier, services);
+		state.changeRemotely("result-notifier:pending", []);
+		expect(start).not.toHaveBeenCalled();
+		dispose?.();
+	});
 
 	test("提出一覧を開いたらすぐ確認し、離席中はデスクトップへ通知する", async () => {
 		const {services, sent, site} = openSubmissions(() => statusJson("AC"));

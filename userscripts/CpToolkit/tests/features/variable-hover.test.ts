@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, test} from "bun:test";
+import {beforeEach, describe, expect, spyOn, test} from "bun:test";
 import type {Feature, FeatureServices} from "@application/feature/definition";
 import {variableHover} from "@features/variable-hover/index";
 import {createFakeServices} from "../support/fakes";
@@ -53,6 +53,31 @@ describe("variableHover", () => {
 
 		document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape"}));
 		expect(highlighted()).toEqual([]);
+	});
+
+	test("強調だけでは再収集せず、文字や数式の変更は直後の操作にも反映する", async () => {
+		const dispose = await run(variableHover);
+		const statement = document.querySelector("#task-statement")!;
+		const query = spyOn(statement, "querySelectorAll");
+		try {
+			fire(0, "mouseover");
+			const scans = query.mock.calls.length;
+			expect(scans).toBeGreaterThan(0);
+			fire(0, "mouseout");
+			fire(1, "mouseover");
+			expect(query.mock.calls.length).toBe(scans);
+			fire(1, "mouseout");
+			document.querySelectorAll(".mathnormal")[1]!.textContent = "N";
+			fire(0, "mouseover");
+			expect(highlighted()).toEqual(["N", "N", "N"]);
+			fire(0, "mouseout");
+			document.querySelectorAll(".mathnormal")[1]!.classList.remove("mathnormal");
+			fire(0, "mouseover");
+			expect(highlighted()).toEqual(["N", "N"]);
+		} finally {
+			query.mockRestore();
+			dispose?.();
+		}
 	});
 
 	test("無効にすると強調を消す", async () => {

@@ -1,4 +1,4 @@
-import {describe, expect, test} from "bun:test";
+import {describe, expect, spyOn, test} from "bun:test";
 import {parseAtCoderTaskPage} from "@adapters/page/contest-tasks";
 import {loadContestTasks} from "@application/contest/task-list";
 import {taskDropdown} from "@features/task-dropdown/index";
@@ -25,6 +25,27 @@ describe("taskDropdown", () => {
 
 		const labels = [...document.querySelectorAll(".cp-task-menu a")].map(({textContent}) => textContent?.trim());
 		expect(labels).toEqual(["問題一覧", "まとめて開く...", "A - First", "B - Second"]);
+	});
+
+	test("表示中の表から取得し、まとめて開くまで選択肢を作らない", async () => {
+		history.replaceState(null, "", "/contests/abc1/tasks");
+		document.body.innerHTML = tasksPage;
+		document.getElementById("contest-nav-tabs")!.innerHTML = '<li><a href="/contests/abc1/tasks">Tasks</a></li>';
+		const site = new FakeHttpClient(() => ({status: 500, text: ""}));
+		const contestTasks = () => loadContestTasks("abc1", {
+			site, state: new MemoryStore(), parse: parseAtCoderTaskPage, cacheDays: 10,
+			readCurrent: () => parseAtCoderTaskPage(document),
+		});
+		const create = spyOn(document, "createElement");
+		try {
+			await taskDropdown.run(undefined, createFakeServices({contestTasks}));
+			expect(site.requests).toHaveLength(0);
+			expect(create.mock.calls.some(([tag]) => tag === "option")).toBe(false);
+			document.querySelector<HTMLElement>('.cp-task-menu a[href="#"]')!.click();
+			expect(document.body.lastElementChild?.shadowRoot?.querySelectorAll("option")).toHaveLength(4);
+		} finally {
+			create.mockRestore();
+		}
 	});
 
 	test("読み込みに失敗したらその旨を表示する", async () => {

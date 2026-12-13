@@ -1,4 +1,4 @@
-import {afterEach, describe, expect, mock, test} from "bun:test";
+import {afterEach, describe, expect, mock, spyOn, test} from "bun:test";
 import {PageCodeEditorLocator} from "@adapters/page/code-editors";
 import {watchDomChanges} from "@adapters/page/dom-changes";
 import {DocumentLifecycle} from "@adapters/page/document-lifecycle";
@@ -135,6 +135,29 @@ describe("WorkerTicker", () => {
 		expect(ticks).toBe(1);
 		stop();
 		expect(FakeWorker.last?.terminated).toBe(true);
+	});
+
+	test("生成時と初回送信時の例外でも URL と作成済みの Worker を解放する", () => {
+		const revoke = spyOn(URL, "revokeObjectURL");
+		try {
+			for (const failEarly of [true, false]) {
+				FakeWorker.last = null;
+				globalThis.Worker = class extends FakeWorker {
+					constructor() {
+						if (failEarly) throw new Error("blocked");
+						super();
+					}
+					override postMessage(): void {
+						throw new Error("failed");
+					}
+				} as unknown as typeof Worker;
+				new WorkerTicker().start(100, () => {})();
+				if (!failEarly) expect((FakeWorker.last as FakeWorker | null)?.terminated).toBe(true);
+			}
+			expect(revoke).toHaveBeenCalledTimes(2);
+		} finally {
+			revoke.mockRestore();
+		}
 	});
 
 	test("Worker を作れないページでは通常のタイマーで動く", async () => {

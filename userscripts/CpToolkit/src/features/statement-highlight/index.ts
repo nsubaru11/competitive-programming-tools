@@ -34,11 +34,8 @@ function collectTextNodes(root: Node, accepts: (text: string) => boolean): Text[
 	return nodes;
 }
 
-function replaceWithSegments(node: Text, segments: readonly TextSegment[], className: string): void {
-	node.replaceWith(...segments.map(({text, emphasized}) => (emphasized ? h("span", {
-		className,
-		textContent: text,
-	}) : text)));
+function renderSegments(segments: readonly TextSegment[], className: string): Array<string | HTMLElement> {
+	return segments.map(({text, emphasized}) => emphasized ? h("span", {className, textContent: text}) : text);
 }
 
 function markTargetSections(): void {
@@ -57,21 +54,7 @@ function highlightNumbers(): void {
 			}
 		}
 		for (const node of collectTextNodes(scope, (text) => /\d/.test(text))) {
-			replaceWithSegments(node, splitNumbers(node.data), NUMBER_CLASS);
-		}
-	}
-}
-
-function emphasizeLimit(
-	root: Element,
-	keywords: readonly string[],
-	className: string,
-	ignoredValue: number | undefined,
-): void {
-	for (const keyword of keywords) {
-		for (const node of collectTextNodes(root, (text) => text.includes(keyword))) {
-			const segments = splitLimitValue(node.data, keyword, ignoredValue);
-			if (segments) replaceWithSegments(node, segments, className);
+			node.replaceWith(...renderSegments(splitNumbers(node.data), NUMBER_CLASS));
 		}
 	}
 }
@@ -80,8 +63,23 @@ function emphasizeLimits(always: boolean): void {
 	const root = document.getElementById("main-container");
 	if (!root) return;
 	const {timeLimitKeywords, memoryLimitKeywords, commonTimeLimit, commonMemoryLimit} = statementCatalog;
-	emphasizeLimit(root, timeLimitKeywords, TIME_CLASS, always ? undefined : commonTimeLimit);
-	emphasizeLimit(root, memoryLimitKeywords, MEMORY_CLASS, always ? undefined : commonMemoryLimit);
+	const keywords = [...timeLimitKeywords, ...memoryLimitKeywords];
+	// 時間とメモリが同じ文字ノードにある場合も、全体を一度だけ走査する。
+	for (const node of collectTextNodes(root, (text) => keywords.some((key) => text.includes(key)))) {
+		let parts: Array<string | HTMLElement> = [node.data];
+		for (const key of keywords) {
+			if (!node.data.includes(key)) continue;
+			const time = timeLimitKeywords.includes(key);
+			const className = time ? TIME_CLASS : MEMORY_CLASS;
+			const common = time ? commonTimeLimit : commonMemoryLimit;
+			parts = parts.flatMap((part) => {
+				if (typeof part !== "string") return [part];
+				const segments = splitLimitValue(part, key, always ? undefined : common);
+				return segments ? renderSegments(segments, className) : [part];
+			});
+		}
+		if (parts.length > 1) node.replaceWith(...parts);
+	}
 }
 
 export const statementHighlight = defineFeature({
@@ -124,7 +122,12 @@ ${css}`);
 			}, HIGHLIGHT_DELAY_MS);
 		};
 		schedule();
-		const observer = new MutationObserver(schedule);
+		const observer = new MutationObserver((records) => {
+			if (records.some(({target}) => {
+				const element = target instanceof Element ? target : target.parentElement;
+				return !element?.closest("pre, code");
+			})) schedule();
+		});
 		observer.observe(document.getElementById("task-statement") ?? document.body, {
 			childList: true,
 			subtree: true,

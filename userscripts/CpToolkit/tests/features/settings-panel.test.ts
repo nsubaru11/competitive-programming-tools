@@ -15,6 +15,13 @@ import {pressKey, wait} from "../support/dom";
 
 const translate = createTranslator(() => "ja");
 
+function expandOptions(root: ShadowRoot): void {
+	for (const section of root.querySelectorAll<HTMLDetailsElement>("details.feature-options")) {
+		section.open = true;
+		section.dispatchEvent(new Event("toggle"));
+	}
+}
+
 const metadata = {
 	description: "wideLayout.description",
 	category: "category.layout",
@@ -90,7 +97,7 @@ describe("設定画面", () => {
 		]);
 	});
 
-	async function openPanel(features: readonly Feature[]): Promise<ShadowRoot> {
+	async function openPanel(features: readonly Feature[], expand = true): Promise<ShadowRoot> {
 		settings = new SettingsService(new MemoryStore());
 		runtime = new FeatureRuntime({
 			features,
@@ -105,8 +112,22 @@ describe("設定画面", () => {
 		createSettingsPanel({features, settings, runtime, translate, updates: createFakeUpdates()}).open();
 		const host = document.body.lastElementChild;
 		if (!host?.shadowRoot) throw new Error("設定画面が表示されていません");
+		if (expand) expandOptions(host.shadowRoot);
 		return host.shadowRoot;
 	}
+
+	test("詳細設定は初めて開いた時点の値で作り、再び開いても作り直さない", async () => {
+		const root = await openPanel([liveFeature], false);
+		expect(root.querySelector(".feature-fields")).toBeNull();
+		settings.setOption("live", "width", "80%");
+		expandOptions(root);
+		const input = query<HTMLInputElement>(root, ".feature-fields input");
+		expect(input.value).toBe("80%");
+		query<HTMLDetailsElement>(root, ".feature-options").open = false;
+		expandOptions(root);
+		expect(root.querySelector(".feature-fields input")).toBe(input);
+		expect(root.querySelectorAll(".feature-fields")).toHaveLength(1);
+	});
 
 	const query = <T extends Element>(root: ShadowRoot, selector: string): T => {
 		const element = root.querySelector<T>(selector);
@@ -375,6 +396,7 @@ describe("設定画面", () => {
 			const resetButton = [...root.querySelectorAll("button")]
 				.find((button) => button.textContent === translate("settings.reset"));
 			resetButton?.click();
+			expandOptions(root);
 
 			expect(confirmMock).toHaveBeenCalledTimes(1);
 			expect(query<HTMLInputElement>(root, ".feature-fields input").value).toBe("50%");
@@ -433,8 +455,10 @@ describe("サイトごとの設定画面", () => {
 
 	test("ほかのサイトでは、そのサイトで動く機能と項目だけを出し、動作の状態は出さない", async () => {
 		const {root} = await open();
+		expandOptions(root);
 		expect(labels(root).some((label) => label?.includes(translate("keyboardShortcuts.openEditorial")))).toBe(true);
 		tab(root, "Codeforces")?.click();
+		expandOptions(root);
 		expect(titles(root)).toEqual([translate("keyboardShortcuts.title")]);
 		expect(labels(root).some((label) => label?.includes(translate("keyboardShortcuts.openEditorial")))).toBe(false);
 		expect(root.querySelector<HTMLElement>(".status")?.hidden).toBe(true);
@@ -454,6 +478,7 @@ describe("サイトごとの設定画面", () => {
 	test("値と ON/OFF はサイトごとに保存し、共通の項目は全サイトに保存する", async () => {
 		const {root, settings} = await open();
 		tab(root, "Codeforces")?.click();
+		expandOptions(root);
 		const [key, url] = [...root.querySelectorAll<HTMLInputElement>(".feature-fields input")];
 		key!.value = "Alt+S";
 		key!.dispatchEvent(new Event("change", {bubbles: true}));
@@ -504,6 +529,7 @@ describe("ショートカットキーの設定", () => {
 		createSettingsPanel({features, settings, runtime, translate, updates: createFakeUpdates()}).open();
 		const root = document.body.lastElementChild?.shadowRoot;
 		if (!root) throw new Error("設定画面が表示されていません");
+		expandOptions(root);
 		const rows = [...root.querySelectorAll<HTMLButtonElement>(".shortcut-row")];
 		const caps = (row: Element | undefined) => [...row?.querySelectorAll("kbd") ?? []].map(({textContent}) => textContent);
 		/** 開いている入力画面。 */

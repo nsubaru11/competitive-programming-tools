@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, test} from "bun:test";
+import {beforeEach, describe, expect, spyOn, test} from "bun:test";
 import type {Feature, FeatureServices} from "@application/feature/definition";
 import {taskStatus} from "@features/task-status/index";
 import {createFakePage, createFakeServices, FakeHttpClient} from "../support/fakes";
@@ -159,6 +159,30 @@ describe("taskStatus", () => {
 		await flush();
 		expect(site.requests).toHaveLength(1);
 		expect(classOf(".cp-task-menu li")).toBe("cp-task-accepted");
+	});
+
+	test("項目が届く前に開いても色を付け、項目間の移動では塗り直さない", async () => {
+		document.body.innerHTML = `<div id="contest-nav-tabs"><div class="dropdown">
+			<a id="toggle" href="#">Tasks</a><ul class="cp-task-menu"></ul>
+		</div></div>`;
+		const site = new FakeHttpClient(() => ({status: 200, text: submissions}));
+		await run(taskStatus, {page: createFakePage(), site});
+		const toggle = document.getElementById("toggle")!;
+		toggle.dispatchEvent(new FocusEvent("focusin", {bubbles: true}));
+		await flush();
+		const menu = document.querySelector(".cp-task-menu")!;
+		menu.innerHTML = '<li><a href="/contests/abc1/tasks/abc1_a">A</a></li>';
+		await flush();
+		await flush();
+		expect(classOf(".cp-task-menu li")).toBe("cp-task-accepted");
+		const query = spyOn(document, "querySelectorAll");
+		try {
+			menu.querySelector("a")!.dispatchEvent(new MouseEvent("mouseover", {bubbles: true, relatedTarget: toggle}));
+			await flush();
+			expect(query.mock.calls.some(([selector]) => selector.includes(".cp-task-menu"))).toBe(false);
+		} finally {
+			query.mockRestore();
+		}
 	});
 
 	test("提出一覧の表は、ドロップダウンを開いても色分けしない", async () => {

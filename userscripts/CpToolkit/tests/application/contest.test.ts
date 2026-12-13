@@ -22,9 +22,23 @@ describe("loadContestTasks", () => {
 		expect(http.requests).toHaveLength(1);
 	});
 
+	test("表示中の表が空のときは取得し直す", async () => {
+		const http = new FakeHttpClient(() => ({status: 200, text: ""}));
+		expect(await loadContestTasks("abc1", {...dependencies(http), readCurrent: () => []})).toEqual(tasks);
+		expect(http.requests).toHaveLength(1);
+	});
+
 	test("取得に失敗したら null を返す", async () => {
 		const http = new FakeHttpClient(() => ({status: 404, text: ""}));
 		expect(await loadContestTasks("abc1", dependencies(http))).toBeNull();
+	});
+
+	test("同じコンテストでも保持期限に達したら取得し直す", async () => {
+		const http = new FakeHttpClient(() => ({status: 200, text: ""}));
+		const state = new MemoryStore();
+		state.set("task-dropdown:tasks", {abc1: {tasks: [{...tasks[0]!, name: "Old"}], lastAccess: Date.now() - 10 * 86_400_000}});
+		expect(await loadContestTasks("abc1", dependencies(http, state))).toEqual(tasks);
+		expect(http.requests).toHaveLength(1);
 	});
 
 	test("保持期間を過ぎたコンテストをキャッシュから消す", async () => {

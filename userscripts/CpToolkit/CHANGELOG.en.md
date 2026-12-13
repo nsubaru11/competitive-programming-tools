@@ -35,6 +35,10 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 - Buttons that work on your code (“Header and footer” and “Restore Last Code”) are now grouped next to the editor, apart from the test and submit buttons. Their positions on AtCoder and yukicoder are unchanged.
 - Unselected tabs in the bottom panel are easier to read, and the result table now starts with the verdict, such as `AC` or `WA`.
 - Space is added at the end of the page so that the button that opens the bottom panel no longer covers buttons at the bottom of the page.
+- Fixed a bug that reused expired task lists on AtCoder. Opening the tasks page also makes fewer redundant requests.
+- Reduced the work needed to color the Tasks dropdown, prepare “Open multiple tasks”, and display settings.
+- Reduced processing when hovering over numbers and variables, and when the statement or standings change.
+- Reduced work when no submissions are pending and fixed a memory leak when the timer for submission notifications fails to start.
 
 ### 3.5.0
 

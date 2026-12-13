@@ -80,7 +80,13 @@ export const standingsLap = defineFeature({
 				observer.takeRecords();
 			}, UPDATE_DELAY_MS);
 		};
-		const observer = new MutationObserver(schedule);
+		// 表外の時計などの更新は除く。tbody 自体の遅延描画・交換も検出する。
+		let body = document.getElementById("standings-tbody");
+		const observer = new MutationObserver((records) => {
+			const next = document.getElementById("standings-tbody");
+			if (next && (next !== body || records.some(({target}) => next.contains(target)))) schedule();
+			body = next;
+		});
 		observer.observe(document.getElementById("main-container") ?? document.body, {
 			childList: true,
 			subtree: true,

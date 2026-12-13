@@ -4037,11 +4037,27 @@ ${css}`,
 		failed: "status.failed",
 	};
 
-	function createOptionsSection({feature, settings, translate, shortcutDialog}) {
+	function createOptionsSection(params) {
+		const {feature, settings, translate} = params;
 		const definitions = Object.entries(feature.options).filter(([, definition]) =>
 			isOptionOnSite(definition, settings.site),
 		);
 		if (definitions.length === 0) return null;
+		const section = h(
+			"details",
+			{className: "feature-options"},
+			h("summary", {textContent: translate("settings.options")}),
+		);
+		const populate = () => {
+			if (!section.open) return;
+			section.removeEventListener("toggle", populate);
+			section.append(createFields(params, definitions));
+		};
+		section.addEventListener("toggle", populate);
+		return section;
+	}
+
+	function createFields({feature, settings, translate, shortcutDialog}, definitions) {
 		const values = {...normalizeOptions(feature.options, settings.storedOptions(feature.id))};
 		const fields = [];
 		const shortcuts = [];
@@ -4070,12 +4086,7 @@ ${css}`,
 				createShortcutList({entries: shortcuts, site: settings.site, translate, dialog: shortcutDialog}),
 			);
 		}
-		return h(
-			"details",
-			{className: "feature-options"},
-			h("summary", {textContent: translate("settings.options")}),
-			h("div", {className: "feature-fields"}, ...fields),
-		);
+		return h("div", {className: "feature-fields"}, ...fields);
 	}
 
 	function createFeatureRow(params) {
@@ -6435,18 +6446,20 @@ ${page_button_places_default}`;
 	var CACHE_KEY = "task-dropdown:tasks";
 	var DAY_MS = 24 * 60 * 60 * 1000;
 
-	async function loadContestTasks(contestId, {site, state, parse, cacheDays}) {
+	async function loadContestTasks(contestId, {site, state, parse, cacheDays, readCurrent}) {
 		const cache = readStored(state, CACHE_KEY, isRecordOf(isCacheEntry), {});
 		const now = Date.now();
-		const fresh = Object.entries(cache).filter(([, entry]) => now - entry.lastAccess < cacheDays * DAY_MS);
-		let tasks = cache[contestId]?.tasks ?? null;
-		if (!tasks) {
+		const fresh = Object.fromEntries(
+			Object.entries(cache).filter(([, entry]) => now - entry.lastAccess < cacheDays * DAY_MS),
+		);
+		let tasks = fresh[contestId]?.tasks ?? readCurrent?.();
+		if (!tasks?.length) {
 			const response = await site.send({url: `/contests/${contestId}/tasks`});
 			if (response.status !== 200) return null;
 			tasks = parse(response.text);
 		}
-		const entries = tasks.length > 0 ? [...fresh, [contestId, {tasks, lastAccess: now}]] : fresh;
-		state.set(CACHE_KEY, Object.fromEntries(entries));
+		if (tasks.length > 0) fresh[contestId] = {tasks, lastAccess: now};
+		state.set(CACHE_KEY, fresh);
 		return tasks;
 	}
 
@@ -8607,8 +8620,8 @@ ${reason}`
 	}
 
 	// CpToolkit/src/adapters/page/contest-tasks.ts
-	function parseAtCoderTaskPage(html) {
-		const page = new DOMParser().parseFromString(html, "text/html");
+	function parseAtCoderTaskPage(source) {
+		const page = typeof source === "string" ? new DOMParser().parseFromString(source, "text/html") : source;
 		return [...page.querySelectorAll("#contest-nav-tabs + .col-sm-12 tbody tr")].flatMap((row) => {
 			const [labelCell, nameCell] = row.querySelectorAll("td");
 			const link = labelCell?.querySelector("a");
@@ -9594,23 +9607,29 @@ ${reason}`
 
 	class WorkerTicker {
 		start(intervalMs, listener) {
-			let stop;
+			let worker;
+			let url;
+			let stop = () => {
+				if (worker) {
+					worker.onerror = null;
+					worker.terminate();
+				}
+				if (url) URL.revokeObjectURL(url);
+				worker = undefined;
+				url = undefined;
+			};
 			const fallBack = () => {
 				stop();
 				stop = tickOnPage(intervalMs, listener);
 			};
 			try {
-				const url = URL.createObjectURL(new Blob([WORKER_SOURCE], {type: "text/javascript"}));
-				const worker = new Worker(url);
-				stop = () => {
-					worker.terminate();
-					URL.revokeObjectURL(url);
-				};
+				url = URL.createObjectURL(new Blob([WORKER_SOURCE], {type: "text/javascript"}));
+				worker = new Worker(url);
 				worker.onmessage = () => listener();
 				worker.onerror = fallBack;
 				worker.postMessage(intervalMs);
 			} catch {
-				stop = tickOnPage(intervalMs, listener);
+				fallBack();
 			}
 			return () => stop();
 		}
@@ -11518,6 +11537,7 @@ ${inner}
 					state,
 					parse: parseAtCoderTaskPage,
 					cacheDays: contestCatalog.taskCacheDays,
+					...(page?.routeIds.has("atcoder:tasks") && {readCurrent: () => parseAtCoderTaskPage(document)}),
 				});
 			}
 			const contestPage = contestPagesOf(judgeId, location.pathname)?.tasks;
@@ -15005,6 +15025,7 @@ ${efficient_layout_default}`);
 					stopTicker = null;
 					return;
 				}
+				stopTicker ??= ticker.start(TICK_INTERVAL_MS2, poll);
 				if (document.hasFocus()) pending.markFocused(now);
 				else if (pending.isFocusedElsewhere(now)) return;
 				if (checking || !pending.claimPoll(now, source.intervalMs)) return;
@@ -15024,19 +15045,15 @@ ${efficient_layout_default}`);
 						pending.postponePoll(Date.now() + backoff);
 					});
 			};
-			const schedule = () => {
-				stopTicker ??= ticker.start(TICK_INTERVAL_MS2, poll);
-				poll();
-			};
 			const controller = new AbortController();
 			window.addEventListener("blur", () => pending.clearFocus(), {signal: controller.signal});
-			const unsubscribe = pending.subscribe(schedule);
+			const unsubscribe = pending.subscribe(poll);
 			const stopWatching = source.watch((submissions) => {
 				if (submissions.length === 0) return;
 				pending.add(submissions, Date.now());
-				schedule();
+				poll();
 			});
-			if (pending.list(Date.now()).length > 0) schedule();
+			if (!stopTicker) poll();
 			return () => {
 				controller.abort();
 				unsubscribe();
@@ -15731,7 +15748,12 @@ ${efficient_layout_default}`);
 					observer.takeRecords();
 				}, UPDATE_DELAY_MS);
 			};
-			const observer = new MutationObserver(schedule);
+			let body = document.getElementById("standings-tbody");
+			const observer = new MutationObserver((records) => {
+				const next = document.getElementById("standings-tbody");
+				if (next && (next !== body || records.some(({target}) => next.contains(target)))) schedule();
+				body = next;
+			});
 			observer.observe(document.getElementById("main-container") ?? document.body, {
 				childList: true,
 				subtree: true,
@@ -16028,17 +16050,8 @@ ${body}`.trim();
 		return nodes;
 	}
 
-	function replaceWithSegments(node, segments, className) {
-		node.replaceWith(
-			...segments.map(({text, emphasized}) =>
-				emphasized
-					? h("span", {
-							className,
-							textContent: text,
-						})
-					: text,
-			),
-		);
+	function renderSegments(segments, className) {
+		return segments.map(({text, emphasized}) => (emphasized ? h("span", {className, textContent: text}) : text));
 	}
 
 	function markTargetSections() {
@@ -16057,16 +16070,7 @@ ${body}`.trim();
 				}
 			}
 			for (const node of collectTextNodes(scope, (text) => /\d/.test(text))) {
-				replaceWithSegments(node, splitNumbers(node.data), NUMBER_CLASS);
-			}
-		}
-	}
-
-	function emphasizeLimit(root, keywords, className, ignoredValue) {
-		for (const keyword of keywords) {
-			for (const node of collectTextNodes(root, (text) => text.includes(keyword))) {
-				const segments = splitLimitValue(node.data, keyword, ignoredValue);
-				if (segments) replaceWithSegments(node, segments, className);
+				node.replaceWith(...renderSegments(splitNumbers(node.data), NUMBER_CLASS));
 			}
 		}
 	}
@@ -16075,8 +16079,22 @@ ${body}`.trim();
 		const root = document.getElementById("main-container");
 		if (!root) return;
 		const {timeLimitKeywords, memoryLimitKeywords, commonTimeLimit, commonMemoryLimit} = statementCatalog;
-		emphasizeLimit(root, timeLimitKeywords, TIME_CLASS, always ? undefined : commonTimeLimit);
-		emphasizeLimit(root, memoryLimitKeywords, MEMORY_CLASS, always ? undefined : commonMemoryLimit);
+		const keywords = [...timeLimitKeywords, ...memoryLimitKeywords];
+		for (const node of collectTextNodes(root, (text) => keywords.some((key) => text.includes(key)))) {
+			let parts = [node.data];
+			for (const key of keywords) {
+				if (!node.data.includes(key)) continue;
+				const time = timeLimitKeywords.includes(key);
+				const className = time ? TIME_CLASS : MEMORY_CLASS;
+				const common = time ? commonTimeLimit : commonMemoryLimit;
+				parts = parts.flatMap((part) => {
+					if (typeof part !== "string") return [part];
+					const segments = splitLimitValue(part, key, always ? undefined : common);
+					return segments ? renderSegments(segments, className) : [part];
+				});
+			}
+			if (parts.length > 1) node.replaceWith(...parts);
+		}
 	}
 
 	var statementHighlight = defineFeature({
@@ -16116,7 +16134,15 @@ ${statement_highlight_default}`);
 				}, HIGHLIGHT_DELAY_MS);
 			};
 			schedule();
-			const observer = new MutationObserver(schedule);
+			const observer = new MutationObserver((records) => {
+				if (
+					records.some(({target}) => {
+						const element = target instanceof Element ? target : target.parentElement;
+						return !element?.closest("pre, code");
+					})
+				)
+					schedule();
+			});
 			observer.observe(document.getElementById("task-statement") ?? document.body, {
 				childList: true,
 				subtree: true,
@@ -17007,17 +17033,18 @@ button.primary {
 			}
 			const category = contestCategory(contestCatalog, contestId, tasks.length);
 			const ranges = readStored(state, RANGES_KEY, isRecordOf(isTaskRange), {});
-			const modal = createOpenTasksModal({
-				tasks,
-				maxTabs: contestCatalog.maxTabsAtOnce,
-				savedRange: ranges[category] ?? null,
-				savedReverse: state.get(REVERSE_KEY) === true,
-				translate,
-				onOpen(range, reverse) {
-					state.set(REVERSE_KEY, reverse);
-					if (category !== "other") state.set(RANGES_KEY, {...ranges, [category]: range});
-				},
-			});
+			const createModal = () =>
+				createOpenTasksModal({
+					tasks,
+					maxTabs: contestCatalog.maxTabsAtOnce,
+					savedRange: ranges[category] ?? null,
+					savedReverse: state.get(REVERSE_KEY) === true,
+					translate,
+					onOpen(range, reverse) {
+						state.set(REVERSE_KEY, reverse);
+						if (category !== "other") state.set(RANGES_KEY, {...ranges, [category]: range});
+					},
+				});
 			const openAtOnce = withIcon(
 				h("a", {
 					href: "#",
@@ -17025,8 +17052,10 @@ button.primary {
 				}),
 				"glyphicon-sort-by-attributes-alt",
 			);
+			let modal;
 			openAtOnce.addEventListener("click", (event) => {
 				event.preventDefault();
+				modal ??= createModal();
 				modal.open();
 			});
 			menu.append(h("li", {}, openAtOnce), h("li", {className: "divider"}));
@@ -17126,21 +17155,28 @@ li.cp-task-rejected > a:is(:hover, :focus) {
 			injectStyle(task_status_default);
 			document.documentElement.style.setProperty("--cp-task-accepted", options.acceptedColor);
 			document.documentElement.style.setProperty("--cp-task-rejected", options.rejectedColor);
-			const links = isOnRoute("atcoder:tasks") ? `${TASK_TABLE_LINKS}, ${TASK_MENU_LINKS}` : TASK_MENU_LINKS;
 			let statuses = null;
-			const paintAll = () => {
+			const paintResults = (links) => {
 				statuses ??= loadStatuses(site, contestId).catch(() => new Map());
 				statuses.then((loaded) => paint(loaded, links));
 			};
-			if (isOnRoute("atcoder:tasks")) paintAll();
-			document.querySelector("#contest-nav-tabs")?.addEventListener("mouseover", (event) => {
-				if (
-					event.target instanceof Element &&
-					event.target.closest(".dropdown")?.querySelector(".cp-task-menu")
-				) {
-					paintAll();
-				}
-			});
+			if (isOnRoute("atcoder:tasks")) paintResults(TASK_TABLE_LINKS);
+			const tabs = document.querySelector("#contest-nav-tabs");
+			const enter = (event) => {
+				if (!(event.target instanceof Element)) return;
+				const menu = event.target.closest(".dropdown")?.querySelector(".cp-task-menu");
+				if (!menu) return;
+				tabs?.removeEventListener("mouseover", enter);
+				tabs?.removeEventListener("focusin", enter);
+				if (menu.querySelector('a[href*="/tasks/"]')) return paintResults(TASK_MENU_LINKS);
+				const observer = new MutationObserver(() => {
+					observer.disconnect();
+					paintResults(TASK_MENU_LINKS);
+				});
+				observer.observe(menu, {childList: true});
+			};
+			tabs?.addEventListener("mouseover", enter);
+			tabs?.addEventListener("focusin", enter);
 		},
 	});
 
@@ -17204,10 +17240,11 @@ li.cp-task-rejected > a:is(:hover, :focus) {
 		routes: ["atcoder:tessokuTasks"],
 		phase: "ready",
 		options: {},
-		start({translate}) {
+		start({translate, contestTasks}) {
 			const body = document.querySelector(`${TASK_LIST} > div > table > tbody`);
 			const heading = document.querySelector(`${TASK_LIST} > h2`);
 			if (!body || !heading) return;
+			contestTasks();
 			const tasks = [...body.querySelectorAll("tr")].map((row) => {
 				const id = row.querySelector("td")?.textContent?.trim() ?? "";
 				return {row, id, difficulty: tessokuDifficulties[id]};
@@ -17302,18 +17339,38 @@ li.cp-task-rejected > a:is(:hover, :focus) {
 	function watchStatement(statement, targets, signal) {
 		let pinned = null;
 		let highlighted = [];
+		let cached;
+		let observer;
+		const invalidate = () => {
+			cached = undefined;
+			observer?.disconnect();
+		};
+		signal.addEventListener("abort", invalidate, {once: true});
 		const tokenAt = (target) => {
 			if (!(target instanceof Element) || !target.closest(".katex-html .mord")) return null;
-			const tokens = collectMathTokens(statement, targets);
+			if (observer?.takeRecords().length) invalidate();
+			if (!cached) {
+				cached = collectMathTokens(statement, targets);
+				observer ??= new MutationObserver(invalidate);
+				observer.observe(statement, {
+					subtree: true,
+					childList: true,
+					characterData: true,
+					attributeFilter: ["class"],
+				});
+			}
+			const tokens = cached;
 			const token = tokens.find(({elements}) => elements.some((element) => element.contains(target)));
 			return token ? {key: token.key, tokens} : null;
 		};
 		const highlight = (key, tokens = []) => {
+			if (observer?.takeRecords().length) invalidate();
 			for (const element of highlighted) element.classList.remove(HIGHLIGHT_CLASS, PINNED_CLASS);
 			highlighted =
 				key === null ? [] : tokens.filter((token) => token.key === key).flatMap(({elements}) => elements);
 			const names = pinned === null ? [HIGHLIGHT_CLASS] : [HIGHLIGHT_CLASS, PINNED_CLASS];
 			for (const element of highlighted) element.classList.add(...names);
+			observer?.takeRecords();
 		};
 		statement.addEventListener(
 			"mouseover",

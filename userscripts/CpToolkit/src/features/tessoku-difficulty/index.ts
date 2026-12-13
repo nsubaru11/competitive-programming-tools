@@ -14,10 +14,13 @@ export const tessokuDifficulty = defineFeature({
 	routes: ["atcoder:tessokuTasks"],
 	phase: "ready",
 	options: {},
-	start({translate}) {
+	start({translate, contestTasks}) {
 		const body = document.querySelector(`${TASK_LIST} > div > table > tbody`);
 		const heading = document.querySelector(`${TASK_LIST} > h2`);
 		if (!body || !heading) return;
+
+		// 問題の一覧は表示中の表から読むことがあるので、問題名や順番を変える前に読ませる
+		void contestTasks();
 
 		const tasks = [...body.querySelectorAll("tr")].map((row) => {
 			const id = row.querySelector("td")?.textContent?.trim() ?? "";

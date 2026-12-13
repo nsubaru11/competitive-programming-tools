@@ -1,4 +1,4 @@
-import {describe, expect, test} from "bun:test";
+import {describe, expect, spyOn, test} from "bun:test";
 import {standingsLap} from "@features/standings-lap/index";
 import {wait} from "../support/dom";
 import {createFakeServices} from "../support/fakes";
@@ -27,6 +27,26 @@ describe("standingsLap", () => {
 
 		expect(laps()).toEqual([null, "(3:30)", "(1:30)", null, "(5:00)"]);
 		expect(document.querySelectorAll(".standings-fa .cp-lap")).toHaveLength(0);
+	});
+
+	test("表外の変更は読み飛ばし、表全体の差し替えには追従する", async () => {
+		renderStandings();
+		const table = document.querySelector("table")!;
+		const next = table.cloneNode(true);
+		const dispose = await standingsLap.run(undefined, createFakeServices());
+		await wait(UPDATE_WAIT_MS);
+		const query = spyOn(document, "querySelectorAll");
+		try {
+			document.getElementById("main-container")!.append("更新中");
+			await wait(UPDATE_WAIT_MS);
+			expect(query.mock.calls.some(([selector]) => selector.includes("#standings-tbody"))).toBe(false);
+			table.replaceWith(next);
+			await wait(UPDATE_WAIT_MS);
+			expect(laps()).toEqual([null, "(3:30)", "(1:30)", null, "(5:00)"]);
+		} finally {
+			query.mockRestore();
+			dispose?.();
+		}
 	});
 
 	test("表が描き直されたら合わせ直し、後始末で取り除く", async () => {

@@ -55,6 +55,7 @@ export const resultNotifier = defineFeature({
 				stopTicker = null;
 				return;
 			}
+			stopTicker ??= ticker.start(TICK_INTERVAL_MS, poll);
 			if (document.hasFocus()) pending.markFocused(now);
 			else if (pending.isFocusedElsewhere(now)) return;
 			if (checking || !pending.claimPoll(now, source.intervalMs)) return;
@@ -71,20 +72,15 @@ export const resultNotifier = defineFeature({
 			});
 		};
 
-		const schedule = (): void => {
-			stopTicker ??= ticker.start(TICK_INTERVAL_MS, poll);
-			poll();
-		};
-
 		const controller = new AbortController();
 		window.addEventListener("blur", () => pending.clearFocus(), {signal: controller.signal});
-		const unsubscribe = pending.subscribe(schedule);
+		const unsubscribe = pending.subscribe(poll);
 		const stopWatching = source.watch((submissions) => {
 			if (submissions.length === 0) return;
 			pending.add(submissions, Date.now());
-			schedule();
+			poll();
 		});
-		if (pending.list(Date.now()).length > 0) schedule();
+		if (!stopTicker) poll();
 
 		return () => {
 			controller.abort();
