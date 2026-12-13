@@ -1,5 +1,5 @@
 import {baseName, evaluate} from "./expression";
-import {flatItems, type Spec, type Variable} from "./spec";
+import {type Spec, type Variable} from "./spec";
 
 const NAME = /^\|?[A-Za-z](_(\{[^}]*\}|\w+))?\|?$/;
 
@@ -224,58 +224,4 @@ export function applyChain(source: string, spec: Spec, names: ReadonlySet<string
 		}
 	}
 	return used;
-}
-
-/** 積の上限にしか現れない変数の範囲を、1 から上限までにする。 */
-export function fillProductRanges(spec: Spec, names: ReadonlySet<string>): void {
-	for (const rule of spec.rules) {
-		if (rule.kind !== "product") continue;
-		for (const name of rule.expr.match(/[A-Za-z](_(\{[^}]*\}|\w+))?/g)?.map(baseName) ?? []) {
-			if (!names.has(name)) continue;
-			const variable = variableOf(spec, name);
-			variable.min ??= "1";
-			variable.max ??= rule.max;
-		}
-	}
-}
-
-/** "1 <= L_i" と総和の上限だけがある値は、総和の上限まで。 */
-export function fillSumRanges(spec: Spec): void {
-	for (const rule of spec.rules) {
-		if (rule.kind !== "sum") continue;
-		const variable = spec.variables[rule.name];
-		if (variable && variable.min !== undefined && !variable.charset) variable.max ??= rule.max;
-		if (variable?.charset && variable.minLength !== undefined) variable.length ??= rule.max;
-	}
-}
-
-/** 個数に使う変数は、下限が書かれていなければ 1 にする("n <= 100" だけの問題)。 */
-export function fillCountMinimums(spec: Spec): void {
-	for (const item of flatItems(spec.input)) {
-		const counts = "array" in item ? [item.length] : "rows" in item ? [item.count] : "grid" in item ? [item.height, item.width]
-			: "triangle" in item ? [item.size] : "cases" in item ? [item.cases] : "queries" in item ? [item.queries] : [];
-		for (const name of counts) {
-			const variable = spec.variables[name];
-			if (variable?.max !== undefined) variable.min ??= "1";
-		}
-	}
-}
-
-/** グリッドと三角形の文字は、1マスが1文字。 */
-export function fillCellLengths(spec: Spec): void {
-	for (const item of flatItems(spec.input)) {
-		const variable = "grid" in item ? spec.variables[item.grid] : "triangle" in item ? spec.variables[item.triangle] : undefined;
-		if (variable?.charset) variable.length = "1";
-	}
-}
-
-/** 範囲の分からない変数。 */
-export function missingRanges(spec: Spec, names: Iterable<string>): string[] {
-	return [...names].filter((name) => {
-		if (spec.rules.some((rule) => rule.kind === "permutation" && rule.name === name)) return false;
-		const variable = spec.variables[name];
-		if (!variable) return true;
-		if (variable.charset) return variable.length === undefined && !spec.rules.some((rule) => rule.kind === "sameLength" && rule.right === name);
-		return !variable.choices && (variable.min === undefined || variable.max === undefined);
-	});
 }
