@@ -1,4 +1,4 @@
-import type {RunResult} from "@domain/execution/result";
+import type {RunOptions, RunResult} from "@domain/execution/result";
 import type {CodeRunner} from "@application/execution/runner-catalog";
 import {SerialQueue} from "./serial-queue";
 
@@ -28,13 +28,18 @@ export type RunnerWorker = {
 /** ページと別のスレッドで動かすので、無限ループでもページは固まらず、打ち切れる。 */
 export function startWorker(source: string): RunnerWorker {
 	const url = URL.createObjectURL(new Blob([source], {type: "text/javascript"}));
-	return new Worker(url) as unknown as RunnerWorker;
+	try {
+		return new Worker(url) as unknown as RunnerWorker;
+	} finally {
+		URL.revokeObjectURL(url);
+	}
 }
 
 export type WorkerOptions = {
 	readonly create: () => RunnerWorker;
 	readonly load: WorkerRequest;
 	readonly timeLimitMs: number;
+	readonly setupLimitMs?: number;
 };
 
 /** 読み込み済みの別スレッドを1つ持つ。指示は1つずつ送る。 */
@@ -61,8 +66,10 @@ export class WorkerThread {
 		this.worker = null;
 	}
 
-	async run(source: string, input: string): Promise<RunResult> {
+	async run(source: string, input: string, options?: RunOptions): Promise<RunResult> {
+		if (options?.cancelled?.()) return {status: "CANCEL", input};
 		const worker = await this.preload();
+		if (options?.cancelled?.()) return {status: "CANCEL", input};
 		const {timeLimitMs} = this.options;
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let timeout!: (result: RunResult) => void;
@@ -74,12 +81,13 @@ export class WorkerThread {
 				void this.preload().catch(() => undefined);
 				timeout({status: "TLE", input, execTime: timeLimitMs});
 			}, timeLimitMs);
-		}).then((response): RunResult => {
+		}, options).then((response): RunResult => {
 			if (response.type !== "result") throw new Error("Invalid worker response");
 			const {type: _type, ...result} = response;
 			return {...result, input};
-		}).catch((error: unknown) => {
+		}).catch((error: unknown): RunResult => {
 			this.discard();
+			if (options?.cancelled?.()) return {status: "CANCEL", input};
 			throw error;
 		});
 		try {
@@ -101,15 +109,29 @@ export class WorkerThread {
 	}
 
 	/** 指示を送り、読み込みの完了か実行の結果を待つ。 */
-	private exchange(worker: RunnerWorker, request: WorkerRequest, onStarted?: () => void): Promise<WorkerResponse> {
-		return new Promise((resolve, reject) => {
+	private exchange(worker: RunnerWorker, request: WorkerRequest, onStarted?: () => void, options?: RunOptions): Promise<WorkerResponse> {
+		let timer: ReturnType<typeof setTimeout>;
+		let unsubscribe: (() => void) | undefined;
+		return new Promise<WorkerResponse>((resolve, reject) => {
+			unsubscribe = options?.onStop?.(() => reject(new Error("Cancelled")));
+			timer = setTimeout(() => reject(new Error("Worker setup timed out")), this.options.setupLimitMs ?? 30_000);
+			let started = false;
 			worker.onerror = ({message}) => reject(new Error(message ?? "Worker failed"));
 			worker.onmessage = ({data}) => {
-				if (data.type === "started") onStarted?.();
-				else if (data.type === "failed") reject(new Error(data.error));
+				if (data.type === "started") {
+					if (!started && onStarted) {
+						started = true;
+						clearTimeout(timer);
+						onStarted();
+					}
+				} else if (data.type === "failed") reject(new Error(data.error));
 				else resolve(data);
 			};
 			worker.postMessage(request);
+		}).finally(() => {
+			clearTimeout(timer);
+			unsubscribe?.();
+			worker.onmessage = worker.onerror = null;
 		});
 	}
 }
@@ -120,18 +142,18 @@ export class BrowserRunner implements CodeRunner {
 	readonly id: string;
 	readonly label: string;
 	private readonly queue = new SerialQueue();
-	private readonly execute: (source: string, input: string) => Promise<RunResult>;
+	private readonly execute: (source: string, input: string, options?: RunOptions) => Promise<RunResult>;
 	private readonly prepareThread: () => Promise<unknown>;
 
-	constructor(id: string, label: string, execute: (source: string, input: string) => Promise<RunResult>, preload: () => Promise<unknown>) {
+	constructor(id: string, label: string, execute: (source: string, input: string, options?: RunOptions) => Promise<RunResult>, preload: () => Promise<unknown>) {
 		this.id = id;
 		this.label = label;
 		this.execute = execute;
 		this.prepareThread = preload;
 	}
 
-	run(sourceCode: string, input: string): Promise<RunResult> {
-		return this.queue.run(() => this.execute(sourceCode, input));
+	run(sourceCode: string, input: string, options: RunOptions = {}): Promise<RunResult> {
+		return this.queue.run(() => this.execute(sourceCode, input, options));
 	}
 
 	preload(): Promise<unknown> {

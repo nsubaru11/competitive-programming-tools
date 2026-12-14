@@ -18,7 +18,9 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 2026-12-14
 
 - Before you update
-    - **⚠️ Easy Test+ sends your code and input to external services (Compiler Explorer, Judge0, PaizaIO and Wandbox) without any extra setup.** To keep code away from a service, remove it for each language in “Easy Test+ settings”.
+    - **⚠️ Easy Test+ sends your code and input to external services (Compiler Explorer, Judge0, PaizaIO and Wandbox) without any extra setup.** You can block public services and added URLs per site in Easy Test+ settings.
+    - The runner list aligns language, compiler version and runner in columns. You can edit, disable and reuse server URLs.
+    - You can stop sample tests. TypeScript reuses the transformation of unchanged code. Wandbox rate limits no longer count as runtime errors.
     - “Local Runner integration” is now “Linked server”. The server URL is carried over.
     - A PaizaIO or Wandbox runner you chose manually in Easy Test+ is not carried over; choose it again if you need it. Manual choices are now saved per site and language.
     - “Code header and footer” is now “Templates, header and footer”, and the “Header and footer” button is now “Template”. Entries saved under a name, the last content and per-task content are carried over.

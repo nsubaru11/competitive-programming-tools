@@ -1,3 +1,4 @@
+import type {RunnerCatalogService} from "@application/execution/runner-catalog";
 import type {MessageKey, Translate} from "@catalog/messages";
 import type {Feature} from "@application/feature/definition";
 import type {FeatureRuntime} from "@application/feature/runtime";
@@ -24,6 +25,7 @@ type SettingsSite = {
 };
 
 export type SettingsPanelDependencies = {
+	readonly runners?: RunnerCatalogService;
 	readonly features: readonly Feature[];
 	readonly settings: SettingsService;
 	/** 設定を分けるサイト。無ければタブを出さず、すべての機能を1つの画面に出す。 */
@@ -92,7 +94,7 @@ function createPanelView(dependencies: SettingsPanelDependencies): SettingsPanel
 		const params = {feature, settings: settings.forSite(site), runtime, translate, showStatus: site === currentSite, shortcutDialog};
 		if (feature.id !== "easy-test") return params;
 		const name = sites.find(item => item.id === site)?.name ?? "";
-		return {...params, openDedicated: () => openEasyTestSettings(params, name)};
+		return {...params, openDedicated: () => openEasyTestSettings(params, name, dependencies.runners)};
 	};
 
 	const render = (): void => {

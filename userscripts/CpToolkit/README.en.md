@@ -261,7 +261,7 @@ All features are enabled from the start, except those marked <sub>off by default
 ### 4.6 Testing and submission tools
 
 > **⚠️ Important: Easy Test+ sends your code and input to external services without any extra setup.**
-> The default automatic priority includes [Compiler Explorer](https://godbolt.org/), [Judge0](https://ce.judge0.com/), [PaizaIO](https://paiza.io/) and [Wandbox](https://wandbox.org/). To keep code away from a service, open “Easy Test+ settings” and press “Remove” for it in each language before you run anything.
+> The default automatic priority includes [Compiler Explorer](https://godbolt.org/), [Judge0](https://ce.judge0.com/), [PaizaIO](https://paiza.io/) and [Wandbox](https://wandbox.org/). Turn off “Allow code to be sent to public services and added URLs” in Easy Test+ settings to block these destinations for all languages on this site. The linked server and AtCoder custom tests are separate.
 
 <table>
 <thead>
@@ -299,12 +299,12 @@ The full list is in [COMPATIBILITY.md](https://github.com/nsubaru11/competitive-
 ## 6. Network access
 
 > **⚠️ Important: Easy Test+ sends your code and input to external services without any extra setup.**
-> The default automatic priority includes [Compiler Explorer](https://godbolt.org/), [Judge0](https://ce.judge0.com/), [PaizaIO](https://paiza.io/) and [Wandbox](https://wandbox.org/). To keep code away from a service, open “Easy Test+ settings” and press “Remove” for it in each language before you run anything.
+> The default automatic priority includes [Compiler Explorer](https://godbolt.org/), [Judge0](https://ce.judge0.com/), [PaizaIO](https://paiza.io/) and [Wandbox](https://wandbox.org/). Turn off “Allow code to be sent to public services and added URLs” in Easy Test+ settings to block these destinations for all languages on this site. The linked server and AtCoder custom tests are separate.
 
 This script sends nothing to the author's servers. Besides the site you are viewing, it connects to other services only in these cases:
 
 - **The linked server** (the server at the URL you set, such as [Local Runner](../../local-runner/README.md)) receives code for transformation or execution. With precompilation enabled, Easy Test+ also sends code as you edit while the linked server is the selected runner.
-- **Compiler Explorer, Judge0, PaizaIO and Wandbox** receive code and input when Easy Test+ runs on them. All four are in the default priority, and retries after internal errors may send to them too. “Remove” takes a service off the automatic list; choosing it manually still sends to it. The Wandbox compiler list is fetched when you load it manually, when a priority you saved includes Wandbox, when no other runner is available, or when restoring a previous selection. It is cached for 24 hours.
+- **Compiler Explorer, Judge0, PaizaIO and Wandbox** receive code and input when Easy Test+ runs on them. All four are in the default priority, and retries after internal errors may send to them too. “Remove” takes a service off the automatic list; choosing it manually still sends to it. The Wandbox compiler list is fetched when you load it manually, when automatic selection or a retry needs it, or when restoring a previous selection. It is cached for 24 hours.
 - **Servers you added** receive code and input when they are chosen to run that language.
 - **jsDelivr**: KaTeX and Prettify for editorial math and code, Pyodide, TypeScript and ruby.wasm for running code in the browser, and AtCoder Library for C++ on Compiler Explorer and Wandbox are fetched only when needed
 - **Easy Test+** on AOJ sends the problem number to the sample API (judgedat.u-aizu.ac.jp) to fetch the samples.

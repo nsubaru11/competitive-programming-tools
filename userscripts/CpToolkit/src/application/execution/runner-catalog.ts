@@ -8,10 +8,11 @@ import {
 	type RunResult,
 	type TestCase
 } from "@domain/execution/result";
+import type {SampleBatch} from "./sample-batch";
 import {RunnerFailures} from "./runner-failures";
 
 /** 続けて送っても直らず、待ち時間や相手の負荷が増える失敗。回数の制限と、通信の時間切れ。 */
-const NO_RETRY = /(?:HTTP|returned) 429|timed out/i;
+const NO_RETRY = /(?:HTTP|returned) 429|timed out|TimeoutError/i;
 
 /** 実行環境の表記の末尾にある `[AtCoder]` などの部分。言語の表記と比べるときは除く。 */
 const ENVIRONMENT_SUFFIX = /\s*\[[^\]]*\]$/;
@@ -28,6 +29,8 @@ export interface CodeRunner {
 	 * 実行環境の側が順番を決めているときに付け、表記の近さより優先する。
 	 */
 	readonly preference?: number;
+	readonly backgroundList?: Promise<readonly CodeRunner[]>;
+	readonly resolve?: () => Promise<CodeRunner | undefined>;
 
 	run(sourceCode: string, input: string, options: RunOptions): Promise<RunResult>;
 
@@ -44,6 +47,9 @@ export interface CodeRunner {
 export interface RunnerProvider {
 	/** 候補を調べるのに通信が要る実行環境。ほかに使えるものがあれば、後回しにする。 */
 	readonly deferred?: RunnerKind;
+	readonly background?: RunnerKind;
+	readonly address?: string | null;
+	compatible?(language: JudgeLanguage, source: string): boolean;
 	/** 指定した言語を実行できる環境を返す。取得できなければ空にする。 */
 	runnersFor(language: JudgeLanguage): Promise<readonly CodeRunner[]>;
 }
@@ -81,6 +87,12 @@ export class RunnerCatalogService {
 		return this.defaults(family);
 	}
 
+	/** 利用者の操作で list だけを送り、言語に合う処理系を表示する。 */
+	async checkEndpoint(target: Endpoint, family: string): Promise<string | undefined> {
+		if (target.api !== "local") return;
+		return (await this.createEndpoint?.(target, {id: family, label: family, family}))?.label;
+	}
+
 	/** 内部エラーの記録を消し、元の優先順に戻す。 */
 	recover(): void {
 		this.failures.clear();
@@ -88,28 +100,67 @@ export class RunnerCatalogService {
 
 	/** 優先順にある実行先を、種類ごとに1つずつ並べる。同じ実行先の別バージョンより、次の実行先を先に試す。 */
 	automatic(candidates: readonly CodeRunner[], priority: readonly RunnerTarget[]): CodeRunner[] {
+		const failed = this.failures.snapshot();
 		return priority
 			.flatMap(target => candidates.find(runner => runner.kind === targetKey(target)) ?? [])
-			.toSorted((a, b) => Number(this.failures.has(failureKey(a))) - Number(this.failures.has(failureKey(b))));
+			.toSorted((a, b) => Number(failed.has(failureKey(a))) - Number(failed.has(failureKey(b))));
 	}
 
-	async candidates(language: JudgeLanguage, priority: readonly RunnerTarget[] = [], includeDeferred = true): Promise<readonly CodeRunner[]> {
+	remaining(runner: CodeRunner): number {
+		return this.failures.remaining(failureKey(runner));
+	}
+
+	async candidates(language: JudgeLanguage, priority: readonly RunnerTarget[] = [], includeDeferred = true, manual?: string): Promise<readonly CodeRunner[]> {
 		const keys = priority.map(targetKey);
 		const order: RunnerKind[] = [...new Set([...keys, ...this.order])];
 		const providers = this.providers();
 		const collect = async (loading: readonly Promise<readonly CodeRunner[]>[]): Promise<CodeRunner[]> =>
 			(await Promise.allSettled(loading)).flatMap(result => result.status === "fulfilled" ? result.value : []);
-		const endpoints = priority.flatMap(target => typeof target === "string" || !this.createEndpoint ? []
-			: [this.createEndpoint(target, language).then(runner => runner ? [runner] : [])]);
-		const candidates = await collect([
-			...providers.filter(provider => includeDeferred || !provider.deferred).map(provider => provider.runnersFor(language)),
-			...endpoints,
-		]);
-		if (!includeDeferred && !candidates.some(runner => keys.includes(runner.kind))) {
-			candidates.push(...await collect(providers
-				.filter(provider => provider.deferred && keys.includes(provider.deferred))
-				.map(provider => provider.runnersFor(language))));
+		const candidates = await collect(providers.filter(provider => !provider.deferred && !provider.background)
+			.map(provider => provider.runnersFor(language)));
+		const rank = (kind: RunnerKind) => keys.includes(kind) ? keys.indexOf(kind) : Infinity;
+		const pending: Promise<void>[] = [];
+		const schedule = (kind: RunnerKind, label: string, load: () => Promise<readonly CodeRunner[]>, force: boolean, supports = (_source: string) => true) => {
+			if (!force && candidates.some(item => rank(item.kind) < rank(kind))) {
+				if (!keys.includes(kind) && kind !== "local") return;
+				const ranked = async () => (await load()).map(runner => ({
+					runner, distance: labelDistance(runner.label.replace(ENVIRONMENT_SUFFIX, ""), language.label),
+				})).toSorted((a, b) => (a.runner.preference ?? 0) - (b.runner.preference ?? 0) || a.distance - b.distance)
+					.map(item => item.runner);
+				const backgroundList = kind === "local" ? ranked().catch(() => []) : undefined;
+				let loading: Promise<readonly CodeRunner[]> | undefined = backgroundList;
+				const resolve = async () => (await (loading ??= ranked().catch(error => { loading = undefined; throw error; })))[0];
+				candidates.push({kind, id: kind, label, supports, resolve, ...(backgroundList && {backgroundList}), run: async (source, input, options) => {
+					const runner = await resolve();
+					if (!runner) throw new Error("No matching compiler");
+					return runner.run(source, input, options);
+				}});
+				return;
+			}
+			pending.push(load().then(items => { candidates.push(...items); }));
+		};
+		for (const provider of providers) {
+			if (provider.background && provider.address !== null) {
+				schedule(provider.background, language.label + (provider.address ? ` [${provider.address}]` : ""), () => provider.runnersFor(language),
+					includeDeferred || !!manual?.startsWith("local:"));
+			}
 		}
+		for (const target of priority) {
+			const create = this.createEndpoint;
+			if (typeof target === "string" || !create) continue;
+			const kind = targetKey(target);
+			schedule(kind, language.label + " [" + target.url + "]", async () => {
+				const runner = await create(target, language);
+				return runner ? [runner] : [];
+			}, includeDeferred || manual === kind || target.api !== "local");
+		}
+		await Promise.allSettled(pending);
+		for (const provider of providers) {
+			if (!provider.deferred || (!includeDeferred && !keys.includes(provider.deferred))) continue;
+			schedule(provider.deferred, language.label + " [Wandbox]", () => provider.runnersFor(language), includeDeferred,
+				source => provider.compatible?.(language, source) !== false);
+		}
+		await Promise.allSettled(pending);
 		const ranked = candidates.map((runner) => ({
 				runner,
 				rank: order.indexOf(runner.kind),
@@ -129,6 +180,7 @@ export class RunnerCatalogService {
 		sourceCode: string,
 		testCase: TestCase,
 		options: RunOptions,
+		batch?: SampleBatch,
 	): Promise<RunResult> {
 		const start = candidates.findIndex(({id}) => id === firstRunnerId);
 		const untried = start < 0 ? [] : [...candidates.slice(start), ...candidates.slice(0, start)];
@@ -139,13 +191,23 @@ export class RunnerCatalogService {
 		let result: RunResult = {status: "IE", input: testCase.input};
 		for (let retry = 0; retry < attempts; retry++) {
 			// 失敗の記録がある実行先は、ほかを試した後にする
-			const runner = single ?? untried.splice(Math.max(untried.findIndex(item => !this.failures.has(failureKey(item))), 0), 1)[0]!;
+			const runner = single ?? untried.shift()!;
+			if (options.cancelled?.()) return {status: "CANCEL", input: testCase.input};
+			let label = runner.label;
 			try {
-				result = await runner.run(sourceCode, testCase.input, options);
+				const loading = runner.resolve?.();
+				const actual = loading ? await (batch?.waitForRunner(loading) ?? loading) : runner;
+				if (batch?.isStopped) return {status: "CANCEL", input: testCase.input};
+				if (!actual || (runner.resolve && actual.supports?.(sourceCode) === false)) throw new Error("No compatible compiler");
+				if (options.cancelled?.()) return {status: "CANCEL", input: testCase.input};
+				label = actual.label;
+				result = batch ? await batch.run(actual, sourceCode, testCase.input, options, !single) : await actual.run(sourceCode, testCase.input, options);
 			} catch (error) {
 				result = {status: "IE", input: testCase.input, error: String(error)};
 			}
-			result = {...result, runnerLabel: runner.label, switched: runner.id !== firstRunnerId};
+			result = {...result, runnerLabel: label, switched: runner.id !== firstRunnerId};
+			if (options.cancelled?.()) return {status: "CANCEL", input: testCase.input};
+			if (result.status === "CANCEL") return result;
 			if (result.status !== "IE") {
 				this.failures.delete(failureKey(runner));
 				return judgeResult(result, testCase.output, options);

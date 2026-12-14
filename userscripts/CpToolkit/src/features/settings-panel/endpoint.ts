@@ -16,10 +16,10 @@ export function parseEndpoint(raw: string): Endpoint | undefined {
 	return {api, compiler, url: url.origin + url.pathname.slice(0, match.index)};
 }
 
-export function endpointForm(t: Translate, add: (endpoint: Endpoint) => boolean): HTMLElement {
+export function endpointForm(t: Translate, add: (endpoint: Endpoint) => boolean, editing = false): HTMLElement {
 	const url = h("input", {type: "text", ariaLabel: "URL", placeholder: "http://localhost:8081", autocomplete: "off"});
 	const error = h("small", {role: "alert"});
-	const register = h("button", {type: "button", textContent: t("easyTest.register"), onclick() {
+	const register = h("button", {type: "button", textContent: t(editing ? "easyTest.saveUrl" : "easyTest.register"), onclick() {
 		const target = parseEndpoint(url.value);
 		if (!target || !add(target)) {
 			error.textContent = t(target ? "easyTest.duplicate" : "easyTest.invalidUrl");
@@ -34,7 +34,7 @@ export function endpointForm(t: Translate, add: (endpoint: Endpoint) => boolean)
 		register.click();
 	};
 	return h("div", {className: "endpoint"},
-		h("strong", {textContent: t("easyTest.addUrl")}),
+		h("strong", {textContent: t(editing ? "easyTest.editUrl" : "easyTest.addUrl")}),
 		h("div", {}, url, register), error,
 		h("small", {textContent: t("easyTest.apiNote")}),
 	);

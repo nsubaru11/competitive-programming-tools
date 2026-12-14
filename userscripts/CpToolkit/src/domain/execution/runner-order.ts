@@ -10,13 +10,14 @@ export type Endpoint = {
 	readonly api: "local" | "judge0" | "godbolt";
 	readonly url: string;
 	readonly compiler: string;
+	readonly disabled?: "yes";
 };
 export type RunnerTarget = Builtin | Endpoint;
 export type RunnerOrders = Record<string, readonly RunnerTarget[]>;
 export type RunnerKey = Builtin | `url:${string}`;
 
 /** 保存した指定がすべて読めないときに使う。外したかもしれない外部サービスには送らない。 */
-const FALLBACK: readonly RunnerTarget[] = ["local", "judge", "browser"];
+export const FALLBACK: readonly RunnerTarget[] = ["local", "judge", "browser"];
 
 export function targetKey(target: RunnerTarget): RunnerKey {
 	return typeof target === "string" ? target : `url:${target.api}:${target.compiler}:${target.url}`;
@@ -33,6 +34,7 @@ function isTarget(value: unknown): value is RunnerTarget {
 	if (!isRecordOf(isString)(value)) return false;
 	const {api, url, compiler} = value;
 	return (api === "local" || api === "judge0" || api === "godbolt")
+		&& (value.disabled === undefined || value.disabled === "yes")
 		&& !!url && /^https?:\/\/[^\s?#@\\]+$/.test(url)
 		&& compiler !== undefined && validCompiler(api, compiler);
 }
@@ -58,4 +60,31 @@ export function readRunnerOrders(value: unknown): RunnerOrders | undefined {
 
 export function runnerOrder(orders: RunnerOrders, family: string | null, defaults: readonly RunnerTarget[]): readonly RunnerTarget[] {
 	return family && Object.hasOwn(orders, family) ? orders[family]! : defaults;
+}
+
+export function isActive(target: RunnerTarget): boolean {
+	return typeof target === "string" || !target.disabled;
+}
+
+export function storedOrderValue(options: unknown): unknown {
+	return options && typeof options === "object" && "runnerOrder" in options ? options.runnerOrder : "{}";
+}
+
+/** 未設定と破損を区別し、破損時は外部サービスを使わない。 */
+export function runnerPolicy(read: () => unknown) {
+	let previous: unknown;
+	let orders: RunnerOrders | undefined;
+	return () => {
+		const options = read();
+		const raw = storedOrderValue(options);
+		if (previous !== raw) {
+			previous = raw;
+			orders = readRunnerOrders(raw);
+		}
+		return {
+			orders,
+			external: !!orders && !(options && typeof options === "object" && "external" in options && options.external === false),
+			retry: !(options && typeof options === "object" && "retry" in options && options.retry === false),
+		};
+	};
 }

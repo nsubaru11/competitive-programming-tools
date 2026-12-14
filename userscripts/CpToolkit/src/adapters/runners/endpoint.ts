@@ -4,7 +4,7 @@ import {LocalRunnerClient} from "@application/execution/local-runner";
 import type {CodeRunner, RunnerProvider} from "@application/execution/runner-catalog";
 import {endpointVersion, publicServerAt} from "@application/execution/runner-versions";
 import type {HttpClient} from "@application/ports/services";
-import type {JudgeLanguage, RunResult} from "@domain/execution/result";
+import type {JudgeLanguage, RunOptions, RunResult} from "@domain/execution/result";
 import {type Endpoint, type RunnerKey, SERVER_NAMES, targetKey} from "@domain/execution/runner-order";
 import {collectAclFiles, usesAcl, usesBoost} from "./cpp-libraries";
 import {LocalRunnerProvider} from "./simple-runners";
@@ -44,7 +44,7 @@ function fromBase64(value: unknown): string {
 	return new TextDecoder().decode(Uint8Array.from(atob(value.replace(/\s/g, "")), char => char.charCodeAt(0)));
 }
 
-async function judge0(http: HttpClient, target: ServerTarget, language: JudgeLanguage, source: string, input: string): Promise<RunResult> {
+async function judge0(http: HttpClient, target: ServerTarget, language: JudgeLanguage, source: string, input: string, runOptions: RunOptions): Promise<RunResult> {
 	const base = target.url + "/submissions";
 	const options = compilerOptions("judge0", language);
 	const {token} = await request(http, base + "?base64_encoded=true&wait=false", {
@@ -52,8 +52,10 @@ async function judge0(http: HttpClient, target: ServerTarget, language: JudgeLan
 		...(options !== undefined && {compiler_options: options}),
 	});
 	if (typeof token !== "string" || !/^[\w-]+$/.test(token)) throw new Error("Invalid Judge0 token");
-	for (let attempt = 0; attempt < 60; attempt++) {
-		await sleep(attempt === 0 ? 200 : 750);
+	const deadline = Date.now() + 60_000;
+	for (let attempt = 0; Date.now() < deadline; attempt++) {
+		await sleep(attempt === 0 ? 200 : Math.min(300 + 150 * attempt, 1500));
+		if (runOptions.cancelled?.()) return {status: "CANCEL", input};
 		const result = await request(http, base + "/" + token + "?base64_encoded=true");
 		const status = result.status;
 		if (!status || typeof status !== "object" || !("id" in status) || typeof status.id !== "number") break;
@@ -69,7 +71,7 @@ async function judge0(http: HttpClient, target: ServerTarget, language: JudgeLan
 			...(typeof result.exit_code === "number" && {exitCode: result.exit_code}),
 		};
 	}
-	throw new Error("Judge0 did not return a final status");
+	throw new Error("Judge0 timed out or returned an invalid status");
 }
 
 /** Compiler Explorer のコンパイラの診断には色の制御文字が入り、欄では文字化けに見える。 */
@@ -80,10 +82,11 @@ function lines(value: unknown): string {
 	return value.map(line => String(line.text ?? "")).join("\n");
 }
 
-async function godbolt(http: HttpClient, target: ServerTarget, language: JudgeLanguage, source: string, input: string): Promise<RunResult> {
+async function godbolt(http: HttpClient, target: ServerTarget, language: JudgeLanguage, source: string, input: string, runOptions: RunOptions): Promise<RunResult> {
 	const java = language.family === "java";
 	// Compiler Explorer には AtCoder Library が無いので、使うヘッダーをソースと一緒に送る
 	const acl = language.family === "cpp" && usesAcl(source) ? await collectAclFiles(http, source) : null;
+	if (runOptions.cancelled?.()) return {status: "CANCEL", input};
 	const options = compilerOptions("godbolt", language) ?? "";
 	const result = await request(http, target.url + "/api/compiler/" + target.compiler + "/compile", {
 		// Java は既定の example.java に公開クラスを置けない。元のソースは別ファイルとして渡す。
@@ -115,7 +118,7 @@ function serverRunner(http: HttpClient, target: ServerTarget, language: JudgeLan
 	// 自分で追加したサーバーの中身は分からないので、公開サーバーだけに当てはめる
 	const supports = (source: string): boolean => language.family !== "cpp" || !publicServerAt(target)
 		|| (!usesBoost(source) && (target.api === "godbolt" || !usesAcl(source)));
-	return {id: kind, kind, label, supports, run: (source, input) => run(http, target, language, source, input)};
+	return {id: kind, kind, label, supports, run: (source, input, options) => run(http, target, language, source, input, options)};
 }
 
 /** 追加の操作なしで使える公開サーバー。言語ごとに1つの実行先になる。 */

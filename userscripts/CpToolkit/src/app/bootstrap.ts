@@ -60,7 +60,7 @@ export function bootstrap(): void {
 	runtime.start();
 
 	const {translate} = services;
-	panel = createSettingsPanel({features, settings, sites: judges, currentSite: page?.judge.id ?? null, runtime, translate, updates});
+	panel = createSettingsPanel({features, settings, runners: services.runners, sites: judges, currentSite: page?.judge.id ?? null, runtime, translate, updates});
 	// ページの言語は DOM の構築後に確定するので、それを待ってから文言を決める
 	void lifecycle.reach("ready").then(() => {
 		host.registerCommand(translate("settings.open"), () => panel?.open());

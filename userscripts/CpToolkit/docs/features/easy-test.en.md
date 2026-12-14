@@ -40,14 +40,16 @@ Easy Test+ is based on [AtCoder Easy Test v2](https://greasyfork.org/scripts/433
 ## Execution environments
 
 > **⚠️ Important: Easy Test+ sends your code and input to external services without any extra setup.**
-> The default automatic priority includes [Compiler Explorer](https://godbolt.org/), [Judge0](https://ce.judge0.com/), [PaizaIO](https://paiza.io/) and [Wandbox](https://wandbox.org/). To keep code away from a service, open “Easy Test+ settings” and press “Remove” for it in each language before you run anything.
+> The default automatic priority includes [Compiler Explorer](https://godbolt.org/), [Judge0](https://ce.judge0.com/), [PaizaIO](https://paiza.io/) and [Wandbox](https://wandbox.org/). Turn off “Allow code to be sent to public services and added URLs” in Easy Test+ settings to block these destinations for all languages on this site. The linked server and AtCoder custom tests are separate.
 
 Depending on the site and language, you can choose the linked server, AtCoder custom tests, Python, JavaScript, TypeScript or Ruby in the browser, Compiler Explorer, Judge0, PaizaIO, Wandbox and others. C++ on Wandbox supports AtCoder Library.
 
 - The list shows the language version and the runner name. For the linked server, it shows the name the server returns.
 - “Automatic” picks the first available runner in priority order. A runner in the browser starts loading its runtime as soon as it is selected.
 - Tests reuse the list. It refreshes when you change languages or return to the window in automatic mode. Choose “Refresh runners” to check again after starting the linked server.
-- To use Wandbox manually, choose “Load Wandbox compilers” and then select a compiler. For a language whose priority you have not changed, “Automatic” uses Wandbox only when no other runner is available.
+- To use Wandbox manually, choose “Load Wandbox compilers” and then select a compiler. When a higher-priority runner is available, “Automatic” waits to load the list until it needs Wandbox, including during retries.
+- The list separates language, compiler version and runner into columns and shows how long failed runners will stay at lower priority.
+- “Stop tests” cancels pending samples and any planned submission. Work already sent may continue on the runner. Tests using the same browser runtime run in sequence. After cancellation, the runtime may need to reload.
 - A manual choice is saved per site and language. It alone is used, whatever the result. If it is not available, for example because it cannot be reached, nothing runs and you are told. Removing an added URL from the priority list clears that choice and returns to “Automatic”.
 - With “Automatic”, when a runner returns an internal error (such as a failed connection), the run is retried on the other runners on that language’s list until one works. If a different runner supplies the result, “Test & Submit” cancels submission.
 - With “Automatic”, for 10 minutes after an internal error, that runner is tried only when every other one fails. Choose “Refresh runners” to restore the order right away.
@@ -130,14 +132,17 @@ The default order puts runners with the same or a newer version than the judge f
 2. Select a language. Numbered runners are tried in order. Use ↑ and ↓ to reorder them. Languages you have not set use the default order based on the [judge site’s versions](#judge-versions-and-default-order).
 3. Compiler Explorer, Judge0, PaizaIO and Wandbox are already in the list for supported languages. Their public server URLs and compilers are configured.
 4. To use your own server, enter a URL such as `localhost:8081` under “Add your own execution server” and choose “Add”.
-5. “Remove” excludes a runner and deletes its URL if you added it yourself; “Enable for automatic runs” puts it back at the end. Keep at least one runner. Edit the order from “Language overrides”. “Use defaults” also removes that language’s registered URLs.
+5. “Remove” disables a runner and keeps its URL. Use “Enable for automatic runs” to put it back at the end. You can edit or delete URLs. Keep at least one runner. “Use defaults” also deletes this language’s registered URLs.
+6. For servers using the linked server protocol, “Check connection” looks up matching compilers without sending code or input. Use “+” to reuse a URL from another language.
+
+Turn off “Try another automatic runner after an internal error” to limit retries to the same runner. Rate limits and network timeouts prevent immediate retries on the same runner.
 6. With “Automatic” selected as the runner, the next run uses the new order.
 
 Runners in the priority list receive code and input during execution and retries after internal errors. Add only servers you trust. Tampermonkey may request permission on first use. Problem pages and APIs requiring authentication are unsupported.
 
 Custom servers use the [Local Runner protocol](local-runner.en.md). Easy Test+ selects a matching compiler from `list` and executes with `run`. For self-hosted Judge0 and Compiler Explorer, include the compiler in the URL, such as `https://example.org/languages/91` or `https://example.org/api/compiler/g152/compile`, respectively.
 
-Servers you added that answer `list` are contacted when the runner list is loaded; Judge0 and Compiler Explorer URLs only when code runs. Added URLs are never used for precompilation. Wandbox saves Java as `prog.java`, so the copy sent there omits `public` on top-level types. The editor and submission source stay unchanged.
+Servers you added that answer `list` are contacted when loading the runner list or when needed. Easy Test+ contacts Judge0 and Compiler Explorer URLs only when code runs. Added URLs are never used for precompilation. Wandbox saves Java as `prog.java`, so the copy sent there omits `public` on top-level types. The editor and submission source stay unchanged.
 
 The configured server appears as a host and port, such as `localhost:8080`. AtCoder custom tests appear only on AtCoder. Pyodide, Browser and ruby.wasm run on this device. Text treats the source as literal output.
 
@@ -170,6 +175,8 @@ The last code you ran is kept for each task, for the latest 10 tasks by default.
 | Setting                                  | Default                |
 |------------------------------------------|------------------------|
 | Automatic runner priority | Per site and language, versions close to the judge’s first |
+| Allow code to be sent to public services and added URLs | On |
+| Try another automatic runner after an internal error | On |
 | Precompile edited code on the linked server | On                     |
 | Number of tasks to keep code for         | `10`                   |
 | Allowed error                            | `1e-6`                 |

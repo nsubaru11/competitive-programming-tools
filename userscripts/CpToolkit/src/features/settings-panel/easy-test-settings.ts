@@ -1,3 +1,5 @@
+import type {RunnerCatalogService} from "@application/execution/runner-catalog";
+import {storedOrderValue} from "@domain/execution/runner-order";
 import {isOptionOnSite, normalizeOptions} from "@domain/settings/option";
 import {localRunnerSettings as localRunner} from "@domain/settings/local-runner";
 import {createModal} from "@ui/dialog/modal";
@@ -9,7 +11,7 @@ import panelCss from "./settings-panel.css" with {type: "text"};
 import css from "./easy-test-settings.css" with {type: "text"};
 
 /** 下部パネルと設定のサイト別タブで、同じ保存先と編集画面を使う。 */
-export function openEasyTestSettings(params: FeatureRowParams, siteName: string): void {
+export function openEasyTestSettings(params: FeatureRowParams, siteName: string, runners?: RunnerCatalogService): void {
 	const {feature, settings, translate, showStatus, runtime} = params;
 	const modal = createModal({
 		title: [translate("easyTest.settings"), siteName].filter(Boolean).join(" · "),
@@ -17,9 +19,10 @@ export function openEasyTestSettings(params: FeatureRowParams, siteName: string)
 		css: [formCss, panelCss, css].join("\n"),
 	});
 	const {url} = normalizeOptions(localRunner.options, settings.storedOptions(localRunner.id));
-	const {runnerOrder} = normalizeOptions(feature.options, settings.storedOptions(feature.id));
-	const editor = createRunnerOrder(runnerOrder, translate, value => settings.setOption(feature.id, "runnerOrder", value), {
-		url: String(url),
+	const latest = () => storedOrderValue(settings.storedOptions(feature.id));
+	const editor = createRunnerOrder(latest(), translate, value => settings.setOption(feature.id, "runnerOrder", value), {
+		...(runners && {check: runners.checkEndpoint.bind(runners)}),
+		latest, url: String(url),
 		host: URL.canParse(String(url)) ? new URL(String(url)).host : translate("settings.invalidValue"),
 		enabled: settings.isEnabled(localRunner.id, localRunner.defaultEnabled),
 		judge: settings.site === "atcoder" ? siteName || "AtCoder" : null,

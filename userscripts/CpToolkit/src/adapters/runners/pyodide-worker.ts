@@ -5,7 +5,8 @@ self.onmessage = async ({data}) => {
 	if (data.type === "load") {
 		try {
 			const response = await fetch(data.baseUrl + "pyodide.js", {integrity: data.integrity});
-			importScripts(URL.createObjectURL(await response.blob()));
+			const url = URL.createObjectURL(await response.blob());
+			try { importScripts(url); } finally { URL.revokeObjectURL(url); }
 			pyodide = await self.loadPyodide({indexURL: data.baseUrl});
 			await pyodide.runPythonAsync(data.setup);
 			self.postMessage({type: "ready"});

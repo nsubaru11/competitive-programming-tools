@@ -22,7 +22,7 @@ function header(http: HttpClient, path: string): Promise<string> {
 	loaded.set(http, cache);
 	let request = cache.get(path);
 	if (!request) {
-		request = http.send({url: runnerCatalog.wandbox.aclBaseUrl + path}).then((response) => {
+		request = http.send({url: runnerCatalog.wandbox.aclBaseUrl + path, timeoutMs: 15_000}).then((response) => {
 			if (response.status >= 300) throw new Error(`HTTP ${response.status}: ${path}`);
 			return response.text;
 		});

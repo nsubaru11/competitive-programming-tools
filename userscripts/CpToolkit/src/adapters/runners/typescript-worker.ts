@@ -4,7 +4,8 @@ self.onmessage = async ({data}) => {
 	if (data.type === "load") {
 		try {
 			const response = await fetch(data.url, {integrity: data.integrity});
-			importScripts(URL.createObjectURL(await response.blob()));
+			const url = URL.createObjectURL(await response.blob());
+			try { importScripts(url); } finally { URL.revokeObjectURL(url); }
 			self.postMessage({type: "ready"});
 		} catch (error) {
 			self.postMessage({type: "failed", error: String(error)});

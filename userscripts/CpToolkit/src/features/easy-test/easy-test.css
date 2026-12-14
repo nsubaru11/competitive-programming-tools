@@ -196,3 +196,103 @@ summary {
 .result-stats td[data-tone="danger"] {
 	background: #f2dede;
 }
+
+.environment, .environment option {
+	font-family: Consolas, monospace;
+}
+
+@supports (appearance: base-select) {
+	.environment, .environment::picker(select) {
+		appearance: base-select;
+		font-family: inherit;
+	}
+	.environment {
+		display: flex;
+		min-width: 0;
+		align-items: center;
+		background: #292d34;
+		border: 1px solid #606772;
+		border-radius: 5px;
+	}
+	.environment::picker(select) {
+		background: #fff;
+		border: 1px solid #bdc6d0;
+		border-radius: 6px;
+		max-height: 48vh;
+		overflow: auto;
+		box-shadow: 0 6px 20px #0002;
+	}
+	.environment option {
+		font-family: inherit;
+		padding: 7px 12px;
+		color: #243447;
+		cursor: pointer;
+	}
+	.environment option::checkmark {
+		display: none;
+	}
+	.environment {
+		position: relative;
+	}
+	.environment::picker-icon {
+		position: absolute;
+		right: 8px;
+	}
+	.environment selectedcontent {
+		color: #fff;
+		flex: 1;
+		min-width: 0;
+	}
+	.environment selectedcontent span {
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.environment selectedcontent, .environment .runner-choice {
+		display: grid;
+		grid-template-columns: 4em minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.4fr) minmax(0, .9fr);
+		gap: 8px;
+		align-items: center;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+	:is(.runner-choice, selectedcontent) span:first-child, :is(.runner-choice, selectedcontent) span:nth-child(4) {
+		font-weight: 600;
+	}
+	:is(.runner-choice, selectedcontent) span:last-child {
+		font-size: .85em;
+	}
+	.environment option:hover, .environment option:focus-visible {
+		background: #e5f0ff;
+		color: #153e75;
+	}
+	.environment option:checked {
+		color: white;
+		background: #1965bd;
+	}
+	.runner-choice + option:not(.runner-choice) {
+		border-top: 1px solid #d5dce4;
+	}
+	@media (max-width: 700px) {
+		.environment {
+			padding-inline: 6px;
+		}
+		.environment selectedcontent, .environment .runner-choice {
+			grid-template-columns: 3em repeat(3, minmax(0, 1fr));
+			font-size: 12px;
+			gap: 4px;
+		}
+		.environment .runner-choice {
+			padding: 6px;
+		}
+		.environment selectedcontent span:nth-child(4) {
+			padding-right: 16px;
+		}
+		:is(.runner-choice, selectedcontent) span:last-child:not(:empty) {
+			grid-column: 2 / -1;
+		}
+		:is(.runner-choice, selectedcontent) span:last-child:empty {
+			display: none;
+		}
+	}
+}

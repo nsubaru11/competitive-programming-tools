@@ -1,5 +1,5 @@
 import {runnerCatalog} from "@catalog/tables";
-import type {JudgeLanguage, RunResult} from "@domain/execution/result";
+import type {JudgeLanguage, RunOptions, RunResult} from "@domain/execution/result";
 import type {CodeRunner, RunnerProvider} from "@application/execution/runner-catalog";
 import {JAVASCRIPT_WORKER_SOURCE} from "./javascript-worker";
 import {RUBY_WORKER_SOURCE} from "./ruby-worker";
@@ -20,9 +20,9 @@ export class ScriptRunnerProvider implements RunnerProvider {
 		const script = thread(JAVASCRIPT_WORKER_SOURCE, {type: "load"});
 		// TypeScript も同じスレッドで動かすので、JavaScript の実行と順番に処理する
 		const scripts = new SerialQueue();
-		const runScript = (source: string, input: string): Promise<RunResult> => scripts.run(async () => {
+		const runScript = (source: string, input: string, options?: RunOptions): Promise<RunResult> => scripts.run(async () => {
 			try {
-				return await script.run(source, input);
+				return await script.run(source, input, options);
 			} finally {
 				script.discard();
 				void script.preload().catch(() => undefined);
@@ -35,17 +35,28 @@ export class ScriptRunnerProvider implements RunnerProvider {
 			wasmUrl: ruby.wasmUrl, wasmIntegrity: ruby.wasmIntegrity,
 		});
 
+		// 同じソースの変換は全サンプルで共有する。失敗した通信や時間切れは保持しない。
+		let last: {source: string; result: Promise<RunResult>} | undefined;
+		const compile = (source: string) => {
+			if (last?.source === source) return last.result;
+			const result = compiler.run(source, "");
+			last = {source, result};
+			const clear = () => { if (last?.result === result) last = undefined; };
+			void result.then(value => { if (value.status !== "OK") clear(); }, clear);
+			return result;
+		};
+
 		this.runners = new Map([
 			["javascript", new BrowserRunner("browser:javascript", `${javascript.name} [${javascript.engine}]`,
 				runScript, () => script.preload())],
 			["typescript", new BrowserRunner("browser:typescript", `${typescript.name} [${typescript.engine}]`,
-				async (source, input) => {
-					const compiled = await compiler.run(source, "");
-					return compiled.status === "OK" ? runScript(compiled.output ?? "", input) : {...compiled, input};
+				async (source, input, options) => {
+					const compiled = await compile(source);
+					return compiled.status === "OK" ? runScript(compiled.output ?? "", input, options) : {...compiled, input};
 				},
 				() => compiler.preload())],
 			["ruby", new BrowserRunner("browser:ruby", `${ruby.name} [${ruby.engine}]`,
-				(source, input) => interpreter.run(source, input), () => interpreter.preload())],
+				(source, input, options) => interpreter.run(source, input, options), () => interpreter.preload())],
 		]);
 	}
 

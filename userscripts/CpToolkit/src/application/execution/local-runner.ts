@@ -151,12 +151,12 @@ export class LocalRunnerClient {
 	 * compilerName は list で返された識別子で、サーバーが言語を選ぶのに使う。
 	 */
 	async precompile(sourceCode: string, compilerName?: string): Promise<void> {
-		await this.post({mode: "precompile", sourceCode, ...(compilerName !== undefined && {compilerName}), debug: true});
+		await this.post({mode: "precompile", sourceCode, ...(compilerName !== undefined && {compilerName}), debug: true}, 90_000);
 	}
 
 	/** ソースを実行する。サーバーはコンパイルが終わるのを待ってから実行し、コンパイルエラーも実行の結果として返す。 */
 	run(sourceCode: string, input: string, compilerName?: string): Promise<LocalRunnerRunResponse> {
-		return this.post({mode: "run", sourceCode, ...(compilerName !== undefined && {compilerName}), stdin: input, debug: true});
+		return this.post({mode: "run", sourceCode, ...(compilerName !== undefined && {compilerName}), stdin: input, debug: true}, 90_000);
 	}
 
 	/** 実行はサンプルの数だけ順番に待つことがあるので、既定では時間を制限しない。 */

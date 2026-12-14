@@ -32,13 +32,14 @@ class CustomTestQueue {
 		return location.href.replace(/\/(tasks\/.+|submit.*)$/, "/custom_test");
 	}
 
-	run(languageId: string, sourceCode: string, input: string, groupId?: string): Promise<RunResult> {
-		return this.queue.run(() => this.execute(languageId, sourceCode, input, groupId));
+	run(languageId: string, sourceCode: string, input: string, options: RunOptions): Promise<RunResult> {
+		return this.queue.run(() => this.execute(languageId, sourceCode, input, options));
 	}
 
-	private async execute(languageId: string, sourceCode: string, input: string, groupId?: string): Promise<RunResult> {
+	private async execute(languageId: string, sourceCode: string, input: string, {runGroupId: groupId, cancelled}: RunOptions): Promise<RunResult> {
+		if (cancelled?.()) return {status: "CANCEL", input};
 		if (groupId && this.failedGroups.has(groupId)) return {status: "CE", input};
-		await this.submit(languageId, sourceCode, input);
+		if (!await this.submit(languageId, sourceCode, input, cancelled)) return {status: "CANCEL", input};
 
 		for (let attempt = 0; attempt < MAX_POLLS; attempt++) {
 			await sleep(POLL_INTERVAL_MS / 10);
@@ -65,7 +66,7 @@ class CustomTestQueue {
 	}
 
 	/** サイトの画面や閉じたタブの実行が残っていると断られるので、終わるのを待って送り直す。 */
-	private async submit(languageId: string, sourceCode: string, input: string): Promise<void> {
+	private async submit(languageId: string, sourceCode: string, input: string, cancelled?: () => boolean): Promise<boolean> {
 		const body = buildQueryString({
 			"data.LanguageId": languageId,
 			sourceCode,
@@ -74,13 +75,16 @@ class CustomTestQueue {
 		});
 		let rejection = "";
 		for (let attempt = 0; attempt < MAX_SUBMITS; attempt++) {
-			const {text} = await this.site.send({
+			if (cancelled?.()) return false;
+			const {text, status} = await this.site.send({
+				timeoutMs: 30_000,
 				url: `${this.baseUrl}/submit/json`,
 				method: "POST",
 				headers: {"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"},
 				body,
 			});
-			if (!text) return;
+			if (status !== 200) throw new Error(`AtCoder HTTP ${status}`);
+			if (!text) return true;
 			rejection = text;
 			await this.waitUntilFinished();
 		}
@@ -96,7 +100,8 @@ class CustomTestQueue {
 	}
 
 	private async fetchStatus(): Promise<CustomTestResponse> {
-		const response = await this.site.send({url: `${this.baseUrl}/json?reload=true`});
+		const response = await this.site.send({timeoutMs: 30_000, url: `${this.baseUrl}/json?reload=true`});
+		if (response.status !== 200) throw new Error(`AtCoder HTTP ${response.status}`);
 		return JSON.parse(response.text) as CustomTestResponse;
 	}
 }
@@ -116,7 +121,7 @@ class AtCoderRunner implements CodeRunner {
 	}
 
 	run(sourceCode: string, input: string, options: RunOptions): Promise<RunResult> {
-		return this.queue.run(this.language.id, sourceCode, input, options.runGroupId);
+		return this.queue.run(this.language.id, sourceCode, input, options);
 	}
 }
 

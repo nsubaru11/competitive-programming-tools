@@ -1,3 +1,4 @@
+import {environmentColumns} from "@features/easy-test/environment";
 import {describe, expect, mock, test} from "bun:test";
 import {LocalRunnerClient} from "@application/execution/local-runner";
 import {type CodeRunner, RunnerCatalogService} from "@application/execution/runner-catalog";
@@ -702,4 +703,10 @@ describe("Easy Test の結果の表示", () => {
 		expect(memoryCell({allocatedMemory: 2048})).toBe("2048 KB (easyTest.allocated)");
 		expect(memoryCell({})).toBe("");
 	});
+});
+
+test("実行環境を言語・処理系・接続先に分け、入れ子の括弧を保つ", () => {
+	expect(environmentColumns("C++ IOI-Style(GNU++20) (GCC 14.2.0) [AtCoder]")).toEqual(["C++ IOI-Style(GNU++20)", "GCC 14.2.0", "AtCoder"]);
+	expect(environmentColumns("cLay (cLay 20250308-1 (GCC 15.2.0)) [AtCoder]")).toEqual(["cLay", "cLay 20250308-1 (GCC 15.2.0)", "AtCoder"]);
+	expect(environmentColumns("Java 24 [localhost:8080]")).toEqual(["Java", "24", "localhost:8080"]);
 });

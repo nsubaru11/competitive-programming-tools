@@ -59,7 +59,7 @@ export class PyodideRunnerProvider implements RunnerProvider {
 		const {name, baseUrl, integrity} = runnerCatalog.pyodide;
 		const thread = new WorkerThread({create: createWorker, load: {type: "load", baseUrl, integrity, setup: SETUP_CODE}, timeLimitMs});
 		this.runner = new BrowserRunner("browser:pyodide", `${name} [Pyodide]`,
-			(source, input) => thread.run(source, input), () => thread.preload());
+			(source, input, options) => thread.run(source, input, options), () => thread.preload());
 	}
 
 	async runnersFor({family}: JudgeLanguage): Promise<readonly CodeRunner[]> {

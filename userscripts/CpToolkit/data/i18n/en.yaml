@@ -370,6 +370,25 @@ submissionHelper.foldOnPaste: "Fold the outermost blocks and comments after past
 easyTest.submitChanged: Submission canceled because the source, task, language or runner changed. The test results are still available.
 easyTest.title: Easy Test+
 easyTest.description: Run sample tests from the task page and submit when they all pass.
+easyTest.externalEnabled: "Allow code to be sent to public services and added URLs"
+easyTest.retry: "Try another automatic runner after an internal error"
+easyTest.conflict: "Settings changed elsewhere. Check the latest order and try again."
+easyTest.damaged: "Invalid runner settings. Public services and added URLs are blocked."
+easyTest.restoreOrder: "Restore defaults including external services"
+easyTest.deleteUrl: "Delete"
+easyTest.stop: "Stop tests"
+easyTest.later: "Deprioritized after failure (~{minutes} min left)"
+easyTest.skipped: "Skipped runners missing required libraries."
+easyTest.blocked: "Public services and added URLs are blocked."
+easyTest.preferred: "Selected by priority"
+easyTest.manual: "Manual"
+easyTest.pending: "Not loaded"
+easyTest.connected: "Connected"
+easyTest.editUrl: "Edit URL"
+easyTest.saveUrl: "Save"
+easyTest.checkUrl: "Check connection"
+easyTest.connectFailed: "Connection failed"
+easyTest.unavailable: "Unavailable"
 easyTest.order: Automatic runner priority
 easyTest.orderLanguage: Language
 easyTest.enableRunner: "Enable for automatic runs"

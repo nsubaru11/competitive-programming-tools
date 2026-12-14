@@ -261,7 +261,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 ### 4.6 実行・提出の補助
 
 > **⚠️ 重要：Easy Test+ は、設定を変えなくても、コードと入力を外部のサービスへ送ります。**
-> 自動選択の既定の優先順には、[Compiler Explorer](https://godbolt.org/)、[Judge0](https://ce.judge0.com/)、[PaizaIO](https://paiza.io/)、[Wandbox](https://wandbox.org/) が含まれます。送りたくないサービスは、「Easy Test+ の設定」で言語ごとに「外す」を押してから使ってください。
+> 自動選択の既定の優先順には、[Compiler Explorer](https://godbolt.org/)、[Judge0](https://ce.judge0.com/)、[PaizaIO](https://paiza.io/)、[Wandbox](https://wandbox.org/) が含まれます。「Easy Test+ の設定」で「公開サービスと追加 URL へのコード送信を許可する」をオフにすると、そのサイトの全言語でこれらの送信先を使いません。連携サーバーと AtCoder のコードテストは対象外です。
 
 <table>
 <thead>
@@ -299,12 +299,12 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 ## 6. 外部との通信
 
 > **⚠️ 重要：Easy Test+ は、設定を変えなくても、コードと入力を外部のサービスへ送ります。**
-> 自動選択の既定の優先順には、[Compiler Explorer](https://godbolt.org/)、[Judge0](https://ce.judge0.com/)、[PaizaIO](https://paiza.io/)、[Wandbox](https://wandbox.org/) が含まれます。送りたくないサービスは、「Easy Test+ の設定」で言語ごとに「外す」を押してから使ってください。
+> 自動選択の既定の優先順には、[Compiler Explorer](https://godbolt.org/)、[Judge0](https://ce.judge0.com/)、[PaizaIO](https://paiza.io/)、[Wandbox](https://wandbox.org/) が含まれます。「Easy Test+ の設定」で「公開サービスと追加 URL へのコード送信を許可する」をオフにすると、そのサイトの全言語でこれらの送信先を使いません。連携サーバーと AtCoder のコードテストは対象外です。
 
 このスクリプトは、作者のサーバーへ情報を送りません。AtCoder などの表示中のサイトのほかに、次の場合だけ外部と通信します。
 
 - **連携サーバー**（[Local Runner](../../local-runner/README.md) など、設定した URL のサーバー）は、コードの変換・実行に使います。Easy Test+ で事前コンパイルが有効で、連携サーバーが実行先に選ばれている場合は、編集中のコードも送ります。
-- **Compiler Explorer・Judge0・PaizaIO・Wandbox** には、Easy Test+ で実行先に選ばれたときにコードと入力を送ります。4つとも既定の優先順に含まれ、内部エラー後の再試行で送ることもあります。「外す」で自動の送信先から除けます。外した実行先も、手動で指定した場合は送ります。Wandbox のコンパイラ一覧は、手動で読み込むとき、自分で保存した優先順に含まれるとき、ほかに使える実行先がないとき、前回の指定を復元するときに取得し、24時間保存します。
+- **Compiler Explorer・Judge0・PaizaIO・Wandbox** には、Easy Test+ で実行先に選ばれたときにコードと入力を送ります。4つとも既定の優先順に含まれ、内部エラー後の再試行で送ることもあります。「外す」で自動の送信先から除けます。外した実行先も、手動で指定した場合は送ります。Wandbox のコンパイラ一覧は、手動で読み込むとき、自動選択や再試行で必要になったとき、前回の指定を復元するときに取得し、24時間保存します。
 - **自分で追加したサーバー** には、その言語の実行先に選ばれたときにコードと入力を送ります。
 - **jsDelivr** から、解説の数式とコードの表示に使う KaTeX と Prettify、ブラウザでの実行に使う Pyodide、TypeScript、ruby.wasm、Compiler Explorer と Wandbox の C++ で使う AtCoder Library を、必要なときだけ取得します。
 - **Easy Test+** は、AOJ では入出力例を取得するために、問題の番号をサンプルの API（judgedat.u-aizu.ac.jp）へ送ります。

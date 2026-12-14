@@ -1,7 +1,7 @@
 import type {MessageKey} from "@catalog/messages";
 import {parseAllowableError, type RunOptions, type RunResult, type TestCase} from "@domain/execution/result";
-import {readRunnerOrders} from "@domain/execution/runner-order";
-import {normalizeOptions, option} from "@domain/settings/option";
+import {runnerPolicy} from "@domain/execution/runner-order";
+import {option} from "@domain/settings/option";
 import {featureToastPlaceOption} from "@domain/settings/toast-place";
 import type {CodeRunner} from "@application/execution/runner-catalog";
 import {type EnvironmentView, RunnerSelection} from "@application/execution/runner-selection";
@@ -14,6 +14,7 @@ import {h, injectStyle} from "@ui/element";
 import {showActionWarning} from "@ui/toast/toast";
 import css from "./easy-test.css" with {type: "text"};
 import resultRowCss from "./result-row.css" with {type: "text"};
+import {environmentOption, replaceEnvironments} from "./environment";
 import {SavedCodes} from "./saved-code";
 import {SiteButtons} from "./site-buttons";
 import {createResultRow, createResultView, createTestPanel, type TestPanel, toneOf} from "./views";
@@ -21,7 +22,9 @@ import {createResultRow, createResultView, createTestPanel, type TestPanel, tone
 const PRECOMPILE_DELAY_MS = 180;
 
 const featureOptions = {
-	runnerOrder: option.text("{}", "easyTest.order", {validate: value => readRunnerOrders(value) !== undefined}),
+	runnerOrder: option.text("{}", "easyTest.order"),
+	external: option.boolean(true, "easyTest.externalEnabled"),
+	retry: option.boolean(true, "easyTest.retry"),
 	precompile: option.boolean(true, "easyTest.precompile"),
 	savedCodeLimit: option.number(10, "easyTest.savedCodeLimit", {min: 0, integer: true}),
 	allowableError: option.text("1e-6", "easyTest.allowableError", {
@@ -58,13 +61,17 @@ class EasyTest {
 		this.site = site;
 		this.context = context;
 		const {options, state, translate, openSettings, runners} = context;
+		const policy = runnerPolicy(() => context.storedOptions("easy-test"));
 		this.selection = new RunnerSelection(() => site.language(), runners, state, {
 			site: context.judge?.id ?? "",
+			external: () => policy().external,
+			retry: () => policy().retry,
+			source: () => site.sourceCode(),
 			linkedServer: () => context.localRunner.endpointUrl,
 			// 設定画面で変えた順を次のテストから使うので、起動時の値は使わない
 			priority: ({family}) => {
-				const {runnerOrder} = normalizeOptions(featureOptions, context.storedOptions("easy-test"));
-				const orders = readRunnerOrders(runnerOrder) ?? {};
+				const {orders} = policy();
+				if (!orders) return ["local", "judge", "browser"];
 				return family !== null && Object.hasOwn(orders, family) ? orders[family] : undefined;
 			},
 		});
@@ -116,7 +123,7 @@ class EasyTest {
 		void this.refreshEnvironment();
 		this.site.labelSourceInput?.(this.context.translate("easyTest.sourceInput"));
 		this.mount();
-		if (this.context.options.precompile) this.watchSource();
+		this.watchSource();
 		this.registerShortcuts();
 	}
 
@@ -146,6 +153,9 @@ class EasyTest {
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const prepare = (): void => {
 			const code = this.site.sourceCode();
+			if (this.selection.stale) return;
+			if (!this.activeRuns) this.selection.select(this.environmentView);
+			if (!this.context.options.precompile) return;
 			const runner = this.selection.local();
 			if (code) void runner?.prepare?.(code)?.catch(() => undefined);
 		};
@@ -180,17 +190,29 @@ class EasyTest {
 		const {environment} = this.panel;
 		const explicit = this.selection.explicit;
 		const automatic = this.selection.automatic;
-		const options = candidates.map(({id, label}) => h("option", {value: id, textContent: label}));
-		if (automatic) options.unshift(h("option", {value: "", textContent: this.context.translate("easyTest.autoRunner") + " — " + automatic.label}));
+		const t = this.context.translate;
+		const skipped = this.selection.automaticCandidates[0]?.id !== automatic?.id;
+		const reason = explicit ? t("easyTest.manual") : skipped ? t("easyTest.skipped") : t("easyTest.preferred");
+		const options = candidates.filter(item => !item.backgroundList && !(item.resolve && item.kind === "wandbox")).map(item => {
+			const remaining = this.context.runners.remaining(item);
+			const status = remaining > 0 ? t("easyTest.later").replace("{minutes}", String(Math.ceil(remaining / 60_000)))
+				: item.resolve ? t("easyTest.pending") : item.kind === "local" ? t("easyTest.connected") : "";
+			return environmentOption(item.id, item.label, "", status);
+		});
+		if (automatic) options.unshift(environmentOption("", automatic.label, t("easyTest.autoRunner"), skipped ? t("easyTest.skipped") : ""));
 		else options.push(h("option", {value: "", textContent: this.context.translate("easyTest.noEnvironment")}));
 		if (explicit && !candidates.some(({id}) => id === explicit)) {
 			options.push(h("option", {value: explicit, textContent: explicit + " — " + this.context.translate("easyTest.noEnvironment")}));
 		}
-		if (!candidates.some(candidate => candidate.kind === "wandbox")) {
+		if (this.selection.external && !candidates.some(candidate => candidate.kind === "wandbox" && !candidate.resolve)) {
 			options.push(h("option", {value: "load-wandbox", textContent: this.context.translate("easyTest.loadWandbox")}));
 		}
 		options.push(h("option", {value: "refresh", textContent: this.context.translate("easyTest.refresh")}));
-		environment.replaceChildren(...options);
+		environment.title = [reason, !this.selection.external && t("easyTest.blocked")].filter(Boolean).join(" · ");
+		if (environment.options.length !== options.length || options.some((item, i) =>
+			item.value !== environment.options[i]?.value || item.title !== environment.options[i]?.title || item.textContent !== environment.options[i]?.textContent)) {
+			replaceEnvironments(environment, options);
+		}
 		environment.value = explicit ?? "";
 		this.currentRunner = selected ?? "";
 		this.updateRunnable();
@@ -248,15 +270,22 @@ class EasyTest {
 	}
 
 	private execute(testCase: TestCase, options: RunOptions, snapshot: RunSnapshot): Execution {
-		this.savedCodes.save(snapshot.task, snapshot.source);
-
-		const view = createResultView(this.context.translate);
-		const tab = this.dock.addTab(`#${this.session.nextNumber()} ${testCase.title}`, view.element, {closable: true});
+		if (!options.runGroupId) this.savedCodes.save(snapshot.task, snapshot.source);
+		const pane = h("div");
+		let view: ReturnType<typeof createResultView> | undefined;
+		let completed: RunResult | undefined;
+		const tab = this.dock.addTab(`#${this.session.nextNumber()} ${testCase.title}`, pane, {closable: true, onSelect: () => {
+			if (view) return;
+			view = createResultView(this.context.translate);
+			pane.append(view.element);
+			if (completed) view.show(completed);
+		}});
 		const result = this.session.start(testCase, snapshot.source, snapshot.runner, snapshot.allowableError, options);
 		void result.then((value) => {
 			// 失敗した実行先は後ろに回るので、次のテストで選ぶ環境を選び直す
 			if (value.switched || value.status === "IE") this.selection.select(this.environmentView);
-			view.show(value);
+			completed = value;
+			view?.show(value);
 			const tone = toneOf(value.status);
 			if (tone) tab.setTone(tone);
 		});
@@ -297,19 +326,27 @@ class EasyTest {
 			return false;
 		}
 		if (!this.matches(snapshot)) { this.changed(); return false; }
+		this.savedCodes.save(snapshot.task, snapshot.source);
 		const runGroupId = crypto.randomUUID();
 		const executions = samples.map((sample) => this.execute(sample, {runGroupId}, snapshot));
 		// 次に開いたときは、このテストの先頭の結果から見られるようにする
 		executions[0]?.tab.select();
 		const row = createResultRow(samples.length, this.context.translate("settings.close"), () => {
+			this.session.stop(runGroupId);
 			for (const {tab} of executions) tab.close();
 			onClose?.();
 		});
+		const stop = h("button", {type: "button", className: "cp-et-stop", textContent: this.context.translate("easyTest.stop"), onclick: () => {
+			this.session.stop(runGroupId);
+			onClose?.();
+		}});
+		row.element.append(stop);
 		this.resultList.prepend(row.element);
 		// 開始の状態を一度確定させる。描画の前に結果がそろうと、進捗のバーが伸びる動きが出ない
 		row.element.getBoundingClientRect();
 		for (const {result, tab} of executions) row.track(result, () => tab.show());
 		const results = await Promise.all(executions.map(({result}) => result));
+		stop.remove();
 		row.showElapsed(performance.now() - startedAt);
 		if (onClose && results.some(result => result.switched)) {
 			this.warn("easyTest.switched");
@@ -356,7 +393,7 @@ export const easyTest = defineFeature({
 	],
 	phase: "ready",
 	options: featureOptions,
-	liveOptions: ["runnerOrder"],
+	liveOptions: ["runnerOrder", "external", "retry"],
 	async start(context) {
 		const site = await context.judgeSite();
 		if (!site) return;

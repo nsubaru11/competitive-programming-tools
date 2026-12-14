@@ -50,6 +50,17 @@ describe("resultNotifier", () => {
 		return {services, sent, site, state, ticker};
 	}
 
+	test("停止後に届いた結果で通知や保留一覧を更新しない", async () => {
+		const pending = Promise.withResolvers<string>();
+		const {services, sent, state} = openSubmissions(() => statusJson("AC"));
+		const stop = await run(resultNotifier, {...services, site: {send: async () => ({status: 200, text: await pending.promise})}});
+		stop?.();
+		pending.resolve(statusJson("AC"));
+		await flush();
+		expect(sent).toHaveLength(0);
+		expect(state.get("result-notifier:pending")).toHaveLength(1);
+	});
+
 	test("別のタブから空の一覧が届いても時計を起動しない", async () => {
 		const {services, state, ticker} = openSubmissions(() => statusJson("AC"));
 		document.body.replaceChildren();

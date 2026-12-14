@@ -19,7 +19,7 @@ export type DockTab = {
 };
 
 export type Dock = {
-	addTab(label: string, content: HTMLElement, options?: {closable?: boolean}): DockTab;
+	addTab(label: string, content: HTMLElement, options?: {closable?: boolean; onSelect?: () => void}): DockTab;
 	toggle(): void;
 	/** 開閉の状態やタブは残したまま、画面から隠す。 */
 	setHidden(hidden: boolean): void;
@@ -29,6 +29,7 @@ export type Dock = {
 type DockEntry = {
 	readonly tab: HTMLElement;
 	readonly pane: HTMLElement;
+	readonly onSelect: (() => void) | undefined;
 };
 
 /** 画面下部の開閉できるパネル。サイトの CSS に左右されないよう Shadow DOM に作る。 */
@@ -73,6 +74,7 @@ export function createDock({css, toggleLabel, closeLabel}: DockOptions): Dock {
 	let active: DockEntry | undefined;
 	const activate = (next: DockEntry | undefined): void => {
 		active = next;
+		next?.onSelect?.();
 		for (const entry of entries) {
 			entry.tab.dataset.active = String(entry === next);
 			entry.pane.hidden = entry !== next;
@@ -80,10 +82,10 @@ export function createDock({css, toggleLabel, closeLabel}: DockOptions): Dock {
 	};
 
 	return {
-		addTab(label, pane, {closable = false} = {}) {
+		addTab(label, pane, {closable = false, onSelect} = {}) {
 			// 閉じるボタンを中に持つので、タブ全体ではなくラベルをボタンにして、キーボードで選べるようにする
 			const tab = h("div", {className: "dock-tab"}, h("button", {type: "button", className: "dock-tab-label", textContent: label}));
-			const entry = {tab, pane};
+			const entry = {tab, pane, onSelect};
 			const select = (): void => activate(entry);
 			const show = (): void => {
 				setOpen(true);

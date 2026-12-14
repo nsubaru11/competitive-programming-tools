@@ -22,6 +22,15 @@ export class RunnerFailures {
 		this.now = now;
 	}
 
+	remaining(key: string): number {
+		return Math.max(0, (this.read()[key] ?? 0) - this.now());
+	}
+
+	snapshot(): ReadonlySet<string> {
+		const now = this.now();
+		return new Set(Object.entries(this.read()).filter(([, until]) => until > now).map(([key]) => key));
+	}
+
 	has(key: string): boolean {
 		return (this.read()[key] ?? 0) > this.now();
 	}

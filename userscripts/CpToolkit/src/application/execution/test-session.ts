@@ -1,5 +1,6 @@
 import type {RunOptions, RunResult, TestCase} from "@domain/execution/result";
 import type {CodeRunner, RunnerCatalogService} from "./runner-catalog";
+import {SampleBatch} from "./sample-batch";
 import type {RunnerSelection} from "./runner-selection";
 
 export interface TestSessionListener {
@@ -19,6 +20,11 @@ export class TestSession {
 	private pendingSubmit: object | null = null;
 	private count = 0;
 	private active = 0;
+	private readonly groups = new Map<string, {batch: SampleBatch; changed: () => boolean; candidates: readonly CodeRunner[]; firstId: string; pending: number}>();
+
+	stop(id: string): void {
+		this.groups.get(id)?.batch.stop();
+	}
 
 	constructor(runners: RunnerCatalogService, selection: RunnerSelection, listener: TestSessionListener) {
 		this.runners = runners;
@@ -54,19 +60,22 @@ export class TestSession {
 			...(allowableError === undefined ? {} : {allowableError}),
 			...extra,
 		};
-		let candidates: readonly CodeRunner[];
-		let firstId = runnerId;
-		if (this.selection.explicit) {
-			// 手動で指定した実行環境は、結果にかかわらず、その環境だけで実行する
-			candidates = this.selection.candidates.filter(({id}) => id === runnerId);
-		} else {
-			// 自動選択では、使っているライブラリが無い実行先を除く。どれにも無ければ、そのまま試す
-			const all = this.selection.automaticCandidates;
-			const supported = all.filter(runner => runner.supports?.(code) !== false);
-			candidates = supported.length > 0 ? supported : all;
-			if (!candidates.some(({id}) => id === runnerId)) firstId = candidates[0]?.id ?? runnerId;
+		const id = options.runGroupId;
+		let group = id ? this.groups.get(id) : undefined;
+		if (!group) {
+			const manual = this.selection.explicit;
+			const available = manual ? this.selection.candidates.filter(item => item.id === runnerId) : this.selection.supported(code);
+			const firstId = available.some(item => item.id === runnerId) ? runnerId : available[0]?.id ?? runnerId;
+			const candidates = this.selection.retry ? available : available.filter(item => item.id === firstId);
+			group = {batch: new SampleBatch(), changed: this.selection.guard(), candidates, firstId, pending: 0};
+			if (id) this.groups.set(id, group);
 		}
-		return this.runners.test(candidates, firstId, code, testCase, options).finally(() => {
+		const current = group;
+		current.pending++;
+		return this.runners.test(group.candidates, group.firstId, code, testCase, {
+			...options, onStop: listener => current.batch.onStop(listener), cancelled: () => current.batch.isStopped || current.changed() || !!extra.cancelled?.(),
+		}, id ? group.batch : undefined).finally(() => {
+			if (--current.pending === 0 && id) this.groups.delete(id);
 			if (--this.active === 0) this.listener.onBusyChange();
 		});
 	}

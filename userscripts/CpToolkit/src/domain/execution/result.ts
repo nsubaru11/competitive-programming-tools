@@ -18,6 +18,8 @@ export type RunOptions = {
 	readonly allowableError?: number;
 	/** 同時に実行するサンプルの組。コンパイルエラーの再実行を省くために使う。 */
 	readonly runGroupId?: string;
+	readonly onStop?: (listener: () => void) => () => void;
+	readonly cancelled?: () => boolean;
 };
 
 export type RunResult = {

@@ -371,6 +371,25 @@ submissionHelper.foldOnPaste: 貼り付け後に、いちばん外側のブロ�
 easyTest.submitChanged: テスト中に提出内容または実行環境が変わったため、提出を取り消しました。結果はテスト欄で確認できます。
 easyTest.title: Easy Test+
 easyTest.description: 問題ページでサンプルを実行し、すべて通ったらそのまま提出できます。
+easyTest.externalEnabled: "公開サービスと追加 URL へのコード送信を許可する"
+easyTest.retry: "自動選択で内部エラーになったら別の実行先を試す"
+easyTest.conflict: "ほかの画面で設定が変更されました。最新の設定を確認してやり直してください。"
+easyTest.damaged: "優先順を読み込めないため、公開サービスと追加 URL を停止しました。"
+easyTest.restoreOrder: "外部サービスを含む既定の順に戻す"
+easyTest.deleteUrl: "削除"
+easyTest.stop: "テストを中止"
+easyTest.later: "失敗のため後回し（残り約 {minutes} 分）"
+easyTest.skipped: "必要なライブラリがないため候補を飛ばしました。"
+easyTest.blocked: "公開サービスと追加 URL への送信は停止中です。"
+easyTest.preferred: "優先順で選択"
+easyTest.manual: "手動指定"
+easyTest.pending: "未取得"
+easyTest.connected: "接続済み"
+easyTest.editUrl: "URL を編集"
+easyTest.saveUrl: "保存"
+easyTest.checkUrl: "接続確認"
+easyTest.connectFailed: "接続できませんでした"
+easyTest.unavailable: "利用不可"
 easyTest.order: 自動選択の優先順
 easyTest.orderLanguage: 対象の言語
 easyTest.enableRunner: "自動で使う"

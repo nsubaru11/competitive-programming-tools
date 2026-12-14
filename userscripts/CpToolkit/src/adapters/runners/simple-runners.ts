@@ -44,7 +44,7 @@ class PaizaRunner implements CodeRunner {
 		return this.language !== "cpp" || (!usesAcl(sourceCode) && !usesBoost(sourceCode));
 	}
 
-	async run(sourceCode: string, input: string): Promise<RunResult> {
+	async run(sourceCode: string, input: string, options: RunOptions): Promise<RunResult> {
 		let {id, status} = await this.request<PaizaCreated>("create", {
 			source_code: sourceCode,
 			language: this.language,
@@ -56,8 +56,10 @@ class PaizaRunner implements CodeRunner {
 		for (let check = 0; status === "running"; check++) {
 			if (check === PAIZA_MAX_STATUS_CHECKS) throw new Error("PaizaIO timed out.");
 			await sleep(PAIZA_STATUS_INTERVAL_MS);
+			if (options.cancelled?.()) return {status: "CANCEL", input};
 			({status} = await this.request<PaizaStatus>("get_status", {id}));
 		}
+		if (options.cancelled?.()) return {status: "CANCEL", input};
 		const details = await this.request<PaizaDetails>("get_details", {id});
 		const measured = {execTime: Number(details.time) * 1000, memory: Number(details.memory) / 1000, input};
 		if (details.build_result === "failure") {
@@ -84,8 +86,8 @@ class PaizaRunner implements CodeRunner {
 		const base = `${runnerCatalog.paiza.apiBase}/${path}`;
 		const data = buildQueryString({...query, api_key: "guest"});
 		const response = await this.http.send(method === "POST"
-			? {url: base, method, headers: {"Content-Type": "application/x-www-form-urlencoded"}, body: data}
-			: {url: base + "?" + data, method});
+			? {url: base, method, timeoutMs: 20_000, headers: {"Content-Type": "application/x-www-form-urlencoded"}, body: data}
+			: {url: base + "?" + data, method, timeoutMs: 10_000});
 		if (response.status !== 200) throw new Error(`PaizaIO HTTP ${response.status}`);
 		return JSON.parse(response.text) as T;
 	}
@@ -153,6 +155,12 @@ class LocalCodeRunner implements CodeRunner {
 }
 
 export class LocalRunnerProvider implements RunnerProvider {
+	readonly background = "local";
+
+	get address(): string | null {
+		const url = this.client.endpointUrl;
+		return url && URL.canParse(url) ? new URL(url).host : null;
+	}
 	private readonly client: LocalRunnerClient;
 
 	constructor(client: LocalRunnerClient) {

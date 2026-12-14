@@ -1,4 +1,4 @@
-import {type RunnerTarget, targetKey} from "@domain/execution/runner-order";
+import {FALLBACK, isActive, type RunnerTarget, targetKey} from "@domain/execution/runner-order";
 import type {JudgeLanguage} from "@domain/execution/result";
 import {isRecordOf, isString} from "@domain/validation/guards";
 import {type KeyValueStore, readStored} from "@application/ports/key-value-store";
@@ -18,6 +18,9 @@ export type RunnerSelectionSettings = {
 	readonly priority?: (language: JudgeLanguage) => readonly RunnerTarget[] | undefined;
 	/** 手動の指定を分けて保存する単位。言語の識別子はサイトどうしで重なるので、サイトの識別子を渡す。 */
 	readonly site?: string;
+	readonly external?: () => boolean;
+	readonly retry?: () => boolean;
+	readonly source?: () => string;
 	/** 連携サーバーの URL。変わったら候補を取り直す。 */
 	readonly linkedServer?: () => string | null;
 };
@@ -48,7 +51,25 @@ export class RunnerSelection {
 	}
 
 	get candidates(): readonly CodeRunner[] {
-		return this.current;
+		return this.settings.external?.() === false ? this.current.filter(runner => this.allowed(runner.kind)) : this.current;
+	}
+
+	private allowed(kind: string): boolean {
+		return this.settings.external?.() !== false || FALLBACK.some(item => item === kind);
+	}
+
+	get external(): boolean {
+		return this.settings.external?.() !== false;
+	}
+
+	get retry(): boolean {
+		return this.settings.retry?.() !== false;
+	}
+
+	supported(source: string): readonly CodeRunner[] {
+		const all = this.automaticCandidates;
+		const supported = all.filter(runner => runner.supports?.(source) !== false);
+		return supported.length ? supported : all;
 	}
 
 	/** 手動で指定した実行環境。候補の読み込みの前後で値が変わらないよう、保存した値と設定だけから決める。 */
@@ -60,6 +81,7 @@ export class RunnerSelection {
 		const saved = selections[this.key(language)] ?? (legacy && PORTABLE_SELECTION.test(legacy) ? legacy : undefined);
 		// 追加した URL を優先順から外したら、その指定は使わない
 		if (saved?.startsWith("url:") && !this.order(language).some(target => targetKey(target) === saved)) return undefined;
+		if (saved && !this.allowed(saved.split(":")[0]! === "atcoder" ? "judge" : saved.split(":")[0]!)) return undefined;
 		return saved;
 	}
 
@@ -70,7 +92,7 @@ export class RunnerSelection {
 	}
 
 	get automatic(): CodeRunner | undefined {
-		return this.automaticCandidates[0];
+		return this.supported(this.settings.source?.() ?? "")[0];
 	}
 
 	/** 事前コンパイルする実行環境。選んでいるのが連携サーバーのときだけで、ほかは undefined。 */
@@ -106,15 +128,18 @@ export class RunnerSelection {
 		const language = this.language();
 		if (!language || !this.loaded || this.requested !== this.signature() || this.explicit || busy()) return;
 		const generation = ++this.generation;
-		const candidates = await this.runners.candidates(language, this.order(language), this.usesWandbox(language));
+		const candidates = await this.runners.candidates(language, this.order(language), false);
 		if (generation !== this.generation || this.language()?.id !== language.id || this.explicit || busy()) return;
-		this.current = [...candidates, ...this.current.filter(runner => runner.kind === "wandbox" && !candidates.some(item => item.kind === "wandbox"))];
+		const expanded = this.current.filter(item => item.kind === "wandbox" && !item.resolve);
+		this.current = expanded.length && this.external
+			? [...candidates.filter(item => item.kind !== "wandbox"), ...expanded] : candidates;
+		this.completeList(view, generation);
 		this.select(view);
 	}
 
 	select(view: EnvironmentView): void {
 		const selected = this.explicit ?? this.automatic?.id;
-		view.show(this.current, selected);
+		view.show(this.candidates, selected);
 		const runner = this.current.find(candidate => candidate.id === selected);
 		void runner?.preload?.().catch(() => undefined);
 	}
@@ -135,17 +160,32 @@ export class RunnerSelection {
 	}
 
 	private order(language: JudgeLanguage): readonly RunnerTarget[] {
-		return this.settings.priority?.(language) ?? this.runners.defaultOrder(language);
+		return (this.settings.priority?.(language) ?? this.runners.defaultOrder(language))
+			.filter(target => isActive(target) && this.allowed(targetKey(target)));
 	}
 
-	/** 利用者が優先順に入れた Wandbox は、ほかの候補と一緒に読み込む。 */
-	private usesWandbox(language: JudgeLanguage): boolean {
-		return this.settings.priority?.(language)?.includes("wandbox") === true;
+	private completeList(view: EnvironmentView, generation: number): void {
+		for (const candidate of this.current) {
+			void candidate.backgroundList?.then(items => {
+				if (generation !== this.generation || this.requested !== this.signature()) return;
+				this.current = this.current.flatMap(item => item === candidate ? items : [item]);
+				this.select(view);
+			});
+		}
+	}
+
+	get stale(): boolean {
+		return this.requested !== this.signature();
+	}
+
+	guard(): () => boolean {
+		const initial = this.requested;
+		return () => initial !== this.signature();
 	}
 
 	private signature(): string | undefined {
 		const language = this.language();
-		return language ? JSON.stringify([language.id, this.order(language), this.settings.linkedServer?.()]) : undefined;
+		return language ? JSON.stringify([language.id, this.order(language), this.settings.linkedServer?.(), this.settings.external?.(), this.retry]) : undefined;
 	}
 
 	private selections(): Readonly<Record<string, string>> {
@@ -153,11 +193,12 @@ export class RunnerSelection {
 	}
 
 	private async load(language: JudgeLanguage | null, view: EnvironmentView, generation: number, includeWandbox: boolean): Promise<void> {
-		const deferred = includeWandbox || this.explicit?.startsWith("wandbox:") === true || (language !== null && this.usesWandbox(language));
-		const candidates = language ? await this.runners.candidates(language, this.order(language), deferred) : [];
+		const deferred = this.allowed("wandbox") && (includeWandbox || this.explicit?.startsWith("wandbox:") === true);
+		const candidates = language ? await this.runners.candidates(language, this.order(language), deferred, this.explicit) : [];
 		if (generation !== this.generation || this.language()?.id !== language?.id) return;
 		this.current = candidates;
 		this.loaded = true;
+		this.completeList(view, generation);
 		this.select(view);
 	}
 }

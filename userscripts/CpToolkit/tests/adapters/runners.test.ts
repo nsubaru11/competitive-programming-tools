@@ -422,6 +422,22 @@ describe("Pyodide", () => {
 		expect(fake.loads()).toBe(2);
 	});
 
+	test("中止したら制限時間を待たずに実行中のスレッドを終了する", async () => {
+		const fake = fakeWorkers(0, true);
+		const runner = await runnerFor(fake);
+		await runner.preload?.();
+		let stopped = false;
+		const pending = runner.run("while True: pass", "", {
+			cancelled: () => stopped,
+			onStop(listener) {
+				const timer = setTimeout(() => { stopped = true; listener(); }, 0);
+				return () => clearTimeout(timer);
+			},
+		});
+		expect(await pending).toMatchObject({status: "CANCEL"});
+		expect(fake.terminated()).toBe(1);
+	});
+
 	test("時間内に終わらないコードは、スレッドを終了して TLE にする", async () => {
 		const fake = fakeWorkers(0, true);
 		expect(await (await runnerFor(fake, 5)).run("while True: pass", "", {})).toMatchObject({status: "TLE", execTime: 5});
@@ -466,12 +482,14 @@ describe("ブラウザ内の JavaScript", () => {
 	});
 
 	test("JavaScript と TypeScript を同時に実行しても、どちらも結果を返す", async () => {
+		let transforms = 0;
 		const create = (): RunnerWorker => {
 			const worker: RunnerWorker = {
 				onmessage: null,
 				onerror: null,
 				terminate: () => undefined,
 				postMessage(request) {
+					if (request.type === "run" && request.input === "" && request.source === "shared") transforms++;
 					const data: WorkerResponse = request.type === "load" ? {type: "ready"}
 						: {type: "result", status: "OK", exitCode: "0", output: request.source, error: ""};
 					setTimeout(() => worker.onmessage?.({data}), 1);
@@ -484,6 +502,8 @@ describe("ブラウザ内の JavaScript", () => {
 			(await provider.runnersFor({id: "1", label: family, family}))[0]!));
 		const results = await Promise.all(runners.map((runner, index) => runner.run(`code ${index}`, "", {})));
 		expect(results.map(result => result.status)).toEqual(["OK", "OK"]);
+		await Promise.all(["1", "2", "3", "4"].map(input => runners[1]!.run("shared", input, {})));
+		expect(transforms).toBe(1);
 	});
 
 	test("言語ごとに、対応する実行先を返す", async () => {

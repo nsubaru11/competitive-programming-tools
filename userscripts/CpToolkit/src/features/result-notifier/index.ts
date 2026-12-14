@@ -48,6 +48,7 @@ export const resultNotifier = defineFeature({
 		let stopTicker: (() => void) | null = null;
 
 		const poll = (): void => {
+			if (controller.signal.aborted) return;
 			const now = Date.now();
 			const submissions = pending.list(now);
 			if (submissions.length === 0) {
@@ -61,12 +62,13 @@ export const resultNotifier = defineFeature({
 			if (checking || !pending.claimPoll(now, source.intervalMs)) return;
 			checking = true;
 			void source.check(submissions).then((outcome) => {
+				if (controller.signal.aborted) return true;
 				report(submissions, outcome);
 				return outcome.ok;
 			}).catch(() => false).then((succeeded) => {
 				checking = false;
 				failures = succeeded ? 0 : failures + 1;
-				if (succeeded) return;
+				if (succeeded || controller.signal.aborted) return;
 				const backoff = Math.min(FIRST_BACKOFF_MS * 2 ** (failures - 1), MAX_BACKOFF_MS);
 				pending.postponePoll(Date.now() + backoff);
 			});
@@ -76,7 +78,7 @@ export const resultNotifier = defineFeature({
 		window.addEventListener("blur", () => pending.clearFocus(), {signal: controller.signal});
 		const unsubscribe = pending.subscribe(poll);
 		const stopWatching = source.watch((submissions) => {
-			if (submissions.length === 0) return;
+			if (controller.signal.aborted || submissions.length === 0) return;
 			pending.add(submissions, Date.now());
 			poll();
 		});

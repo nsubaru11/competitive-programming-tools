@@ -35,7 +35,8 @@ self.onmessage = async ({data}) => {
 	if (data.type === "load") {
 		try {
 			const script = await fetch(data.scriptUrl, {integrity: data.scriptIntegrity});
-			importScripts(URL.createObjectURL(await script.blob()));
+			const url = URL.createObjectURL(await script.blob());
+			try { importScripts(url); } finally { URL.revokeObjectURL(url); }
 			const wasm = await fetch(data.wasmUrl, {integrity: data.wasmIntegrity});
 			module = await WebAssembly.compile(await wasm.arrayBuffer());
 			spare = createVm();

@@ -782,3 +782,38 @@ test("自分のサーバーの URL のパスを保ち、処理系指定の URL �
 	expect(parseEndpoint("https://runner.example.org/api/compiler/g152/compile")).toEqual({api: "godbolt", url: "https://runner.example.org", compiler: "g152"});
 	expect(parseEndpoint("https://runner.example.org/languages/abc")).toBeUndefined();
 });
+
+test("別タブで外した送信先を復活させず、同じ言語の競合を検出する", () => {
+	let saved = "{}";
+	const open = (key: string) => {
+		const field = createRunnerOrder(saved, k => k, v => { saved = v; }, {
+			host: "localhost:8080", enabled: true, judge: "AtCoder", latest: () => saved,
+		});
+		const language = field.querySelector("select")!;
+		language.value = key;
+		language.dispatchEvent(new Event("change"));
+		return field;
+	};
+	const a = open("java"), b = open("rust"), c = open("java");
+	for (const field of [a, b, c]) orderRows(field)[1]!.querySelector<HTMLButtonElement>("button:last-child")!.click();
+	expect(readRunnerOrders(saved)?.java).not.toContain("godbolt");
+	expect(readRunnerOrders(saved)?.rust).not.toContain("godbolt");
+	expect(c.textContent).toContain("easyTest.conflict");
+});
+
+test("追加した URL の接続を確認し、無効化してから再利用できる", async () => {
+	let saved = JSON.stringify({java: ["judge", parseEndpoint("localhost:8081")]});
+	const field = createRunnerOrder(saved, key => key, value => { saved = value; }, {
+		host: "localhost:8080", enabled: true, judge: "AtCoder",
+		check: async (target, family) => family + " @ " + target.url,
+	});
+	field.querySelector<HTMLButtonElement>(".override button")!.click();
+	const click = (label: string) => Array.from(field.querySelectorAll<HTMLButtonElement>("li button")).find(button => button.textContent === label)!.click();
+	click("easyTest.checkUrl");
+	await Promise.resolve();
+	expect(field.textContent).toContain("java @ http://localhost:8081/");
+	orderRows(field)[1]!.querySelector<HTMLButtonElement>(":scope > button:last-child")!.click();
+	expect(readRunnerOrders(saved)?.java?.[1]).toMatchObject({disabled: "yes"});
+	field.querySelector<HTMLButtonElement>("li.inactive:has([role=status]) > button")!.click();
+	expect(readRunnerOrders(saved)?.java?.[1]).toEqual(parseEndpoint("localhost:8081"));
+});

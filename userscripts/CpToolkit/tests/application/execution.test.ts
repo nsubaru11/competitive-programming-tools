@@ -1,3 +1,4 @@
+import {runnerPolicy} from "@domain/execution/runner-order";
 import {describe, expect, mock, test} from "bun:test";
 import {LocalRunnerClient} from "@application/execution/local-runner";
 import {type CodeRunner, RunnerCatalogService} from "@application/execution/runner-catalog";
@@ -221,6 +222,36 @@ describe("RunnerCatalogService", () => {
 });
 
 describe("RunnerSelection", () => {
+	test("先頭の候補が内部エラーなら後回しの Wandbox を取得して再試行する", async () => {
+		const deferred = mock(async () => [runner("w", "wandbox")]);
+		const service = new RunnerCatalogService(() => [
+			{runnersFor: async () => [{...runner("j", "judge"), run: async () => ({status: "IE", input: ""})}]},
+			{deferred: "wandbox", runnersFor: deferred},
+		], ["judge", "wandbox"], 3);
+		const selection = new RunnerSelection(() => ({id: "1", label: "Java", family: "java"}), service, new MemoryStore());
+		await selection.refresh({show() {}});
+		expect(deferred).not.toHaveBeenCalled();
+		const session = new TestSession(service, selection, {onBusyChange() {}, onSubmitChange() {}});
+		const result = await session.start({title: "1", input: "", output: "1"}, "", "j", undefined, {});
+		expect(result).toMatchObject({status: "AC", switched: true});
+		expect(deferred).toHaveBeenCalledTimes(1);
+	});
+
+	test("連携サーバーが後順位なら先に実行可能になり、取得後は全処理系を手動選択できる", async () => {
+		const list = Promise.withResolvers<CodeRunner[]>();
+		const service = new RunnerCatalogService(() => [
+			{runnersFor: async () => [runner("j", "judge")]},
+			{background: "local", runnersFor: () => list.promise},
+		], ["judge", "local"], 3);
+		const selection = new RunnerSelection(() => java, service, new MemoryStore());
+		const ready = Promise.withResolvers<void>();
+		await selection.refresh({show(items) { if (items.length === 3) ready.resolve(); }});
+		expect(selection.automatic?.id).toBe("j");
+		list.resolve([runner("local:a", "local"), runner("local:b", "local")]);
+		await ready.promise;
+		expect(selection.candidates.map(item => item.id).sort()).toEqual(["j", "local:a", "local:b"]);
+	});
+
 	const url = "http://localhost:8081/";
 	const added = {api: "local", url, compiler: ""} as const;
 	const addedKey = `url:local::${url}` as const;
@@ -412,7 +443,39 @@ describe("RunnerSelection", () => {
 	});
 });
 
+test("未設定、送信を停止中、優先順が破損した状態を区別する", () => {
+	let raw: unknown;
+	const policy = runnerPolicy(() => raw);
+	expect(policy().external).toBe(true);
+	raw = {external: false, retry: false};
+	expect(policy()).toMatchObject({external: false, retry: false});
+	raw = {runnerOrder: "broken"};
+	expect(policy().external).toBe(false);
+	raw = {runnerOrder: "{}"};
+	expect(policy().external).toBe(true);
+});
+
 describe("TestSession", () => {
+	test("全サンプルで CE は共有し、単一の実行先の IE は再試行する", async () => {
+		const run = mock(async (): Promise<RunResult> => ({status: run.mock.calls.length === 1 ? "IE" : "CE", input: ""}));
+		const {catalog, selection, view} = setup([{...runner("j", "judge"), run}]);
+		await selection.refresh(view);
+		const session = new TestSession(catalog, selection, {onBusyChange() {}, onSubmitChange() {}});
+		const results = await Promise.all(["a", "b", "c"].map(input => session.start({...testCase, input}, "", "j", undefined, {runGroupId: "g"})));
+		expect(results.map(result => result.status)).toEqual(["CE", "CE", "CE"]);
+		expect(run).toHaveBeenCalledTimes(2);
+	});
+
+	test("中止すると実行中と待機中の両方を終了し、残りを送らない", async () => {
+		const run = mock(() => new Promise<RunResult>(() => {}));
+		const {catalog, selection, view} = setup([{...runner("j", "judge"), run}]);
+		await selection.refresh(view);
+		const session = new TestSession(catalog, selection, {onBusyChange() {}, onSubmitChange() {}});
+		const results = ["a", "b"].map(input => session.start({...testCase, input}, "", "j", undefined, {runGroupId: "g"}));
+		session.stop("g");
+		expect((await Promise.all(results)).map(result => result.status)).toEqual(["CANCEL", "CANCEL"]);
+		expect(run).toHaveBeenCalledTimes(1);
+	});
 	const testCase = {title: "Sample 1", input: "", output: "1"};
 	const create = () => {
 		const {catalog, selection, view} = setup([runner("j", "judge")]);

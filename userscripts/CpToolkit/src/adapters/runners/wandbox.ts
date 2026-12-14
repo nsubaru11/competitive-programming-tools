@@ -49,14 +49,21 @@ class WandboxRunner implements CodeRunner {
 	readonly kind = "wandbox";
 	readonly id: string;
 	readonly label: string;
+	readonly preference: number;
 	private readonly optimization: string | undefined;
 	private readonly http: HttpClient;
 	private readonly compiler: WandboxCompiler;
 
-	constructor(http: HttpClient, compiler: WandboxCompiler) {
+	constructor(http: HttpClient, compiler: WandboxCompiler, label: string) {
 		this.http = http;
 		this.compiler = compiler;
 		const usesAcl = compiler.language === "C++";
+		// C++ は提出先の処理系とメジャー版を優先し、指定がなければ新しい安定版から使う。
+		const wanted = /\b(gcc|clang)\s*(\d+)/i.exec(label);
+		const actual = /^(gcc|clang)-(\d+)/i.exec(compiler.name);
+		this.preference = !usesAcl ? 0 : !actual ? 10000
+			: wanted ? (wanted[1]!.toLowerCase() === actual[1]!.toLowerCase() ? 0 : 1000) + Math.abs(Number(wanted[2]) - Number(actual[2]))
+			: -Number(actual[2]);
 		this.id = `wandbox:${compiler.name}`;
 		this.label = `${compiler.language} ${compiler.name}${usesAcl ? " + ACL" : ""} [Wandbox]`;
 		this.optimization = compiler.switches.find((item) => item["display-name"] === "Optimization")?.name;
@@ -66,14 +73,15 @@ class WandboxRunner implements CodeRunner {
 		return this.compiler.language !== "C++" || !usesBoost(sourceCode);
 	}
 
-	async run(sourceCode: string, input: string, _options: RunOptions): Promise<RunResult> {
+	async run(sourceCode: string, input: string, options: RunOptions): Promise<RunResult> {
 		const usesAcl = this.compiler.language === "C++";
 		const files = usesAcl ? await collectAclFiles(this.http, sourceCode) : new Map<string, string>();
 		// Wandbox は Java を prog.java として保存するので、public な型はコンパイルできない
 		const code = this.compiler.language === "Java" ? withoutPublicTypes(sourceCode) : sourceCode;
 		const startedAt = Date.now();
+		if (options.cancelled?.()) return {status: "CANCEL", input};
 		const response = await this.http.send({
-			url: runnerCatalog.wandbox.compileUrl,
+			url: runnerCatalog.wandbox.compileUrl, timeoutMs: 75_000,
 			method: "POST",
 			headers: {"Content-Type": "application/json"},
 			body: JSON.stringify({
@@ -88,13 +96,17 @@ class WandboxRunner implements CodeRunner {
 			}),
 		});
 		const execTime = Date.now() - startedAt;
+		if (response.status < 200 || response.status >= 300) throw new Error(`Wandbox HTTP ${response.status}`);
 		const body = JSON.parse(response.text) as WandboxResponse;
+		if (typeof body?.status !== "number" && typeof body?.status !== "string" && !body?.signal && !body?.compiler_error) {
+			throw new Error("Invalid Wandbox response");
+		}
 		const output = body.program_output ?? "";
 		const error = body.program_error ?? "";
 		if (String(body.status) === "0") return {status: "OK", exitCode: "0", execTime, input, output, error};
 		return {
 			status: body.compiler_output || body.compiler_error ? "CE" : "RE",
-			exitCode: `${body.status}${body.signal ? ` (${body.signal})` : ""}`,
+			exitCode: `${body.status ?? ""}${body.signal ? ` (${body.signal})` : ""}`,
 			execTime,
 			input,
 			output: (body.compiler_output ?? "") + output,
@@ -105,6 +117,10 @@ class WandboxRunner implements CodeRunner {
 
 export class WandboxRunnerProvider implements RunnerProvider {
 	readonly deferred = "wandbox";
+
+	compatible(language: JudgeLanguage, source: string): boolean {
+		return language.family !== "cpp" || !usesBoost(source);
+	}
 	private readonly http: HttpClient;
 	private readonly state: KeyValueStore;
 
@@ -113,19 +129,21 @@ export class WandboxRunnerProvider implements RunnerProvider {
 		this.state = state;
 	}
 
-	async runnersFor({family}: JudgeLanguage): Promise<readonly CodeRunner[]> {
+	async runnersFor({family, label}: JudgeLanguage): Promise<readonly CodeRunner[]> {
 		const compilers = await this.compilers();
 		return compilers
 			.filter(({language, version}) => resolveFamily(languageCatalog, `${language} ${version}`) === family)
-			.map((compiler) => new WandboxRunner(this.http, compiler));
+			.map((compiler) => new WandboxRunner(this.http, compiler, label));
 	}
 
 	private async compilers(): Promise<readonly WandboxCompiler[]> {
 		const cached = readStored(this.state, CACHE_KEY, isCompilerCache, null);
 		if (cached && Date.now() - cached.fetchedAt < runnerCatalog.wandbox.cacheHours * HOUR_MS) return cached.compilers;
 		const response = await this.http.send({url: runnerCatalog.wandbox.listUrl, timeoutMs: 5000});
-		const compilers = JSON.parse(response.text) as readonly WandboxCompiler[];
-		this.state.set(CACHE_KEY, {compilers, fetchedAt: Date.now()});
-		return compilers;
+		if (response.status !== 200) throw new Error(`Wandbox HTTP ${response.status}`);
+		const data = {compilers: JSON.parse(response.text) as unknown, fetchedAt: Date.now()};
+		if (!isCompilerCache(data)) throw new Error("Invalid Wandbox compiler list");
+		this.state.set(CACHE_KEY, data);
+		return data.compilers;
 	}
 }
