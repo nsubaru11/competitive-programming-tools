@@ -1,5 +1,5 @@
 import type {RouteId} from "@catalog/judges";
-import type {MessageKey, Translate} from "@catalog/messages";
+import type {Locale, MessageKey, Translate} from "@catalog/messages";
 import type {JudgeDefinition, SubmissionTarget} from "@domain/page/route";
 import {normalizeOptions, type OptionSet, type OptionValues} from "@domain/settings/option";
 import type {LocalRunnerClient} from "@application/execution/local-runner";
@@ -32,6 +32,8 @@ export type Disposer = () => void;
 /** 機能が受け取るサービス。使われるまで生成しないものを含む。 */
 export type FeatureServices = {
 	readonly translate: Translate;
+	/** 表示の言語。ページから取った名前を記憶するときに区別する。 */
+	readonly locale: () => Locale;
 	readonly isOnRoute: (route: RouteId) => boolean;
 	/** 表示中のサイト。対象サイト以外では null。 */
 	readonly judge: JudgeDefinition | null;

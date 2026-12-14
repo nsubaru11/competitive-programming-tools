@@ -259,7 +259,7 @@ input[aria-invalid="true"] {
 	}
 	.environment selectedcontent, .environment .runner-choice {
 		display: grid;
-		grid-template-columns: 4em minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr);
+		grid-template-columns: 5.5em minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr);
 		gap: 8px;
 		align-items: center;
 		white-space: normal;
@@ -287,7 +287,7 @@ input[aria-invalid="true"] {
 			padding-inline: 6px;
 		}
 		.environment selectedcontent, .environment .runner-choice {
-			grid-template-columns: 3em repeat(3, minmax(0, 1fr));
+			grid-template-columns: 5.5em repeat(3, minmax(0, 1fr));
 			font-size: 12px;
 			gap: 4px;
 		}

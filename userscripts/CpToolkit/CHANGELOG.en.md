@@ -96,6 +96,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
     - Reduced processing when hovering over numbers and variables, and when the statement or standings change.
     - Fixed CP Toolkit’s buttons not appearing on Library Checker after moving to a problem from the top page or another page. Buttons and paste handling keep working after you move to another problem on AOJ and Library Checker.
     - Fixed a bug that reused expired task lists on AtCoder, and made opening the tasks page send fewer redundant requests.
+    - Fixed a bug on AtCoder where the “Next contests” menu and “Tasks dropdown” kept showing names in the previous language after you switched languages.
 
 ### 3.5.0
 

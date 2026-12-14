@@ -84,7 +84,7 @@ export function createServices(
 		const contestId = contestIdOf(location.pathname);
 		if (judgeId === "atcoder" && contestId) {
 			return loadContestTasks(contestId, {
-				site, state, parse: parseAtCoderTaskPage, cacheDays: contestCatalog.taskCacheDays,
+				site, state, parse: parseAtCoderTaskPage, cacheDays: contestCatalog.taskCacheDays, locale: detectLocale(),
 				...(page?.routeIds.has("atcoder:tasks") && {readCurrent: () => parseAtCoderTaskPage(document)}),
 			});
 		}
@@ -131,6 +131,7 @@ export function createServices(
 
 	return {
 		translate: createTranslate(),
+		locale: detectLocale,
 		isOnRoute: (route: RouteId) => page?.routeIds.has(route) ?? false,
 		judge: page?.judge ?? null,
 		state,

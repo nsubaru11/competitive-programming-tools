@@ -15,6 +15,7 @@ describe("taskDropdown", () => {
 		state: new MemoryStore(),
 		parse: parseAtCoderTaskPage,
 		cacheDays: 1,
+		locale: "ja",
 	});
 
 	test("タブに問題の一覧を追加する", async () => {
@@ -33,7 +34,7 @@ describe("taskDropdown", () => {
 		document.getElementById("contest-nav-tabs")!.innerHTML = '<li><a href="/contests/abc1/tasks">Tasks</a></li>';
 		const site = new FakeHttpClient(() => ({status: 500, text: ""}));
 		const contestTasks = () => loadContestTasks("abc1", {
-			site, state: new MemoryStore(), parse: parseAtCoderTaskPage, cacheDays: 10,
+			site, state: new MemoryStore(), parse: parseAtCoderTaskPage, cacheDays: 10, locale: "ja",
 			readCurrent: () => parseAtCoderTaskPage(document),
 		});
 		const create = spyOn(document, "createElement");

@@ -126,6 +126,7 @@ export class FakeTicker implements Ticker {
 export function createFakeServices(overrides: Partial<FeatureServices> = {}): FeatureServices {
 	const services: Partial<FeatureServices> = {
 		translate: createTranslator(() => "ja"),
+		locale: () => "ja",
 		isOnRoute: () => false,
 		judge: null,
 		state: new MemoryStore(),

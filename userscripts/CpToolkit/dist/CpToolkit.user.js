@@ -7953,23 +7953,25 @@ ${page_button_places_default}`;
 	var isCacheEntry = isObjectOf({
 		tasks: isArrayOf(isObjectOf({url: isString, label: isString, name: isString})),
 		lastAccess: isNumber,
+		locale: isString,
 	});
 	var CACHE_KEY = "task-dropdown:tasks";
 	var DAY_MS = 24 * 60 * 60 * 1000;
 
-	async function loadContestTasks(contestId, {site, state, parse, cacheDays, readCurrent}) {
+	async function loadContestTasks(contestId, {site, state, parse, cacheDays, locale, readCurrent}) {
 		const cache = readStored(state, CACHE_KEY, isRecordOf(isCacheEntry), {});
 		const now = Date.now();
 		const fresh = Object.fromEntries(
 			Object.entries(cache).filter(([, entry]) => now - entry.lastAccess < cacheDays * DAY_MS),
 		);
-		let tasks = fresh[contestId]?.tasks ?? readCurrent?.();
+		const stored = fresh[contestId];
+		let tasks = (stored?.locale === locale ? stored.tasks : undefined) ?? readCurrent?.();
 		if (!tasks?.length) {
 			const response = await site.send({url: `/contests/${contestId}/tasks`});
 			if (response.status !== 200) return null;
 			tasks = parse(response.text);
 		}
-		if (tasks.length > 0) fresh[contestId] = {tasks, lastAccess: now};
+		if (tasks.length > 0) fresh[contestId] = {tasks, lastAccess: now, locale};
 		state.set(CACHE_KEY, fresh);
 		return tasks;
 	}
@@ -14274,6 +14276,7 @@ ${inner}
 					state,
 					parse: parseAtCoderTaskPage,
 					cacheDays: contestCatalog.taskCacheDays,
+					locale: detectLocale(),
 					...(page?.routeIds.has("atcoder:tasks") && {readCurrent: () => parseAtCoderTaskPage(document)}),
 				});
 			}
@@ -14316,6 +14319,7 @@ ${inner}
 			});
 		return {
 			translate: createTranslate(),
+			locale: detectLocale,
 			isOnRoute: (route) => page?.routeIds.has(route) ?? false,
 			judge: page?.judge ?? null,
 			state,
@@ -15435,7 +15439,7 @@ input[aria-invalid="true"] {
 	}
 	.environment selectedcontent, .environment .runner-choice {
 		display: grid;
-		grid-template-columns: 4em minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr);
+		grid-template-columns: 5.5em minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr);
 		gap: 8px;
 		align-items: center;
 		white-space: normal;
@@ -15463,7 +15467,7 @@ input[aria-invalid="true"] {
 			padding-inline: 6px;
 		}
 		.environment selectedcontent, .environment .runner-choice {
-			grid-template-columns: 3em repeat(3, minmax(0, 1fr));
+			grid-template-columns: 5.5em repeat(3, minmax(0, 1fr));
 			font-size: 12px;
 			gap: 4px;
 		}
@@ -17732,6 +17736,7 @@ ${efficient_layout_default}`);
 	var MINUTE_MS = 60 * 1000;
 	var isCache = isObjectOf({
 		fetchedAt: isNumber,
+		locale: isString,
 		contests: isArrayOf(
 			isObjectOf({
 				id: isString,
@@ -17741,13 +17746,13 @@ ${efficient_layout_default}`);
 		),
 	});
 
-	async function loadLatestContests(cacheMinutes, {site, state, parse, now}) {
+	async function loadLatestContests(cacheMinutes, {site, state, parse, now, locale}) {
 		const cache = readStored(state, CACHE_KEY3, isCache, null);
-		if (cache && now - cache.fetchedAt < cacheMinutes * MINUTE_MS) return cache.contests;
+		if (cache?.locale === locale && now - cache.fetchedAt < cacheMinutes * MINUTE_MS) return cache.contests;
 		const response = await site.send({url: HOME_URL});
 		if (response.status !== 200) throw new Error(`Failed to load ${HOME_URL}`);
 		const contests = parse(response.text);
-		if (contests.length > 0) state.set(CACHE_KEY3, {fetchedAt: now, contests});
+		if (contests.length > 0) state.set(CACHE_KEY3, {fetchedAt: now, locale, contests});
 		return contests;
 	}
 
@@ -17891,7 +17896,7 @@ ${efficient_layout_default}`);
 		phase: "ready",
 		options: {},
 		live: true,
-		start({site, state, translate}) {
+		start({site, state, translate, locale}) {
 			const {menuTargets, cacheMinutes} = contestCatalog.latest;
 			const target = menuTargets.map((selector) => document.querySelector(selector)).find(Boolean);
 			if (!target)
@@ -17913,6 +17918,7 @@ ${efficient_layout_default}`);
 					state,
 					parse: parseNextContests,
 					now: Date.now(),
+					locale: locale(),
 				}).catch(() => []);
 				if (contests.length > 0) menu.replaceChildren(...contests.map(createContestItem));
 				else menu.replaceChildren(createMessage(translate("latestContests.failed")));
@@ -18107,7 +18113,7 @@ ${efficient_layout_default}`);
 	};
 
 	function toastContent({title = "", metrics, url}) {
-		return {title, detail: metrics.filter(Boolean).join(" ・ "), href: url};
+		return {title, detail: metrics.filter(Boolean).join(" · "), href: url};
 	}
 
 	function showResultToast(result, options) {

@@ -25,7 +25,7 @@ type AnnounceOptions = OptionValues<typeof announceOptions>;
 
 /** 通知の題名、説明、リンク。 */
 function toastContent({title = "", metrics, url}: SubmissionResult): ToastUpdate {
-	return {title, detail: metrics.filter(Boolean).join(" ・ "), href: url};
+	return {title, detail: metrics.filter(Boolean).join(" · "), href: url};
 }
 
 /** 画面内の通知を出す。返す関数で、同じ通知を判定の同じ別の内容(詳しい結果)に書き換える。 */

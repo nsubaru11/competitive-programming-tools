@@ -66,7 +66,7 @@ describe("notificationDesign", () => {
 		expect(toast()).toBe(shown);
 		expect(shown?.querySelector(".toast-title a")?.getAttribute("href")).toBe(result.url);
 		expect(shown?.querySelector(".toast-title")?.textContent).toBe("A - Square");
-		expect(shown?.querySelector(".toast-detail")?.textContent).toBe("15 ms ・ 2 KiB");
+		expect(shown?.querySelector(".toast-detail")?.textContent).toBe("15 ms · 2 KiB");
 		expect(sent.map(({title}) => title)).toEqual(["AC: A - Square"]);
 	});
 

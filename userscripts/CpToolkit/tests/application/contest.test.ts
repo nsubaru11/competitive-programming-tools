@@ -12,6 +12,7 @@ describe("loadContestTasks", () => {
 		state,
 		parse: () => tasks,
 		cacheDays: 10,
+		locale: "ja" as const,
 	});
 
 	test("一度取得した問題一覧はキャッシュを使う", async () => {
@@ -33,10 +34,19 @@ describe("loadContestTasks", () => {
 		expect(await loadContestTasks("abc1", dependencies(http))).toBeNull();
 	});
 
+	test("表示の言語が変わったら取得し直す", async () => {
+		const http = new FakeHttpClient(() => ({status: 200, text: ""}));
+		const state = new MemoryStore();
+		await loadContestTasks("abc1", dependencies(http, state));
+		await loadContestTasks("abc1", {...dependencies(http, state), locale: "en"});
+		await loadContestTasks("abc1", {...dependencies(http, state), locale: "en"});
+		expect(http.requests).toHaveLength(2);
+	});
+
 	test("同じコンテストでも保持期限に達したら取得し直す", async () => {
 		const http = new FakeHttpClient(() => ({status: 200, text: ""}));
 		const state = new MemoryStore();
-		state.set("task-dropdown:tasks", {abc1: {tasks: [{...tasks[0]!, name: "Old"}], lastAccess: Date.now() - 10 * 86_400_000}});
+		state.set("task-dropdown:tasks", {abc1: {tasks: [{...tasks[0]!, name: "Old"}], lastAccess: Date.now() - 10 * 86_400_000, locale: "ja"}});
 		expect(await loadContestTasks("abc1", dependencies(http, state))).toEqual(tasks);
 		expect(http.requests).toHaveLength(1);
 	});
@@ -44,7 +54,7 @@ describe("loadContestTasks", () => {
 	test("保持期間を過ぎたコンテストをキャッシュから消す", async () => {
 		const http = new FakeHttpClient(() => ({status: 200, text: ""}));
 		const state = new MemoryStore();
-		state.set("task-dropdown:tasks", {old: {tasks: [], lastAccess: 0}});
+		state.set("task-dropdown:tasks", {old: {tasks: [], lastAccess: 0, locale: "ja"}});
 		await loadContestTasks("abc1", dependencies(http, state));
 		expect(Object.keys(state.get("task-dropdown:tasks") as object)).toEqual(["abc1"]);
 	});
@@ -90,8 +100,8 @@ describe("loadContestTasks の記憶", () => {
 		const state = new MemoryStore();
 		const site = new FakeHttpClient(() => ({status: 200, text: ""}));
 		const parse = () => [];
-		await loadContestTasks("abc1", {site, state, parse, cacheDays: 10});
-		await loadContestTasks("abc1", {site, state, parse, cacheDays: 10});
+		await loadContestTasks("abc1", {site, state, parse, cacheDays: 10, locale: "ja"});
+		await loadContestTasks("abc1", {site, state, parse, cacheDays: 10, locale: "ja"});
 		expect(site.requests).toHaveLength(2);
 	});
 });
@@ -109,19 +119,28 @@ describe("loadLatestContests", () => {
 	test("ホームの表を読み、保持期間内は通信しない", async () => {
 		const state = new MemoryStore();
 		const site = home();
-		expect(await loadLatestContests(60, {site, state, parse, now: 0})).toEqual([contest]);
+		expect(await loadLatestContests(60, {site, state, parse, locale: "ja", now: 0})).toEqual([contest]);
 		expect(site.requests.map(({url}) => url)).toEqual(["/home"]);
 
-		await loadLatestContests(60, {site, state, parse, now: 59 * 60 * 1000});
+		await loadLatestContests(60, {site, state, parse, locale: "ja", now: 59 * 60 * 1000});
 		expect(site.requests).toHaveLength(1);
-		await loadLatestContests(60, {site, state, parse, now: 60 * 60 * 1000});
+		await loadLatestContests(60, {site, state, parse, locale: "ja", now: 60 * 60 * 1000});
+		expect(site.requests).toHaveLength(2);
+	});
+
+	test("表示の言語が変わったら、保持期間内でも読み直す", async () => {
+		const state = new MemoryStore();
+		const site = home();
+		await loadLatestContests(60, {site, state, parse, locale: "ja", now: 0});
+		await loadLatestContests(60, {site, state, parse, locale: "en", now: 0});
+		await loadLatestContests(60, {site, state, parse, locale: "en", now: 0});
 		expect(site.requests).toHaveLength(2);
 	});
 
 	test("取得に失敗したら記憶しない", async () => {
 		const state = new MemoryStore();
 		const site = new FakeHttpClient(() => ({status: 503, text: ""}));
-		await expect(loadLatestContests(60, {site, state, parse, now: 0})).rejects.toThrow();
+		await expect(loadLatestContests(60, {site, state, parse, locale: "ja", now: 0})).rejects.toThrow();
 		expect(site.requests).toHaveLength(1);
 		expect(state.get("latest-contests:cache")).toBeUndefined();
 	});
@@ -129,19 +148,19 @@ describe("loadLatestContests", () => {
 	test("表を読めなかった結果は記憶しない", async () => {
 		const state = new MemoryStore();
 		const site = new FakeHttpClient(() => ({status: 200, text: "changed"}));
-		expect(await loadLatestContests(60, {site, state, parse, now: 0})).toEqual([]);
+		expect(await loadLatestContests(60, {site, state, parse, locale: "ja", now: 0})).toEqual([]);
 		expect(state.get("latest-contests:cache")).toBeUndefined();
 	});
 
 	test("以前の形式の記憶は使わない", async () => {
 		const state = new MemoryStore();
 		state.set("latest-contests:cache", {fetchedAt: 0, contests: {ABC: "abc1"}});
-		expect(await loadLatestContests(60, {site: home(), state, parse, now: 0})).toEqual([contest]);
+		expect(await loadLatestContests(60, {site: home(), state, parse, locale: "ja", now: 0})).toEqual([contest]);
 
 		const {marks: _, ...withoutMarks} = contest;
 		state.set("latest-contests:cache", {fetchedAt: 0, contests: [withoutMarks]});
 		const site = home();
-		await loadLatestContests(60, {site, state, parse, now: 0});
+		await loadLatestContests(60, {site, state, parse, locale: "ja", now: 0});
 		expect(site.requests).toHaveLength(1);
 	});
 });
