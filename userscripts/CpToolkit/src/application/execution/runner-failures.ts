@@ -22,17 +22,14 @@ export class RunnerFailures {
 		this.now = now;
 	}
 
-	remaining(key: string): number {
-		return Math.max(0, (this.read()[key] ?? 0) - this.now());
-	}
-
-	snapshot(): ReadonlySet<string> {
+	/** 一覧を描画する間は同じ時刻と失敗記録を使う。 */
+	snapshot(): ReadonlyMap<string, number> {
 		const now = this.now();
-		return new Set(Object.entries(this.read()).filter(([, until]) => until > now).map(([key]) => key));
-	}
-
-	has(key: string): boolean {
-		return (this.read()[key] ?? 0) > this.now();
+		const delays = new Map<string, number>();
+		for (const [key, until] of Object.entries(this.read())) {
+			if (until > now) delays.set(key, until - now);
+		}
+		return delays;
 	}
 
 	add(key: string): void {

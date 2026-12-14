@@ -3,7 +3,7 @@ import {runnerCatalog} from "@catalog/tables";
 import type {JudgeLanguage, RunOptions, RunResult} from "@domain/execution/result";
 import type {LocalRunnerClient} from "@application/execution/local-runner";
 import {orderLocalCompilers} from "@application/execution/local-languages";
-import {usesAcl, usesBoost} from "./cpp-libraries";
+import {usesAcl, usesBoost} from "@domain/execution/cpp-libraries";
 import type {CodeRunner, RunnerProvider} from "@application/execution/runner-catalog";
 import type {HttpClient} from "@application/ports/services";
 

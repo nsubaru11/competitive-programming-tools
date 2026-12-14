@@ -6,7 +6,8 @@ import {type Guard, isArrayOf, isNumber, isObjectOf, isString} from "@domain/val
 import type {CodeRunner, RunnerProvider} from "@application/execution/runner-catalog";
 import {type KeyValueStore, readStored} from "@application/ports/key-value-store";
 import type {HttpClient} from "@application/ports/services";
-import {collectAclFiles, usesBoost} from "./cpp-libraries";
+import {usesBoost} from "@domain/execution/cpp-libraries";
+import {collectAclFiles} from "./cpp-libraries";
 
 type WandboxCompiler = {
 	readonly name: string;

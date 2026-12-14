@@ -4,7 +4,7 @@ import {aclSupport, runnerPolicy} from "@domain/execution/runner-order";
 import {option} from "@domain/settings/option";
 import {featureToastPlaceOption} from "@domain/settings/toast-place";
 import type {CodeRunner} from "@application/execution/runner-catalog";
-import {type EnvironmentView, RunnerSelection} from "@application/execution/runner-selection";
+import {type EnvironmentState, type EnvironmentView, RunnerSelection} from "@application/execution/runner-selection";
 import {TestSession} from "@application/execution/test-session";
 import {defineFeature, type FeatureContext} from "@application/feature/definition";
 import type {JudgeSite, SampleCase} from "@application/ports/judge-site";
@@ -48,7 +48,7 @@ class EasyTest {
 	private readonly selection: RunnerSelection;
 	private readonly session: TestSession;
 	private readonly environmentView: EnvironmentView = {
-		show: (candidates, selected) => this.showEnvironment(candidates, selected),
+		show: (candidates, selected, state) => this.showEnvironment(candidates, selected, state),
 	};
 	private task = "";
 	/** 準備中または判定中の操作数。重ねて実行したときは最後の操作が終わってから許容誤差の欄を戻す。 */
@@ -186,17 +186,15 @@ class EasyTest {
 	}
 
 	/** 実行環境の候補を `<select>` に反映する。 */
-	private showEnvironment(candidates: readonly CodeRunner[], selected: string | undefined): void {
+	private showEnvironment(candidates: readonly CodeRunner[], selected: string | undefined, state: EnvironmentState): void {
 		const {environment} = this.panel;
-		const explicit = this.selection.explicit;
-		const automatic = this.selection.automatic;
+		const {explicit, automatic, skipped} = state;
 		const t = this.context.translate;
-		const skipped = this.selection.automaticCandidates[0]?.id !== automatic?.id;
 		const reason = explicit ? t("easyTest.manual") : skipped ? t("easyTest.skipped") : t("easyTest.preferred");
 		const cpp = this.site.language()?.family === "cpp";
 		const acl = (runner: CodeRunner) => cpp ? t(`easyTest.acl.${aclSupport(runner.kind, runner.label)}`) : "";
 		const options = candidates.filter(item => !item.backgroundList && !(item.resolve && item.kind === "wandbox")).map(item => {
-			const remaining = this.context.runners.remaining(item);
+			const remaining = state.remaining(item);
 			const status = remaining > 0 ? t("easyTest.later").replace("{minutes}", String(Math.ceil(remaining / 60_000)))
 				: item.resolve ? t("easyTest.pending") : item.kind === "local" ? t("easyTest.connected") : "";
 			return environmentOption(item.id, item.label, "", [acl(item), status].filter(Boolean).join(" · "));

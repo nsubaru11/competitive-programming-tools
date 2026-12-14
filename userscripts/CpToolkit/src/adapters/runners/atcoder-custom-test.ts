@@ -21,7 +21,6 @@ const POLL_INTERVAL_MS = 1000;
 /** サイトのコードテストは同時に1件しか実行できないので、タブをまたいで順番に実行する。 */
 class CustomTestQueue {
 	private readonly queue = new CrossTabQueue(LOCK_NAME);
-	private readonly failedGroups = new Set<string>();
 	private readonly site: HttpClient;
 
 	constructor(site: HttpClient) {
@@ -36,9 +35,8 @@ class CustomTestQueue {
 		return this.queue.run(() => this.execute(languageId, sourceCode, input, options));
 	}
 
-	private async execute(languageId: string, sourceCode: string, input: string, {runGroupId: groupId, cancelled}: RunOptions): Promise<RunResult> {
+	private async execute(languageId: string, sourceCode: string, input: string, {cancelled}: RunOptions): Promise<RunResult> {
 		if (cancelled?.()) return {status: "CANCEL", input};
-		if (groupId && this.failedGroups.has(groupId)) return {status: "CE", input};
 		if (!await this.submit(languageId, sourceCode, input, cancelled)) return {status: "CANCEL", input};
 
 		for (let attempt = 0; attempt < MAX_POLLS; attempt++) {
@@ -51,7 +49,6 @@ class CustomTestQueue {
 			}
 			const compileFailed = String(result.TimeConsumption).startsWith("-");
 			const status = result.ExitCode === 0 ? "OK" : compileFailed ? "CE" : "RE";
-			if (status === "CE" && groupId) this.failedGroups.add(groupId);
 			return {
 				status,
 				exitCode: result.ExitCode,

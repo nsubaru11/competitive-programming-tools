@@ -8,9 +8,16 @@ const RUNNER_SELECTION_KEY = "easy-test:runner-selection";
 /** サイトを分けずに保存していた頃の指定のうち、どのサイトでも引き継げるもの。外部へ送る指定は選び直してもらう。 */
 const PORTABLE_SELECTION = /^(local|atcoder|browser):/;
 
+export type EnvironmentState = {
+	readonly explicit: string | undefined;
+	readonly automatic: CodeRunner | undefined;
+	readonly skipped: boolean;
+	readonly remaining: (runner: CodeRunner) => number;
+};
+
 /** 選んだ実行環境を表示する側。 */
 export interface EnvironmentView {
-	show(candidates: readonly CodeRunner[], selected: string | undefined): void;
+	show(candidates: readonly CodeRunner[], selected: string | undefined, state: EnvironmentState): void;
 }
 
 export type RunnerSelectionSettings = {
@@ -66,8 +73,7 @@ export class RunnerSelection {
 		return this.settings.retry?.() !== false;
 	}
 
-	supported(source: string): readonly CodeRunner[] {
-		const all = this.automaticCandidates;
+	supported(source: string, all = this.ordered()): readonly CodeRunner[] {
 		const supported = all.filter(runner => runner.supports?.(source) !== false);
 		return supported.length ? supported : all;
 	}
@@ -86,9 +92,9 @@ export class RunnerSelection {
 	}
 
 	/** 手動選択には全候補を残し、自動選択とその再試行だけを言語別設定で絞る。 */
-	get automaticCandidates(): readonly CodeRunner[] {
+	private ordered(remaining = this.runners.failureDelays()): readonly CodeRunner[] {
 		const language = this.language();
-		return language ? this.runners.automatic(this.current, this.order(language)) : [];
+		return language ? this.runners.automatic(this.current, this.order(language), remaining) : [];
 	}
 
 	get automatic(): CodeRunner | undefined {
@@ -138,8 +144,12 @@ export class RunnerSelection {
 	}
 
 	select(view: EnvironmentView): void {
-		const selected = this.explicit ?? this.automatic?.id;
-		view.show(this.candidates, selected);
+		const remaining = this.runners.failureDelays();
+		const all = this.ordered(remaining);
+		const automatic = this.supported(this.settings.source?.() ?? "", all)[0];
+		const explicit = this.explicit;
+		const selected = explicit ?? automatic?.id;
+		view.show(this.candidates, selected, {explicit, automatic, skipped: all[0]?.id !== automatic?.id, remaining});
 		const runner = this.current.find(candidate => candidate.id === selected);
 		void runner?.preload?.().catch(() => undefined);
 	}

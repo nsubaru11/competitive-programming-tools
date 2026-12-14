@@ -8246,6 +8246,22 @@ ${reason}`
 		}
 	}
 
+	// CpToolkit/src/domain/execution/cpp-libraries.ts
+	var ACL_INCLUDE = /^\s*#\s*include\s*[<"]atcoder\/([^>"]+)[>"]/gm;
+	var BOOST_INCLUDE = /^\s*#\s*include\s*[<"]boost\//m;
+
+	function usesAcl(source) {
+		return source.search(ACL_INCLUDE) >= 0;
+	}
+
+	function aclPaths(source) {
+		return [...source.matchAll(ACL_INCLUDE)].map((match) => "atcoder/" + match[1]);
+	}
+
+	function usesBoost(source) {
+		return BOOST_INCLUDE.test(source);
+	}
+
 	// CpToolkit/src/domain/execution/result.ts
 	function parseAllowableError(text) {
 		if (!/^\s*(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?\s*$/.test(text)) return null;
@@ -8370,21 +8386,13 @@ ${reason}`
 			this.now = now;
 		}
 
-		remaining(key) {
-			return Math.max(0, (this.read()[key] ?? 0) - this.now());
-		}
-
 		snapshot() {
 			const now = this.now();
-			return new Set(
-				Object.entries(this.read())
-					.filter(([, until]) => until > now)
-					.map(([key]) => key),
-			);
-		}
-
-		has(key) {
-			return (this.read()[key] ?? 0) > this.now();
+			const delays = new Map();
+			for (const [key, until] of Object.entries(this.read())) {
+				if (until > now) delays.set(key, until - now);
+			}
+			return delays;
 		}
 
 		add(key) {
@@ -8410,6 +8418,23 @@ ${reason}`
 
 	// CpToolkit/src/application/execution/runner-catalog.ts
 	var ENVIRONMENT_SUFFIX = /\s*\[[^\]]*\]$/;
+
+	function rankRunners(items, language, order) {
+		return items
+			.map((runner) => ({
+				runner,
+				rank: order.indexOf(runner.kind),
+				distance: labelDistance(runner.label.replace(ENVIRONMENT_SUFFIX, ""), language.label),
+			}))
+			.toSorted(
+				(a, b) =>
+					a.rank - b.rank ||
+					(a.runner.preference ?? 0) - (b.runner.preference ?? 0) ||
+					a.distance - b.distance,
+			)
+			.map((item) => item.runner);
+	}
+
 	var failureKey = ({kind, id}) => (kind === "browser" ? id : kind);
 
 	class RunnerCatalogService {
@@ -8450,15 +8475,15 @@ ${reason}`
 			this.failures.clear();
 		}
 
-		automatic(candidates, priority) {
-			const failed = this.failures.snapshot();
+		automatic(candidates, priority, remaining = this.failureDelays()) {
 			return priority
 				.flatMap((target) => candidates.find((runner) => runner.kind === targetKey(target)) ?? [])
-				.toSorted((a, b) => Number(failed.has(failureKey(a))) - Number(failed.has(failureKey(b))));
+				.toSorted((a, b) => Number(remaining(a) > 0) - Number(remaining(b) > 0));
 		}
 
-		remaining(runner) {
-			return this.failures.remaining(failureKey(runner));
+		failureDelays() {
+			const delays = this.failures.snapshot();
+			return (runner) => delays.get(failureKey(runner)) ?? 0;
 		}
 
 		async candidates(language, priority = [], includeDeferred = true, manual) {
@@ -8479,17 +8504,7 @@ ${reason}`
 			const schedule = (kind, label, load, force, supports = (_source) => true) => {
 				if (!force && candidates.some((item) => rank(item.kind) < rank(kind))) {
 					if (!keys.includes(kind) && kind !== "local") return;
-					const ranked = async () =>
-						(await load())
-							.map((runner) => ({
-								runner,
-								distance: labelDistance(runner.label.replace(ENVIRONMENT_SUFFIX, ""), language.label),
-							}))
-							.toSorted(
-								(a, b) =>
-									(a.runner.preference ?? 0) - (b.runner.preference ?? 0) || a.distance - b.distance,
-							)
-							.map((item) => item.runner);
+					const ranked = async () => rankRunners(await load(), language, order);
 					const backgroundList = kind === "local" ? ranked().catch(() => []) : undefined;
 					let loading = backgroundList;
 					const resolve = async () =>
@@ -8556,20 +8571,7 @@ ${reason}`
 				);
 			}
 			await Promise.allSettled(pending);
-			const ranked = candidates.map((runner) => ({
-				runner,
-				rank: order.indexOf(runner.kind),
-				distance: labelDistance(runner.label.replace(ENVIRONMENT_SUFFIX, ""), language.label),
-			}));
-			return ranked
-				.toSorted((a, b) => {
-					return (
-						a.rank - b.rank ||
-						(a.runner.preference ?? 0) - (b.runner.preference ?? 0) ||
-						a.distance - b.distance
-					);
-				})
-				.map(({runner}) => runner);
+			return rankRunners(candidates, language, order);
 		}
 
 		async test(candidates, firstRunnerId, sourceCode, testCase, options, batch = new SampleBatch()) {
@@ -8595,9 +8597,7 @@ ${reason}`
 					result = {status: "IE", input: testCase.input, error: String(error)};
 				}
 				const missingAcl =
-					result.status === "CE" &&
-					aclSupport(runner.kind) === "unsupported" &&
-					/^\s*#\s*include\s*[<"]atcoder\//m.test(sourceCode);
+					result.status === "CE" && aclSupport(runner.kind) === "unsupported" && usesAcl(sourceCode);
 				result = {
 					...result,
 					runnerLabel: label,
@@ -11465,17 +11465,6 @@ ${reason}`
 	}
 
 	// CpToolkit/src/adapters/runners/cpp-libraries.ts
-	var ACL_INCLUDE = /^\s*#\s*include\s*[<"]atcoder\/([^>"]+)[>"]/gm;
-	var BOOST_INCLUDE = /^\s*#\s*include\s*[<"]boost\//m;
-
-	function usesAcl(source) {
-		return source.search(ACL_INCLUDE) >= 0;
-	}
-
-	function usesBoost(source) {
-		return BOOST_INCLUDE.test(source);
-	}
-
 	var loaded = new WeakMap();
 
 	function header(http, path) {
@@ -11494,7 +11483,7 @@ ${reason}`
 	}
 
 	async function collectAclFiles(http, source, files = new Map()) {
-		const paths = [...source.matchAll(ACL_INCLUDE)].map((match) => `atcoder/${match[1]}`);
+		const paths = aclPaths(source);
 		const missing = paths.filter((path) => !files.has(path));
 		const found = await Promise.all(missing.map(async (path) => [path, await header(http, path)]));
 		for (const [path, code] of found) files.set(path, code);
@@ -11912,7 +11901,6 @@ ${reason}`
 
 	class CustomTestQueue {
 		queue = new CrossTabQueue(LOCK_NAME);
-		failedGroups = new Set();
 		site;
 
 		constructor(site) {
@@ -11927,9 +11915,8 @@ ${reason}`
 			return this.queue.run(() => this.execute(languageId, sourceCode, input, options));
 		}
 
-		async execute(languageId, sourceCode, input, {runGroupId: groupId, cancelled}) {
+		async execute(languageId, sourceCode, input, {cancelled}) {
 			if (cancelled?.()) return {status: "CANCEL", input};
-			if (groupId && this.failedGroups.has(groupId)) return {status: "CE", input};
 			if (!(await this.submit(languageId, sourceCode, input, cancelled))) return {status: "CANCEL", input};
 			for (let attempt = 0; attempt < MAX_POLLS; attempt++) {
 				await sleep(POLL_INTERVAL_MS / 10);
@@ -11941,7 +11928,6 @@ ${reason}`
 				}
 				const compileFailed = String(result.TimeConsumption).startsWith("-");
 				const status = result.ExitCode === 0 ? "OK" : compileFailed ? "CE" : "RE";
-				if (status === "CE" && groupId) this.failedGroups.add(groupId);
 				return {
 					status,
 					exitCode: result.ExitCode,
@@ -14604,8 +14590,7 @@ ${inner}
 			return this.settings.retry?.() !== false;
 		}
 
-		supported(source) {
-			const all = this.automaticCandidates;
+		supported(source, all = this.ordered()) {
 			const supported = all.filter((runner) => runner.supports?.(source) !== false);
 			return supported.length ? supported : all;
 		}
@@ -14623,9 +14608,9 @@ ${inner}
 			return saved;
 		}
 
-		get automaticCandidates() {
+		ordered(remaining = this.runners.failureDelays()) {
 			const language = this.language();
-			return language ? this.runners.automatic(this.current, this.order(language)) : [];
+			return language ? this.runners.automatic(this.current, this.order(language), remaining) : [];
 		}
 
 		get automatic() {
@@ -14674,8 +14659,17 @@ ${inner}
 		}
 
 		select(view) {
-			const selected = this.explicit ?? this.automatic?.id;
-			view.show(this.candidates, selected);
+			const remaining = this.runners.failureDelays();
+			const all = this.ordered(remaining);
+			const automatic = this.supported(this.settings.source?.() ?? "", all)[0];
+			const explicit = this.explicit;
+			const selected = explicit ?? automatic?.id;
+			view.show(this.candidates, selected, {
+				explicit,
+				automatic,
+				skipped: all[0]?.id !== automatic?.id,
+				remaining,
+			});
 			const runner = this.current.find((candidate) => candidate.id === selected);
 			runner?.preload?.().catch(() => {
 				return;
@@ -16099,7 +16093,7 @@ ${tooltip_default}`,
 		selection;
 		session;
 		environmentView = {
-			show: (candidates, selected) => this.showEnvironment(candidates, selected),
+			show: (candidates, selected, state) => this.showEnvironment(candidates, selected, state),
 		};
 		task = "";
 		activeRuns = 0;
@@ -16244,19 +16238,17 @@ ${tooltip_default}`,
 			return this.selection.refresh(this.environmentView);
 		}
 
-		showEnvironment(candidates, selected) {
+		showEnvironment(candidates, selected, state) {
 			const {environment} = this.panel;
-			const explicit = this.selection.explicit;
-			const automatic = this.selection.automatic;
+			const {explicit, automatic, skipped} = state;
 			const t = this.context.translate;
-			const skipped = this.selection.automaticCandidates[0]?.id !== automatic?.id;
 			const reason = explicit ? t("easyTest.manual") : skipped ? t("easyTest.skipped") : t("easyTest.preferred");
 			const cpp = this.site.language()?.family === "cpp";
 			const acl = (runner) => (cpp ? t(`easyTest.acl.${aclSupport(runner.kind, runner.label)}`) : "");
 			const options = candidates
 				.filter((item) => !item.backgroundList && !(item.resolve && item.kind === "wandbox"))
 				.map((item) => {
-					const remaining = this.context.runners.remaining(item);
+					const remaining = state.remaining(item);
 					const status =
 						remaining > 0
 							? t("easyTest.later").replace("{minutes}", String(Math.ceil(remaining / 60000)))

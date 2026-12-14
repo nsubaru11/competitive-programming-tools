@@ -222,6 +222,21 @@ describe("RunnerCatalogService", () => {
 });
 
 describe("RunnerSelection", () => {
+	test("一覧更新で候補数にかかわらず失敗履歴を一度だけ読み、次回は再取得する", async () => {
+		const get = mock(() => ({judge0: 200}));
+		const failures = new RunnerFailures({get, set() {}}, () => 100);
+		const items = [runner("judge0", "judge0"), runner("p", "paiza"), runner("a", "judge")];
+		const service = new RunnerCatalogService(() => [{runnersFor: async () => items}], ["judge0", "paiza", "judge"], 1, undefined, undefined, failures);
+		const selection = new RunnerSelection(() => java, service, new MemoryStore());
+		const view: EnvironmentView = {show(candidates, selected, state) {
+			expect(selected).toBe("p");
+			expect(candidates.map(state.remaining)).toEqual([100, 0, 0]);
+		}};
+		await selection.refresh(view);
+		expect(get).toHaveBeenCalledTimes(1);
+		selection.select(view);
+		expect(get).toHaveBeenCalledTimes(2);
+	});
 	test("先頭の候補が内部エラーなら後回しの Wandbox を取得して再試行する", async () => {
 		const deferred = mock(async () => [runner("w", "wandbox")]);
 		const service = new RunnerCatalogService(() => [
@@ -355,16 +370,19 @@ describe("RunnerSelection", () => {
 			{priority: () => ["browser", "judge", "local"]});
 		const show = mock(() => undefined);
 		await selection.refresh({show});
-		expect(show).toHaveBeenLastCalledWith(selection.candidates, "b");
+		expect(show).toHaveBeenLastCalledWith(selection.candidates, "b",
+			expect.objectContaining({automatic: expect.objectContaining({id: "b"}), skipped: false}));
 		expect(preload).toHaveBeenCalledTimes(1);
 		expect(deferred).not.toHaveBeenCalled();
 		selection.remember("l");
 		selection.select({show});
-		expect(show).toHaveBeenLastCalledWith(selection.candidates, "l");
+		expect(show).toHaveBeenLastCalledWith(selection.candidates, "l",
+			expect.objectContaining({automatic: expect.objectContaining({id: "b"}), skipped: false}));
 		selection.remember("wandbox:java");
 		await selection.refresh({show});
 		expect(deferred).toHaveBeenCalledTimes(1);
-		expect(show).toHaveBeenLastCalledWith(selection.candidates, "wandbox:java");
+		expect(show).toHaveBeenLastCalledWith(selection.candidates, "wandbox:java",
+			expect.objectContaining({automatic: expect.objectContaining({id: "b"}), skipped: false}));
 		expect(catalog.automatic([runner("wandbox:java", "wandbox")], ["local"])).toEqual([]);
 	});
 

@@ -1,3 +1,4 @@
+import {usesAcl} from "@domain/execution/cpp-libraries";
 import type {RunnerKind} from "@catalog/tables";
 import {aclSupport, type Builtin, type Endpoint, type RunnerTarget, targetKey} from "@domain/execution/runner-order";
 import {labelDistance} from "@domain/execution/language";
@@ -13,6 +14,16 @@ import {RunnerFailures} from "./runner-failures";
 
 /** 実行環境の表記の末尾にある `[AtCoder]` などの部分。言語の表記と比べるときは除く。 */
 const ENVIRONMENT_SUFFIX = /\s*\[[^\]]*\]$/;
+
+/** すぐに使える候補と、後から取得した候補を同じ基準で並べる。 */
+function rankRunners(items: readonly CodeRunner[], language: JudgeLanguage, order: readonly RunnerKind[]): CodeRunner[] {
+	return items.map(runner => ({
+		runner,
+		rank: order.indexOf(runner.kind),
+		distance: labelDistance(runner.label.replace(ENVIRONMENT_SUFFIX, ""), language.label),
+	})).toSorted((a, b) => a.rank - b.rank || (a.runner.preference ?? 0) - (b.runner.preference ?? 0) || a.distance - b.distance)
+		.map(item => item.runner);
+}
 
 /** 失敗を記録する単位。サーバーは種類ごとにまとめ、ブラウザ内の処理系は言語ごとに分ける。 */
 const failureKey = ({kind, id}: CodeRunner): string => kind === "browser" ? id : kind;
@@ -97,15 +108,15 @@ export class RunnerCatalogService {
 	}
 
 	/** 優先順にある実行先を、種類ごとに1つずつ並べる。同じ実行先の別バージョンより、次の実行先を先に試す。 */
-	automatic(candidates: readonly CodeRunner[], priority: readonly RunnerTarget[]): CodeRunner[] {
-		const failed = this.failures.snapshot();
+	automatic(candidates: readonly CodeRunner[], priority: readonly RunnerTarget[], remaining = this.failureDelays()): CodeRunner[] {
 		return priority
 			.flatMap(target => candidates.find(runner => runner.kind === targetKey(target)) ?? [])
-			.toSorted((a, b) => Number(failed.has(failureKey(a))) - Number(failed.has(failureKey(b))));
+			.toSorted((a, b) => Number(remaining(a) > 0) - Number(remaining(b) > 0));
 	}
 
-	remaining(runner: CodeRunner): number {
-		return this.failures.remaining(failureKey(runner));
+	failureDelays(): (runner: CodeRunner) => number {
+		const delays = this.failures.snapshot();
+		return runner => delays.get(failureKey(runner)) ?? 0;
 	}
 
 	async candidates(language: JudgeLanguage, priority: readonly RunnerTarget[] = [], includeDeferred = true, manual?: string): Promise<readonly CodeRunner[]> {
@@ -121,10 +132,7 @@ export class RunnerCatalogService {
 		const schedule = (kind: RunnerKind, label: string, load: () => Promise<readonly CodeRunner[]>, force: boolean, supports = (_source: string) => true) => {
 			if (!force && candidates.some(item => rank(item.kind) < rank(kind))) {
 				if (!keys.includes(kind) && kind !== "local") return;
-				const ranked = async () => (await load()).map(runner => ({
-					runner, distance: labelDistance(runner.label.replace(ENVIRONMENT_SUFFIX, ""), language.label),
-				})).toSorted((a, b) => (a.runner.preference ?? 0) - (b.runner.preference ?? 0) || a.distance - b.distance)
-					.map(item => item.runner);
+				const ranked = async () => rankRunners(await load(), language, order);
 				const backgroundList = kind === "local" ? ranked().catch(() => []) : undefined;
 				let loading: Promise<readonly CodeRunner[]> | undefined = backgroundList;
 				const resolve = async () => (await (loading ??= ranked().catch(error => { loading = undefined; throw error; })))[0];
@@ -159,16 +167,7 @@ export class RunnerCatalogService {
 				source => provider.compatible?.(language, source) !== false);
 		}
 		await Promise.allSettled(pending);
-		const ranked = candidates.map((runner) => ({
-				runner,
-				rank: order.indexOf(runner.kind),
-				distance: labelDistance(runner.label.replace(ENVIRONMENT_SUFFIX, ""), language.label),
-			}));
-		return ranked
-			.toSorted((a, b) => {
-				return a.rank - b.rank || (a.runner.preference ?? 0) - (b.runner.preference ?? 0) || a.distance - b.distance;
-			})
-			.map(({runner}) => runner);
+		return rankRunners(candidates, language, order);
 	}
 
 	/** 手動指定の実行環境1つか、自動選択の候補を受け取る。候補が複数なら、内部エラーで次を1回ずつ試す。 */
@@ -204,7 +203,7 @@ export class RunnerCatalogService {
 				result = {status: "IE", input: testCase.input, error: String(error)};
 			}
 			const missingAcl = result.status === "CE" && aclSupport(runner.kind) === "unsupported"
-				&& /^\s*#\s*include\s*[<"]atcoder\//m.test(sourceCode);
+				&& usesAcl(sourceCode);
 			result = {...result, runnerLabel: label, switched: runner.id !== firstRunnerId, ...(missingAcl && {aclUnsupported: true})};
 			if (options.cancelled?.()) return {status: "CANCEL", input: testCase.input};
 			if (result.status === "CANCEL") return result;

@@ -6,7 +6,8 @@ import {endpointVersion, publicServerAt} from "@application/execution/runner-ver
 import type {HttpClient} from "@application/ports/services";
 import type {JudgeLanguage, RunOptions, RunResult} from "@domain/execution/result";
 import {type Endpoint, type RunnerKey, SERVER_NAMES, targetKey} from "@domain/execution/runner-order";
-import {collectAclFiles, usesAcl, usesBoost} from "./cpp-libraries";
+import {usesAcl, usesBoost} from "@domain/execution/cpp-libraries";
+import {collectAclFiles} from "./cpp-libraries";
 import {LocalRunnerProvider} from "./simple-runners";
 
 const TIMEOUT = 30_000;
