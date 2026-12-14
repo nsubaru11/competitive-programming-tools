@@ -38,6 +38,21 @@
 | Wandbox の C++ | 言語の表記に近いコンパイラを選ぶため、古い GCC が選ばれることがあります。                                                                          |
 | 登録画面       | 追加した URL の接続確認や一時無効化はありません。                                                                                                 |
 
+## ブラウザ内実行の調査
+
+2026-12-14 に調べた結果です。いまブラウザ内で実行するのは Python（Pyodide）と Text だけで、追加は未定です。時間は Chrome で Web Worker を使って測りました。
+
+| 言語                   | 手段                               | 結果                                                                                                                   | 見立て                 |
+|------------------------|------------------------------------|------------------------------------------------------------------------------------------------------------------------|------------------------|
+| JavaScript             | ブラウザ自身（Worker）             | 起動を含めて約0.02秒、1億回のループは約1秒。`require("fs")` は代わりの関数を用意して動作                               | 有望                   |
+| TypeScript             | TypeScript 5.9.3 で変換して実行    | 初回は読み込み約0.5秒と変換約0.1秒、2回目は合計約0.1秒。本体は 9.1MB（圧縮で 1.6MB）                                  | 有望                   |
+| Ruby                   | ruby.wasm（Ruby 3.4）              | 初回は VM の起動が約2.5秒、2回目は約0.5秒。1000万回のループは約4.4秒                                                   | Compiler Explorer が速い |
+| C、C++                 | YoWASP Clang                       | 未実測。公開の記事では圧縮で約25MB、C++ のコンパイルは数秒、例外は使えない                                             | 見送り                 |
+| Java                   | CheerpJ 5.0、teavm-javac           | 未実測。CheerpJ は Java 8、11、17、21（25 はプレビュー）で、24 はない。非商用の OSS は、配布元の CDN からの読み込みと表記が条件 | 要追加調査             |
+| Go、C#、Kotlin、Rust   | 個別の試み（Go、C# の公開デモなど） | 再利用できる配布物と条件を確認できない                                                                                 | 見送り                 |
+
+出典は [ruby.wasm](https://github.com/ruby/ruby.wasm)、[CheerpJ の利用条件](https://cheerpj.com/docs/licensing)、[teavm-javac](https://github.com/konsoletyper/teavm-javac)、[YoWASP Clang を使う記事](https://dev.to/avinashkori/how-i-run-clang-and-the-real-go-compiler-entirely-in-the-browser-1akb) です。
+
 ## 検証の手順
 
 1. TypeScript を変更したら、tools のルートで `bun run typecheck:userscripts`、`bun run typecheck:runner`、`bun run typecheck:shared` を実行します。UserScript は `bun run build:userscripts` の後に `bun run test:userscripts` を実行します。文書は `bun run check:docs` で確認します。配布物は直接編集しません。
