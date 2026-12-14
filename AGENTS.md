@@ -40,6 +40,7 @@
 - フォルダを指定するときは `bun run --cwd <フォルダ> <スクリプト>` と書く。`bun --cwd <フォルダ> run <スクリプト>` は何も実行せずに正常終了する。
 - 配布物の一致検査（CI）は、`package.json` の `packageManager` の Bun でビルドした出力と比べる（workflow は `bun-version` を省き、`setup-bun` が `packageManager` を読む）。手元のバージョンが違うときは `bunx --bun bun@<バージョン> run build:userscripts` でビルドする。Bun を上げるときは、`packageManager` だけを変える。
 - `node_modules` は消さない。消えたら `bun install` で戻す。
+- `userscripts/CpToolkit/dist-dev/` は作者が常用する開発版なので、クリーンアップでも削除しない。Tampermonkey が参照する本体とローダーを両方残す。
 
 ### ブラウザでの確認
 
