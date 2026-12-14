@@ -8,9 +8,10 @@ import {CliUsageError} from "./Command";
 /** 既定値に設定ファイルを重ねた、今の設定を全項目表示する。 */
 export class SettingsCommand implements Command {
 	readonly name = "settings";
-	readonly usageLines = [
-		"  settings                                (show every setting and its current value; * marks a value changed from the default)",
-	];
+	readonly summary = "show every setting and its current value";
+	readonly usage = [
+		["settings", "* marks a value changed from the default"],
+	] as const;
 
 	async execute(args: readonly string[]): Promise<number> {
 		if (args.length > 0) throw new CliUsageError("settings takes no arguments.");

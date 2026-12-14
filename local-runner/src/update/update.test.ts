@@ -186,7 +186,7 @@ describe("checkForUpdate", () => {
 
 		const {fetchImpl} = fakeFetch({[api]: () => Response.json([release("local-runner-v1.1.0")])});
 		await checkForUpdate("someone/tools", "1.0.0", (message) => messages.push(message), fetchImpl);
-		expect(messages).toEqual(["Local Runner 1.1.0 is available (running: 1.0.0). Run update to install it."]);
+		expect(messages).toEqual(["Local Runner 1.1.0 is available (running: 1.0.0). Run lr update to install it."]);
 		expect(latestVersion()).toBe("1.1.0");
 	});
 });

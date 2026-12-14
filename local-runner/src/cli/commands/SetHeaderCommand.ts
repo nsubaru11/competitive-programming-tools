@@ -8,12 +8,13 @@ import {CliUsageError} from "./Command";
 /** 提出物の先頭に付けるヘッダーのファイルを、言語ごとに設定する。サーバーは要求ごとに読むので再起動はいらない。 */
 export class SetHeaderCommand implements Command {
 	readonly name = "setheader";
-	readonly usageLines = [
-		"  setheader <language> <file>             (set the default header of a language, e.g. setheader java header.txt)",
-		"  setheader <name> <file>                 (set a named header, used with --header=<name>)",
-		"  setheader [language|name]               (show the current header files)",
-		"  setheader <language|name> --clear       (remove a header file)",
-	];
+	readonly summary = "set the header files added to submissions";
+	readonly usage = [
+		["setheader <language> <file>", "set the default header of a language, e.g. lr setheader java header.txt"],
+		["setheader <name> <file>", "set a named header, used with --header <name>"],
+		["setheader [language|name]", "show the current header files"],
+		["setheader <language|name> --clear", "remove a header file"],
+	] as const;
 
 	async execute(args: string[]): Promise<number> {
 		const [name, target, extra] = args;

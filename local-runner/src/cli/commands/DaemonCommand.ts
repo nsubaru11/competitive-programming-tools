@@ -3,7 +3,8 @@ import {type Command, CliUsageError} from "./Command";
 /** サーバーをこのプロセスで動かす。起動スクリプトが使う内部用のコマンドなので、使い方には載せない。 */
 export class DaemonCommand implements Command {
 	readonly name = "daemon";
-	readonly usageLines = [];
+	readonly summary = "";
+	readonly usage = [];
 
 	async execute(args: string[]): Promise<number> {
 		if (args.length > 0) throw new CliUsageError("daemon takes no arguments.");

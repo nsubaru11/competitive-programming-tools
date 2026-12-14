@@ -1,5 +1,5 @@
 import * as sampleCache from "../sampleCache";
-import type {Command} from "./Command";
+import {type Command, CliUsageError} from "./Command";
 
 /**
  * サンプルキャッシュを削除する。独自フラグ（-a / -t）を自前で解釈する。
@@ -8,33 +8,24 @@ import type {Command} from "./Command";
  */
 export class CacheClearCommand implements Command {
 	readonly name = "cacheclear";
-	readonly usageLines = [
-		"  cacheclear -a                           (delete all cached samples)",
-		"  cacheclear -t <taskScreenName>          (delete the cache of one task, e.g. cacheclear -t abc456_a)",
-	];
+	readonly summary = "delete cached samples";
+	readonly usage = [
+		["cacheclear --all", "delete all cached samples"],
+		["cacheclear --task <taskScreenName>", "delete the cache of one task, e.g. abc456_a"],
+	] as const;
 
 	execute(args: readonly string[]): number {
-		const flag = args[0];
-		if (flag === "-a") {
+		const [flag, value, extra] = args.flatMap((arg) => arg.startsWith("--task=") ? ["--task", arg.slice("--task=".length)] : [arg]);
+		if ((flag === "-a" || flag === "--all") && value === undefined) {
 			const removed = sampleCache.clearSampleCache();
 			console.log(`Deleted all cached samples (${removed}).`);
 			return 0;
 		}
-		if (flag === "-t") {
-			const taskScreenName = args[1];
-			if (!taskScreenName) {
-				console.error("Usage: cacheclear -t <taskScreenName>");
-				return 1;
-			}
-			const removed = sampleCache.clearSampleCacheForTask(taskScreenName);
-			console.log(removed
-				? `Deleted the cached samples: ${taskScreenName}`
-				: `No cached samples found: ${taskScreenName}`);
+		if ((flag === "-t" || flag === "--task") && value && extra === undefined) {
+			const removed = sampleCache.clearSampleCacheForTask(value);
+			console.log(removed ? `Deleted the cached samples: ${value}` : `No cached samples found: ${value}`);
 			return 0;
 		}
-		console.error("Usage:");
-		console.error("  cacheclear -a                  (delete all)");
-		console.error("  cacheclear -t <taskScreenName> (delete one task)");
-		return 1;
+		throw new CliUsageError(flag === undefined ? "" : `Unknown argument: ${args.join(" ")}`);
 	}
 }

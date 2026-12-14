@@ -41,7 +41,8 @@ export type TaskRunContext = {
  */
 export abstract class TaskCommand implements Command {
 	abstract readonly name: string;
-	abstract readonly usageLines: readonly string[];
+	abstract readonly summary: string;
+	abstract readonly usage: Command["usage"];
 	/** -f/--force を受け付けるか（submit のみ true）。 */
 	protected abstract readonly allowForce: boolean;
 	/** DEBUG 有効化の既定値（test は true、submit は本番なので false）。-d/--debug で上書き可。 */

@@ -29,10 +29,10 @@ function runStatusLabel(status: string): string {
 /** ソースを1回だけ実行して出力を表示する（期待出力なし・DEBUG は既定で有効・入力ファイル省略可）。 */
 export class RunCommand implements Command {
 	readonly name = "run";
-	readonly usageLines = [
-		"  run [-d|--debug[=true|false]] [--lang=<name>] [--no-header|--header=<name>] [--time-limit=N] <sourceFile> [inputFile]",
-		"                                          (run once and show the output; inputFile is optional; DEBUG is on by default)",
-	];
+	readonly summary = "run once and show the output";
+	readonly usage = [
+		["run [options] <sourceFile> [inputFile]", "inputFile is optional; DEBUG is on by default"],
+	] as const;
 
 	async execute(args: readonly string[]): Promise<number> {
 		let debug = true; // 既定で DEBUG 有効。-d/--debug で上書き。

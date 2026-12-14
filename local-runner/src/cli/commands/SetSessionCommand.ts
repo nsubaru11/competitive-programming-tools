@@ -56,9 +56,10 @@ function normalizeSession(input: string): string {
  */
 export class SetSessionCommand implements Command {
 	readonly name = "setsession";
-	readonly usageLines = [
-		"  setsession                              (save the AtCoder REVEL_SESSION cookie for submit; the value is asked for and not shown)",
-	];
+	readonly summary = "save the AtCoder session cookie for submit";
+	readonly usage = [
+		["setsession", "the REVEL_SESSION value is asked for and not shown"],
+	] as const;
 
 	async execute(args: readonly string[]): Promise<number> {
 		if (args.length > 0) {
@@ -87,7 +88,7 @@ export class SetSessionCommand implements Command {
 		fs.writeFileSync(sessionFile, `${session}\n`, {encoding: "utf8", mode: 0o600});
 		if (process.platform !== "win32") fs.chmodSync(sessionFile, 0o600);
 		console.log(`Saved the session: ${sessionFile}`);
-		console.log("You can now use submit.");
+		console.log("You can now use lr submit.");
 		return 0;
 	}
 }

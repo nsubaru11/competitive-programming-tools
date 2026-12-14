@@ -67,7 +67,7 @@ function startServer(): void {
 export async function ensureLocalRunnerReady(startIfStopped = SETTINGS.server.autoStart): Promise<RunnerStatusInfo> {
 	const status = await getRunnerStatus(1500);
 	if (status?.status === "running") return status;
-	if (!status && !startIfStopped) throw new Error("Local Runner is unavailable. Run serve to start it.");
+	if (!status && !startIfStopped) throw new Error("Local Runner is unavailable. Run lr serve to start it.");
 
 	try {
 		if (!status) startServer();

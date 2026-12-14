@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+# Linux と WSL の lr。配布物では同じフォルダの実行ファイルを、リポジトリでは Bun でソースを動かす。
+dir="$(dirname -- "$(readlink -f -- "$0")")"
+if [ -f "$dir/local-runner" ]; then
+	exec "$dir/local-runner" "$@"
+fi
+exec bun "$dir/../src/cli/index.ts" "$@"

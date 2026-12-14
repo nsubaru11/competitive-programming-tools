@@ -15,6 +15,8 @@ import {SetSessionCommand} from "./SetSessionCommand";
 import {SettingsCommand} from "./SettingsCommand";
 import {UpdateCommand} from "./UpdateCommand";
 import {CrossCheck} from "./CrossCheck";
+import {GenCommand} from "./GenCommand";
+import {CompletionCommand} from "./CompletionCommand";
 import {DaemonCommand} from "./DaemonCommand";
 
 /**
@@ -39,6 +41,8 @@ const COMMAND_LIST: readonly Command[] = [
 	new UpdateCommand(),
 	new CacheClearCommand(),
 	new CrossCheck(),
+	new GenCommand(),
+	new CompletionCommand(),
 	new DaemonCommand(),
 ];
 
@@ -50,20 +54,7 @@ export function getCommand(name: string): Command | undefined {
 	return REGISTRY.get(name);
 }
 
-/** 全コマンドの usage 行と共通オプションを stderr に出力する。 */
-export function printUsage(): void {
-	console.error("Usage:");
-	for (const command of COMMAND_LIST) {
-		for (const line of command.usageLines) console.error(line);
-	}
-	console.error("Options:");
-	console.error("  -f, --force                submit: submit even if a sample is not AC / tomain: overwrite outFile");
-	console.error("  -d, --debug[=true|false]   test/localtest/run: turn DEBUG on or off (default: on)");
-	console.error("  --no-header                do not add the header");
-	console.error("  --lang=<name>              choose the language by its name in the settings (default: by the file extension)");
-	console.error("  --header=<name>            use the header set with setheader <name> (default: the header of the language)");
-	console.error("  --full                     test/localtest/submit/crosscheck: show the whole WA diff");
-	console.error("  --wa-only                  test/localtest/submit/crosscheck: show only mismatched lines");
-	console.error("  --max-lines=N              test/localtest/submit/crosscheck: lines of the WA diff to show (default: 20)");
-	console.error("  --time-limit=N             localtest/run/crosscheck: time limit in ms for the warning colors (default: 2000; the run is not stopped)");
+/** 登録済みのコマンドを、ヘルプに出す順で返す。 */
+export function allCommands(): readonly Command[] {
+	return COMMAND_LIST;
 }

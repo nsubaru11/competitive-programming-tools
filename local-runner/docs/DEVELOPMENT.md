@@ -19,6 +19,7 @@ local-runner/
 │   │                  # programCache.ts(コンパイルしたプログラムの記憶)、headerUnit.ts(C++ の header unit)、
 │   │                  # compilerSetup.ts(言語ごとの準備)、dotnetProject.ts(C# のプロジェクト)、
 │   │                  # kotlinRuntime.ts(Kotlin の実行の引数)、gccEnvironment.ts(WSL の GCC の PATH)
+│   ├── generator/     # 問題文からの入力形式と制約の読み取り、乱数の入力の生成と反例の縮小(gen)
 │   ├── settings/      # 設定ファイルの読み込みと検査(settings.ts)、パスの読み替え(settingPath.ts)、既定値(defaults.json)
 │   ├── javaLibrary/   # Java のライブラリのフォルダの検査(folder.ts)と、作業フォルダへの用意(prepare.ts)
 │   ├── migration/     # 以前のバージョンからの後始末: 古い環境変数、設定ファイルの形式、ファイル
@@ -29,7 +30,7 @@ local-runner/
 │   ├── utils/         # ログ、色、整形、ファイル操作
 │   └── types/         # 型定義
 ├── settings.schema.json  # 設定ファイルの項目の定義
-├── bin/               # test.cmd、submit.cmd、起動スクリプト
+├── bin/               # lr、lr.cmd、起動スクリプト
 ├── scripts/           # package.ts(配布物を作る)
 ├── release/           # README.md(配布物の README)
 ├── docs/              # SETTINGS.md(設定の説明)、DEVELOPMENT.md(この文書)
@@ -45,7 +46,7 @@ CLI の AtCoder タスク ID の復元は `cli/taskScreenName.ts` が行い、�
 
 Java の提出用ソースは、常駐 JVM の Java Compiler API(`JavacTask`、`Trees`、`SourcePositions`)で変換します。型の参照先、`Main` に改名する型とそのコンストラクタ、設定したデバッグ用フィールド、package と import の範囲を javac の構文木とシンボルから決めます。
 
-`setlib` で設定した `languages.java.library` から[対象のソース](SETTINGS.md#languagesjava)を読み、javac が認識したトップレベルの型と宣言ファイルを索引に登録します。ライブラリを指す import の判定にはこの索引を使います。
+`lr setlib` で設定した `languages.java.library` から[対象のソース](SETTINGS.md#languagesjava)を読み、javac が認識したトップレベルの型と宣言ファイルを索引に登録します。ライブラリを指す import の判定にはこの索引を使います。
 
 場所が設定されていないか見つからないときは、空のフォルダを渡して起動します。解答の変換は同じ経路を通り、ライブラリの import はコンパイルエラーになります。CP Toolkit は、解決できない import の名前をサーバーの診断の `importName` から取得します。名前がない診断では、行と列が import 宣言の範囲に入っているかを調べます。
 
@@ -100,7 +101,7 @@ flowchart TD
 - コンパイルの結果は、言語、コンパイルの引数、ソースから決めた `programId` で使い回します。キャッシュには未使用の結果を直近の10件まで残します。コンパイル中・実行待ち・実行中の結果は、その処理が終わってから削除の候補になります。保存は `/dev/shm` の作業フォルダで、サーバーを起動し直しても残っていれば使います(WSL を再起動すると消える)。
 - コンパイルの記録は、Java も含めて `[Compile] Lang=<言語> Status=<OK|NG|CACHED|CANCELED> Time=<時間> Id=<programId>` の形にそろえます。`CACHED` は、コンパイルせずに前の結果を使ったことを、`CANCELED` は新しいソースが届いて中断したことを表します。実行の記録は `[Run] Lang=<言語> Mode=<経路> Status=... Wait=... Exec=... Total=...` で残します。`Wait` はサーバーが実行の要求を受け取ってから実行が始まるまで(コンパイル待ちと、実行の順番待ちを含む)、`Exec` は実行そのもの、`Total` は結果が出るまでの時間です。
 - コマンド言語の実行枠はサーバー全体で共有し、OS が示す利用可能 CPU 数と `run.maxParallelRuns` の小さい方に制限します。`RunSlots` は完了時に次の待ち手へ枠を渡します。準備済みのプログラムは待機中もキャッシュに保持し、枠取得後にケース専用の作業フォルダを作って計測します。常駐 Java は Dispatcher 内で1件ずつ実行します。
-- CLI の `reportCases.ts` は表示待ちを含めて最大で枠数の2倍まで先読みし、完了件数を端末に表示しながら詳細をケース番号順に出します。`crosscheck` は各ケースで参照解の成功後に対象解を実行します。ソースの再準備は失効した世代ごとに1回にまとめます。
+- CLI の `reportCases.ts` は表示待ちを含めて最大で枠数の2倍まで先読みし、完了件数を端末に表示しながら詳細をケース番号順に出します。`lr crosscheck` は各ケースで参照解の成功後に対象解を実行します。ソースの再準備は失効した世代ごとに1回にまとめます。
 - エラーのメッセージは、作業フォルダの場所を除いて返します。利用者には `Main.cpp:4:11` のように見えます。
 
 ### コンパイルの順番待ち
@@ -155,7 +156,7 @@ C コンパイラが無くて起動プログラムをビルドできないとき
 
 ## 起動とウォームアップ
 
-`serve` は `server.backend` のサーバーを起動します。ソースを扱うコマンドも、`server.autoStart` が有効なら自動で起動します。待ち受けポートを先に確保し、取得したプロセスだけがライブラリやコンパイラを準備します。準備中は `shutdown` を受け付け、それ以外の有効な要求には HTTP 503 と `status: "starting"` を返します。CLI はこの応答を受けると同じサーバーの準備完了を待ちます。
+`lr serve` は `server.backend` のサーバーを起動します。ソースを扱うコマンドも、`server.autoStart` が有効なら自動で起動します。待ち受けポートを先に確保し、取得したプロセスだけがライブラリやコンパイラを準備します。準備中は `shutdown` を受け付け、それ以外の有効な要求には HTTP 503 と `status: "starting"` を返します。CLI はこの応答を受けると同じサーバーの準備完了を待ちます。
 
 - 起動時にライブラリの `.java` を作業フォルダ(Linux では `/dev/shm`)へ写して一度だけ class にします。解答の解析はその classpath を使います。class は写した先に作るので、利用者のフォルダには何も書きません。
 - 提出用の本文だけを同期済みのソースから取得するので、コンパイルと実行の環境を WSL に統一したまま NTFS をまたぐ負荷を避けられます。
@@ -177,7 +178,7 @@ Easy Test+ は最後のエディタの変更から 180ms 後に `precompile` を
 - 利用者が足す言語に必要な項目は、既定値と重ねたあとで `settings.ts` が確かめます。既定の言語の上書きでは一部しか書かないので、スキーマでは必須にできません。
 - `family` に書ける値は、CP Toolkit の `data/languages.yaml` の ID と同じにします。食い違うとテストが失敗します。
 - パスは Windows と WSL のどちらの形でも書けます。使う側が `resolveConfiguredPath` で、自分の OS の形に直します。
-- サーバーが起動時に読む項目は、`serverSettingsDigest` の対象にします。`status` は、この値で起動後の変更を見つけます。
+- サーバーが起動時に読む項目は、`serverSettingsDigest` の対象にします。`lr status` は、この値で起動後の変更を見つけます。
 - `headers` は要求のたびに読み直します。それ以外は、プロセスの起動時に一度だけ読みます。
 
 環境変数は設定に使いません。Local Runner の動作を変える変数は次の4つだけです。ほかに、処理系を探すときに `PATH` を、`~` を展開するときに `HOME` と `USERPROFILE` を読みます。以前の版の文書に載せていた変数(`ATCODER_SESSION` など)が残っていると、起動時に警告します。
@@ -190,12 +191,12 @@ Easy Test+ は最後のエディタの変更から 180ms 後に `precompile` を
 - 消すものが無ければ何も出さず、消したときだけ1行出します。消せなければ、次の起動でまた試します。
 - 設定ファイルの書き換えは、設定を読む前に要るので、`config.ts` が設定を読む直前に呼びます。
 
-| 変数                         | 用途                                                                                           |
-|------------------------------|------------------------------------------------------------------------------------------------|
-| `LOCAL_RUNNER_SETTINGS_FILE` | 設定ファイルの場所。テストが、利用者の設定を読まないようにするために使います。                 |
-| `LOCAL_RUNNER_PROJECT_ROOT`  | `local-runner` フォルダの親のフォルダの場所。`bin/_runner.cmd` が、exe にした CLI へ渡します。 |
-| `NO_COLOR`                   | 色付きの表示を止めます。                                                                       |
-| `FORCE_COLOR`                | `1` でCLIの色付き表示を強制します。`0` は無効。`NO_COLOR` を優先します。                       |
+| 変数                         | 用途                                                                                          |
+|------------------------------|-----------------------------------------------------------------------------------------------|
+| `LOCAL_RUNNER_SETTINGS_FILE` | 設定ファイルの場所。テストが、利用者の設定を読まないようにするために使います。                |
+| `LOCAL_RUNNER_PROJECT_ROOT`  | `local-runner` フォルダの親のフォルダの場所。CLI が、自分でサーバーを起動するときに渡します。 |
+| `NO_COLOR`                   | 色付きの表示を止めます。                                                                      |
+| `FORCE_COLOR`                | `1` でCLIの色付き表示を強制します。`0` は無効。`NO_COLOR` を優先します。                      |
 
 サーバーは、常駐 JVM へ設定の値を環境変数(`LOCAL_RUNNER_JAVAC_RELEASE`、`LOCAL_RUNNER_RUN_STACK_BYTES`、`LOCAL_RUNNER_CAPTURE_LIMIT_BYTES`、`LOCAL_RUNNER_LIBRARY_LAST`)で渡します。これらは起動のたびにサーバーが決めるので、利用者が設定しても使われません。
 
@@ -203,7 +204,7 @@ Easy Test+ は最後のエディタの変更から 180ms 後に `precompile` を
 
 ## ビルド
 
-CLI のソースを変更したら `bun run build`(型チェックと CLI の exe 化)を実行します。`bin/_runner.cmd` はこの exe があれば使い、無ければ `bun src` で実行します。
+CLI のソースを変更したら `bun run build`(型チェックと CLI の exe 化)を実行します。`bin/lr.cmd` はこの exe があれば使い、無ければ `bun src` で実行します。
 
 ```powershell
 bun run --cwd local-runner build
@@ -213,7 +214,7 @@ bun run --cwd local-runner build
 
 ## 更新
 
-`update` は、設定の `update.repository` の Release から配布物を取得して入れ替えます(`src/update/`)。サーバーも起動のあとに同じ方法で最新のバージョンを確かめ、`status` の応答の `latestVersion` に入れます。
+`lr update` は、設定の `update.repository` の Release から配布物を取得して入れ替えます(`src/update/`)。サーバーも起動のあとに同じ方法で最新のバージョンを確かめ、`lr status` の応答の `latestVersion` に入れます。
 
 - 同じリポジトリにほかの Release があるので、「最新の Release」ではなく、公開済みでタグが `local-runner-v` で始まるものから、バージョンの最も大きいものを選びます。
 - 配布物は `local-runner-<バージョン>.zip` という名前で探し、GitHub の API が返す `digest`(SHA-256)と照合します。`digest` が無い配布物は入れません。
@@ -221,7 +222,9 @@ bun run --cwd local-runner build
 - zip は最上位にフォルダを1つ持ちます。その名前は見ず、中身を `local-runner` フォルダの親のフォルダへ入れます。導入先の外へ出るパスがあれば中止します。
 - 全部を隣のフォルダへ取り出してから、1つずつ名前を変えて置き換えます。失敗したら元に戻します。パッケージに無いファイル(設定ファイル)には触れません。
 - Windows は実行中の実行ファイルを上書きも削除もできないので、`.old` へ名前を変えてから新しいものを置きます。残った `.old` は、次の起動で消します(`cli/index.ts`)。
-- `bin/update.cmd` は実行ファイルを直接呼ぶ1行だけにします。入れ替えのあと、`cmd` は同じ位置から新しいファイルを読み続けるので、行を足すと古い位置から実行されます。
+- `bin/lr.cmd` の先頭の3行は変えません。`lr update` は実行中に `lr.cmd` も入れ替え、`cmd` は同じ位置から新しいファイルを読み続けるので、ここまでの長さが変わると違う位置から実行されます。終了コードを返すには、実行ファイルの次の行の `exit /b %errorlevel%` が要ります。`%*` は括弧のブロックに入れません(引数の `)` でブロックが閉じるため)。
+- タブ補完のスクリプト(`src/cli/completionScripts.ts`)は、候補を内部用の `lr __complete` に問い合わせます。候補の決め方は `src/cli/completion.ts` にあります。
+- 配布物に無くなったファイルは、`lr update` では消えません。消すものは `src/migration/files.ts` に足します。`lr` への移行では、旧版の起動スクリプトと名前も内容も一致する通常ファイルだけを削除します。利用者が編集したものやシンボリックリンクは残します。
 - リポジトリのソースから動いているとき(`local-runner/package.json` がある)は、入れ替えません。リポジトリのファイルを配布物で上書きしないためです。
 - テストは、通信の代役と、手で組み立てた zip(`testZip.ts`)で行います。本物の Release には触れません。
 
@@ -241,14 +244,14 @@ Release の zip は、`scripts/package.ts` が作る配布用のフォルダを�
 下書きの zip を、設定ファイルの無い新しいフォルダへ展開して確かめます。リポジトリの中で動かすと、手元の設定や開発用の道具に助けられて、配布物だけでは動かない箇所を見落とします。
 
 - `README.md` と `release/README.md` の手順を、書いてあるコマンドのとおりに上から実行します。Windows PowerShell(`powershell`)と PowerShell 7(`pwsh`)の両方で試します。
-- 設定ファイルが無い状態で、Java の解答を `test` と `run` で動かします。
-- `setlib` に `lib` 以外の名前のフォルダを指定し、import したクラスが展開されることを確かめます。
-- `setsession` で値を保存し、`submit` がログインできることを確かめます。
-- `status` に、処理系を入れた言語と、見つからなかった言語が正しく出ることを確かめます。
+- 設定ファイルが無い状態で、Java の解答を `lr test` と `lr run` で動かします。
+- `lr setlib` に `lib` 以外の名前のフォルダを指定し、import したクラスが展開されることを確かめます。
+- `lr setsession` で値を保存し、`lr submit` がログインできることを確かめます。
+- `lr status` に、処理系を入れた言語と、見つからなかった言語が正しく出ることを確かめます。
 - 文書に書いた「対応」「使える」が、何も追加で入れていない環境でそのとおりかを読み直します。追加の導入が要るものは、要ると書きます。
 - 作者の環境に固有の名前やパスが残っていないかを検索します(`lib.`、submodule として置いたときのフォルダ名、ユーザー名、リポジトリのパスなど)。
 - エラーの案内に出てくるコマンドやパスが、配布物に実在するかを確かめます。
-- `update --check` が、今のバージョンを最新と表示することを確かめます。公開したあとは、1つ前のバージョンの配布物から `update` で入れ替わることを確かめます。
+- `lr update --check` が、今のバージョンを最新と表示することを確かめます。公開したあとは、1つ前のバージョンの配布物から `lr update` で入れ替わることを確かめます。
 
 ## 確認
 
@@ -264,6 +267,14 @@ bun run test:runner
 ```bash
 bun run --cwd local-runner test:unit
 ```
+
+### 乱数テストの読み取りを変更したとき
+
+1. 比較する問題の URL を固定し、問題文と入力例の取得結果を保存します。修正前後で同じ取得結果を使い、サイト側の変更と区別します。
+2. `src/generator/analyze.ts` の `analyze` で、入力例とシード 1 から 20 までの生成を検査します。取得した問題には `fetched: true` を付け、入力例がない問題も要確認に含めます。
+3. `Ready`、要確認（`unreflected` が空でないもの）、取得エラーに分け、判定の変わった問題を両方向とも確認します。複数の集合を使う場合は、URL の重複を除いた件数も数えます。
+4. 前後とも `Ready` の問題は `input`、`variables`、`rules` の差分も調べます。`Ready` の件数だけでは、制約の見落としは分かりません。
+5. 見落としがあった条件は、違反する入力を `parseInput` が拒むことと、生成した入力が条件を満たすことをテストします。生成結果は `parseInput` を通さずに値を直接調べ、生成と検査に共通する誤りも検出します。
 
 ## 関連する文書
 

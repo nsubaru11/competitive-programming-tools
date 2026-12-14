@@ -5,6 +5,7 @@ import * as sampleJudge from "../sampleJudge";
 import * as source from "./source";
 import * as localSamples from "../localSamples";
 import {reportCases} from "../reportCases";
+import {runRandomCheck} from "../randomCheck";
 
 /**
  * テスト対象（actual）と参照実装（expected）を同じ入力（.in）で実行し、標準出力を比較します。
@@ -18,23 +19,59 @@ import {reportCases} from "../reportCases";
  */
 export class CrossCheck implements Command {
 	readonly name = "crosscheck";
-	readonly usageLines = [
-		"  crosscheck  [--lang=<name>] [--expected-lang=<name>] [--no-header|--header=<name>] [--full] [--wa-only] [--max-lines=N] [--time-limit=N] <actualSourceFile> <expectedSourceFile> [testDir]",
-		"                                          (run both on the same input and compare stdout; cases where expected fails are reported without comparing)",
-	];
+	readonly summary = "compare two solutions on the same inputs";
+	readonly usage = [
+		["crosscheck [options] <actualSourceFile> <expectedSourceFile> [testDir]", "cases where expected fails are reported without comparing"],
+		["crosscheck --random [options] <actualSourceFile> <expectedSourceFile>", "generate inputs until the outputs differ"],
+	] as const;
 
 	/** ローカルの .in を入力として与え、2つのコードの実行結果を突き合わせます。 **/
 	async execute(args: readonly string[]): Promise<number> {
 		const display: sampleJudge.SampleDisplayOptions = {};
 		let expectedLang: string | undefined;
+		let random = false;
+		let shrink = true;
+		let gen: string | undefined;
+		let count: number | undefined;
+		let seed: number | undefined;
 		const {positionals, lang, header} = options.parseSourceArgs(args, 3, (arg) => {
 			const expected = options.parseLangFlag(arg, "--expected-lang");
-			if (expected === undefined) return options.parseDisplayFlag(arg, display);
-			expectedLang = expected;
-			return true;
+			if (expected !== undefined) {
+				expectedLang = expected;
+				return true;
+			}
+			if (arg === "--random") return random = true;
+			if (arg === "--no-shrink") {
+				shrink = false;
+				return true;
+			}
+			if (arg.startsWith("--gen=")) {
+				gen = arg.slice("--gen=".length);
+				if (gen === "") throw new CliUsageError("--gen needs a file name.");
+				return true;
+			}
+			const cases = options.parseIntFlag(arg, "--count", undefined, 1);
+			if (cases !== undefined) {
+				count = cases;
+				return true;
+			}
+			const first = options.parseIntFlag(arg, "--seed");
+			if (first !== undefined) {
+				seed = first;
+				return true;
+			}
+			return options.parseDisplayFlag(arg, display);
 		});
 		const [actualSourceFile, expectedSourceFile, testDir] = positionals;
 		if (!actualSourceFile || !expectedSourceFile) throw new CliUsageError();
+		// --gen、--count、--seed のどれかがあれば、入力を作って比べる
+		if (random || gen !== undefined || count !== undefined || seed !== undefined) {
+			if (testDir !== undefined) throw new CliUsageError("testDir cannot be used with generated inputs.");
+			return runRandomCheck({
+				actualSourceFile, expectedSourceFile, gen, shrink, display, lang, expectedLang, header,
+				count: count ?? 100, seed: seed ?? 1,
+			});
+		}
 
 		const actual = await source.compileSource(actualSourceFile, false, {lang, header});
 		const expected = await source.compileSource(expectedSourceFile, false, {lang: expectedLang, header});

@@ -8,8 +8,13 @@ export function parseSourceArgs(args: readonly string[], maxPositionals: number,
 	const positionals: string[] = [];
 	let lang: string | undefined;
 	let header: LocalRunnerHeaderOption = true;
+	let optionsEnded = false;
 	for (const arg of args) {
-		if (!arg.startsWith("-")) {
+		if (!optionsEnded && arg === "--") {
+			optionsEnded = true;
+			continue;
+		}
+		if (optionsEnded || !arg.startsWith("-")) {
 			positionals.push(arg);
 			continue;
 		}
@@ -71,7 +76,7 @@ export function parseHeaderFlag(arg: string): LocalRunnerHeaderOption | undefine
 	// setheader と同じ規則の名前だけを受け付ける。空や ../x のような名前は、打ち間違いとして止める
 	const name = arg.slice("--header=".length);
 	if (!isHeaderName(name)) {
-		throw new CliUsageError(`Invalid header name for --header: "${name}" (use a name set with setheader, e.g. --header=short).`);
+		throw new CliUsageError(`Invalid header name for --header: "${name}" (use a name set with lr setheader, e.g. --header=short).`);
 	}
 	return name;
 }

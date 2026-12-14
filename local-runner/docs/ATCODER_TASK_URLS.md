@@ -4,21 +4,21 @@ CLI の URL 復元の例外は [atcoder-task-exceptions.json](../data/atcoder-ta
 
 ## コマンド
 
-既存の完全指定 `test <taskScreenName> <sourceFile>`・`submit <taskScreenName> <sourceFile>` を使います。`taskScreenName` には実際の問題 URL の `/tasks/` 以降を、ソースには実際のファイル名を指定します。
+既存の完全指定 `lr test <taskScreenName> <sourceFile>`・`lr submit <taskScreenName> <sourceFile>` を使います。`taskScreenName` には実際の問題 URL の `/tasks/` 以降を、ソースには実際のファイル名を指定します。
 
 ```bash
-test abc001_1 A.java
-test abc250_h Ex.java
-test typical90_a Q001.java
-test tessoku_book_a A01.java
-test codequeen2024_final_c C.java
+lr test abc001_1 A.java
+lr test abc250_h Ex.java
+lr test typical90_a Q001.java
+lr test tessoku_book_a A01.java
+lr test codequeen2024_final_c C.java
 ```
 
 完全指定ではタスク ID を書き換えず、接頭辞と掲載コンテスト名が異なる開催回は JSON から復元します。表にない場合は、下の「対応表」にある通常の復元規則を使います。たとえば `tessoku_book_a` は `tessoku-book`、`codequeen2024_final_c` は `codequeen2024-final-N9tn8QqD` の URL を使います。共有問題は、接頭辞と同名のコンテストにも掲載されていればそこを優先し、それ以外は公開問題一覧の開催回を使います。
 
 ソースだけを指定する場合は、フォルダから開催回、ファイル名から問題記号を決めます。ファイル名は拡張子を除き、最後の `_` 以降を実装名として除きます。`C_deque.java` は `c`、`A_2.java` は `a`、`A01.java` は `a01`。拡張子を省いても同じ規則を使い、末尾の数字は落としません。ソースの選択は元のファイル名で行います。
 
-推定した問題記号からの URL 復元にも例外表を適用します。ABC001 のフォルダの `test a` は `abc001_1`、ABC042 の `test c` は `arc058_a` を使い、URL の開催回はフォルダのものを維持します。ARC058 の `test c` は表示上の C 問題（`arc058_a`）だが、完全指定の `arc058_c` は正式 ID が示す E 問題になります。
+推定した問題記号からの URL 復元にも例外表を適用します。ABC001 のフォルダの `lr test a` は `abc001_1`、ABC042 の `lr test c` は `arc058_a` を使い、URL の開催回はフォルダのものを維持します。ARC058 の `lr test c` は表示上の C 問題（`arc058_a`）だが、完全指定の `arc058_c` は正式 ID が示す E 問題になります。
 
 ファイル名だけで問題を表せない場合は、正式タスク ID とソースを完全指定します。
 

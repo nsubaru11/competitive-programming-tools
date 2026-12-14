@@ -1,14 +1,16 @@
 import {postToRunner} from "../../runnerClient";
-import type {Command} from "./Command";
+import {CliUsageError, type Command} from "./Command";
 
 /** Local Runner サーバーを停止する（mode:shutdown を投げて graceful 終了させる）。 */
 export class StopCommand implements Command {
 	readonly name = "stop";
-	readonly usageLines = [
-		"  stop                                    (stop the Local Runner server)",
-	];
+	readonly summary = "stop the Local Runner server";
+	readonly usage = [
+		["stop"],
+	] as const;
 
-	async execute(): Promise<number> {
+	async execute(args: readonly string[]): Promise<number> {
+		if (args.length > 0) throw new CliUsageError("stop takes no arguments.");
 		try {
 			const res = await postToRunner({mode: "shutdown"}, 3000);
 			if (res.ok) {

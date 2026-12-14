@@ -7,9 +7,10 @@ import * as source from "./source";
 /** ソースを提出用に変換し、Main.java など言語ごとの名前（または指定パス）に書き出す。DEBUG は無効（本番想定）。 */
 export class TomainCommand implements Command {
 	readonly name = "tomain";
-	readonly usageLines = [
-		"  tomain [-f|--force] [--lang=<name>] [--no-header|--header=<name>] <sourceFile> [outFile]",
-	];
+	readonly summary = "write the source to submit to a file";
+	readonly usage = [
+		["tomain [options] <sourceFile> [outFile]"],
+	] as const;
 
 	async execute(args: readonly string[]): Promise<number> {
 		let force = false;

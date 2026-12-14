@@ -133,6 +133,17 @@ function pruneIfNeeded(dir: string): void {
 	}
 }
 
+/** キャッシュがある問題の taskScreenName。 */
+export function listCachedTasks(): string[] {
+	const dir = getSampleCacheDir();
+	if (!dir) return [];
+	try {
+		return fs.readdirSync(dir).filter((name) => name.endsWith(".json")).map((name) => name.slice(0, -".json".length));
+	} catch {
+		return [];
+	}
+}
+
 /** 指定タスクのキャッシュ1件を削除する。削除できたら true、対象が無ければ false。 */
 export function clearSampleCacheForTask(taskScreenName: string): boolean {
 	const file = cacheFilePath(taskScreenName);

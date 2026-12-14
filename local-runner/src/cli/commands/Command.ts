@@ -23,8 +23,10 @@ export class CliUsageError extends Error {
 export interface Command {
 	/** サブコマンド名（rawArgs[0] と一致する文字列）。 */
 	readonly name: string;
-	/** printUsage で表示する usage 行（"  test <taskScreenName> <sourceFile>" 等）。 */
-	readonly usageLines: readonly string[];
+	/** ヘルプに出す一行の説明。小文字で書き始め、句点を付けない。 */
+	readonly summary: string;
+	/** コマンドのヘルプに出す書き方と説明。コマンド名から書く。空なら内部用で、ヘルプに載せない。 */
+	readonly usage: ReadonlyArray<readonly [synopsis: string, description?: string]>;
 
 	/**
 	 * コマンド本体。args はコマンド名を除いた残りの引数。
