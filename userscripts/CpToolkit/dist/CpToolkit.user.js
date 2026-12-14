@@ -5489,6 +5489,12 @@ dialog {
 	font-size: 15px;
 }
 
+.order-description {
+	margin: -4px 0 10px;
+	color: var(--cp-text-muted);
+	font-size: 13px;
+}
+
 .runner-order {
 	display: grid;
 	gap: 8px;
@@ -5666,6 +5672,7 @@ dialog {
 		);
 		modal.body.append(
 			h("h3", {textContent: translate("easyTest.order")}),
+			h("p", {className: "order-description", textContent: translate("easyTest.orderDescription")}),
 			editor,
 			h("h3", {textContent: translate("easyTest.otherSettings")}),
 			createFields(params, others),
@@ -7342,7 +7349,9 @@ ${page_button_places_default}`;
 		"easyTest.checkUrl": "Check connection",
 		"easyTest.connectFailed": "Connection failed",
 		"easyTest.unavailable": "Unavailable",
-		"easyTest.order": "Automatic runner priority",
+		"easyTest.order": "Runner order for “Automatic”",
+		"easyTest.orderDescription":
+			"When the environment is “Automatic”, the place that runs your code (Compiler Explorer, Judge0 and so on) is chosen from the top of each language’s order.",
 		"easyTest.orderLanguage": "Language",
 		"easyTest.enableRunner": "Enable for automatic runs",
 		"easyTest.exclude": "Remove",
@@ -7797,7 +7806,9 @@ ${page_button_places_default}`;
 		"easyTest.checkUrl": "接続確認",
 		"easyTest.connectFailed": "接続できませんでした",
 		"easyTest.unavailable": "利用不可",
-		"easyTest.order": "自動選択の優先順",
+		"easyTest.order": "「自動」で使う実行先の順番",
+		"easyTest.orderDescription":
+			"実行環境が「自動」のとき、コードを実行する場所（Compiler Explorer、Judge0 など）を、言語ごとの順番で上から選びます。",
 		"easyTest.orderLanguage": "対象の言語",
 		"easyTest.enableRunner": "自動で使う",
 		"easyTest.exclude": "外す",

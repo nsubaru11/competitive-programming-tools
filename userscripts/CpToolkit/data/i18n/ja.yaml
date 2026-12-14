@@ -390,7 +390,8 @@ easyTest.saveUrl: "保存"
 easyTest.checkUrl: "接続確認"
 easyTest.connectFailed: "接続できませんでした"
 easyTest.unavailable: "利用不可"
-easyTest.order: 自動選択の優先順
+easyTest.order: 「自動」で使う実行先の順番
+easyTest.orderDescription: 実行環境が「自動」のとき、コードを実行する場所（Compiler Explorer、Judge0 など）を、言語ごとの順番で上から選びます。
 easyTest.orderLanguage: 対象の言語
 easyTest.enableRunner: "自動で使う"
 easyTest.exclude: 外す

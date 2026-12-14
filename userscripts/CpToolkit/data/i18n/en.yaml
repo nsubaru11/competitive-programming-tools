@@ -389,7 +389,8 @@ easyTest.saveUrl: "Save"
 easyTest.checkUrl: "Check connection"
 easyTest.connectFailed: "Connection failed"
 easyTest.unavailable: "Unavailable"
-easyTest.order: Automatic runner priority
+easyTest.order: Runner order for “Automatic”
+easyTest.orderDescription: When the environment is “Automatic”, the place that runs your code (Compiler Explorer, Judge0 and so on) is chosen from the top of each language’s order.
 easyTest.orderLanguage: Language
 easyTest.enableRunner: "Enable for automatic runs"
 easyTest.exclude: Remove

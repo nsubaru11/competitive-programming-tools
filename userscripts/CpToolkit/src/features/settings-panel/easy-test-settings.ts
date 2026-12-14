@@ -30,7 +30,9 @@ export function openEasyTestSettings(params: FeatureRowParams, siteName: string,
 	});
 	const others = Object.entries(feature.options).filter(([key, option]) => key !== "runnerOrder" && isOptionOnSite(option, settings.site));
 	modal.body.append(
-		h("h3", {textContent: translate("easyTest.order")}), editor,
+		h("h3", {textContent: translate("easyTest.order")}),
+		h("p", {className: "order-description", textContent: translate("easyTest.orderDescription")}),
+		editor,
 		h("h3", {textContent: translate("easyTest.otherSettings")}), createFields(params, others),
 	);
 	const notice = h("span", {className: "notice", textContent: translate("settings.reloadNotice")});

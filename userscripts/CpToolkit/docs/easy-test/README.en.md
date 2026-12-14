@@ -139,9 +139,9 @@ The default order puts runners with the same or a newer version than the judge f
 - With “Automatic”, C++ that uses Boost runs on the AtCoder custom test or the linked server. On sites where neither is available, it may fail to compile.
 - A runner you chose manually is not replaced when it lacks a library; the compile error is shown. Servers you added are assumed to have the libraries.
 
-### Automatic runner priority
+### Runner order for “Automatic”
 
-1. Choose “Easy Test+ settings” at the bottom right of the panel, or open the feature’s options under the relevant site in CP Toolkit settings.
+1. Choose “Easy Test+ settings” at the bottom left of the panel, or open the feature’s options under the relevant site in CP Toolkit settings.
 2. Select a language. Numbered runners are tried in order. Use ↑ and ↓ to reorder them. Languages you have not set use the default order based on the [judge site’s versions](#judge-versions-and-default-order).
 3. Compiler Explorer, Judge0, PaizaIO and Wandbox are already in the list for supported languages. Their public server URLs and compilers are configured.
 4. To use your own server, enter a URL such as `localhost:8081` under “Add your own execution server” and choose “Add”.
@@ -187,7 +187,7 @@ The last code you ran is kept for each task, for the latest 10 tasks by default.
 
 | Setting                                  | Default                |
 |------------------------------------------|------------------------|
-| Automatic runner priority | Per site and language, versions close to the judge’s first |
+| Runner order for “Automatic” | Per site and language, versions close to the judge’s first |
 | Allow code to be sent to public services and added URLs | On |
 | Try another automatic runner after an internal error | On |
 | Precompile edited code on the linked server | On                     |
