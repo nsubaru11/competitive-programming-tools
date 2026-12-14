@@ -67,7 +67,8 @@ describe("PageCodeEditorLocator", () => {
 	});
 
 	test("エディタを作り直すサイトでは、現れるまで待ち、新しいエディタにも貼り付けの受け取り口を付ける", async () => {
-		const flush = () => new Promise((resolve) => setTimeout(resolve));
+		// DOM の変化は次の描画フレームで知らされる
+		const flush = () => new Promise((resolve) => setTimeout(resolve, 20));
 		const listeners: Array<(event: {text: string}) => void> = [];
 		const create = (value: string) => ({
 			getValue: () => value,
