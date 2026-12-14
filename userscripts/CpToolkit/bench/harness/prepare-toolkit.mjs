@@ -48,7 +48,10 @@ if (flags.includes("--legacy") || flags.includes("--features")) {
 	const dirs = [...registry.matchAll(/from "@features\/([^/"]+)\/index"/g)].map((m) => m[1]).filter((dir) => dir !== "settings-panel");
 	const features = dirs.map((dir) => {
 		const index = readFileSync(join(cpt, "src", "features", dir, "index.ts"), "utf8");
-		const match = /\bid: "([^"]+)"/.exec(index);
+		// 定義を共有の設定から展開する機能は、ID を設定の側に持つ。
+		const shared = /from "@domain\/settings\/([^"]+)"/.exec(index);
+		const match = /\bid: "([^"]+)"/.exec(index)
+			?? (shared && /\bid: "([^"]+)"/.exec(readFileSync(join(cpt, "src", "domain", "settings", shared[1] + ".ts"), "utf8")));
 		if (!match) throw new Error("機能の ID がありません: " + dir);
 		return match[1];
 	});
