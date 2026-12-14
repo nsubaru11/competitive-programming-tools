@@ -56,7 +56,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
     - The runner list shows the language, compiler and runner in columns. Added URLs can be edited, disabled for a while and reused for other languages.
     - Sample tests can now be stopped. While they run, “Test All Samples” becomes “Stop tests”. “Cancel Submission” also stops the tests, not just the submission.
     - Testing all samples in TypeScript now transforms the code only once.
-    - Fixed Wandbox treating rate limits as runtime errors, and showing `CE` for runtime errors in code that has compiler warnings.
+    - Fixed a bug that reported Wandbox rate limits as runtime errors. If a program fails after producing output or receives a termination signal, Easy Test+ reports `RE` even when the compiler issued warnings. Without output or a signal, a warning can still lead to a `CE` verdict, so Easy Test+ tests the remaining samples independently.
     - Languages you have not set now pick runners automatically: those with versions close to the judge site’s come first and older ones later (see [judge versions](docs/easy-test/README.en.md#judge-versions-and-default-order)).
     - Compiler Explorer, Judge0, PaizaIO and browser Python entries in the runner list show the language version, such as `Java 24 [Compiler Explorer]`.
     - With “Automatic”, when a runner returns an internal error, the run is retried on other runners until one works, and the failed runner is tried last for 10 minutes.
