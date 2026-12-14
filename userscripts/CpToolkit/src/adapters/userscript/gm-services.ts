@@ -41,7 +41,8 @@ export class GmHttpClient implements HttpClient {
 				...(body !== undefined && {data: body}),
 				...(timeoutMs !== undefined && {timeout: timeoutMs}),
 				onload: ({status, responseText}) => resolve({status, text: responseText}),
-				onerror: () => reject(new Error(`Request failed: ${url}`)),
+				// 理由には、@connect に無い、接続を拒まれた、などが入る
+				onerror: ({error}) => reject(new Error(`Request failed: ${url}${error ? ` (${error})` : ""}`)),
 				ontimeout: () => reject(new Error(`Request timed out: ${url}`)),
 			});
 		});

@@ -54,7 +54,9 @@ export class TestSession {
 			...(allowableError === undefined ? {} : {allowableError}),
 			...extra,
 		};
-		const candidates = this.selection.explicit ? this.selection.candidates.filter(({id}) => id === runnerId) : this.selection.automaticCandidates;
+		// 指定した実行環境を先頭にし、内部エラーになったら自動選択の候補で実行し直す
+		const requested = this.selection.candidates.filter(({id}) => id === runnerId);
+		const candidates = [...requested, ...this.selection.automaticCandidates.filter(({id}) => id !== runnerId)];
 		return this.runners.test(candidates, runnerId, code, testCase, options).finally(() => {
 			if (--this.active === 0) this.listener.onBusyChange();
 		});

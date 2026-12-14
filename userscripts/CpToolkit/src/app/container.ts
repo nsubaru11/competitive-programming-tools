@@ -27,6 +27,7 @@ import {UnsafeWindowPageBridge} from "@adapters/page/page-bridge";
 import {SameOriginHttpClient} from "@adapters/page/same-origin-http-client";
 import {WorkerTicker} from "@adapters/page/worker-ticker";
 import {createEndpointRunner, PublicServerRunnerProvider} from "@adapters/runners/endpoint";
+import {RunnerFailures} from "@application/execution/runner-failures";
 import {AtCoderRunnerProvider} from "@adapters/runners/atcoder-custom-test";
 import {PyodideRunnerProvider} from "@adapters/runners/pyodide";
 import {LocalRunnerProvider, PaizaRunnerProvider, TextRunnerProvider} from "@adapters/runners/simple-runners";
@@ -142,7 +143,7 @@ export function createServices(
 		paste: new PastePipeline(editors),
 		localRunner,
 		runners: new RunnerCatalogService(getProviders, runnerCatalog.order, runnerCatalog.maxRetry,
-			(target, language) => createEndpointRunner(http, target, language), defaultRunnerOrder),
+			(target, language) => createEndpointRunner(http, target, language), defaultRunnerOrder, new RunnerFailures(state)),
 		storedOptions: featureId => settings.storedOptions(featureId),
 		judgeSite: getJudgeSite,
 		submissionForm: getSubmissionForm,

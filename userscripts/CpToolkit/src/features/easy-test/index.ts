@@ -205,7 +205,7 @@ class EasyTest {
 
 	private snapshot(allowableError?: number): RunSnapshot {
 		const explicit = this.selection.explicit;
-		return {source: this.site.sourceCode(), task: this.site.taskUri(), language: this.site.language()?.id, runner: explicit ?? this.currentRunner, explicit, allowableError};
+		return {source: this.site.sourceCode(), task: this.site.taskUri(), language: this.site.language()?.id, runner: this.currentRunner, explicit, allowableError};
 	}
 
 	private matches(snapshot: RunSnapshot, checkRunner = true): boolean {

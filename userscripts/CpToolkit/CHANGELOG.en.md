@@ -48,7 +48,8 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
     - Reduced work when no submissions are pending, and fixed a memory leak when the timer that checks results fails to start.
 - Easy Test+
     - Open Easy Test+ settings from the bottom panel or feature options. Select a language to add, remove or reorder runners, and the list for supported languages also includes Compiler Explorer, Judge0, PaizaIO and Wandbox. Add your own server by URL.
-    - Languages you have not set now pick runners automatically, fastest first. A runner that returned an internal error moves to the back until you choose “Refresh runners”.
+    - Languages you have not set now pick runners automatically, fastest first.
+    - When a runner returns an internal error, the run is retried on other runners until one works, even if you chose it manually. A failed runner is tried last for 10 minutes.
     - Edited code is precompiled only while the linked server is the selected runner.
     - Automatic submission stops if a retry uses a different runner, even if all samples pass.
     - Tests reuse the runner list. Browser Python starts loading when selected. The results for all samples now show the total time to finish judging.

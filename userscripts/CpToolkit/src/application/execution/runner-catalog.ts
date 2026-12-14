@@ -8,6 +8,7 @@ import {
 	type RunResult,
 	type TestCase
 } from "@domain/execution/result";
+import {RunnerFailures, runnerKindOf} from "./runner-failures";
 
 /** 続けて送っても直らず、待ち時間や相手の負荷が増える失敗。回数の制限と、通信の時間切れ。 */
 const NO_RETRY = /(?:HTTP|returned) 429|timed out/i;
@@ -51,7 +52,7 @@ export class RunnerCatalogService {
 	private readonly createEndpoint: EndpointFactory | undefined;
 	private readonly defaults: (family: string | null) => readonly RunnerTarget[];
 	/** 内部エラーになった実行先。自動選択では後ろに回す。 */
-	private readonly failed = new Set<RunnerKind>();
+	private readonly failures: RunnerFailures;
 
 	constructor(
 		providers: () => readonly RunnerProvider[],
@@ -59,12 +60,14 @@ export class RunnerCatalogService {
 		maxRetry: number,
 		createEndpoint?: EndpointFactory,
 		defaults: (family: string | null) => readonly RunnerTarget[] = () => order,
+		failures = new RunnerFailures(),
 	) {
 		this.providers = providers;
 		this.order = order;
 		this.maxRetry = maxRetry;
 		this.createEndpoint = createEndpoint;
 		this.defaults = defaults;
+		this.failures = failures;
 	}
 
 	/** 言語ごとの設定が無いときの優先順。 */
@@ -72,16 +75,22 @@ export class RunnerCatalogService {
 		return this.defaults(family);
 	}
 
-	/** 内部エラーの記録を消し、元の優先順に戻す。 */
-	recover(): void {
-		this.failed.clear();
+	/** 内部エラーの記録を消し、元の優先順に戻す。実行環境を指定すると、その実行先の記録だけを消す。 */
+	recover(runnerId?: string): void {
+		if (runnerId === undefined) this.failures.clear();
+		else this.failures.delete(runnerKindOf(runnerId));
+	}
+
+	/** 内部エラーになった記録が残っているか。 */
+	hasFailed(runnerId: string): boolean {
+		return this.failures.has(runnerKindOf(runnerId));
 	}
 
 	/** 優先順にある実行先を、種類ごとに1つずつ並べる。同じ実行先の別バージョンより、次の実行先を先に試す。 */
 	automatic(candidates: readonly CodeRunner[], priority: readonly RunnerTarget[]): CodeRunner[] {
 		return priority
 			.flatMap(target => candidates.find(runner => runner.kind === targetKey(target)) ?? [])
-			.toSorted((a, b) => Number(this.failed.has(a.kind)) - Number(this.failed.has(b.kind)));
+			.toSorted((a, b) => Number(this.failures.has(a.kind)) - Number(this.failures.has(b.kind)));
 	}
 
 	async candidates(language: JudgeLanguage, priority: readonly RunnerTarget[] = [], includeDeferred = true): Promise<readonly CodeRunner[]> {
@@ -113,7 +122,7 @@ export class RunnerCatalogService {
 			.map(({runner}) => runner);
 	}
 
-	/** 手動指定か、言語別の優先順で選ばれた候補だけを受け取る。内部エラーなら、受け取った候補の中で次を試す。 */
+	/** 手動指定と、言語別の優先順で選ばれた候補を受け取る。内部エラーなら、動くまで残りの候補を1回ずつ試す。 */
 	async test(
 		candidates: readonly CodeRunner[],
 		firstRunnerId: string,
@@ -122,13 +131,15 @@ export class RunnerCatalogService {
 		options: RunOptions,
 	): Promise<RunResult> {
 		const start = candidates.findIndex(({id}) => id === firstRunnerId);
-		const runners = start < 0 ? [] : [...candidates.slice(start), ...candidates.slice(0, start)];
-		// 実行先が1つなら同じ先で、複数なら別の先で、上限の回数まで試す
-		const attempts = runners.length === 1 ? this.maxRetry : Math.min(this.maxRetry, runners.length);
+		const untried = start < 0 ? [] : [...candidates.slice(start), ...candidates.slice(0, start)];
+		// 実行先が1つしかなければ、同じ先で上限の回数まで試す
+		const single = untried.length === 1 ? untried[0] : undefined;
+		const attempts = single ? this.maxRetry : untried.length;
+		const errors: string[] = [];
 		let result: RunResult = {status: "IE", input: testCase.input};
 		for (let retry = 0; retry < attempts; retry++) {
-			const runner = runners[retry % runners.length];
-			if (!runner) break;
+			// 失敗の記録がある実行先は、ほかを試した後にする
+			const runner = single ?? untried.splice(Math.max(untried.findIndex(item => !this.failures.has(item.kind)), 0), 1)[0]!;
 			try {
 				result = await runner.run(sourceCode, testCase.input, options);
 			} catch (error) {
@@ -136,12 +147,13 @@ export class RunnerCatalogService {
 			}
 			result = {...result, runnerLabel: runner.label, switched: runner.id !== firstRunnerId};
 			if (result.status !== "IE") {
-				this.failed.delete(runner.kind);
+				this.failures.delete(runner.kind);
 				return judgeResult(result, testCase.output, options);
 			}
-			this.failed.add(runner.kind);
-			if (runners.length === 1 && result.error && NO_RETRY.test(result.error)) break;
+			this.failures.add(runner.kind);
+			errors.push(`${runner.label}: ${result.error ?? "IE"}`);
+			if (single && result.error && NO_RETRY.test(result.error)) break;
 		}
-		return result;
+		return !single && errors.length > 0 ? {...result, error: errors.join("\n")} : result;
 	}
 }

@@ -47,8 +47,9 @@ Depending on the site and language, you can choose the linked server, AtCoder cu
 - “Automatic” picks the first available runner in priority order. Browser Python starts loading Pyodide as soon as it is selected.
 - Tests reuse the list. It refreshes when you change languages or return to the window in automatic mode. Choose “Refresh runners” to check again after starting the linked server.
 - To use Wandbox manually, choose “Load Wandbox compilers” and then select a compiler.
-- A manual choice is saved per site and language, and retries stay on that environment.
-- When an automatically chosen environment returns an internal error, the run is retried on another runner on that language’s list. If a different runner supplies the result, “Test & Submit” cancels submission. A runner that returned an internal error moves to the back until you choose “Refresh runners”.
+- A manual choice is saved per site and language. If it is not available, for example because it cannot be reached, the automatic choice is used.
+- When a runner returns an internal error (such as a failed connection), the run is retried on the other runners on that language’s list until one works, including when you chose the runner manually. If a different runner supplies the result, “Test & Submit” cancels submission.
+- For 10 minutes, a runner that returned an internal error is tried only when every other one fails, and a manual choice of it is set aside. Choose it again or choose “Refresh runners” to use it right away.
 - AtCoder custom tests run one at a time. In browsers with Web Locks, tests started in other tabs also wait their turn.
 
 ### Automatic runner priority

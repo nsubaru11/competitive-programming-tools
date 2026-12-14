@@ -3134,7 +3134,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 					...(body !== undefined && {data: body}),
 					...(timeoutMs !== undefined && {timeout: timeoutMs}),
 					onload: ({status, responseText}) => resolve({status, text: responseText}),
-					onerror: () => reject(new Error(`Request failed: ${url}`)),
+					onerror: ({error}) => reject(new Error(`Request failed: ${url}${error ? ` (${error})` : ""}`)),
 					ontimeout: () => reject(new Error(`Request timed out: ${url}`)),
 				});
 			});
@@ -7053,7 +7053,7 @@ ${page_button_places_default}`;
 		"easyTest.noSamples": "No samples were found. Nothing was tested or submitted.",
 		"easyTest.noSource": "The source code is empty, so nothing was run.",
 		"easyTest.internalError":
-			"The code could not be run because the environment failed. Choose another environment and try again.",
+			"The code could not be run because every available environment failed. Wait a moment, or choose “Refresh runners”, and try again.",
 		"easyTest.lineOffset": "Source transformation on the server shifted error line numbers by {lines} lines.",
 		"easyTest.restoreConfirm": "Your current code will be replaced. Continue?",
 		"paizaLanguage.title": "paiza language selection",
@@ -7478,7 +7478,7 @@ ${page_button_places_default}`;
 		"easyTest.noSamples": "サンプルが見つかりませんでした。テストと提出は行っていません。",
 		"easyTest.noSource": "ソースコードが空なので、実行していません。",
 		"easyTest.internalError":
-			"実行環境でエラーが起きたので、コードを実行できませんでした。別の実行環境を選んでやり直してください。",
+			"使える実行環境がすべてエラーになり、コードを実行できませんでした。少し待つか、「実行環境を再取得」を選んでからやり直してください。",
 		"easyTest.lineOffset": "実行先でコードを変換したため、エラーの行番号はエディタより {lines} 行ずれています。",
 		"easyTest.restoreConfirm": "現在のコードを置き換えます。よろしいですか?",
 		"paizaLanguage.title": "paiza の言語選択",
@@ -7888,6 +7888,55 @@ ${reason}`
 		return {...result, ...judged};
 	}
 
+	// CpToolkit/src/application/execution/runner-failures.ts
+	var FAILURES_KEY = "easy-test:failed-runners";
+	var RETRY_AFTER_MS = 10 * 60000;
+
+	function runnerKindOf(runnerId) {
+		if (runnerId.startsWith("url:")) return runnerId;
+		const prefix = runnerId.split(":", 1)[0];
+		return prefix === "atcoder" ? "judge" : prefix;
+	}
+
+	function memoryStore() {
+		const values = new Map();
+		return {get: (key) => values.get(key), set: (key, value) => void values.set(key, value)};
+	}
+
+	class RunnerFailures {
+		store;
+		now;
+
+		constructor(store = memoryStore(), now = Date.now) {
+			this.store = store;
+			this.now = now;
+		}
+
+		has(kind) {
+			return (this.read()[kind] ?? 0) > this.now();
+		}
+
+		add(kind) {
+			this.store.set(FAILURES_KEY, {...this.read(), [kind]: this.now() + RETRY_AFTER_MS});
+		}
+
+		delete(kind) {
+			const next = {...this.read()};
+			if (next[kind] === undefined) return;
+			delete next[kind];
+			this.store.set(FAILURES_KEY, next);
+		}
+
+		clear() {
+			this.store.set(FAILURES_KEY, {});
+		}
+
+		read() {
+			const value = this.store.get(FAILURES_KEY);
+			return isRecordOf(isNumber)(value) ? value : {};
+		}
+	}
+
 	// CpToolkit/src/application/execution/runner-catalog.ts
 	var NO_RETRY = /(?:HTTP|returned) 429|timed out/i;
 	var ENVIRONMENT_SUFFIX = /\s*\[[^\]]*\]$/;
@@ -7898,28 +7947,41 @@ ${reason}`
 		maxRetry;
 		createEndpoint;
 		defaults;
-		failed = new Set();
+		failures;
 
-		constructor(providers, order, maxRetry, createEndpoint, defaults = () => order) {
+		constructor(
+			providers,
+			order,
+			maxRetry,
+			createEndpoint,
+			defaults = () => order,
+			failures = new RunnerFailures(),
+		) {
 			this.providers = providers;
 			this.order = order;
 			this.maxRetry = maxRetry;
 			this.createEndpoint = createEndpoint;
 			this.defaults = defaults;
+			this.failures = failures;
 		}
 
 		defaultOrder({family}) {
 			return this.defaults(family);
 		}
 
-		recover() {
-			this.failed.clear();
+		recover(runnerId) {
+			if (runnerId === undefined) this.failures.clear();
+			else this.failures.delete(runnerKindOf(runnerId));
+		}
+
+		hasFailed(runnerId) {
+			return this.failures.has(runnerKindOf(runnerId));
 		}
 
 		automatic(candidates, priority) {
 			return priority
 				.flatMap((target) => candidates.find((runner) => runner.kind === targetKey(target)) ?? [])
-				.toSorted((a, b) => Number(this.failed.has(a.kind)) - Number(this.failed.has(b.kind)));
+				.toSorted((a, b) => Number(this.failures.has(a.kind)) - Number(this.failures.has(b.kind)));
 		}
 
 		async candidates(language, priority = [], includeDeferred = true) {
@@ -7968,12 +8030,21 @@ ${reason}`
 
 		async test(candidates, firstRunnerId, sourceCode, testCase, options) {
 			const start = candidates.findIndex(({id}) => id === firstRunnerId);
-			const runners = start < 0 ? [] : [...candidates.slice(start), ...candidates.slice(0, start)];
-			const attempts = runners.length === 1 ? this.maxRetry : Math.min(this.maxRetry, runners.length);
+			const untried = start < 0 ? [] : [...candidates.slice(start), ...candidates.slice(0, start)];
+			const single = untried.length === 1 ? untried[0] : undefined;
+			const attempts = single ? this.maxRetry : untried.length;
+			const errors = [];
 			let result = {status: "IE", input: testCase.input};
 			for (let retry = 0; retry < attempts; retry++) {
-				const runner = runners[retry % runners.length];
-				if (!runner) break;
+				const runner =
+					single ??
+					untried.splice(
+						Math.max(
+							untried.findIndex((item) => !this.failures.has(item.kind)),
+							0,
+						),
+						1,
+					)[0];
 				try {
 					result = await runner.run(sourceCode, testCase.input, options);
 				} catch (error) {
@@ -7981,13 +8052,20 @@ ${reason}`
 				}
 				result = {...result, runnerLabel: runner.label, switched: runner.id !== firstRunnerId};
 				if (result.status !== "IE") {
-					this.failed.delete(runner.kind);
+					this.failures.delete(runner.kind);
 					return judgeResult(result, testCase.output, options);
 				}
-				this.failed.add(runner.kind);
-				if (runners.length === 1 && result.error && NO_RETRY.test(result.error)) break;
+				this.failures.add(runner.kind);
+				errors.push(`${runner.label}: ${result.error ?? "IE"}`);
+				if (single && result.error && NO_RETRY.test(result.error)) break;
 			}
-			return result;
+			return !single && errors.length > 0
+				? {
+						...result,
+						error: errors.join(`
+`),
+					}
+				: result;
 		}
 	}
 
@@ -12938,6 +13016,7 @@ ${inner}
 				runnerCatalog.maxRetry,
 				(target, language) => createEndpointRunner(http, target, language),
 				defaultRunnerOrder,
+				new RunnerFailures(state),
 			),
 			storedOptions: (featureId) => settings.storedOptions(featureId),
 			judgeSite: getJudgeSite,
@@ -13176,7 +13255,7 @@ ${inner}
 
 	// CpToolkit/src/application/execution/runner-selection.ts
 	var RUNNER_SELECTION_KEY = "easy-test:runner-selection";
-	var PORTABLE_SELECTION = /^(local|judge|browser):/;
+	var PORTABLE_SELECTION = /^(local|atcoder|browser):/;
 
 	class RunnerSelection {
 		language;
@@ -13209,7 +13288,7 @@ ${inner}
 				selections[this.key(language)] ?? (legacy && PORTABLE_SELECTION.test(legacy) ? legacy : undefined);
 			if (saved?.startsWith("url:") && !this.order(language).some((target) => targetKey(target) === saved))
 				return;
-			return saved;
+			return saved && this.runners.hasFailed(saved) ? undefined : saved;
 		}
 
 		get automaticCandidates() {
@@ -13232,7 +13311,9 @@ ${inner}
 
 		ready(view) {
 			if (this.requested !== this.signature()) return this.refresh(view);
-			return this.refreshing;
+			return this.refreshing.then(() => {
+				if (this.loaded) this.select(view);
+			});
 		}
 
 		refresh(view, includeWandbox = false) {
@@ -13265,7 +13346,9 @@ ${inner}
 		}
 
 		select(view) {
-			const selected = this.explicit ?? this.automatic?.id;
+			const explicit = this.explicit;
+			const selected =
+				explicit && this.current.some((candidate) => candidate.id === explicit) ? explicit : this.automatic?.id;
 			view.show(this.current, selected);
 			const runner = this.current.find((candidate) => candidate.id === selected);
 			runner?.preload?.().catch(() => {
@@ -13278,6 +13361,7 @@ ${inner}
 			if (!language) return;
 			const next = {...this.selections()};
 			delete next[language.id];
+			if (runnerId) this.runners.recover(runnerId);
 			if (runnerId) next[this.key(language)] = runnerId;
 			else delete next[this.key(language)];
 			this.state.set(RUNNER_SELECTION_KEY, next);
@@ -13355,9 +13439,8 @@ ${inner}
 				...(allowableError === undefined ? {} : {allowableError}),
 				...extra,
 			};
-			const candidates = this.selection.explicit
-				? this.selection.candidates.filter(({id}) => id === runnerId)
-				: this.selection.automaticCandidates;
+			const requested = this.selection.candidates.filter(({id}) => id === runnerId);
+			const candidates = [...requested, ...this.selection.automaticCandidates.filter(({id}) => id !== runnerId)];
 			return this.runners.test(candidates, runnerId, code, testCase, options).finally(() => {
 				if (--this.active === 0) this.listener.onBusyChange();
 			});
@@ -14657,7 +14740,7 @@ ${tooltip_default}`,
 				source: this.site.sourceCode(),
 				task: this.site.taskUri(),
 				language: this.site.language()?.id,
-				runner: explicit ?? this.currentRunner,
+				runner: this.currentRunner,
 				explicit,
 				allowableError,
 			};

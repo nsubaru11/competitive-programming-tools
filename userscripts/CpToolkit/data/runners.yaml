@@ -17,7 +17,7 @@ defaults:
   rust: [local, godbolt, paiza, judge, judge0, wandbox]
   typescript: [local, judge, judge0, wandbox]
 
-# 実行環境が内部エラーを返したときに、実行を試す回数の上限
+# 実行先が1つしかないときに、内部エラーで実行し直す回数の上限。複数あれば、動くまで1回ずつ試す
 maxRetry: 3
 
 # Tampermonkey の @connect に出力する

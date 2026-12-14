@@ -1,6 +1,7 @@
 import {describe, expect, mock, test} from "bun:test";
 import {LocalRunnerClient} from "@application/execution/local-runner";
 import {type CodeRunner, RunnerCatalogService} from "@application/execution/runner-catalog";
+import {RETRY_AFTER_MS, RunnerFailures} from "@application/execution/runner-failures";
 import {type EnvironmentView, RunnerSelection} from "@application/execution/runner-selection";
 import {TestSession} from "@application/execution/test-session";
 import type {JudgeLanguage, RunResult} from "@domain/execution/result";
@@ -254,8 +255,8 @@ describe("RunnerSelection", () => {
 		expect(at("atcoder").explicit).toBe("paiza:java");
 		state.set("easy-test:runner-selection", {"1": "wandbox:java"});
 		expect(at("atcoder").explicit).toBeUndefined();
-		state.set("easy-test:runner-selection", {"1": "judge:1"});
-		expect(at("atcoder").explicit).toBe("judge:1");
+		state.set("easy-test:runner-selection", {"1": "atcoder:1"});
+		expect(at("atcoder").explicit).toBe("atcoder:1");
 	});
 
 	test("優先順を変えると、次の実行の前に候補を取り直す", async () => {
@@ -423,22 +424,62 @@ describe("TestSession", () => {
 		return {session, selection, view, events};
 	};
 
-	test("手動で選んだ実行先が失敗しても他の実行先に送らない", async () => {
+	test("手動で選んだ実行先が内部エラーになると自動選択の候補で実行し、記録がある間はその指定を使わない", async () => {
 		const calls: string[] = [];
-		const manual: CodeRunner = {...runner("chosen", "judge"), async run() {
-			calls.push("chosen");
+		const manual: CodeRunner = {...runner("atcoder:1", "judge"), async run() {
+			calls.push("manual");
 			throw new Error("unavailable");
 		}};
-		const local: CodeRunner = {...runner("local", "local"), async run() {
+		const local: CodeRunner = {...runner("local:java", "local"), async run() {
 			calls.push("local");
 			return ok();
 		}};
-		const {catalog, selection, view} = setup([local, manual]);
-		selection.remember("chosen");
+		const {catalog, selection, view, shown} = setup([local, manual]);
+		selection.remember("atcoder:1");
 		await selection.refresh(view);
 		const session = new TestSession(catalog, selection, {onBusyChange() {}, onSubmitChange() {}});
-		expect((await session.start(testCase, "code", "chosen", undefined, {})).status).toBe("IE");
-		expect(calls).toEqual(["chosen", "chosen", "chosen"]);
+		expect(await session.start(testCase, "code", "atcoder:1", undefined, {})).toMatchObject({status: "AC", switched: true});
+		expect(calls).toEqual(["manual", "local"]);
+		selection.select(view);
+		expect(selection.explicit).toBeUndefined();
+		expect(shown.at(-1)).toBe("local:java");
+		selection.remember("atcoder:1");
+		expect(selection.explicit).toBe("atcoder:1");
+	});
+
+	test("手動で指定した実行環境が候補に無ければ、自動選択の実行環境を選ぶ", async () => {
+		const {selection, view, shown} = setup([runner("local:java", "local")]);
+		selection.remember("atcoder:gone");
+		await selection.refresh(view);
+		expect(selection.explicit).toBe("atcoder:gone");
+		expect(shown.at(-1)).toBe("local:java");
+	});
+
+	test("内部エラーなら、上限の回数より多くても動く実行先が見つかるまで試す", async () => {
+		const calls: string[] = [];
+		const failing = (id: string, kind: CodeRunner["kind"]): CodeRunner => ({...runner(id, kind), async run() {
+			calls.push(id);
+			throw new Error("Request failed: " + id);
+		}});
+		const service = new RunnerCatalogService(() => [], ["local"], 3);
+		const runners = [failing("a", "local"), failing("b", "judge"), failing("c", "godbolt"), runner("d", "paiza")];
+		expect(await service.test(runners, "a", "code", testCase, {})).toMatchObject({status: "AC", switched: true, runnerLabel: "d"});
+		expect(calls).toEqual(["a", "b", "c"]);
+		const all = await service.test(runners.slice(0, 2), "a", "code", testCase, {});
+		expect(all.status).toBe("IE");
+		expect(all.error).toBe("a: Error: Request failed: a\nb: Error: Request failed: b");
+	});
+
+	test("内部エラーの記録はページを移っても残り、時間が過ぎると消える", () => {
+		let now = 0;
+		const state = new MemoryStore();
+		const open = () => new RunnerCatalogService(() => [], ["local"], 3, undefined, () => ["local"], new RunnerFailures(state, () => now));
+		const runners = [runner("judge0", "judge0"), runner("paiza:java", "paiza")];
+		new RunnerFailures(state, () => now).add("judge0");
+		expect(open().automatic(runners, ["judge0", "paiza"]).map(({id}) => id)).toEqual(["paiza:java", "judge0"]);
+		expect(open().hasFailed("judge0")).toBe(true);
+		now = RETRY_AFTER_MS;
+		expect(open().automatic(runners, ["judge0", "paiza"]).map(({id}) => id)).toEqual(["judge0", "paiza:java"]);
 	});
 
 	test("実行の番号は1から順に付く", () => {

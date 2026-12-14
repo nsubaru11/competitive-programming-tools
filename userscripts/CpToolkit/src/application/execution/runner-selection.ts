@@ -6,7 +6,7 @@ import type {CodeRunner, RunnerCatalogService} from "./runner-catalog";
 
 const RUNNER_SELECTION_KEY = "easy-test:runner-selection";
 /** サイトを分けずに保存していた頃の指定のうち、どのサイトでも引き継げるもの。外部へ送る指定は選び直してもらう。 */
-const PORTABLE_SELECTION = /^(local|judge|browser):/;
+const PORTABLE_SELECTION = /^(local|atcoder|browser):/;
 
 /** 選んだ実行環境を表示する側。 */
 export interface EnvironmentView {
@@ -51,7 +51,10 @@ export class RunnerSelection {
 		return this.current;
 	}
 
-	/** 手動で指定した実行環境。候補の読み込みの前後で値が変わらないよう、保存した値と設定だけから決める。 */
+	/**
+	 * 手動で指定した実行環境。候補の読み込みの前後で値が変わらないよう、保存した値、設定、失敗の記録だけから決める。
+	 * 内部エラーになった指定は、記録がある間は使わない。
+	 */
 	get explicit(): string | undefined {
 		const language = this.language();
 		if (!language) return undefined;
@@ -60,7 +63,7 @@ export class RunnerSelection {
 		const saved = selections[this.key(language)] ?? (legacy && PORTABLE_SELECTION.test(legacy) ? legacy : undefined);
 		// 追加した URL を優先順から外したら、その指定は使わない
 		if (saved?.startsWith("url:") && !this.order(language).some(target => targetKey(target) === saved)) return undefined;
-		return saved;
+		return saved && this.runners.hasFailed(saved) ? undefined : saved;
 	}
 
 	/** 手動選択には全候補を残し、自動選択とその再試行だけを言語別設定で絞る。 */
@@ -84,10 +87,12 @@ export class RunnerSelection {
 		return this.refreshing;
 	}
 
-	/** 言語と設定が同じなら、読み込み中の要求か、取得済みの候補を使う。 */
+	/** 言語と設定が同じなら、読み込み中の要求か、取得済みの候補を使う。失敗の記録は時間で消えるので、選び直す。 */
 	ready(view: EnvironmentView): Promise<void> {
 		if (this.requested !== this.signature()) return this.refresh(view);
-		return this.refreshing;
+		return this.refreshing.then(() => {
+			if (this.loaded) this.select(view);
+		});
 	}
 
 	refresh(view: EnvironmentView, includeWandbox = false): Promise<void> {
@@ -111,7 +116,9 @@ export class RunnerSelection {
 	}
 
 	select(view: EnvironmentView): void {
-		const selected = this.explicit ?? this.automatic?.id;
+		// 手動で指定した実行環境が候補に無ければ、自動選択の実行環境で実行する
+		const explicit = this.explicit;
+		const selected = explicit && this.current.some(candidate => candidate.id === explicit) ? explicit : this.automatic?.id;
 		view.show(this.current, selected);
 		const runner = this.current.find(candidate => candidate.id === selected);
 		void runner?.preload?.().catch(() => undefined);
@@ -123,6 +130,8 @@ export class RunnerSelection {
 		if (!language) return;
 		const next = {...this.selections()};
 		delete next[language.id];
+		// 選び直した実行先は、失敗していてもそのまま使う
+		if (runnerId) this.runners.recover(runnerId);
 		if (runnerId) next[this.key(language)] = runnerId;
 		else delete next[this.key(language)];
 		this.state.set(RUNNER_SELECTION_KEY, next);
