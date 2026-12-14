@@ -2,7 +2,9 @@ import {createEndpointRunner} from "@adapters/runners/endpoint";
 import {afterEach, beforeEach, describe, expect, test} from "bun:test";
 import {AtCoderRunnerProvider} from "@adapters/runners/atcoder-custom-test";
 import {PyodideRunnerProvider} from "@adapters/runners/pyodide";
-import type {PyodideRequest, PyodideResponse, PyodideWorker} from "@adapters/runners/pyodide-worker";
+import {JAVASCRIPT_WORKER_SOURCE} from "@adapters/runners/javascript-worker";
+import {ScriptRunnerProvider} from "@adapters/runners/script-runners";
+import type {RunnerWorker, WorkerRequest, WorkerResponse} from "@adapters/runners/worker-runner";
 import {CrossTabQueue} from "@adapters/runners/serial-queue";
 import {LocalRunnerProvider, PaizaRunnerProvider} from "@adapters/runners/simple-runners";
 import {WandboxRunnerProvider} from "@adapters/runners/wandbox";
@@ -375,17 +377,17 @@ describe("Pyodide", () => {
 
 	/** 別スレッドの Pyodide の代役。読み込みは failures 回だけ失敗する。hang なら実行の結果を返さない。 */
 	function fakeWorkers(failures: number, hang = false) {
-		const requests: PyodideRequest[] = [];
+		const requests: WorkerRequest[] = [];
 		let loads = 0;
 		let terminated = 0;
-		const create = (): PyodideWorker => {
-			const worker: PyodideWorker = {
+		const create = (): RunnerWorker => {
+			const worker: RunnerWorker = {
 				onmessage: null,
 				onerror: null,
 				terminate: () => void terminated++,
 				postMessage(request) {
 					requests.push(request);
-					const send = (data: PyodideResponse) => queueMicrotask(() => worker.onmessage?.({data}));
+					const send = (data: WorkerResponse) => queueMicrotask(() => worker.onmessage?.({data}));
 					if (request.type === "load") {
 						send(++loads <= failures ? {type: "failed", error: "network"} : {type: "ready"});
 						return;
@@ -424,6 +426,72 @@ describe("Pyodide", () => {
 		const fake = fakeWorkers(0, true);
 		expect(await (await runnerFor(fake, 5)).run("while True: pass", "", {})).toMatchObject({status: "TLE", execTime: 5});
 		expect(fake.terminated()).toBe(1);
+	});
+});
+
+/** 別スレッドのコードを、代役の `self` で同じスレッドの上で動かす。 */
+function runScript(source: string, input: string): Promise<WorkerResponse> {
+	return new Promise((resolve) => {
+		const self = {
+			setTimeout, clearTimeout,
+			onmessage: null as null | ((event: {data: WorkerRequest}) => void),
+			onunhandledrejection: null,
+			postMessage(data: WorkerResponse) {
+				if (data.type === "result") resolve(data);
+			},
+		};
+		new Function("self", JAVASCRIPT_WORKER_SOURCE)(self);
+		self.onmessage?.({data: {type: "run", source, input}});
+	});
+}
+
+describe("ブラウザ内の JavaScript", () => {
+	test.each([
+		["fs でまとめて読む", 'const [a, b] = require("fs").readFileSync("/dev/stdin", "utf8").trim().split(" ").map(Number);\nconsole.log(a + b);', "3\n"],
+		["process.stdin のイベントで読む", 'let s = "";\nprocess.stdin.on("data", c => s += c);\nprocess.stdin.on("end", () => console.log(s.trim()));', "1 2\n"],
+		["readline の line で読む", 'const lines = [];\nconst rl = require("readline").createInterface({input: process.stdin});\nrl.on("line", l => lines.push(l));\nrl.on("close", () => console.log(lines.join("|")));', "1 2\n"],
+		["readline の question で読む", 'const rl = require("readline").createInterface({input: process.stdin});\nconst ask = () => new Promise(r => rl.question("", r));\n(async () => { console.log(await ask()); rl.close(); })();', "1 2\n"],
+		["for await で読む", 'const rl = require("node:readline").createInterface({input: process.stdin});\n(async () => { for await (const line of rl) console.log(line); })();', "1 2\n"],
+		["タイマーを待つ", 'setTimeout(() => process.stdout.write("later"), 5);', "later"],
+		["Node.js と同じ形で値を出力する", 'console.log([1, "a"], 10n, {x: -0}, new Set([1]));', "[ 1, 'a' ] 10n { x: -0 } Set(1) { 1 }\n"],
+		["process.exit で打ち切る", 'console.log(1); process.exit(0); console.log(2);', "1\n"],
+	])("%s", async (_name, source, output) => {
+		expect(await runScript(source, "1 2\n")).toMatchObject({status: "OK", output});
+	});
+
+	test("例外は RE にし、文法の誤りは CE にする", async () => {
+		expect(await runScript('require("lodash")', "")).toMatchObject({status: "RE", exitCode: "1"});
+		expect(await runScript("const = 1", "")).toMatchObject({status: "CE"});
+	});
+
+	test("JavaScript と TypeScript を同時に実行しても、どちらも結果を返す", async () => {
+		const create = (): RunnerWorker => {
+			const worker: RunnerWorker = {
+				onmessage: null,
+				onerror: null,
+				terminate: () => undefined,
+				postMessage(request) {
+					const data: WorkerResponse = request.type === "load" ? {type: "ready"}
+						: {type: "result", status: "OK", exitCode: "0", output: request.source, error: ""};
+					setTimeout(() => worker.onmessage?.({data}), 1);
+				},
+			};
+			return worker;
+		};
+		const provider = new ScriptRunnerProvider(create);
+		const runners = await Promise.all(["javascript", "typescript"].map(async family =>
+			(await provider.runnersFor({id: "1", label: family, family}))[0]!));
+		const results = await Promise.all(runners.map((runner, index) => runner.run(`code ${index}`, "", {})));
+		expect(results.map(result => result.status)).toEqual(["OK", "OK"]);
+	});
+
+	test("言語ごとに、対応する実行先を返す", async () => {
+		const provider = new ScriptRunnerProvider();
+		const labels = async (family: string) => (await provider.runnersFor({id: "1", label: family, family})).map(runner => runner.label);
+		expect(await labels("javascript")).toEqual(["JavaScript [Browser]"]);
+		expect(await labels("typescript")).toEqual(["TypeScript 5.9 [Browser]"]);
+		expect(await labels("ruby")).toEqual(["Ruby 3.4 [ruby.wasm]"]);
+		expect(await labels("cpp")).toEqual([]);
 	});
 });
 

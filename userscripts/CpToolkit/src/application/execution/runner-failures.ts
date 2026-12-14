@@ -1,4 +1,3 @@
-import type {RunnerKind} from "@catalog/tables";
 import {isNumber, isRecordOf} from "@domain/validation/guards";
 import type {KeyValueStore} from "@application/ports/key-value-store";
 
@@ -23,18 +22,18 @@ export class RunnerFailures {
 		this.now = now;
 	}
 
-	has(kind: RunnerKind): boolean {
-		return (this.read()[kind] ?? 0) > this.now();
+	has(key: string): boolean {
+		return (this.read()[key] ?? 0) > this.now();
 	}
 
-	add(kind: RunnerKind): void {
-		this.store.set(FAILURES_KEY, {...this.read(), [kind]: this.now() + RETRY_AFTER_MS});
+	add(key: string): void {
+		this.store.set(FAILURES_KEY, {...this.read(), [key]: this.now() + RETRY_AFTER_MS});
 	}
 
-	delete(kind: RunnerKind): void {
+	delete(key: string): void {
 		const next = {...this.read()};
-		if (next[kind] === undefined) return;
-		delete next[kind];
+		if (next[key] === undefined) return;
+		delete next[key];
 		this.store.set(FAILURES_KEY, next);
 	}
 

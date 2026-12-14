@@ -52,6 +52,7 @@
     - Compiler Explorer、Judge0、PaizaIO、ブラウザ内の Python の選択肢に、言語の版を表示するようにしました（例：`Java 24 [Compiler Explorer]`）。
     - 「自動」では、実行先が内部エラーになると、動くまで別の実行先で実行し直すようにしました。内部エラーになった実行先は、10分の間は後回しにします。
     - 連携サーバーが実行先に選ばれているときだけ、編集中のコードを事前にコンパイルするようにしました。
+    - JavaScript、TypeScript、Ruby をブラウザ内で実行する環境を追加しました。コードは外部に送りません。「自動」では優先順の最後です（制限は [Easy Test+](docs/features/easy-test.md#実行時の制限)）。
     - ブラウザ内の Python を別のスレッドで動かし、10秒で打ち切るようにしました。無限ループのコードでもページが固まりません。
     - AtCoder Library を使う C++ も Compiler Explorer で実行できます。「自動」では、Boost などの必要なライブラリを持たない実行先は飛ばします。
     - 設定画面の Compiler Explorer、Judge0、PaizaIO、ブラウザ内の Python にも言語の版を表示します。サービスの説明と実行時間の目安は [Easy Test+](docs/features/easy-test.md#実行先のサービス) にあります。

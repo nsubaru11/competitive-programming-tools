@@ -86,7 +86,11 @@ describe("libraries", () => {
 		const resources = [...Object.values(libraries), {
 			url: runnerCatalog.pyodide.baseUrl,
 			integrity: runnerCatalog.pyodide.integrity,
-		}];
+		},
+			{url: runnerCatalog.browser.typescript.url, integrity: runnerCatalog.browser.typescript.integrity},
+			{url: runnerCatalog.browser.ruby.scriptUrl, integrity: runnerCatalog.browser.ruby.scriptIntegrity},
+			{url: runnerCatalog.browser.ruby.wasmUrl, integrity: runnerCatalog.browser.ruby.wasmIntegrity},
+		];
 		for (const {url, integrity} of resources) {
 			expect(url).toMatch(/^https:\/\//);
 			// npm の版番号か、GitHub のコミットの完全な SHA。ブランチ名やタグは中身が変わりうる

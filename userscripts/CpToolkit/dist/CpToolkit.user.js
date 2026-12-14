@@ -2578,12 +2578,12 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 			csharp: ["local", "godbolt", "judge", "paiza", "judge0", "wandbox"],
 			go: ["local", "judge", "judge0", "godbolt", "paiza", "wandbox"],
 			java: ["local", "godbolt", "judge", "paiza", "judge0", "wandbox"],
-			javascript: ["local", "judge0", "judge", "paiza", "wandbox"],
+			javascript: ["local", "judge0", "judge", "paiza", "wandbox", "browser"],
 			kotlin: ["local", "godbolt", "judge", "judge0", "paiza", "wandbox"],
 			python3: ["local", "browser", "godbolt", "judge0", "judge", "paiza", "wandbox"],
-			ruby: ["local", "godbolt", "judge", "paiza", "judge0", "wandbox"],
+			ruby: ["local", "godbolt", "judge", "paiza", "judge0", "wandbox", "browser"],
 			rust: ["local", "godbolt", "judge", "judge0", "paiza", "wandbox"],
-			typescript: ["local", "judge", "judge0", "wandbox"],
+			typescript: ["local", "judge", "judge0", "wandbox", "browser"],
 		},
 		maxRetry: 3,
 		connect: [
@@ -2876,6 +2876,26 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 			compileUrl: "https://wandbox.org/api/compile.json",
 			cacheHours: 24,
 			aclBaseUrl: "https://cdn.jsdelivr.net/gh/atcoder/ac-library@864245a00b00dd008d1abfdc239618fdb7d139da/",
+		},
+		browser: {
+			javascript: {
+				name: "JavaScript",
+				engine: "Browser",
+			},
+			typescript: {
+				name: "TypeScript 5.9",
+				engine: "Browser",
+				url: "https://cdn.jsdelivr.net/npm/typescript@5.9.3/lib/typescript.js",
+				integrity: "sha384-Yg0BGB+SQCw1lz4F661kuVHS51P4j4dWPI8RCyS0Q2QEsFz+7dpr8bpy8trhXITY",
+			},
+			ruby: {
+				name: "Ruby 3.4",
+				engine: "ruby.wasm",
+				scriptUrl: "https://cdn.jsdelivr.net/npm/@ruby/wasm-wasi@2.10.1/dist/browser.umd.js",
+				scriptIntegrity: "sha384-2/iHQPiDxGYKTayx3oDXJUnMi/wfCBmJXcVSiElVmrePWnfLG6MSGEdAG73cjy8J",
+				wasmUrl: "https://cdn.jsdelivr.net/npm/@ruby/3.4-wasm-wasi@2.10.1/dist/ruby+stdlib.wasm",
+				wasmIntegrity: "sha384-CcvnUFAKGtExbMgIDY4ARwu+HVqXdDZfXhZr6kvRdE9R1QvN+dL9+dZtq7bQcX04",
+			},
 		},
 		pyodide: {
 			name: "Python 3.13",
@@ -4668,6 +4688,12 @@ ${css}`,
 	}
 
 	// CpToolkit/src/application/execution/runner-versions.ts
+	function browserLanguage(family) {
+		if (family === "python3") return {name: runnerCatalog.pyodide.name, engine: "Pyodide"};
+		const languages = runnerCatalog.browser;
+		return Object.hasOwn(languages, family) ? languages[family] : undefined;
+	}
+
 	function publicServerAt({api, url}) {
 		return runnerCatalog.servers.find((server) => server.api === api && server.url === url.replace(/\/$/, ""));
 	}
@@ -4793,7 +4819,7 @@ ${css}`,
 			if (kind === "local") return targets.host + (targets.enabled ? "" : " (OFF)");
 			if (kind === "judge") return targets.judge ?? "";
 			if (key === "text") return "Text";
-			return "Pyodide";
+			return browserLanguage(key)?.engine ?? "Browser";
 		}
 
 		function versionOf(kind, key) {
@@ -4801,7 +4827,7 @@ ${css}`,
 			if (kind === "godbolt" || kind === "judge0")
 				return runnerCatalog.servers.find(({api}) => api === kind)?.names[key];
 			if (kind === "paiza") return runnerCatalog.paiza.languages.find((entry) => entry.family === key)?.label;
-			return kind === "browser" && key === "python3" ? runnerCatalog.pyodide.name : undefined;
+			return kind === "browser" ? browserLanguage(key)?.name : undefined;
 		}
 
 		function visible(key, kinds = orderOf(key)) {
@@ -4814,7 +4840,7 @@ ${css}`,
 				}
 				if (kind === "paiza") return runnerCatalog.paiza.languages.some((entry) => entry.family === key);
 				if (kind === "wandbox") return runnerCatalog.wandbox.families.includes(key);
-				if (kind === "browser") return key === "python3" || key === "text";
+				if (kind === "browser") return key === "text" || browserLanguage(key) !== undefined;
 				return true;
 			});
 		}
@@ -7978,18 +8004,18 @@ ${reason}`
 			this.now = now;
 		}
 
-		has(kind) {
-			return (this.read()[kind] ?? 0) > this.now();
+		has(key) {
+			return (this.read()[key] ?? 0) > this.now();
 		}
 
-		add(kind) {
-			this.store.set(FAILURES_KEY, {...this.read(), [kind]: this.now() + RETRY_AFTER_MS});
+		add(key) {
+			this.store.set(FAILURES_KEY, {...this.read(), [key]: this.now() + RETRY_AFTER_MS});
 		}
 
-		delete(kind) {
+		delete(key) {
 			const next = {...this.read()};
-			if (next[kind] === undefined) return;
-			delete next[kind];
+			if (next[key] === undefined) return;
+			delete next[key];
 			this.store.set(FAILURES_KEY, next);
 		}
 
@@ -8006,6 +8032,7 @@ ${reason}`
 	// CpToolkit/src/application/execution/runner-catalog.ts
 	var NO_RETRY = /(?:HTTP|returned) 429|timed out/i;
 	var ENVIRONMENT_SUFFIX = /\s*\[[^\]]*\]$/;
+	var failureKey = ({kind, id}) => (kind === "browser" ? id : kind);
 
 	class RunnerCatalogService {
 		providers;
@@ -8042,7 +8069,9 @@ ${reason}`
 		automatic(candidates, priority) {
 			return priority
 				.flatMap((target) => candidates.find((runner) => runner.kind === targetKey(target)) ?? [])
-				.toSorted((a, b) => Number(this.failures.has(a.kind)) - Number(this.failures.has(b.kind)));
+				.toSorted(
+					(a, b) => Number(this.failures.has(failureKey(a))) - Number(this.failures.has(failureKey(b))),
+				);
 		}
 
 		async candidates(language, priority = [], includeDeferred = true) {
@@ -8101,7 +8130,7 @@ ${reason}`
 					single ??
 					untried.splice(
 						Math.max(
-							untried.findIndex((item) => !this.failures.has(item.kind)),
+							untried.findIndex((item) => !this.failures.has(failureKey(item))),
 							0,
 						),
 						1,
@@ -8113,10 +8142,10 @@ ${reason}`
 				}
 				result = {...result, runnerLabel: runner.label, switched: runner.id !== firstRunnerId};
 				if (result.status !== "IE") {
-					this.failures.delete(runner.kind);
+					this.failures.delete(failureKey(runner));
 					return judgeResult(result, testCase.output, options);
 				}
-				this.failures.add(runner.kind);
+				this.failures.add(failureKey(runner));
 				errors.push(`${runner.label}: ${result.error ?? "IE"}`);
 				if (single && result.error && NO_RETRY.test(result.error)) break;
 			}
@@ -11478,7 +11507,7 @@ ${reason}`
 	}
 
 	// CpToolkit/src/adapters/runners/pyodide-worker.ts
-	var WORKER_SOURCE2 = `
+	var PYODIDE_WORKER_SOURCE = `
 let pyodide;
 self.onmessage = async ({data}) => {
 	if (data.type === "load") {
@@ -11516,13 +11545,120 @@ self.onmessage = async ({data}) => {
 };
 `;
 
-	function createPyodideWorker() {
-		const url = URL.createObjectURL(new Blob([WORKER_SOURCE2], {type: "text/javascript"}));
+	// CpToolkit/src/adapters/runners/worker-runner.ts
+	var WORKER_TIME_LIMIT_MS = 1e4;
+
+	function startWorker(source) {
+		const url = URL.createObjectURL(new Blob([source], {type: "text/javascript"}));
 		return new Worker(url);
 	}
 
+	class WorkerThread {
+		worker = null;
+		options;
+
+		constructor(options) {
+			this.options = options;
+		}
+
+		preload() {
+			const loading = (this.worker ??= this.load().catch((error) => {
+				if (this.worker === loading) this.worker = null;
+				throw error;
+			}));
+			return loading;
+		}
+
+		discard() {
+			this.worker?.then(
+				(worker) => worker.terminate(),
+				() => {
+					return;
+				},
+			);
+			this.worker = null;
+		}
+
+		async run(source, input) {
+			const worker = await this.preload();
+			const {timeLimitMs} = this.options;
+			let timer;
+			let timeout;
+			const timedOut = new Promise((resolve) => void (timeout = resolve));
+			const finished = this.exchange(worker, {type: "run", source, input}, () => {
+				timer = setTimeout(() => {
+					this.discard();
+					this.preload().catch(() => {
+						return;
+					});
+					timeout({status: "TLE", input, execTime: timeLimitMs});
+				}, timeLimitMs);
+			})
+				.then((response) => {
+					if (response.type !== "result") throw new Error("Invalid worker response");
+					const {type: _type, ...result} = response;
+					return {...result, input};
+				})
+				.catch((error) => {
+					this.discard();
+					throw error;
+				});
+			try {
+				return await Promise.race([finished, timedOut]);
+			} finally {
+				clearTimeout(timer);
+			}
+		}
+
+		async load() {
+			const worker = this.options.create();
+			try {
+				await this.exchange(worker, this.options.load);
+			} catch (error) {
+				worker.terminate();
+				throw error;
+			}
+			return worker;
+		}
+
+		exchange(worker, request, onStarted) {
+			return new Promise((resolve, reject) => {
+				worker.onerror = ({message}) => reject(new Error(message ?? "Worker failed"));
+				worker.onmessage = ({data}) => {
+					if (data.type === "started") onStarted?.();
+					else if (data.type === "failed") reject(new Error(data.error));
+					else resolve(data);
+				};
+				worker.postMessage(request);
+			});
+		}
+	}
+
+	class BrowserRunner {
+		kind = "browser";
+		id;
+		label;
+		queue = new SerialQueue();
+		execute;
+		prepareThread;
+
+		constructor(id, label, execute, preload) {
+			this.id = id;
+			this.label = label;
+			this.execute = execute;
+			this.prepareThread = preload;
+		}
+
+		run(sourceCode, input) {
+			return this.queue.run(() => this.execute(sourceCode, input));
+		}
+
+		preload() {
+			return this.prepareThread();
+		}
+	}
+
 	// CpToolkit/src/adapters/runners/pyodide.ts
-	var PYODIDE_TIME_LIMIT_MS = 1e4;
 	var SETUP_CODE = `
 import contextlib, io, platform, sys
 
@@ -11551,98 +11687,485 @@ def __run(source):
           __code = e.code
 `;
 
-	class PyodideRunner {
-		kind = "browser";
-		id = "browser:pyodide";
-		label = `${runnerCatalog.pyodide.name} [Pyodide]`;
-		worker = null;
-		queue = new SerialQueue();
-		createWorker;
-		timeLimitMs;
-
-		constructor(createWorker, timeLimitMs) {
-			this.createWorker = createWorker;
-			this.timeLimitMs = timeLimitMs;
-		}
-
-		run(sourceCode, input) {
-			return this.queue.run(() => this.execute(sourceCode, input));
-		}
-
-		preload() {
-			const loading = (this.worker ??= this.load().catch((error) => {
-				if (this.worker === loading) this.worker = null;
-				throw error;
-			}));
-			return loading;
-		}
-
-		async load() {
-			const {baseUrl, integrity} = runnerCatalog.pyodide;
-			const worker = this.createWorker();
-			try {
-				await this.exchange(worker, {type: "load", baseUrl, integrity, setup: SETUP_CODE});
-			} catch (error) {
-				worker.terminate();
-				throw error;
-			}
-			return worker;
-		}
-
-		exchange(worker, request, onStarted) {
-			return new Promise((resolve, reject) => {
-				worker.onerror = ({message}) => reject(new Error(message ?? "Pyodide worker failed"));
-				worker.onmessage = ({data}) => {
-					if (data.type === "started") onStarted?.();
-					else if (data.type === "failed") reject(new Error(data.error));
-					else resolve(data);
-				};
-				worker.postMessage(request);
-			});
-		}
-
-		async execute(sourceCode, input) {
-			const worker = await this.preload();
-			let timer;
-			let timeout;
-			const timedOut = new Promise((resolve) => void (timeout = resolve));
-			const finished = this.exchange(worker, {type: "run", source: sourceCode, input}, () => {
-				timer = setTimeout(() => {
-					worker.terminate();
-					this.worker = null;
-					this.preload().catch(() => {
-						return;
-					});
-					timeout({status: "TLE", input, execTime: this.timeLimitMs});
-				}, this.timeLimitMs);
-			})
-				.then((response) => {
-					if (response.type !== "result") throw new Error("Invalid Pyodide response");
-					const {type: _type, ...result} = response;
-					return {...result, input};
-				})
-				.catch((error) => {
-					worker.terminate();
-					this.worker = null;
-					throw error;
-				});
-			try {
-				return await Promise.race([finished, timedOut]);
-			} finally {
-				clearTimeout(timer);
-			}
-		}
-	}
-
 	class PyodideRunnerProvider {
 		runner;
 
-		constructor(createWorker = createPyodideWorker, timeLimitMs = PYODIDE_TIME_LIMIT_MS) {
-			this.runner = new PyodideRunner(createWorker, timeLimitMs);
+		constructor(createWorker = () => startWorker(PYODIDE_WORKER_SOURCE), timeLimitMs = WORKER_TIME_LIMIT_MS) {
+			const {name, baseUrl, integrity} = runnerCatalog.pyodide;
+			const thread = new WorkerThread({
+				create: createWorker,
+				load: {type: "load", baseUrl, integrity, setup: SETUP_CODE},
+				timeLimitMs,
+			});
+			this.runner = new BrowserRunner(
+				"browser:pyodide",
+				`${name} [Pyodide]`,
+				(source, input) => thread.run(source, input),
+				() => thread.preload(),
+			);
 		}
 
 		async runnersFor({family}) {
 			return family === "python3" ? [this.runner] : [];
+		}
+	}
+
+	// CpToolkit/src/adapters/runners/javascript-worker.ts
+	var JAVASCRIPT_WORKER_SOURCE = String.raw`
+const realSetTimeout = self.setTimeout.bind(self);
+const realClearTimeout = self.clearTimeout.bind(self);
+const channel = new MessageChannel();
+let wake = null;
+/** ほかの処理に順番を譲る。setTimeout は連続すると遅くなるので使わない */
+const tick = () => new Promise(resolve => { wake = resolve; channel.port2.postMessage(0); });
+
+class Exit {}
+
+/** Node.js の console.log に近い書き方で値を文字にする */
+function inspect(value, depth, seen) {
+	if (typeof value === "string") return depth ? "'" + value.replace(/'/g, "\\'") + "'" : value;
+	if (typeof value === "bigint") return value + "n";
+	if (Object.is(value, -0)) return "-0";
+	if (typeof value === "function") return "[Function: " + (value.name || "(anonymous)") + "]";
+	if (typeof value !== "object" || value === null) return String(value);
+	if (value instanceof Error) return value.stack || String(value);
+	if (seen.has(value)) return "[Circular *1]";
+	if (depth > 2) return Array.isArray(value) ? "[Array]" : "[Object]";
+	seen.add(value);
+	const item = child => inspect(child, depth + 1, seen);
+	const wrap = (open, items, close) => items.length ? open + " " + items.join(", ") + " " + close : open + close;
+	let text;
+	if (Array.isArray(value)) text = wrap("[", value.map(item), "]");
+	else if (ArrayBuffer.isView(value)) text = value.constructor.name + "(" + value.length + ") " + wrap("[", Array.from(value, item), "]");
+	else if (value instanceof Set) text = "Set(" + value.size + ") " + wrap("{", Array.from(value, item), "}");
+	else if (value instanceof Map) text = "Map(" + value.size + ") " + wrap("{", Array.from(value, ([key, child]) => item(key) + " => " + item(child)), "}");
+	else text = wrap("{", Object.keys(value).map(key => (/^[A-Za-z_$][\w$]*$/.test(key) ? key : "'" + key + "'") + ": " + item(value[key])), "}");
+	seen.delete(value);
+	return text;
+}
+
+function format(args) {
+	let rest = args;
+	if (typeof args[0] === "string" && args[0].includes("%") && args.length > 1) {
+		let index = 1;
+		const head = args[0].replace(/%([sdifoOj%])/g, (match, type) => {
+			if (type === "%") return "%";
+			if (index >= args.length) return match;
+			const value = args[index++];
+			if (type === "s") return typeof value === "string" ? value : inspect(value, 1, new Set());
+			if (type === "d" || type === "i") return typeof value === "bigint" ? value + "n" : String(type === "i" ? Math.trunc(Number(value)) : Number(value));
+			if (type === "f") return String(Number(value));
+			return inspect(value, 1, new Set());
+		});
+		rest = [head, ...args.slice(index)];
+	}
+	return rest.map(value => inspect(value, 0, new Set())).join(" ");
+}
+
+function emitter(call) {
+	const map = {};
+	return {
+		on(event, listener) { (map[event] ??= []).push(listener); return this; },
+		once(event, listener) {
+			const wrapped = (...args) => { map[event] = map[event].filter(item => item !== wrapped); listener(...args); };
+			return this.on(event, wrapped);
+		},
+		emit(event, ...args) { for (const listener of [...(map[event] ?? [])]) call(listener, ...args); },
+		has(event) { return (map[event]?.length ?? 0) > 0; },
+	};
+}
+
+async function execute(source, input) {
+	let out = "";
+	let err = "";
+	let exited = false;
+	let failure = null;
+	const timers = new Set();
+	const interfaces = [];
+	const fail = error => {
+		if (!(error instanceof Exit)) failure ??= {error};
+		exited = true;
+	};
+	const call = (listener, ...args) => {
+		if (exited) return;
+		try {
+			listener(...args);
+		} catch (error) {
+			fail(error);
+		}
+	};
+	self.onunhandledrejection = event => {
+		event.preventDefault();
+		fail(event.reason);
+	};
+
+	const write = text => { out += text; return true; };
+	const output = (chunk, encoding, done) => {
+		write(typeof chunk === "string" ? chunk : new TextDecoder().decode(chunk));
+		if (typeof encoding === "function") encoding();
+		else done?.();
+		return true;
+	};
+	const stdin = emitter(call);
+	let consumed = false;
+	let delivered = false;
+	Object.assign(stdin, {
+		fd: 0, isTTY: false,
+		setEncoding() { return this; }, resume() { return this; }, pause() { return this; },
+		read() {
+			if (consumed || !input) return null;
+			consumed = true;
+			return input;
+		},
+		async *[Symbol.asyncIterator]() {
+			delivered = true;
+			if (input) yield input;
+		},
+	});
+
+	const process = {
+		stdin,
+		stdout: {write: output, on() { return this; }, once() { return this; }},
+		stderr: {write(chunk) { err += chunk; return true; }, on() { return this; }},
+		argv: ["node", "Main.js"],
+		env: {},
+		exitCode: undefined,
+		exit(code) { if (code !== undefined) process.exitCode = code; exited = true; throw new Exit(); },
+		on() { return process; },
+		once() { return process; },
+		nextTick(listener, ...args) { queueMicrotask(() => call(listener, ...args)); },
+		hrtime: {bigint: () => BigInt(Math.round(performance.now() * 1e6))},
+		memoryUsage: () => ({rss: 0, heapUsed: 0, heapTotal: 0, external: 0}),
+	};
+
+	const lines = () => {
+		const list = input.split("\n").map(line => line.replace(/\r$/, ""));
+		if (list.at(-1) === "") list.pop();
+		return list;
+	};
+	const readline = {
+		createInterface() {
+			const rl = Object.assign(emitter(call), {
+				lines: lines(), questions: [], iterating: false, closed: false,
+				question(prompt, options, listener) {
+					write(prompt);
+					rl.questions.push(listener ?? options);
+				},
+				close() {
+					if (rl.closed) return;
+					rl.closed = true;
+					rl.emit("close");
+				},
+				setPrompt() {}, prompt() {}, resume() { return rl; }, pause() { return rl; },
+				async *[Symbol.asyncIterator]() {
+					rl.iterating = true;
+					while (rl.lines.length) yield rl.lines.shift();
+					rl.iterating = false;
+					rl.close();
+				},
+			});
+			interfaces.push(rl);
+			return rl;
+		},
+	};
+
+	const missing = path => Object.assign(new Error("ENOENT: no such file or directory, open '" + path + "'"), {code: "ENOENT"});
+	const fs = {
+		readFileSync(path) {
+			if (path === 0 || path === "/dev/stdin") return input;
+			throw missing(path);
+		},
+		writeFileSync(path, data) {
+			if (path !== 1 && path !== "/dev/stdout") throw missing(path);
+			write(data);
+		},
+		writeSync(fd, data) {
+			if (fd === 2) err += data;
+			else write(data);
+			return data.length;
+		},
+	};
+	const util = {format: (...args) => format(args), inspect: value => inspect(value, 1, new Set())};
+	const modules = {fs, readline, util, process};
+	const require = name => {
+		const key = String(name).replace(/^node:/, "");
+		if (Object.hasOwn(modules, key)) return modules[key];
+		throw Object.assign(new Error("Cannot find module '" + name + "'"), {code: "MODULE_NOT_FOUND"});
+	};
+
+	const log = (...args) => write(format(args) + "\n");
+	const warn = (...args) => { err += format(args) + "\n"; };
+	const console = {log, info: log, debug: log, dir: log, table: log, trace: warn, warn, error: warn};
+
+	const later = (listener, delay, args, repeat) => {
+		const timer = {};
+		const fire = () => {
+			if (!repeat) timers.delete(timer);
+			call(listener, ...args);
+			if (repeat && timers.has(timer)) timer.id = realSetTimeout(fire, delay);
+		};
+		timers.add(timer);
+		timer.id = realSetTimeout(fire, delay);
+		return timer;
+	};
+	const cancel = timer => {
+		if (timers.delete(timer)) realClearTimeout(timer.id);
+	};
+	const module = {exports: {}};
+	const scope = {
+		require, process, console, module, exports: module.exports,
+		setTimeout: (listener, delay, ...args) => later(listener, delay, args, false),
+		setInterval: (listener, delay, ...args) => later(listener, delay, args, true),
+		setImmediate: (listener, ...args) => later(listener, 0, args, false),
+		clearTimeout: cancel, clearInterval: cancel, clearImmediate: cancel,
+	};
+
+	let main;
+	try {
+		main = new Function(...Object.keys(scope), source);
+	} catch (error) {
+		return {status: "CE", exitCode: "1", error: String(error)};
+	}
+	self.postMessage({type: "started"});
+	const startedAt = performance.now();
+	call(main, ...Object.values(scope));
+
+	/** 入力を待っている相手に届ける。何か届けたら true */
+	const deliver = () => {
+		let progressed = false;
+		if (!delivered && (stdin.has("data") || stdin.has("end") || stdin.has("readable"))) {
+			delivered = true;
+			progressed = true;
+			if (stdin.has("readable")) stdin.emit("readable");
+			if (input && !consumed) stdin.emit("data", input);
+			stdin.emit("end");
+			stdin.emit("close");
+		}
+		for (const rl of interfaces) {
+			if (rl.closed || rl.iterating) continue;
+			if (rl.lines.length && rl.has("line")) {
+				while (rl.lines.length && !rl.closed && !exited) rl.emit("line", rl.lines.shift());
+			} else if (rl.lines.length && rl.questions.length) {
+				call(rl.questions.shift(), rl.lines.shift());
+			} else {
+				rl.close();
+			}
+			progressed = true;
+		}
+		return progressed;
+	};
+
+	channel.port1.onmessage = () => wake();
+	let idle = 0;
+	while (!exited && idle < 3) {
+		await tick();
+		if (exited) break;
+		if (deliver()) idle = 0;
+		else if (timers.size) {
+			idle = 0;
+			await new Promise(resolve => realSetTimeout(resolve, 1));
+		} else idle++;
+	}
+	for (const timer of timers) realClearTimeout(timer.id);
+	channel.port1.onmessage = null;
+
+	const code = failure ? 1 : Number(process.exitCode ?? 0);
+	if (failure) err += (failure.error?.stack ?? String(failure.error)) + "\n";
+	return {status: code === 0 ? "OK" : "RE", exitCode: String(code), execTime: Math.round(performance.now() - startedAt), output: out, error: err};
+}
+
+self.onmessage = async ({data}) => {
+	if (data.type === "load") {
+		// ページの制限で文字列からコードを作れないときは、ほかの実行先に任せる
+		try {
+			new Function("");
+			self.postMessage({type: "ready"});
+		} catch (error) {
+			self.postMessage({type: "failed", error: String(error)});
+		}
+		return;
+	}
+	try {
+		self.postMessage({type: "result", ...await execute(data.source, data.input)});
+	} catch (error) {
+		self.postMessage({type: "result", status: "RE", exitCode: "1", error: String(error)});
+	}
+};
+`;
+
+	// CpToolkit/src/adapters/runners/ruby-worker.ts
+	var RUBY_WORKER_SOURCE = String.raw`
+let module;
+let spare = null;
+
+async function createVm() {
+	const {vm} = await self["ruby-wasm-wasi"].DefaultRubyVM(module, {consolePrint: false});
+	vm.eval('require "stringio"');
+	const run = vm.eval([
+		"lambda do |source, input|",
+		"  $stdin = StringIO.new(input.to_s)",
+		"  $stdout = StringIO.new",
+		"  $stderr = StringIO.new",
+		"  Object.send(:remove_const, :STDIN); Object.const_set(:STDIN, $stdin)",
+		"  Object.send(:remove_const, :STDOUT); Object.const_set(:STDOUT, $stdout)",
+		"  status = 0",
+		"  begin",
+		"    eval(source.to_s, TOPLEVEL_BINDING.dup, 'Main.rb')",
+		"  rescue SystemExit => e",
+		"    status = e.status",
+		"  rescue Exception => e",
+		"    status = 1",
+		"    $stderr.puts e.full_message(highlight: false)",
+		"  end",
+		"  [status, $stdout.string, $stderr.string]",
+		"end",
+	].join("\n"));
+	return {vm, run};
+}
+
+self.onmessage = async ({data}) => {
+	if (data.type === "load") {
+		try {
+			const script = await fetch(data.scriptUrl, {integrity: data.scriptIntegrity});
+			importScripts(URL.createObjectURL(await script.blob()));
+			const wasm = await fetch(data.wasmUrl, {integrity: data.wasmIntegrity});
+			module = await WebAssembly.compile(await wasm.arrayBuffer());
+			spare = createVm();
+			await spare;
+			self.postMessage({type: "ready"});
+		} catch (error) {
+			self.postMessage({type: "failed", error: String(error)});
+		}
+		return;
+	}
+	try {
+		const {vm, run} = await (spare ?? createVm());
+		spare = null;
+		self.postMessage({type: "started"});
+		const startedAt = performance.now();
+		const result = run.call("call", vm.wrap(data.source), vm.wrap(data.input));
+		const at = index => result.call("[]", vm.eval(String(index))).toString();
+		const code = Number(at(0));
+		self.postMessage({
+			type: "result",
+			status: code === 0 ? "OK" : "RE",
+			exitCode: String(code),
+			execTime: Math.round(performance.now() - startedAt),
+			output: at(1),
+			error: at(2),
+		});
+	} catch (error) {
+		self.postMessage({type: "result", status: "RE", exitCode: "1", error: String(error)});
+	}
+	// 次の指示は、この VM ができるのを待つ
+	spare = createVm();
+	spare.catch(() => { spare = null; });
+};
+`;
+
+	// CpToolkit/src/adapters/runners/typescript-worker.ts
+	var TYPESCRIPT_WORKER_SOURCE = String.raw`
+self.onmessage = async ({data}) => {
+	if (data.type === "load") {
+		try {
+			const response = await fetch(data.url, {integrity: data.integrity});
+			importScripts(URL.createObjectURL(await response.blob()));
+			self.postMessage({type: "ready"});
+		} catch (error) {
+			self.postMessage({type: "failed", error: String(error)});
+		}
+		return;
+	}
+	try {
+		const {outputText, diagnostics = []} = ts.transpileModule(data.source, {
+			compilerOptions: {target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true},
+			fileName: "Main.ts",
+			reportDiagnostics: true,
+		});
+		const errors = diagnostics.map(({file, start, messageText}) => {
+			const line = file ? "Main.ts(" + (file.getLineAndCharacterOfPosition(start).line + 1) + "): " : "";
+			return line + ts.flattenDiagnosticMessageText(messageText, "\n");
+		});
+		self.postMessage(errors.length
+			? {type: "result", status: "CE", exitCode: "1", error: errors.join("\n")}
+			: {type: "result", status: "OK", exitCode: "0", output: outputText, error: ""});
+	} catch (error) {
+		self.postMessage({type: "result", status: "CE", exitCode: "1", error: String(error)});
+	}
+};
+`;
+
+	// CpToolkit/src/adapters/runners/script-runners.ts
+	class ScriptRunnerProvider {
+		runners;
+
+		constructor(create = startWorker, timeLimitMs = WORKER_TIME_LIMIT_MS) {
+			const thread = (source, load) => new WorkerThread({create: () => create(source), load, timeLimitMs});
+			const {javascript, typescript, ruby} = runnerCatalog.browser;
+			const script = thread(JAVASCRIPT_WORKER_SOURCE, {type: "load"});
+			const scripts = new SerialQueue();
+			const runScript = (source, input) =>
+				scripts.run(async () => {
+					try {
+						return await script.run(source, input);
+					} finally {
+						script.discard();
+						script.preload().catch(() => {
+							return;
+						});
+					}
+				});
+			const compiler = thread(TYPESCRIPT_WORKER_SOURCE, {
+				type: "load",
+				url: typescript.url,
+				integrity: typescript.integrity,
+			});
+			const interpreter = thread(RUBY_WORKER_SOURCE, {
+				type: "load",
+				scriptUrl: ruby.scriptUrl,
+				scriptIntegrity: ruby.scriptIntegrity,
+				wasmUrl: ruby.wasmUrl,
+				wasmIntegrity: ruby.wasmIntegrity,
+			});
+			this.runners = new Map([
+				[
+					"javascript",
+					new BrowserRunner(
+						"browser:javascript",
+						`${javascript.name} [${javascript.engine}]`,
+						runScript,
+						() => script.preload(),
+					),
+				],
+				[
+					"typescript",
+					new BrowserRunner(
+						"browser:typescript",
+						`${typescript.name} [${typescript.engine}]`,
+						async (source, input) => {
+							const compiled = await compiler.run(source, "");
+							return compiled.status === "OK"
+								? runScript(compiled.output ?? "", input)
+								: {...compiled, input};
+						},
+						() => compiler.preload(),
+					),
+				],
+				[
+					"ruby",
+					new BrowserRunner(
+						"browser:ruby",
+						`${ruby.name} [${ruby.engine}]`,
+						(source, input) => interpreter.run(source, input),
+						() => interpreter.preload(),
+					),
+				],
+			]);
+		}
+
+		async runnersFor({family}) {
+			const runner = family ? this.runners.get(family) : undefined;
+			return runner ? [runner] : [];
 		}
 	}
 
@@ -13145,6 +13668,7 @@ ${inner}
 				new AtCoderRunnerProvider(site, getJudgeSite),
 				new TextRunnerProvider(),
 				new PyodideRunnerProvider(),
+				new ScriptRunnerProvider(),
 				...runnerCatalog.servers.map((server) => new PublicServerRunnerProvider(http, server)),
 				new PaizaRunnerProvider(http),
 				new WandboxRunnerProvider(http, state),

@@ -30,6 +30,9 @@ export type PublicServer = {
 	readonly names: Readonly<Record<string, string | undefined>>;
 };
 
+/** ブラウザ内で実行する言語の、版と処理系の名前。 */
+export type BrowserLanguage = {readonly name: string; readonly engine: string};
+
 export type RunnerCatalog = {
 	readonly order: readonly Builtin[];
 	/** 言語の family ごとの既定の優先順。default はほかの言語に使う。 */
@@ -48,6 +51,16 @@ export type RunnerCatalog = {
 		readonly aclBaseUrl: string;
 	};
 	readonly pyodide: {readonly name: string; readonly baseUrl: string; readonly integrity: string};
+	readonly browser: {
+		readonly javascript: BrowserLanguage;
+		readonly typescript: BrowserLanguage & {readonly url: string; readonly integrity: string};
+		readonly ruby: BrowserLanguage & {
+			readonly scriptUrl: string;
+			readonly scriptIntegrity: string;
+			readonly wasmUrl: string;
+			readonly wasmIntegrity: string;
+		};
+	};
 };
 
 export type StatementCatalog = {

@@ -30,6 +30,7 @@ import {createEndpointRunner, PublicServerRunnerProvider} from "@adapters/runner
 import {RunnerFailures} from "@application/execution/runner-failures";
 import {AtCoderRunnerProvider} from "@adapters/runners/atcoder-custom-test";
 import {PyodideRunnerProvider} from "@adapters/runners/pyodide";
+import {ScriptRunnerProvider} from "@adapters/runners/script-runners";
 import {LocalRunnerProvider, PaizaRunnerProvider, TextRunnerProvider} from "@adapters/runners/simple-runners";
 import {WandboxRunnerProvider} from "@adapters/runners/wandbox";
 import {TurndownStatementConverter} from "@adapters/statement/statement-converter";
@@ -108,6 +109,7 @@ export function createServices(
 			new AtCoderRunnerProvider(site, getJudgeSite),
 			new TextRunnerProvider(),
 			new PyodideRunnerProvider(),
+			new ScriptRunnerProvider(),
 			...runnerCatalog.servers.map(server => new PublicServerRunnerProvider(http, server)),
 			new PaizaRunnerProvider(http),
 			new WandboxRunnerProvider(http, state),

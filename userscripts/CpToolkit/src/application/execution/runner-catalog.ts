@@ -16,6 +16,9 @@ const NO_RETRY = /(?:HTTP|returned) 429|timed out/i;
 /** 実行環境の表記の末尾にある `[AtCoder]` などの部分。言語の表記と比べるときは除く。 */
 const ENVIRONMENT_SUFFIX = /\s*\[[^\]]*\]$/;
 
+/** 失敗を記録する単位。サーバーは種類ごとにまとめ、ブラウザ内の処理系は言語ごとに分ける。 */
+const failureKey = ({kind, id}: CodeRunner): string => kind === "browser" ? id : kind;
+
 export interface CodeRunner {
 	readonly id: string;
 	readonly label: string;
@@ -87,7 +90,7 @@ export class RunnerCatalogService {
 	automatic(candidates: readonly CodeRunner[], priority: readonly RunnerTarget[]): CodeRunner[] {
 		return priority
 			.flatMap(target => candidates.find(runner => runner.kind === targetKey(target)) ?? [])
-			.toSorted((a, b) => Number(this.failures.has(a.kind)) - Number(this.failures.has(b.kind)));
+			.toSorted((a, b) => Number(this.failures.has(failureKey(a))) - Number(this.failures.has(failureKey(b))));
 	}
 
 	async candidates(language: JudgeLanguage, priority: readonly RunnerTarget[] = [], includeDeferred = true): Promise<readonly CodeRunner[]> {
@@ -136,7 +139,7 @@ export class RunnerCatalogService {
 		let result: RunResult = {status: "IE", input: testCase.input};
 		for (let retry = 0; retry < attempts; retry++) {
 			// 失敗の記録がある実行先は、ほかを試した後にする
-			const runner = single ?? untried.splice(Math.max(untried.findIndex(item => !this.failures.has(item.kind)), 0), 1)[0]!;
+			const runner = single ?? untried.splice(Math.max(untried.findIndex(item => !this.failures.has(failureKey(item))), 0), 1)[0]!;
 			try {
 				result = await runner.run(sourceCode, testCase.input, options);
 			} catch (error) {
@@ -144,10 +147,10 @@ export class RunnerCatalogService {
 			}
 			result = {...result, runnerLabel: runner.label, switched: runner.id !== firstRunnerId};
 			if (result.status !== "IE") {
-				this.failures.delete(runner.kind);
+				this.failures.delete(failureKey(runner));
 				return judgeResult(result, testCase.output, options);
 			}
-			this.failures.add(runner.kind);
+			this.failures.add(failureKey(runner));
 			errors.push(`${runner.label}: ${result.error ?? "IE"}`);
 			if (single && result.error && NO_RETRY.test(result.error)) break;
 		}

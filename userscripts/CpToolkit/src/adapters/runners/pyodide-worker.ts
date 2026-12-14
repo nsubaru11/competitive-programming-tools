@@ -1,26 +1,5 @@
-/** 別スレッドの Pyodide へ送る指示。 */
-export type PyodideRequest =
-	| {readonly type: "load"; readonly baseUrl: string; readonly integrity: string; readonly setup: string}
-	| {readonly type: "run"; readonly source: string; readonly input: string};
-
-/** 別スレッドの Pyodide から届く知らせ。 */
-export type PyodideResponse =
-	| {readonly type: "ready"}
-	/** 提出のコードを動かし始めた。打ち切りの時間はここから数える。 */
-	| {readonly type: "started"}
-	| {readonly type: "result"; readonly status: "OK" | "RE"; readonly exitCode: string; readonly execTime?: number; readonly output?: string; readonly error: string}
-	| {readonly type: "failed"; readonly error: string};
-
-export type PyodideWorker = {
-	onmessage: ((event: {data: PyodideResponse}) => void) | null;
-	onerror: ((event: {message?: string}) => void) | null;
-	postMessage(message: PyodideRequest): void;
-	terminate(): void;
-};
-
-// ページと別のスレッドで動かすので、無限ループでもページは固まらず、打ち切れる。
-// pyodide.js は integrity を確かめてから読み込む。
-const WORKER_SOURCE = `
+/** 別スレッドで Pyodide を動かすコード。pyodide.js は integrity を確かめてから読み込む。 */
+export const PYODIDE_WORKER_SOURCE = `
 let pyodide;
 self.onmessage = async ({data}) => {
 	if (data.type === "load") {
@@ -57,8 +36,3 @@ self.onmessage = async ({data}) => {
 	}
 };
 `;
-
-export function createPyodideWorker(): PyodideWorker {
-	const url = URL.createObjectURL(new Blob([WORKER_SOURCE], {type: "text/javascript"}));
-	return new Worker(url) as unknown as PyodideWorker;
-}

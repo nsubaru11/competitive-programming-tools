@@ -52,6 +52,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
     - Compiler Explorer, Judge0, PaizaIO and browser Python entries in the runner list show the language version, such as `Java 24 [Compiler Explorer]`.
     - With “Automatic”, when a runner returns an internal error, the run is retried on other runners until one works, and the failed runner is tried last for 10 minutes.
     - Edited code is precompiled only while the linked server is the selected runner.
+    - Added runners for JavaScript, TypeScript and Ruby inside the browser. Code is not sent anywhere. “Automatic” tries them last (see [limits](docs/features/easy-test.en.md#limits)).
     - Python in the browser now runs in a separate thread and is stopped after 10 seconds, so an infinite loop no longer freezes the page.
     - C++ that uses AtCoder Library now also runs on Compiler Explorer. “Automatic” skips runners without a required library, such as Boost.
     - The settings screen also shows language versions for Compiler Explorer, Judge0, PaizaIO and browser Python. See [Easy Test+](docs/features/easy-test.en.md#services) for the services and typical run times.

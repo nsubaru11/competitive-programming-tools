@@ -306,12 +306,12 @@ This script sends nothing to the author's servers. Besides the site you are view
 - **The linked server** (the server at the URL you set, such as [Local Runner](../../local-runner/README.md)) receives code for transformation or execution. With precompilation enabled, Easy Test+ also sends code as you edit while the linked server is the selected runner.
 - **Compiler Explorer, Judge0, PaizaIO and Wandbox** receive code and input when Easy Test+ runs on them. All four are in the default priority, and retries after internal errors may send to them too. “Remove” takes a service off the automatic list; choosing it manually still sends to it. The Wandbox compiler list is fetched when you load it manually, when a priority you saved includes Wandbox, when no other runner is available, or when restoring a previous selection. It is cached for 24 hours.
 - **Servers you added** receive code and input when they are chosen to run that language.
-- **jsDelivr**: KaTeX and Prettify for editorial math and code, Pyodide for running Python in the browser, and AtCoder Library for C++ on Compiler Explorer and Wandbox are fetched only when needed
+- **jsDelivr**: KaTeX and Prettify for editorial math and code, Pyodide, TypeScript and ruby.wasm for running code in the browser, and AtCoder Library for C++ on Compiler Explorer and Wandbox are fetched only when needed
 - **Easy Test+** on AOJ sends the problem number to the sample API (judgedat.u-aizu.ac.jp) to fetch the samples.
 - **Submission notifications** on Library Checker send the submission number to its judging API (v3.api.judge.yosupo.jp) to read the verdict. No solution code or cookies are sent.
 - **Update checks** fetch version information from GitHub or Greasy Fork, depending on where you installed the script. Automatic checks run once a day. They send no solution code or settings.
 
-KaTeX, Prettify, Pyodide and AtCoder Library are loaded at pinned versions. "Add to calendar" only places a link; the contest details reach Google when you open it.
+KaTeX, Prettify, Pyodide, TypeScript, ruby.wasm and AtCoder Library are loaded at pinned versions. "Add to calendar" only places a link; the contest details reach Google when you open it.
 
 <details>
 <summary><b>How often the script accesses AtCoder</b></summary>

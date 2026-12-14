@@ -11,12 +11,12 @@ defaults:
   csharp: [local, godbolt, judge, paiza, judge0, wandbox]
   go: [local, judge, judge0, godbolt, paiza, wandbox]
   java: [local, godbolt, judge, paiza, judge0, wandbox]
-  javascript: [local, judge0, judge, paiza, wandbox]
+  javascript: [local, judge0, judge, paiza, wandbox, browser]
   kotlin: [local, godbolt, judge, judge0, paiza, wandbox]
   python3: [local, browser, godbolt, judge0, judge, paiza, wandbox]
-  ruby: [local, godbolt, judge, paiza, judge0, wandbox]
+  ruby: [local, godbolt, judge, paiza, judge0, wandbox, browser]
   rust: [local, godbolt, judge, judge0, paiza, wandbox]
-  typescript: [local, judge, judge0, wandbox]
+  typescript: [local, judge, judge0, wandbox, browser]
 
 # 実行先が1つしかないときに、内部エラーで実行し直す回数の上限。複数あれば、動くまで1回ずつ試す
 maxRetry: 3
@@ -151,6 +151,22 @@ wandbox:
   cacheHours: 24
   # C++ の提出で使う AtCoder Library の取得元。v1.6 のコミットに固定する
   aclBaseUrl: https://cdn.jsdelivr.net/gh/atcoder/ac-library@864245a00b00dd008d1abfdc239618fdb7d139da/
+
+# ブラウザ内で実行する言語。engine は選択欄の [ ] に出す名前。url を変えたら integrity を計算し直す
+browser:
+  javascript: {name: JavaScript, engine: Browser}
+  typescript:
+    name: TypeScript 5.9
+    engine: Browser
+    url: https://cdn.jsdelivr.net/npm/typescript@5.9.3/lib/typescript.js
+    integrity: sha384-Yg0BGB+SQCw1lz4F661kuVHS51P4j4dWPI8RCyS0Q2QEsFz+7dpr8bpy8trhXITY
+  ruby:
+    name: Ruby 3.4
+    engine: ruby.wasm
+    scriptUrl: https://cdn.jsdelivr.net/npm/@ruby/wasm-wasi@2.10.1/dist/browser.umd.js
+    scriptIntegrity: sha384-2/iHQPiDxGYKTayx3oDXJUnMi/wfCBmJXcVSiElVmrePWnfLG6MSGEdAG73cjy8J
+    wasmUrl: https://cdn.jsdelivr.net/npm/@ruby/3.4-wasm-wasi@2.10.1/dist/ruby+stdlib.wasm
+    wasmIntegrity: sha384-CcvnUFAKGtExbMgIDY4ARwu+HVqXdDZfXhZr6kvRdE9R1QvN+dL9+dZtq7bQcX04
 
 pyodide:
   # 選択欄に出す版。baseUrl を変えたら合わせて直す

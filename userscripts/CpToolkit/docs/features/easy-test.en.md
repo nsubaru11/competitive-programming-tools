@@ -42,10 +42,10 @@ Easy Test+ is based on [AtCoder Easy Test v2](https://greasyfork.org/scripts/433
 > **⚠️ Important: Easy Test+ sends your code and input to external services without any extra setup.**
 > The default automatic priority includes [Compiler Explorer](https://godbolt.org/), [Judge0](https://ce.judge0.com/), [PaizaIO](https://paiza.io/) and [Wandbox](https://wandbox.org/). To keep code away from a service, open “Easy Test+ settings” and press “Remove” for it in each language before you run anything.
 
-Depending on the site and language, you can choose the linked server, AtCoder custom tests, Python in the browser, Compiler Explorer, Judge0, PaizaIO, Wandbox and others. C++ on Wandbox supports AtCoder Library.
+Depending on the site and language, you can choose the linked server, AtCoder custom tests, Python, JavaScript, TypeScript or Ruby in the browser, Compiler Explorer, Judge0, PaizaIO, Wandbox and others. C++ on Wandbox supports AtCoder Library.
 
 - The list shows the language version and the runner name. For the linked server, it shows the name the server returns.
-- “Automatic” picks the first available runner in priority order. Browser Python starts loading Pyodide as soon as it is selected.
+- “Automatic” picks the first available runner in priority order. A runner in the browser starts loading its runtime as soon as it is selected.
 - Tests reuse the list. It refreshes when you change languages or return to the window in automatic mode. Choose “Refresh runners” to check again after starting the linked server.
 - To use Wandbox manually, choose “Load Wandbox compilers” and then select a compiler.
 - A manual choice is saved per site and language. It alone is used, whatever the result. If it is not available, for example because it cannot be reached, nothing runs and you are told. Removing an added URL from the priority list clears that choice and returns to “Automatic”.
@@ -59,6 +59,7 @@ Depending on the site and language, you can choose the linked server, AtCoder cu
 |---------------------|-------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
 | AtCoder custom test | AtCoder’s own run feature                       | Sent to AtCoder                                                                                                                                      |
 | Pyodide             | Python running inside the browser               | Not sent anywhere. Pyodide itself is loaded from [jsDelivr](https://www.jsdelivr.com/)                                                               |
+| Browser, ruby.wasm  | JavaScript, TypeScript and Ruby in the browser  | Not sent anywhere. The TypeScript and Ruby runtimes are loaded from jsDelivr                                                                         |
 | Compiler Explorer   | A site for inspecting compiler output           | Source is usually deleted within minutes, and keeping it for diagnostics is turned off ([privacy policy](https://godbolt.org/#privacy))             |
 | Judge0              | Public server of a judge API (ce.judge0.com)    | No published retention period or terms                                                                                                               |
 | PaizaIO             | paiza’s online execution environment            | Its [terms](https://paiza.jp/guide/kiyaku.html) allow private use only, forbid commercial use, and target people living in Japan                    |
@@ -85,12 +86,17 @@ Times are for one run of a program that reads and prints one integer (December 1
 
 - AtCoder custom test takes about 2.3 seconds per run.
 - Pyodide is Python 3.13 and takes under 0.1 seconds per run once loaded.
+- JavaScript and TypeScript 5.9 in the browser take under 0.5 seconds per run. Ruby 3.4 on ruby.wasm takes about 3 seconds for the first run (it loads about 30 MB) and under 1 second after that.
 - Wandbox takes about 3 seconds for Python and 6 to 60 seconds for many other languages.
 - Versions of the other languages Judge0 and PaizaIO support are shown in the runner list and the settings screen.
 
 ### Limits
 
-- Python in the browser is stopped after 10 seconds with `TLE`.
+- Runs in the browser are stopped after 10 seconds with `TLE`.
+- JavaScript and TypeScript in the browser support part of Node.js: standard input and output through `fs`, `readline`, `process` and timers. `Deno` and `Bun` APIs, `import` statements in JavaScript and extra libraries are not available.
+- TypeScript in the browser is not type-checked, so type errors do not produce `CE`.
+- Printing arrays or objects directly with `console.log` may look different from Node.js.
+- ruby.wasm computes more slowly than Ruby on AtCoder.
 - For C++ that uses AtCoder Library, the headers are sent along to Compiler Explorer and Wandbox. “Automatic” does not use Judge0 or PaizaIO.
 - With “Automatic”, C++ that uses Boost runs on the AtCoder custom test or the linked server. On sites where neither is available, it may fail to compile.
 - A runner you chose manually is not replaced when it lacks a library; the compile error is shown. Servers you added are assumed to have the libraries.
@@ -110,9 +116,9 @@ Custom servers use the [Local Runner protocol](local-runner.en.md). Easy Test+ s
 
 Servers you added that answer `list` are contacted when the runner list is loaded; Judge0 and Compiler Explorer URLs only when code runs. Added URLs are never used for precompilation. Wandbox saves Java as `prog.java`, so the copy sent there omits `public` on top-level types. The editor and submission source stay unchanged.
 
-The configured server appears as a host and port, such as `localhost:8080`. AtCoder custom tests appear only on AtCoder. Pyodide runs Python on this device. Text treats the source as literal output.
+The configured server appears as a host and port, such as `localhost:8080`. AtCoder custom tests appear only on AtCoder. Pyodide, Browser and ruby.wasm run on this device. Text treats the source as literal output.
 
-Variants share an order. For example, Python3 covers CPython, PyPy and Codon. The browser runs Pyodide. Select a runner manually to match your submission environment.
+Variants share an order. For example, Python3 covers CPython, PyPy and Codon. The browser runs Pyodide, ruby.wasm and so on. Select a runner manually to match your submission environment.
 
 The results for all samples show milliseconds from the action to the final verdict. This excludes preloading completed before the action.
 

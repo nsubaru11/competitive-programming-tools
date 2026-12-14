@@ -32,10 +32,18 @@ describe("安全な DOM 操作", () => {
 			/\bnew\s+Function\s*\(/,
 			/\bset(Timeout|Interval)\s*\(\s*["'`]/,
 		];
+		// 利用者が自分で書いたコードを、ページと分けたスレッドで実行するのが機能そのもののファイル。挙げた1つの書き方だけを認める
+		const runnerSources = new Map([
+			["adapters/runners/javascript-worker.ts", /\bnew\s+Function\s*\(/.source],
+			["adapters/runners/ruby-worker.ts", /(^|[^.\w])eval\s*\(/.source],
+		]);
 		const violations: string[] = [];
 		for await (const file of new Glob("**/*.ts").scan({cwd: sourceDir})) {
 			const text = await Bun.file(join(sourceDir, file)).text();
-			for (const pattern of unsafePatterns) if (pattern.test(text)) violations.push(`${file}: ${pattern.source}`);
+			const allowed = runnerSources.get(file.replaceAll("\\", "/"));
+			for (const pattern of unsafePatterns) {
+				if (pattern.source !== allowed && pattern.test(text)) violations.push(`${file}: ${pattern.source}`);
+			}
 		}
 		expect(violations).toEqual([]);
 	});

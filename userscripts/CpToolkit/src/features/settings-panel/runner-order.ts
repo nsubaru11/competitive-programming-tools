@@ -1,7 +1,7 @@
 import type {Translate} from "@catalog/messages";
 import {defaultRunnerOrder, languageCatalog, runnerCatalog} from "@catalog/tables";
 import {builtins, readRunnerOrders, runnerOrder, type RunnerTarget, SERVER_NAMES, targetKey} from "@domain/execution/runner-order";
-import {endpointVersion} from "@application/execution/runner-versions";
+import {browserLanguage, endpointVersion} from "@application/execution/runner-versions";
 import {h} from "@ui/element";
 import {endpointForm} from "./endpoint";
 
@@ -53,15 +53,15 @@ export function createRunnerOrder(value: unknown, translate: Translate, commit: 
 		if (kind === "local") return targets.host + (targets.enabled ? "" : " (OFF)");
 		if (kind === "judge") return targets.judge ?? "";
 		if (key === "text") return "Text";
-		return "Pyodide";
+		return browserLanguage(key)?.engine ?? "Browser";
 	}
 
-	/** 公開サーバーとブラウザ内の Python は、使う言語の版が決まっている。 */
+	/** 公開サーバーとブラウザ内の処理系は、使う言語の版が決まっている。 */
 	function versionOf(kind: RunnerTarget, key: string): string | undefined {
 		if (typeof kind !== "string") return endpointVersion(kind, key);
 		if (kind === "godbolt" || kind === "judge0") return runnerCatalog.servers.find(({api}) => api === kind)?.names[key];
 		if (kind === "paiza") return runnerCatalog.paiza.languages.find(entry => entry.family === key)?.label;
-		return kind === "browser" && key === "python3" ? runnerCatalog.pyodide.name : undefined;
+		return kind === "browser" ? browserLanguage(key)?.name : undefined;
 	}
 
 	function visible(key: string, kinds = orderOf(key)): RunnerTarget[] {
@@ -72,7 +72,7 @@ export function createRunnerOrder(value: unknown, translate: Translate, commit: 
 			}
 			if (kind === "paiza") return runnerCatalog.paiza.languages.some(entry => entry.family === key);
 			if (kind === "wandbox") return runnerCatalog.wandbox.families.includes(key);
-			if (kind === "browser") return key === "python3" || key === "text";
+			if (kind === "browser") return key === "text" || browserLanguage(key) !== undefined;
 			return true;
 		});
 	}
