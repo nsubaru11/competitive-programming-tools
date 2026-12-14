@@ -26,6 +26,7 @@ import {detectLocale} from "@adapters/page/locale";
 import {UnsafeWindowPageBridge} from "@adapters/page/page-bridge";
 import {SameOriginHttpClient} from "@adapters/page/same-origin-http-client";
 import {WorkerTicker} from "@adapters/page/worker-ticker";
+import {createEndpointRunner} from "@adapters/runners/endpoint";
 import {AtCoderRunnerProvider} from "@adapters/runners/atcoder-custom-test";
 import {PyodideRunnerProvider} from "@adapters/runners/pyodide";
 import {LocalRunnerProvider, PaizaRunnerProvider, TextRunnerProvider} from "@adapters/runners/simple-runners";
@@ -43,7 +44,7 @@ function createTranslate(): Translate {
 export function createServices(
 	page: PageMatch | null,
 	settings: FeatureSettingsStore,
-	openSettings: () => void,
+	openSettings: FeatureServices["openSettings"],
 ): FeatureServices {
 	const state = new GmKeyValueStore();
 	const http = new GmHttpClient();
@@ -139,7 +140,8 @@ export function createServices(
 		editors,
 		paste: new PastePipeline(editors),
 		localRunner,
-		runners: new RunnerCatalogService(getProviders, runnerCatalog.order, runnerCatalog.maxRetry, runnerCatalog.external),
+		runners: new RunnerCatalogService(getProviders, runnerCatalog.order, runnerCatalog.maxRetry, runnerCatalog.external,
+			(target, language) => createEndpointRunner(http, target, language)),
 		judgeSite: getJudgeSite,
 		submissionForm: getSubmissionForm,
 		resultSource,

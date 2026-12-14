@@ -175,6 +175,19 @@ describe("easyTest", () => {
 		expect(row()?.dataset.tone).toBe("success");
 	});
 
+	test("内部エラーで別の実行先に切り替わったら全問正解でも提出しない", async () => {
+		const site = createSite();
+		const runners = new RunnerCatalogService(() => [{runnersFor: async () => [
+			{id: "l", kind: "local", label: "local", run: async (_code, input) => ({status: "IE", input})},
+			{id: "j", kind: "judge", label: "judge", run: echo},
+		]}], ["local", "judge"], 3);
+		await start(site, echo, {runners});
+		button("Test & Submit")?.click();
+		await wait(30);
+		expect(row()?.dataset.tone).toBe("success");
+		expect(site.submit).not.toHaveBeenCalled();
+	});
+
 	test("不正解があれば提出しない", async () => {
 		const site = createSite();
 		await start(site, async (_code, input) => ({status: "OK", input, output: "wrong"}));
@@ -375,7 +388,7 @@ describe("easyTest", () => {
 	test("実行環境がなければボタンを無効の表示にして理由を示す", async () => {
 		await start(createSite({language: () => null}), echo);
 		expect(button("Test & Submit")?.classList.contains("disabled")).toBe(true);
-		expect(dock()?.querySelector("select")?.textContent).toBe("実行環境がありません");
+		expect(dock()?.querySelector("select option")?.textContent).toBe("実行環境がありません");
 	});
 
 	describe("サイトの言語の切り替え", () => {
@@ -455,12 +468,12 @@ describe("easyTest", () => {
 		expect(site.submit).not.toHaveBeenCalled();
 	});
 
-	test("実行環境の一覧はテスト1回につき1回だけ取得する", async () => {
+	test("全サンプルの実行時は読み込み済みの候補を再利用する", async () => {
 		await start(createSite(), echo);
 		const before = runnerLookups.count;
 		button("Test All Samples")?.click();
 		await wait(30);
-		expect(runnerLookups.count - before).toBe(1);
+		expect(runnerLookups.count - before).toBe(0);
 	});
 
 	test("次に開くときは最後のテストの先頭の結果を表示する", async () => {

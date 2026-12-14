@@ -1,3 +1,4 @@
+import {readRunnerOrders, runnerOrder} from "@domain/execution/runner-order";
 import {describe, expect, test} from "bun:test";
 import {languageCatalog} from "@catalog/tables";
 import {isLanguageOption, labelDistance, resolveFamily} from "@domain/execution/language";
@@ -103,4 +104,17 @@ describe("実行結果の判定", () => {
 	test("期待する出力がなければ判定しない", () => {
 		expect(judgeResult({status: "OK", input: "", output: "1"}, null, {}).status).toBe("OK");
 	});
+});
+
+test("旧全言語設定を無視し、個別設定を引き継ぐ", () => {
+	const orders = readRunnerOrders('{"":["judge","local"],"java":["paiza","wandbox"]}')!;
+	expect(orders).toEqual({java: ["paiza", "wandbox"]});
+	expect(runnerOrder(orders, "python3")).toEqual(["local", "judge", "browser"]);
+	expect(runnerOrder(orders, "cpp")).toEqual(["local", "judge"]);
+	for (const value of ["null", "invalid", "[]", '{"java":[]}', '{"java":["local","judge","local"]}']) {
+		expect(readRunnerOrders(value)).toBeUndefined();
+	}
+	for (const url of ["file:///tmp", "https://user:pass@host", "https://host/?key=value", "https://host/#hash"]) {
+		expect(readRunnerOrders(JSON.stringify({java: [{api: "local", url, compiler: ""}]}))).toBeUndefined();
+	}
 });

@@ -59,8 +59,7 @@
 }
 
 .cp-et-time {
-	position: absolute;
-	right: 1em;
+	float: right;
 	font-family: monospace;
 	text-align: right;
 }

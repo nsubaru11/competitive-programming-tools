@@ -1,0 +1,137 @@
+h3 {
+	margin: 0 0 10px;
+	font-size: 15px;
+}
+
+.runner-order {
+	display: grid;
+	gap: 8px;
+	margin-bottom: 20px;
+}
+
+.runner-order h3 {
+	margin: 12px 0 0;
+}
+
+.runner-order small, .override div div {
+	display: block;
+	color: var(--cp-text-muted);
+	font-size: 13px;
+}
+
+.scope, .runner-order li, .override {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.scope select, .runner-order li div, .override > div {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.scope select {
+	height: 42px;
+	padding: 6px 12px;
+	border: 1px solid var(--cp-border);
+	border-radius: 6px;
+	color: var(--cp-text);
+	background: var(--cp-surface);
+	font: inherit;
+	font-size: 16px;
+	cursor: pointer;
+}
+
+.scope button {
+	min-height: 42px;
+}
+
+.editor:not([hidden]), .endpoint {
+	display: grid;
+	gap: 10px;
+}
+
+.endpoint > div {
+	display: flex;
+	gap: 8px;
+}
+
+.endpoint button {
+	flex-shrink: 0;
+}
+
+.endpoint input {
+	min-width: 0;
+	width: 100%;
+	box-sizing: border-box;
+	background: var(--cp-surface);
+	color: var(--cp-text);
+	border: 1px solid var(--cp-border);
+	border-radius: 6px;
+	font: inherit;
+	padding: 8px;
+}
+
+.endpoint [role="alert"]:empty, .runner-order [hidden] {
+	display: none;
+}
+
+.runner-order li.inactive {
+	background: var(--cp-surface-muted);
+	color: var(--cp-text-muted);
+}
+
+.runner-order ol {
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--cp-border);
+	border-radius: 8px;
+}
+
+.runner-order li, .override {
+	padding: 8px 10px;
+}
+
+.runner-order li + li, .override + .override {
+	border-top: 1px solid var(--cp-border);
+}
+
+.rank {
+	color: var(--cp-text-muted);
+	width: 22px;
+	text-align: center;
+}
+
+.runner-order button {
+	min-width: 36px;
+	padding: 4px 10px;
+}
+
+.runner-order button:disabled {
+	opacity: .45;
+}
+
+.overrides {
+	background: var(--cp-surface-muted);
+	border-radius: 8px;
+}
+
+.overrides > small {
+	padding: 12px;
+}
+
+@media (max-width: 500px) {
+	.scope, .runner-order li {
+		flex-wrap: wrap;
+	}
+	.scope select, .runner-order li div {
+		flex-basis: 65%;
+	}
+	.override {
+		flex-wrap: wrap;
+	}
+	.override > div {
+		flex-basis: 100%;
+	}
+}

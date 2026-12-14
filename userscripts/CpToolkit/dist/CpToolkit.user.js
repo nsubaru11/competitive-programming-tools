@@ -37,6 +37,8 @@
 // @connect        127.0.0.1
 // @connect        api.paiza.io
 // @connect        wandbox.org
+// @connect        ce.judge0.com
+// @connect        godbolt.org
 // @connect        cdn.jsdelivr.net
 // @connect        raw.githubusercontent.com
 // @connect        update.greasyfork.org
@@ -2568,7 +2570,69 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		order: ["local", "judge", "browser", "paiza", "wandbox"],
 		maxRetry: 3,
 		external: ["paiza", "wandbox"],
-		connect: ["localhost", "127.0.0.1", "api.paiza.io", "wandbox.org", "cdn.jsdelivr.net"],
+		connect: [
+			"localhost",
+			"127.0.0.1",
+			"api.paiza.io",
+			"wandbox.org",
+			"ce.judge0.com",
+			"godbolt.org",
+			"cdn.jsdelivr.net",
+		],
+		servers: [
+			{
+				api: "judge0",
+				url: "https://ce.judge0.com",
+				compilers: {
+					c: "103",
+					cpp: "105",
+					csharp: "51",
+					java: "91",
+					python3: "109",
+					python2: "70",
+					javascript: "102",
+					typescript: "101",
+					rust: "108",
+					go: "107",
+					kotlin: "111",
+					ruby: "72",
+					bash: "46",
+					basic: "47",
+					clojure: "86",
+					cobol: "77",
+					lisp: "55",
+					dart: "90",
+					d: "56",
+					elixir: "57",
+					erlang: "58",
+					fsharp: "87",
+					fortran: "59",
+					haskell: "61",
+					lua: "64",
+					"objective-c": "79",
+					ocaml: "65",
+					octave: "66",
+					pascal: "67",
+					perl: "85",
+					php: "98",
+					prolog: "69",
+					r: "99",
+					scala: "112",
+					swift: "83",
+				},
+			},
+			{
+				api: "godbolt",
+				url: "https://godbolt.org",
+				compilers: {
+					c: "cg152",
+					cpp: "g152",
+					java: "java2402",
+					python3: "python313",
+					rust: "r1850",
+				},
+			},
+		],
 		paiza: {
 			apiBase: "https://api.paiza.io/runners",
 			languages: [
@@ -2576,6 +2640,26 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 					family: "c",
 					language: "c",
 					label: "C (C17 / Clang)",
+				},
+				{
+					family: "cpp",
+					language: "cpp",
+					label: "C++",
+				},
+				{
+					family: "java",
+					language: "java",
+					label: "Java",
+				},
+				{
+					family: "go",
+					language: "go",
+					label: "Go",
+				},
+				{
+					family: "csharp",
+					language: "csharp",
+					label: "C#",
 				},
 				{
 					family: "python3",
@@ -2680,6 +2764,36 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 			],
 		},
 		wandbox: {
+			families: [
+				"c",
+				"cpp",
+				"csharp",
+				"erlang",
+				"elixir",
+				"haskell",
+				"d",
+				"java",
+				"rust",
+				"python3",
+				"ruby",
+				"scala",
+				"javascript",
+				"swift",
+				"perl",
+				"php",
+				"lua",
+				"pascal",
+				"lisp",
+				"ocaml",
+				"go",
+				"bash",
+				"crystal",
+				"nim",
+				"r",
+				"typescript",
+				"julia",
+				"zig",
+			],
 			listUrl: "https://wandbox.org/api/list.json",
 			compileUrl: "https://wandbox.org/api/compile.json",
 			cacheHours: 24,
@@ -2868,6 +2982,14 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	var languageCatalog = languages_default;
 	var updateCatalog = update_default;
 	var runnerCatalog = runners_default;
+
+	function publicRunners(family) {
+		return runnerCatalog.servers.flatMap(({api, url, compilers}) => {
+			const compiler = compilers[family];
+			return compiler ? [{api, url, compiler}] : [];
+		});
+	}
+
 	var statementCatalog = statement_default;
 	var contestCatalog = contests_default;
 	var ratingScale = rating_default;
@@ -4086,6 +4208,15 @@ ${css}`,
 }
 `;
 
+	// CpToolkit/src/domain/settings/local-runner.ts
+	var localRunnerSettings = {
+		id: "local-runner",
+		defaultEnabled: true,
+		options: {
+			url: sharedAcrossSites(option.text("http://localhost:8080", "localRunner.url", {validate: isHttpUrl})),
+		},
+	};
+
 	// CpToolkit/src/ui/form/controls.ts
 	function createSwitch(accessibleName, onChange) {
 		const input = h("input", {type: "checkbox", ariaLabel: accessibleName});
@@ -4323,7 +4454,17 @@ ${css}`,
 		const populate = () => {
 			if (!section.open) return;
 			section.removeEventListener("toggle", populate);
-			section.append(createFields(params, definitions));
+			if (params.openDedicated) {
+				section.append(
+					h("button", {
+						type: "button",
+						textContent: translate("easyTest.settings"),
+						onclick: params.openDedicated,
+					}),
+				);
+			} else {
+				section.append(createFields(params, definitions));
+			}
 		};
 		section.addEventListener("toggle", populate);
 		return section;
@@ -4396,6 +4537,325 @@ ${css}`,
 				toggle.setChecked(settings.isEnabled(feature.id, feature.defaultEnabled));
 			},
 		};
+	}
+
+	// CpToolkit/src/domain/execution/runner-order.ts
+	var builtins = ["local", "judge", "browser", "paiza", "wandbox"];
+
+	function targetKey(target) {
+		return typeof target === "string" ? target : `url:${target.api}:${target.compiler}:${target.url}`;
+	}
+
+	function validCompiler(api, compiler) {
+		if (api === "judge0") return /^[1-9]\d{0,8}$/.test(compiler);
+		if (api === "godbolt") return /^[a-zA-Z0-9_-]+$/.test(compiler);
+		return !/[\r\n:]/.test(compiler);
+	}
+
+	function isTarget(value) {
+		if (typeof value === "string") return builtins.some((kind) => value === kind);
+		if (!isRecordOf(isString)(value)) return false;
+		const {api, url, compiler} = value;
+		return (
+			(api === "local" || api === "judge0" || api === "godbolt") &&
+			!!url &&
+			/^https?:\/\/[^\s?#@\\]+$/.test(url) &&
+			compiler !== undefined &&
+			validCompiler(api, compiler)
+		);
+	}
+
+	function isOrder(value) {
+		return (
+			Array.isArray(value) &&
+			value.length > 0 &&
+			value.every(isTarget) &&
+			new Set(value.map(targetKey)).size === value.length
+		);
+	}
+
+	function readRunnerOrders(value) {
+		if (typeof value !== "string") return;
+		try {
+			const parsed = JSON.parse(value);
+			if (!isRecordOf(isOrder)(parsed)) return;
+			return Object.fromEntries(Object.entries(parsed).filter(([id]) => id !== ""));
+		} catch {
+			return;
+		}
+	}
+
+	function runnerOrder(orders, family) {
+		if (family && Object.hasOwn(orders, family)) return orders[family];
+		return family === "python3" || family === "text" ? ["local", "judge", "browser"] : ["local", "judge"];
+	}
+
+	// CpToolkit/src/features/settings-panel/endpoint.ts
+	function parseEndpoint(raw) {
+		const value = raw.trim();
+		const address = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(value) ? "http://" + value : value;
+		if (!/^https?:\/\/[^\s?#@\\]+$/i.test(address) || !URL.canParse(address)) return;
+		const url = new URL(address);
+		const match = url.pathname.match(/\/(languages\/([^/]+)|api\/compiler\/([^/]+)\/compile)\/?$/);
+		if (!match) return {api: "local", url: url.href, compiler: ""};
+		const api = match[2] ? "judge0" : "godbolt";
+		const compiler = match[2] ?? match[3];
+		if (!validCompiler(api, compiler)) return;
+		return {api, compiler, url: url.origin + url.pathname.slice(0, match.index)};
+	}
+
+	function endpointForm(t, add) {
+		const url = h("input", {
+			type: "text",
+			ariaLabel: "URL",
+			placeholder: "http://localhost:8081",
+			autocomplete: "off",
+		});
+		const error = h("small", {role: "alert"});
+		const register = h("button", {
+			type: "button",
+			textContent: t("easyTest.register"),
+			onclick() {
+				const target = parseEndpoint(url.value);
+				if (!target || !add(target)) {
+					error.textContent = t(target ? "easyTest.duplicate" : "easyTest.invalidUrl");
+					url.focus();
+					return;
+				}
+				error.textContent = url.value = "";
+			},
+		});
+		url.onkeydown = (event) => {
+			if (event.key !== "Enter" || event.isComposing) return;
+			event.preventDefault();
+			register.click();
+		};
+		return h(
+			"div",
+			{className: "endpoint"},
+			h("strong", {textContent: t("easyTest.addUrl")}),
+			h("div", {}, url, register),
+			error,
+			h("small", {textContent: t("easyTest.apiNote")}),
+		);
+	}
+
+	// CpToolkit/src/features/settings-panel/runner-order.ts
+	function createRunnerOrder(value, translate, commit, targets) {
+		const orders = readRunnerOrders(value) ?? {};
+		const languages = languageCatalog.families.toSorted((a, b) => a.name.localeCompare(b.name));
+		const language = h(
+			"select",
+			{ariaLabel: translate("easyTest.orderLanguage")},
+			h("option", {value: "", textContent: translate("easyTest.chooseLanguage")}),
+			...languages.map(({id, name}) => h("option", {value: id, textContent: name})),
+		);
+		const reset = h("button", {type: "button"});
+		const list = h("ol");
+		const overrides = h("div", {className: "overrides"});
+		const note = h("small", {textContent: translate("easyTest.orderNote")});
+		const editor = h("div", {className: "editor"});
+
+		function populate(key) {
+			language.value = key;
+			editor.replaceChildren(
+				note,
+				list,
+				endpointForm(translate, (target) => {
+					const current = runnerOrder(orders, key);
+					if (current.some((item) => targetKey(item) === targetKey(target))) return false;
+					if (
+						target.api === "local" &&
+						!target.compiler &&
+						targets.enabled &&
+						targets.url &&
+						URL.canParse(targets.url) &&
+						new URL(targets.url).href === target.url
+					)
+						return false;
+					orders[key] = [...current, target];
+					save();
+					return true;
+				}),
+			);
+			render();
+		}
+
+		const control = h(
+			"div",
+			{className: "runner-order"},
+			h("div", {className: "scope"}, language, reset),
+			editor,
+			h("h3", {textContent: translate("easyTest.overrides")}),
+			overrides,
+		);
+
+		function nameOf(kind, key) {
+			if (typeof kind !== "string") {
+				const address = kind.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+				if (kind.api === "local") return address + (kind.compiler ? " · " + kind.compiler : "");
+				const name = kind.api === "judge0" ? "Judge0" : "Compiler Explorer";
+				return publicRunners(key).some((item) => targetKey(item) === targetKey(kind))
+					? name
+					: name + " · " + address + " · " + kind.compiler;
+			}
+			if (kind === "paiza") return "PaizaIO";
+			if (kind === "wandbox") return "Wandbox";
+			if (kind === "local") return targets.host + (targets.enabled ? "" : " (OFF)");
+			if (kind === "judge") return targets.judge ?? "";
+			if (key === "text") return "Text";
+			return "Pyodide";
+		}
+
+		function visible(key, kinds = runnerOrder(orders, key)) {
+			return kinds.filter((kind) => {
+				if (kind === "judge") return targets.judge !== null;
+				if (kind === "paiza") return runnerCatalog.paiza.languages.some((entry) => entry.family === key);
+				if (kind === "browser") return !key || key === "python3" || key === "text";
+				return true;
+			});
+		}
+
+		function save() {
+			commit(JSON.stringify(orders));
+			render();
+		}
+
+		function inherit(key) {
+			delete orders[key];
+			save();
+			language.focus();
+		}
+
+		function renderOverrides() {
+			const rows = languages
+				.filter(({id}) => orders[id])
+				.map(({id, name}) => {
+					const order = visible(id)
+						.map((kind) => nameOf(kind, id))
+						.join(" → ");
+					const edit = h("button", {
+						type: "button",
+						textContent: translate("easyTest.editOrder"),
+						onclick() {
+							populate(id);
+							language.focus();
+						},
+					});
+					const remove = h("button", {
+						type: "button",
+						textContent: translate("easyTest.inherit"),
+						onclick: () => inherit(id),
+					});
+					return h(
+						"div",
+						{className: "override"},
+						h("div", {}, h("strong", {textContent: name}), h("div", {textContent: order})),
+						edit,
+						remove,
+					);
+				});
+			overrides.replaceChildren(
+				...(rows.length ? rows : [h("small", {textContent: translate("easyTest.noOverrides")})]),
+			);
+		}
+
+		function render() {
+			const key = language.value;
+			const order = visible(key);
+			reset.textContent = translate("easyTest.inherit");
+			reset.hidden = !orders[key];
+			reset.onclick = () => inherit(key);
+			editor.hidden = !key;
+			const options = [...visible(key, builtins), ...publicRunners(key)];
+			const unused = options.filter(
+				(kind) =>
+					!order.some((item) => targetKey(item) === targetKey(kind)) &&
+					(kind !== "wandbox" || runnerCatalog.wandbox.families.includes(key)),
+			);
+			list.replaceChildren(
+				...[...order, ...unused].map((kind, index) => {
+					const name = nameOf(kind, key);
+					const move = (delta) => {
+						const target = index + delta;
+						const other = order[target];
+						const action = translate(delta < 0 ? "easyTest.up" : "easyTest.down");
+						return h("button", {
+							type: "button",
+							disabled: !other,
+							textContent: delta < 0 ? "↑" : "↓",
+							title: action,
+							ariaLabel: name + " " + action,
+							onclick() {
+								if (!other) return;
+								orders[key] = runnerOrder(orders, key).map((item) =>
+									item === kind ? other : item === other ? kind : item,
+								);
+								save();
+								const buttons = list.children[target]?.querySelectorAll("button");
+								const button = buttons?.[delta < 0 ? 0 : 1];
+								(button?.disabled ? buttons?.[delta < 0 ? 1 : 0] : button)?.focus();
+							},
+						});
+					};
+					const detail =
+						typeof kind !== "string"
+							? kind.api === "local"
+								? translate("easyTest.endpoint")
+								: kind.url
+							: kind === "wandbox" || kind === "paiza"
+								? translate("easyTest.external")
+								: kind === "browser"
+									? translate("easyTest.onDevice")
+									: kind === "local"
+										? translate("easyTest.endpoint")
+										: translate("easyTest.customTest");
+					const info = h("div", {}, h("strong", {textContent: name}), h("small", {textContent: detail}));
+					if (index >= order.length) {
+						const enable = translate("easyTest.enableRunner");
+						return h(
+							"li",
+							{className: "inactive"},
+							h("span", {className: "rank", textContent: "–"}),
+							info,
+							h("button", {
+								type: "button",
+								textContent: enable,
+								ariaLabel: name + " " + enable,
+								onclick() {
+									orders[key] = [...runnerOrder(orders, key), kind];
+									save();
+								},
+							}),
+						);
+					}
+					const remove = h("button", {
+						type: "button",
+						disabled: order.length < 2,
+						textContent: translate("easyTest.exclude"),
+						ariaLabel: name + " " + translate("easyTest.exclude"),
+						onclick() {
+							orders[key] = runnerOrder(orders, key).filter((item) => item !== kind);
+							save();
+						},
+					});
+					return h(
+						"li",
+						{},
+						h("span", {className: "rank", textContent: String(index + 1)}),
+						info,
+						move(-1),
+						move(1),
+						remove,
+					);
+				}),
+			);
+			renderOverrides();
+		}
+
+		language.onchange = () => populate(language.value);
+		populate("");
+		return control;
 	}
 
 	// CpToolkit/src/features/settings-panel/settings-panel.css
@@ -4678,6 +5138,207 @@ dialog {
 	font-weight: 600;
 }
 `;
+
+	// CpToolkit/src/features/settings-panel/easy-test-settings.css
+	var easy_test_settings_default = `h3 {
+	margin: 0 0 10px;
+	font-size: 15px;
+}
+
+.runner-order {
+	display: grid;
+	gap: 8px;
+	margin-bottom: 20px;
+}
+
+.runner-order h3 {
+	margin: 12px 0 0;
+}
+
+.runner-order small, .override div div {
+	display: block;
+	color: var(--cp-text-muted);
+	font-size: 13px;
+}
+
+.scope, .runner-order li, .override {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.scope select, .runner-order li div, .override > div {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.scope select {
+	height: 42px;
+	padding: 6px 12px;
+	border: 1px solid var(--cp-border);
+	border-radius: 6px;
+	color: var(--cp-text);
+	background: var(--cp-surface);
+	font: inherit;
+	font-size: 16px;
+	cursor: pointer;
+}
+
+.scope button {
+	min-height: 42px;
+}
+
+.editor:not([hidden]), .endpoint {
+	display: grid;
+	gap: 10px;
+}
+
+.endpoint > div {
+	display: flex;
+	gap: 8px;
+}
+
+.endpoint button {
+	flex-shrink: 0;
+}
+
+.endpoint input {
+	min-width: 0;
+	width: 100%;
+	box-sizing: border-box;
+	background: var(--cp-surface);
+	color: var(--cp-text);
+	border: 1px solid var(--cp-border);
+	border-radius: 6px;
+	font: inherit;
+	padding: 8px;
+}
+
+.endpoint [role="alert"]:empty, .runner-order [hidden] {
+	display: none;
+}
+
+.runner-order li.inactive {
+	background: var(--cp-surface-muted);
+	color: var(--cp-text-muted);
+}
+
+.runner-order ol {
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--cp-border);
+	border-radius: 8px;
+}
+
+.runner-order li, .override {
+	padding: 8px 10px;
+}
+
+.runner-order li + li, .override + .override {
+	border-top: 1px solid var(--cp-border);
+}
+
+.rank {
+	color: var(--cp-text-muted);
+	width: 22px;
+	text-align: center;
+}
+
+.runner-order button {
+	min-width: 36px;
+	padding: 4px 10px;
+}
+
+.runner-order button:disabled {
+	opacity: .45;
+}
+
+.overrides {
+	background: var(--cp-surface-muted);
+	border-radius: 8px;
+}
+
+.overrides > small {
+	padding: 12px;
+}
+
+@media (max-width: 500px) {
+	.scope, .runner-order li {
+		flex-wrap: wrap;
+	}
+	.scope select, .runner-order li div {
+		flex-basis: 65%;
+	}
+	.override {
+		flex-wrap: wrap;
+	}
+	.override > div {
+		flex-basis: 100%;
+	}
+}
+`;
+
+	// CpToolkit/src/features/settings-panel/easy-test-settings.ts
+	function openEasyTestSettings(params, siteName) {
+		const {feature, settings, translate, showStatus, runtime} = params;
+		const modal = createModal({
+			title: [translate("easyTest.settings"), siteName].filter(Boolean).join(" · "),
+			closeLabel: translate("settings.close"),
+			css: [form_default, settings_panel_default, easy_test_settings_default].join(`
+`),
+		});
+		const {url} = normalizeOptions(localRunnerSettings.options, settings.storedOptions(localRunnerSettings.id));
+		const {runnerOrder} = normalizeOptions(feature.options, settings.storedOptions(feature.id));
+		const editor = createRunnerOrder(
+			runnerOrder,
+			translate,
+			(value) => settings.setOption(feature.id, "runnerOrder", value),
+			{
+				url: String(url),
+				host: URL.canParse(String(url)) ? new URL(String(url)).host : translate("settings.invalidValue"),
+				enabled: settings.isEnabled(localRunnerSettings.id, localRunnerSettings.defaultEnabled),
+				judge: settings.site === "atcoder" ? siteName || "AtCoder" : null,
+			},
+		);
+		const others = Object.entries(feature.options).filter(
+			([key, option]) => key !== "runnerOrder" && isOptionOnSite(option, settings.site),
+		);
+		modal.body.append(
+			h("h3", {textContent: translate("easyTest.order")}),
+			editor,
+			h("h3", {textContent: translate("easyTest.otherSettings")}),
+			createFields(params, others),
+		);
+		const notice = h("span", {className: "notice", textContent: translate("settings.reloadNotice")});
+		const refresh = () => {
+			notice.hidden = runtime.statusOf(feature.id).state !== "reloadRequired";
+		};
+		if (showStatus) {
+			modal.footer.append(
+				h("button", {
+					type: "button",
+					textContent: translate("settings.reload"),
+					onclick: () => location.reload(),
+				}),
+				notice,
+			);
+			modal.body.addEventListener("click", refresh);
+			modal.body.addEventListener("change", refresh);
+			refresh();
+		} else {
+			modal.footer.hidden = true;
+		}
+		modal.element.addEventListener(
+			"close",
+			() => {
+				const root = modal.element.getRootNode();
+				if (root instanceof ShadowRoot) root.host.remove();
+			},
+			{once: true},
+		);
+		modal.open();
+	}
 
 	// CpToolkit/src/ui/shortcuts.ts
 	var EDITOR_ELEMENTS = ".ace_editor, .monaco-editor, #editor, #editor-div";
@@ -5028,9 +5689,9 @@ dialog {
 	function createSettingsPanel(dependencies) {
 		let view = null;
 		return {
-			open() {
+			open(target) {
 				view ??= createPanelView(dependencies);
-				view.open();
+				view.open(target);
 			},
 		};
 	}
@@ -5067,6 +5728,19 @@ dialog {
 			notice.hidden =
 				selectedSite !== currentSite || !rows.some((row) => row.status().state === "reloadRequired");
 		};
+		const rowParams = (feature, site) => {
+			const params = {
+				feature,
+				settings: settings.forSite(site),
+				runtime,
+				translate,
+				showStatus: site === currentSite,
+				shortcutDialog,
+			};
+			if (feature.id !== "easy-test") return params;
+			const name = sites.find((item) => item.id === site)?.name ?? "";
+			return {...params, openDedicated: () => openEasyTestSettings(params, name)};
+		};
 		const render = () => {
 			rows = [];
 			tabs.render(tabSites, selectedSite);
@@ -5075,11 +5749,8 @@ dialog {
 				selectedSite === null
 					? features
 					: features.filter(({routes}) => routes.some((route) => siteOf(route) === selectedSite));
-			const showStatus = selectedSite === currentSite;
 			const sections = [...Map.groupBy(visible, ({category}) => category)].map(([category, members]) => {
-				const memberRows = members.map((feature) =>
-					createFeatureRow({feature, settings: store, runtime, translate, showStatus, shortcutDialog}),
-				);
+				const memberRows = members.map((feature) => createFeatureRow(rowParams(feature, selectedSite)));
 				rows.push(...memberRows);
 				return h(
 					"section",
@@ -5177,7 +5848,11 @@ ${shortcut_list_default}`,
 			return created;
 		};
 		return {
-			open() {
+			open(target) {
+				if (target) {
+					const feature = features.find((item) => item.id === target);
+					if (feature) return rowParams(feature, currentSite).openDedicated?.();
+				}
 				modal ??= createPanelModal();
 				render();
 				modal.open();
@@ -6287,7 +6962,35 @@ ${page_button_places_default}`;
 			"Submission canceled because the source, task, language or runner changed. The test results are still available.",
 		"easyTest.title": "Easy Test+",
 		"easyTest.description": "Run sample tests from the task page and submit when they all pass.",
-		"easyTest.precompile": "Precompile edited code with Local Runner",
+		"easyTest.order": "Automatic runner priority",
+		"easyTest.orderLanguage": "Language",
+		"easyTest.enableRunner": "Enable for automatic runs",
+		"easyTest.exclude": "Remove",
+		"easyTest.settings": "Easy Test+ settings",
+		"easyTest.endpoint": "Configured server",
+		"easyTest.customTest": "Custom test",
+		"easyTest.onDevice": "Run on this device",
+		"easyTest.overrides": "Language overrides",
+		"easyTest.noOverrides": "Languages with custom priorities appear here.",
+		"easyTest.editOrder": "Edit",
+		"easyTest.otherSettings": "Tests and results",
+		"easyTest.inherit": "Use defaults",
+		"easyTest.up": "Move up",
+		"easyTest.down": "Move down",
+		"easyTest.orderNote":
+			"Numbered runners are tried in order. Enabling a runner appends it to the list. Only enable trusted services. They receive code and input during tests and retries after internal errors.",
+		"easyTest.chooseLanguage": "Select a language",
+		"easyTest.addUrl": "Add your own execution server",
+		"easyTest.apiNote":
+			"Enter a server URL supporting list and run. The compiler for this language is selected automatically.",
+		"easyTest.register": "Add",
+		"easyTest.invalidUrl": "Enter an HTTP or HTTPS URL without credentials, query or fragment.",
+		"easyTest.duplicate": "This runner is already listed.",
+		"easyTest.external": "External service",
+		"easyTest.switched": "Submission canceled because a retry used another runner.",
+		"easyTest.refresh": "Refresh runners",
+		"easyTest.loadWandbox": "Load Wandbox compilers",
+		"easyTest.precompile": "Precompile edited code on the linked server",
 		"easyTest.savedCodeLimit": "Number of tasks to keep code for",
 		"easyTest.allowableError": "Allowed error",
 		"easyTest.invalidAllowableError":
@@ -6315,8 +7018,7 @@ ${page_button_places_default}`;
 		"easyTest.noSource": "The source code is empty, so nothing was run.",
 		"easyTest.internalError":
 			"The code could not be run because the environment failed. Choose another environment and try again.",
-		"easyTest.lineOffset":
-			"Local Runner transformed the code, so line numbers in errors are shifted by {lines} from the editor.",
+		"easyTest.lineOffset": "Source transformation on the server shifted error line numbers by {lines} lines.",
 		"easyTest.restoreConfirm": "Your current code will be replaced. Continue?",
 		"paizaLanguage.title": "paiza language selection",
 		"paizaLanguage.description": "Automatically select your preferred language on paiza submission pages.",
@@ -6682,7 +7384,35 @@ ${page_button_places_default}`;
 			"テスト中に提出内容または実行環境が変わったため、提出を取り消しました。結果はテスト欄で確認できます。",
 		"easyTest.title": "Easy Test+",
 		"easyTest.description": "問題ページでサンプルを実行し、すべて通ったらそのまま提出できます。",
-		"easyTest.precompile": "Local Runner で編集中のコードを事前にコンパイルする",
+		"easyTest.order": "自動選択の優先順",
+		"easyTest.orderLanguage": "対象の言語",
+		"easyTest.enableRunner": "自動で使う",
+		"easyTest.exclude": "外す",
+		"easyTest.settings": "Easy Test+ の設定",
+		"easyTest.endpoint": "登録した接続先",
+		"easyTest.customTest": "コードテスト",
+		"easyTest.onDevice": "この端末で実行",
+		"easyTest.overrides": "言語別の設定",
+		"easyTest.noOverrides": "変更した言語はここに表示されます。",
+		"easyTest.editOrder": "編集",
+		"easyTest.otherSettings": "テストと結果表示",
+		"easyTest.inherit": "既定に戻す",
+		"easyTest.up": "上へ",
+		"easyTest.down": "下へ",
+		"easyTest.orderNote":
+			"番号のある実行先を上から順に試します。「自動で使う」を押すと末尾に加わります。外部サービスにも実行時や内部エラーでの再試行時にコードと入力を送るため、信頼できる実行先だけを有効にしてください。",
+		"easyTest.chooseLanguage": "言語を選択",
+		"easyTest.addUrl": "自分の実行サーバーを追加",
+		"easyTest.apiNote":
+			"この言語に対応する処理系をサーバーから自動で選びます。list と run に対応したサーバーの URL を指定してください。",
+		"easyTest.register": "追加",
+		"easyTest.invalidUrl": "認証情報、クエリ、# を含まない HTTP / HTTPS のURLを入力してください。",
+		"easyTest.duplicate": "同じ実行先が登録されています。",
+		"easyTest.external": "外部サービス",
+		"easyTest.switched": "再試行で実行先が変わったため、提出を中止しました。",
+		"easyTest.refresh": "実行環境を再取得",
+		"easyTest.loadWandbox": "Wandbox の候補を読み込む",
+		"easyTest.precompile": "連携先のサーバーで編集中のコードを事前にコンパイルする",
 		"easyTest.savedCodeLimit": "コードを保存する問題数",
 		"easyTest.allowableError": "許容誤差",
 		"easyTest.invalidAllowableError":
@@ -6710,8 +7440,7 @@ ${page_button_places_default}`;
 		"easyTest.noSource": "ソースコードが空なので、実行していません。",
 		"easyTest.internalError":
 			"実行環境でエラーが起きたので、コードを実行できませんでした。別の実行環境を選んでやり直してください。",
-		"easyTest.lineOffset":
-			"Local Runner がコードを変換したので、エラーの行番号はエディタより {lines} 行ずれています。",
+		"easyTest.lineOffset": "実行先でコードを変換したため、エラーの行番号はエディタより {lines} 行ずれています。",
 		"easyTest.restoreConfirm": "現在のコードを置き換えます。よろしいですか?",
 		"paizaLanguage.title": "paiza の言語選択",
 		"paizaLanguage.description": "paiza の提出ページで、あらかじめ指定した言語を自動選択します。",
@@ -6930,6 +7659,10 @@ ${page_button_places_default}`;
 			this.endpoint = endpoint;
 		}
 
+		get endpointUrl() {
+			return this.endpoint();
+		}
+
 		isAvailable() {
 			return this.endpoint() !== null;
 		}
@@ -7120,27 +7853,46 @@ ${reason}`
 	var ENVIRONMENT_SUFFIX = /\s*\[[^\]]*\]$/;
 
 	class RunnerCatalogService {
+		createEndpoint;
 		providers;
 		order;
 		maxRetry;
 		external;
 
-		constructor(providers, order, maxRetry, external = []) {
+		constructor(providers, order, maxRetry, external = [], createEndpoint) {
+			this.createEndpoint = createEndpoint;
 			this.providers = providers;
 			this.order = order;
 			this.maxRetry = maxRetry;
 			this.external = external;
 		}
 
-		async candidates(language) {
-			const results = await Promise.allSettled(this.providers().map((provider) => provider.runnersFor(language)));
-			const ranked = results
-				.flatMap((result) => (result.status === "fulfilled" ? result.value : []))
-				.map((runner) => ({
-					runner,
-					rank: this.order.indexOf(runner.kind),
-					distance: labelDistance(runner.label.replace(ENVIRONMENT_SUFFIX, ""), language.label),
-				}));
+		automatic(candidates, priority) {
+			const keys = priority?.map(targetKey) ?? this.order.filter((kind) => !this.external.includes(kind));
+			return keys.flatMap((kind) => candidates.find((runner) => runner.kind === kind) ?? []);
+		}
+
+		async candidates(language, priority = [], includeDeferred = true) {
+			const keys = priority.map(targetKey);
+			const order = [...new Set([...keys, ...this.order])];
+			const providers = this.providers().filter(
+				(provider) => includeDeferred || !provider.deferred || keys.includes(provider.deferred),
+			);
+			const results = await Promise.allSettled(providers.map((provider) => provider.runnersFor(language)));
+			const candidates = results.flatMap((result) => (result.status === "fulfilled" ? result.value : []));
+			if (this.createEndpoint) {
+				for (const target of [...priority, ...publicRunners(language.family ?? "")]) {
+					if (typeof target === "string" || candidates.some((item) => item.kind === targetKey(target)))
+						continue;
+					candidates.push(this.createEndpoint(target, language));
+					if (!order.includes(targetKey(target))) order.push(targetKey(target));
+				}
+			}
+			const ranked = candidates.map((runner) => ({
+				runner,
+				rank: order.indexOf(runner.kind),
+				distance: labelDistance(runner.label.replace(ENVIRONMENT_SUFFIX, ""), language.label),
+			}));
 			return ranked
 				.toSorted((a, b) => {
 					return (
@@ -7152,15 +7904,19 @@ ${reason}`
 				.map(({runner}) => runner);
 		}
 
-		async test(candidates, firstRunnerId, sourceCode, testCase, options) {
-			const start = Math.max(
-				0,
-				candidates.findIndex(({id}) => id === firstRunnerId),
-			);
-			const [first, ...rest] = [...candidates.slice(start), ...candidates.slice(0, start)];
-			const runners = first ? [first, ...rest.filter(({kind}) => !this.external.includes(kind))] : [];
+		async test(candidates, firstRunnerId, sourceCode, testCase, options, allowed = []) {
+			const start = candidates.findIndex(({id}) => id === firstRunnerId);
+			const runners =
+				start < 0
+					? []
+					: [...candidates.slice(start), ...candidates.slice(0, start)].filter(
+							({id, kind}) =>
+								id === firstRunnerId ||
+								allowed.includes(kind) ||
+								(!this.external.includes(kind) && !kind.startsWith("url:")),
+						);
 			let result = {status: "IE", input: testCase.input};
-			for (let retry = 0; retry < this.maxRetry; retry++) {
+			for (let retry = 0; retry < Math.max(this.maxRetry, runners.length); retry++) {
 				const runner = runners[retry % runners.length];
 				if (!runner) break;
 				try {
@@ -7168,6 +7924,7 @@ ${reason}`
 				} catch (error) {
 					result = {status: "IE", input: testCase.input, error: String(error)};
 				}
+				result = {...result, runnerLabel: runner.label, switched: runner.id !== firstRunnerId};
 				if (result.status !== "IE") return judgeResult(result, testCase.output, options);
 			}
 			return result;
@@ -10011,6 +10768,296 @@ ${reason}`
 		}
 	}
 
+	// CpToolkit/src/adapters/runners/simple-runners.ts
+	var PAIZA_STATUS_INTERVAL_MS = 1000;
+	var PAIZA_MAX_STATUS_CHECKS = 60;
+
+	class PaizaRunner {
+		kind = "paiza";
+		id;
+		label;
+		http;
+		language;
+
+		constructor(http, language, label) {
+			this.http = http;
+			this.language = language;
+			this.id = `paiza:${language}`;
+			this.label = `${label} [PaizaIO]`;
+		}
+
+		async run(sourceCode, input) {
+			let {id, status} = await this.request(
+				"create",
+				{
+					source_code: sourceCode,
+					language: this.language,
+					input,
+					longpoll: "true",
+					longpoll_timeout: "10",
+				},
+				"POST",
+			);
+			if (!id) throw new Error("Invalid PaizaIO response");
+			for (let check = 0; status === "running"; check++) {
+				if (check === PAIZA_MAX_STATUS_CHECKS) throw new Error("PaizaIO timed out.");
+				await sleep(PAIZA_STATUS_INTERVAL_MS);
+				({status} = await this.request("get_status", {id}));
+			}
+			const details = await this.request("get_details", {id});
+			const measured = {execTime: Number(details.time) * 1000, memory: Number(details.memory) / 1000, input};
+			if (details.build_result === "failure") {
+				return {
+					...measured,
+					status: "CE",
+					exitCode: details.build_exit_code,
+					output: details.build_stdout,
+					error: details.build_stderr,
+				};
+			}
+			if (!details.result) throw new Error("Invalid PaizaIO result");
+			const statusByResult = {timeout: "TLE", failure: "RE"};
+			return {
+				...measured,
+				status: statusByResult[details.result] ?? "OK",
+				exitCode: details.exit_code,
+				output: details.stdout,
+				error: details.stderr,
+			};
+		}
+
+		async request(path, query, method = "GET") {
+			const base = `${runnerCatalog.paiza.apiBase}/${path}`;
+			const data = buildQueryString({...query, api_key: "guest"});
+			const response = await this.http.send(
+				method === "POST"
+					? {url: base, method, headers: {"Content-Type": "application/x-www-form-urlencoded"}, body: data}
+					: {url: base + "?" + data, method},
+			);
+			if (response.status !== 200) throw new Error(`PaizaIO HTTP ${response.status}`);
+			return JSON.parse(response.text);
+		}
+	}
+
+	class PaizaRunnerProvider {
+		http;
+
+		constructor(http) {
+			this.http = http;
+		}
+
+		async runnersFor({family}) {
+			return runnerCatalog.paiza.languages
+				.filter((entry) => entry.family === family)
+				.map(({language, label}) => new PaizaRunner(this.http, language, label));
+		}
+	}
+
+	function lineOffsetOf({lineOffset}) {
+		if (!lineOffset || lineOffset.transform === null) return {};
+		const lines = lineOffset.header + lineOffset.transform;
+		return lines === 0 ? {} : {lineOffset: lines};
+	}
+
+	class LocalCodeRunner {
+		kind = "local";
+		id;
+		label;
+		preference;
+		client;
+		compilerName;
+
+		constructor(client, compilerName, label, preference) {
+			this.client = client;
+			this.compilerName = compilerName;
+			this.id = `local:${compilerName}`;
+			const url = client.endpointUrl;
+			this.label = url && URL.canParse(url) ? `${label} [${new URL(url).host}]` : label;
+			if (preference !== undefined) this.preference = preference;
+		}
+
+		prepare(sourceCode) {
+			return this.client.precompile(sourceCode, this.compilerName);
+		}
+
+		async run(sourceCode, input) {
+			const response = await this.client.run(sourceCode, input, this.compilerName);
+			if (response.status === "compileError") {
+				return {
+					status: "CE",
+					input,
+					error: response.stderr || "Compilation failed.",
+					...lineOffsetOf(response),
+				};
+			}
+			return {
+				status: toEasyTestStatus(response.status, response.exitCode, response.stdoutTruncated),
+				exitCode: String(response.exitCode),
+				execTime: Number(response.time),
+				...(response.memory > 0 ? {allocatedMemory: Number(response.memory)} : {}),
+				...(response.peakMemory !== undefined && response.peakMemory > 0
+					? {memory: Number(response.peakMemory)}
+					: {}),
+				input,
+				output: response.stdout ?? "",
+				error: response.stderr ?? "",
+				...lineOffsetOf(response),
+			};
+		}
+	}
+
+	class LocalRunnerProvider {
+		client;
+
+		constructor(client) {
+			this.client = client;
+		}
+
+		async runnersFor(language) {
+			if (!this.client.isAvailable()) return [];
+			const ordered = orderLocalCompilers(await this.client.list(true), language);
+			const ranked = ordered.some(({match}) => match !== undefined);
+			return ordered.map(
+				({compilerName, label}, index) =>
+					new LocalCodeRunner(this.client, compilerName, label, ranked ? index : undefined),
+			);
+		}
+	}
+
+	class TextRunner {
+		kind = "browser";
+		id = "browser:text";
+		label = "Text";
+
+		async run(sourceCode, input, _options) {
+			return {status: "OK", exitCode: "0", input, output: sourceCode};
+		}
+	}
+
+	class TextRunnerProvider {
+		async runnersFor({family}) {
+			return family === "text" ? [new TextRunner()] : [];
+		}
+	}
+
+	// CpToolkit/src/adapters/runners/endpoint.ts
+	var TIMEOUT = 30000;
+
+	async function request(http, url, data) {
+		const response = await http.send({
+			url,
+			method: data ? "POST" : "GET",
+			timeoutMs: TIMEOUT,
+			headers: {Accept: "application/json", "Content-Type": "application/json"},
+			...(data && {body: JSON.stringify(data)}),
+		});
+		if (response.status < 200 || response.status >= 300) throw new Error(`HTTP ${response.status}`);
+		const result = JSON.parse(response.text);
+		if (!result || typeof result !== "object" || Array.isArray(result)) throw new Error("Invalid API response");
+		return result;
+	}
+
+	async function judge0(http, target, source, input) {
+		const base = target.url + "/submissions";
+		const {token} = await request(http, base + "?wait=false", {
+			language_id: Number(target.compiler),
+			source_code: source,
+			stdin: input,
+		});
+		if (typeof token !== "string" || !/^[\w-]+$/.test(token)) throw new Error("Invalid Judge0 token");
+		for (let attempt = 0; attempt < 60; attempt++) {
+			await sleep(attempt === 0 ? 200 : 750);
+			const result = await request(http, base + "/" + token);
+			const status = result.status;
+			if (!status || typeof status !== "object" || !("id" in status) || typeof status.id !== "number") break;
+			const id = status.id;
+			if (id === 1 || id === 2) continue;
+			return {
+				input,
+				status: id === 3 ? "OK" : id === 5 ? "TLE" : id === 6 ? "CE" : id >= 7 && id <= 12 ? "RE" : "IE",
+				output: String(result.stdout ?? ""),
+				error: String(result.compile_output ?? result.stderr ?? result.message ?? ""),
+				...(typeof result.memory === "number" && {memory: result.memory}),
+				...(result.time != null &&
+					Number.isFinite(Number(result.time)) && {execTime: Number(result.time) * 1000}),
+				...(typeof result.exit_code === "number" && {exitCode: result.exit_code}),
+			};
+		}
+		throw new Error("Judge0 did not return a final status");
+	}
+
+	function lines(value) {
+		if (!Array.isArray(value)) return "";
+		return value.map((line) => String(line.text ?? "")).join(`
+`);
+	}
+
+	async function godbolt(http, target, language, source, input) {
+		const java = language.family === "java";
+		const result = await request(http, target.url + "/api/compiler/" + target.compiler + "/compile", {
+			...(java ? {source: "// Main.java", files: [{filename: "Main.java", contents: source}]} : {source}),
+			compiler: target.compiler,
+			options: {
+				userArguments: java ? "Main.java" : language.family === "cpp" ? "-std=gnu++23" : "",
+				executeParameters: {args: [], stdin: input},
+				compilerOptions: {executorRequest: true},
+				filters: {execute: true},
+			},
+		});
+		if (typeof result.code !== "number" || typeof result.didExecute !== "boolean")
+			throw new Error("Invalid Compiler Explorer response");
+		return {
+			input,
+			status: !result.didExecute ? "CE" : result.code === 0 ? "OK" : "RE",
+			exitCode: result.code,
+			output: lines(result.stdout),
+			error: lines(result.stderr),
+		};
+	}
+
+	function createEndpointRunner(http, target, language) {
+		const id = targetKey(target);
+		const api = {local: "", judge0: "Judge0", godbolt: "Compiler Explorer"}[target.api];
+		const address = target.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+		const local = new LocalRunnerProvider(new LocalRunnerClient(http, () => target.url));
+		let resolved;
+		return {
+			id,
+			kind: id,
+			label: api
+				? `${api} ${target.compiler} [${address}]`
+				: address + (target.compiler ? " · " + target.compiler : ""),
+			async run(source, input, options) {
+				const url = new URL(target.url);
+				if (
+					!["http:", "https:"].includes(url.protocol) ||
+					url.username ||
+					url.password ||
+					url.search ||
+					url.hash
+				) {
+					throw new Error("Invalid runner URL");
+				}
+				if (target.api === "judge0") return judge0(http, target, source, input);
+				if (target.api === "godbolt") return godbolt(http, target, language, source, input);
+				resolved ??= local
+					.runnersFor(language)
+					.then((runners) => {
+						const runner = target.compiler
+							? runners.find((item) => item.id === "local:" + target.compiler)
+							: runners[0];
+						if (!runner) throw new Error("No matching compiler at " + target.url);
+						return runner;
+					})
+					.catch((error) => {
+						resolved = undefined;
+						throw error;
+					});
+				return (await resolved).run(source, input, options);
+			},
+		};
+	}
+
 	// CpToolkit/src/adapters/runners/serial-queue.ts
 	class SerialQueue {
 		last = Promise.resolve();
@@ -10194,7 +11241,7 @@ def __run(source):
 	class PyodideRunner {
 		kind = "browser";
 		id = "browser:pyodide";
-		label = "Python3 Pyodide [Browser]";
+		label = "Python3 [Pyodide]";
 		pyodide = null;
 		queue = new SerialQueue();
 		scripts;
@@ -10216,12 +11263,16 @@ def __run(source):
 			return pyodide;
 		}
 
-		async execute(sourceCode, input) {
+		preload() {
 			const loading = (this.pyodide ??= this.load().catch((error) => {
 				if (this.pyodide === loading) this.pyodide = null;
 				throw error;
 			}));
-			const pyodide = await loading;
+			return loading;
+		}
+
+		async execute(sourceCode, input) {
+			const pyodide = await this.preload();
 			pyodide.globals.set("__stdin", input);
 			pyodide.globals.set("__source", sourceCode);
 			const startedAt = Date.now();
@@ -10257,169 +11308,6 @@ def __run(source):
 
 		async runnersFor({family}) {
 			return family === "python3" ? [this.runner] : [];
-		}
-	}
-
-	// CpToolkit/src/adapters/runners/simple-runners.ts
-	var PAIZA_STATUS_INTERVAL_MS = 1000;
-	var PAIZA_MAX_STATUS_CHECKS = 60;
-
-	class PaizaRunner {
-		kind = "paiza";
-		id;
-		label;
-		http;
-		language;
-
-		constructor(http, language, label) {
-			this.http = http;
-			this.language = language;
-			this.id = `paiza:${language}`;
-			this.label = `${label} [PaizaIO]`;
-		}
-
-		async run(sourceCode, input) {
-			let {id, status} = await this.request(
-				"create",
-				{
-					source_code: sourceCode,
-					language: this.language,
-					input,
-					longpoll: "true",
-					longpoll_timeout: "10",
-				},
-				"POST",
-			);
-			for (let check = 0; status === "running"; check++) {
-				if (check === PAIZA_MAX_STATUS_CHECKS) throw new Error("PaizaIO timed out.");
-				await sleep(PAIZA_STATUS_INTERVAL_MS);
-				({status} = await this.request("get_status", {id}));
-			}
-			const details = await this.request("get_details", {id});
-			const measured = {execTime: Number(details.time) * 1000, memory: Number(details.memory) / 1000, input};
-			if (details.build_result === "failure") {
-				return {
-					...measured,
-					status: "CE",
-					exitCode: details.build_exit_code,
-					output: details.build_stdout,
-					error: details.build_stderr,
-				};
-			}
-			const statusByResult = {timeout: "TLE", failure: "RE"};
-			return {
-				...measured,
-				status: statusByResult[details.result] ?? "OK",
-				exitCode: details.exit_code,
-				output: details.stdout,
-				error: details.stderr,
-			};
-		}
-
-		async request(path, query, method = "GET") {
-			const url = `${runnerCatalog.paiza.apiBase}/${path}?${buildQueryString({...query, api_key: "guest"})}`;
-			const response = await this.http.send({url, method});
-			return JSON.parse(response.text);
-		}
-	}
-
-	class PaizaRunnerProvider {
-		http;
-
-		constructor(http) {
-			this.http = http;
-		}
-
-		async runnersFor({family}) {
-			return runnerCatalog.paiza.languages
-				.filter((entry) => entry.family === family)
-				.map(({language, label}) => new PaizaRunner(this.http, language, label));
-		}
-	}
-
-	function lineOffsetOf({lineOffset}) {
-		if (!lineOffset || lineOffset.transform === null) return {};
-		const lines = lineOffset.header + lineOffset.transform;
-		return lines === 0 ? {} : {lineOffset: lines};
-	}
-
-	class LocalCodeRunner {
-		kind = "local";
-		id;
-		label;
-		preference;
-		client;
-		compilerName;
-
-		constructor(client, compilerName, label, preference) {
-			this.client = client;
-			this.compilerName = compilerName;
-			this.id = `local:${compilerName}`;
-			this.label = `${label} [Local]`;
-			if (preference !== undefined) this.preference = preference;
-		}
-
-		prepare(sourceCode) {
-			return this.client.precompile(sourceCode, this.compilerName);
-		}
-
-		async run(sourceCode, input) {
-			const response = await this.client.run(sourceCode, input, this.compilerName);
-			if (response.status === "compileError") {
-				return {
-					status: "CE",
-					input,
-					error: response.stderr || "Local Runner could not compile the code.",
-					...lineOffsetOf(response),
-				};
-			}
-			return {
-				status: toEasyTestStatus(response.status, response.exitCode, response.stdoutTruncated),
-				exitCode: String(response.exitCode),
-				execTime: Number(response.time),
-				...(response.memory > 0 ? {allocatedMemory: Number(response.memory)} : {}),
-				...(response.peakMemory !== undefined && response.peakMemory > 0
-					? {memory: Number(response.peakMemory)}
-					: {}),
-				input,
-				output: response.stdout ?? "",
-				error: response.stderr ?? "",
-				...lineOffsetOf(response),
-			};
-		}
-	}
-
-	class LocalRunnerProvider {
-		client;
-
-		constructor(client) {
-			this.client = client;
-		}
-
-		async runnersFor(language) {
-			if (!this.client.isAvailable()) return [];
-			const ordered = orderLocalCompilers(await this.client.list(true), language);
-			const ranked = ordered.some(({match}) => match !== undefined);
-			return ordered.map(
-				({compilerName, label}, index) =>
-					new LocalCodeRunner(this.client, compilerName, label, ranked ? index : undefined),
-			);
-		}
-	}
-
-	class TextRunner {
-		kind = "browser";
-		id = "browser:text";
-		label = "Text [Browser]";
-
-		async run(sourceCode, input, _options) {
-			return {status: "OK", exitCode: "0", input, output: sourceCode};
-		}
-	}
-
-	class TextRunnerProvider {
-		async runnersFor({family}) {
-			return family === "text" ? [new TextRunner()] : [];
 		}
 	}
 
@@ -10553,6 +11441,7 @@ def __run(source):
 	}
 
 	class WandboxRunnerProvider {
+		deferred = "wandbox";
 		http;
 		state;
 
@@ -10572,7 +11461,7 @@ def __run(source):
 			const cached = readStored(this.state, CACHE_KEY2, isCompilerCache, null);
 			if (cached && Date.now() - cached.fetchedAt < runnerCatalog.wandbox.cacheHours * HOUR_MS2)
 				return cached.compilers;
-			const response = await this.http.send({url: runnerCatalog.wandbox.listUrl});
+			const response = await this.http.send({url: runnerCatalog.wandbox.listUrl, timeoutMs: 5000});
 			const compilers = JSON.parse(response.text);
 			this.state.set(CACHE_KEY2, {compilers, fetchedAt: Date.now()});
 			return compilers;
@@ -11846,11 +12735,10 @@ ${inner}
 
 	// CpToolkit/src/features/local-runner/index.ts
 	var localRunner = defineFeature({
-		id: "local-runner",
+		...localRunnerSettings,
 		title: "localRunner.title",
 		description: "localRunner.description",
 		category: "category.execution",
-		defaultEnabled: true,
 		routes: [
 			"atcoder:contest",
 			"codeforces:page",
@@ -11860,9 +12748,6 @@ ${inner}
 			"paiza:page",
 		],
 		phase: "ready",
-		options: {
-			url: sharedAcrossSites(option.text("http://localhost:8080", "localRunner.url", {validate: isHttpUrl})),
-		},
 		live: true,
 		start() {
 			return () => {
@@ -11971,6 +12856,7 @@ ${inner}
 				runnerCatalog.order,
 				runnerCatalog.maxRetry,
 				runnerCatalog.external,
+				(target, language) => createEndpointRunner(http, target, language),
 			),
 			judgeSite: getJudgeSite,
 			submissionForm: getSubmissionForm,
@@ -12217,12 +13103,27 @@ ${inner}
 
 		get explicit() {
 			const language = this.language();
-			return language ? this.selections()[language.id] : undefined;
+			if (!language) return;
+			const saved = this.selections()[language.id];
+			if (saved?.startsWith("url:") && !this.current.some((runner) => runner.id === saved)) return;
+			return saved;
 		}
 
 		refreshing = Promise.resolve();
+		languageId;
+		loaded = false;
+		priority;
+		generation = 0;
 
-		constructor(language, runners, state) {
+		constructor(
+			language,
+			runners,
+			state,
+			priority = () => {
+				return;
+			},
+		) {
+			this.priority = priority;
 			this.language = language;
 			this.runners = runners;
 			this.state = state;
@@ -12232,17 +13133,60 @@ ${inner}
 			return this.current;
 		}
 
+		get automaticCandidates() {
+			const language = this.language();
+			return language ? this.runners.automatic(this.current, this.priority(language)) : [];
+		}
+
+		get automatic() {
+			return this.automaticCandidates[0];
+		}
+
 		local() {
-			return this.current.find(({kind}) => kind === "local");
+			return this.current.find((runner) => runner.kind === "local");
 		}
 
 		settled() {
 			return this.refreshing;
 		}
 
-		refresh(view) {
-			this.refreshing = this.refreshing.then(() => this.load(view));
+		ready(view) {
+			if (this.languageId !== this.language()?.id) return this.refresh(view);
 			return this.refreshing;
+		}
+
+		refresh(view, includeWandbox = false) {
+			const language = this.language();
+			this.loaded = false;
+			this.languageId = language?.id;
+			const generation = ++this.generation;
+			this.refreshing = this.load(language, view, generation, includeWandbox);
+			return this.refreshing;
+		}
+
+		async recheck(view, busy) {
+			const language = this.language();
+			if (!language || !this.loaded || this.languageId !== language.id || this.explicit || busy()) return;
+			const generation = ++this.generation;
+			const candidates = await this.runners.candidates(language, this.priority(language), false);
+			if (generation !== this.generation || this.language()?.id !== language.id || this.explicit || busy())
+				return;
+			this.current = [
+				...candidates,
+				...this.current.filter(
+					(runner) => runner.kind === "wandbox" && !candidates.some((item) => item.kind === "wandbox"),
+				),
+			];
+			this.select(view);
+		}
+
+		select(view) {
+			const selected = this.explicit ?? this.automatic?.id;
+			view.show(this.current, selected);
+			const runner = this.current.find((candidate) => candidate.id === selected);
+			runner?.preload?.().catch(() => {
+				return;
+			});
 		}
 
 		remember(runnerId) {
@@ -12258,13 +13202,15 @@ ${inner}
 			return readStored(this.state, RUNNER_SELECTION_KEY, isRecordOf(isString), {});
 		}
 
-		async load(view) {
-			const language = this.language();
-			const candidates = language ? await this.runners.candidates(language) : [];
-			if (this.language()?.id !== language?.id) return;
+		async load(language, view, generation, includeWandbox) {
+			const deferred = includeWandbox || this.explicit?.startsWith("wandbox:") === true;
+			const candidates = language
+				? await this.runners.candidates(language, this.priority(language), deferred)
+				: [];
+			if (generation !== this.generation || this.language()?.id !== language?.id) return;
 			this.current = candidates;
-			const preferred = candidates.find(({kind}) => kind === "local") ?? candidates[0];
-			view.show(candidates, this.explicit ?? preferred?.id);
+			this.loaded = true;
+			this.select(view);
 		}
 	}
 
@@ -12306,10 +13252,19 @@ ${inner}
 			};
 			const candidates = this.selection.explicit
 				? this.selection.candidates.filter(({id}) => id === runnerId)
-				: this.selection.candidates;
-			return this.runners.test(candidates, runnerId, code, testCase, options).finally(() => {
-				if (--this.active === 0) this.listener.onBusyChange();
-			});
+				: this.selection.automaticCandidates;
+			return this.runners
+				.test(
+					candidates,
+					runnerId,
+					code,
+					testCase,
+					options,
+					candidates.map(({kind}) => kind),
+				)
+				.finally(() => {
+					if (--this.active === 0) this.listener.onBusyChange();
+				});
 		}
 
 		cancelSubmit() {
@@ -12866,8 +13821,7 @@ summary {
 }
 
 .cp-et-time {
-	position: absolute;
-	right: 1em;
+	float: right;
 	font-family: monospace;
 	text-align: right;
 }
@@ -13189,6 +14143,7 @@ ${tooltip_default}`,
 		const error = resultField(translate("easyTest.standardError"), 5);
 		expected.element.hidden = true;
 		error.element.hidden = true;
+		const runner = h("div", {hidden: true});
 		const verdict = h("td");
 		const exitCode = h("td");
 		const execTime = h("td");
@@ -13196,6 +14151,7 @@ ${tooltip_default}`,
 		const element = h(
 			"div",
 			{className: "result"},
+			runner,
 			h("div", {className: "result-inputs"}, input.element, expected.element),
 			h(
 				"table",
@@ -13219,6 +14175,8 @@ ${tooltip_default}`,
 		return {
 			element,
 			show(result) {
+				runner.hidden = !result.runnerLabel;
+				runner.textContent = result.runnerLabel ?? "";
 				const tone = toneOf(result.status);
 				if (tone) output.textarea.dataset.tone = tone;
 				verdict.textContent = result.status;
@@ -13257,6 +14215,7 @@ ${tooltip_default}`,
 	}
 
 	function createResultRow(total, closeLabel, onClose) {
+		const time = h("div", {className: "cp-et-time", textContent: new Date().toTimeString().slice(0, 8)});
 		const bar = h("div", {className: "cp-et-progress-bar", textContent: `0 / ${total}`});
 		const element = h(
 			"div",
@@ -13272,12 +14231,15 @@ ${tooltip_default}`,
 				},
 			}),
 			h("div", {className: "cp-et-progress"}, bar),
-			h("div", {className: "cp-et-time", textContent: new Date().toTimeString().slice(0, 8)}),
+			time,
 		);
 		let finished = 0;
 		let accepted = 0;
 		return {
 			element,
+			showElapsed(milliseconds) {
+				time.prepend(`${Math.round(milliseconds)} ms · `);
+			},
 			track(result, onShow) {
 				const label = h("button", {
 					type: "button",
@@ -13371,7 +14333,7 @@ ${tooltip_default}`,
 				h("button", {
 					type: "button",
 					className: "settings-button",
-					textContent: translate("settings.open"),
+					textContent: translate("easyTest.settings"),
 					onclick: onOpenSettings,
 				}),
 			),
@@ -13397,6 +14359,7 @@ ${tooltip_default}`,
 	// CpToolkit/src/features/easy-test/index.ts
 	var PRECOMPILE_DELAY_MS = 180;
 	var featureOptions2 = {
+		runnerOrder: option.text("{}", "easyTest.order", {validate: (value) => readRunnerOrders(value) !== undefined}),
 		precompile: option.boolean(true, "easyTest.precompile"),
 		savedCodeLimit: option.number(10, "easyTest.savedCodeLimit", {min: 0, integer: true}),
 		allowableError: option.text("1e-6", "easyTest.allowableError", {
@@ -13427,7 +14390,13 @@ ${tooltip_default}`,
 			this.site = site;
 			this.context = context;
 			const {options, state, translate, openSettings, runners} = context;
-			this.selection = new RunnerSelection(() => site.language(), runners, state);
+			const orders = readRunnerOrders(options.runnerOrder) ?? {};
+			this.selection = new RunnerSelection(
+				() => site.language(),
+				runners,
+				state,
+				(language) => runnerOrder(orders, language.family),
+			);
 			this.session = new TestSession(runners, this.selection, {
 				onBusyChange: () => this.updateRunnable(),
 				onSubmitChange: () => this.siteButtons.showSubmitState(),
@@ -13455,7 +14424,7 @@ ${tooltip_default}`,
 			});
 			this.panel = createTestPanel(translate, options.allowableError, {
 				onRun: () => void this.runPanel(),
-				onOpenSettings: openSettings,
+				onOpenSettings: () => openSettings("easy-test"),
 			});
 			this.dock.addTab("Easy Test+", this.panel.element);
 		}
@@ -13463,8 +14432,17 @@ ${tooltip_default}`,
 		start() {
 			injectStyle(result_row_default);
 			this.panel.environment.addEventListener("change", () => {
-				this.selection.remember(this.panel.environment.value);
-				this.refreshEnvironment();
+				const value = this.panel.environment.value;
+				if (value === "refresh" || value === "load-wandbox") {
+					this.panel.environment.value = this.selection.explicit ?? "";
+					this.selection.refresh(this.environmentView, value === "load-wandbox");
+					return;
+				}
+				this.selection.remember(value);
+				this.selection.select(this.environmentView);
+			});
+			window.addEventListener("focus", () => {
+				this.selection.recheck(this.environmentView, () => this.activeRuns > 0);
 			});
 			this.site.onLanguageChange(() => void this.refreshEnvironment());
 			this.refreshEnvironment();
@@ -13489,7 +14467,7 @@ ${tooltip_default}`,
 			const visible = this.site.mounts.testButtons !== null;
 			this.dock.setHidden(!visible);
 			this.mount();
-			if (visible) this.refreshEnvironment();
+			if (visible) this.selection.ready(this.environmentView);
 		}
 
 		watchSource() {
@@ -13538,7 +14516,7 @@ ${tooltip_default}`,
 		showEnvironment(candidates, selected) {
 			const {environment} = this.panel;
 			const explicit = this.selection.explicit;
-			const automatic = candidates.find(({kind}) => kind === "local") ?? candidates[0];
+			const automatic = this.selection.automatic;
 			const options = candidates.map(({id, label}) => h("option", {value: id, textContent: label}));
 			if (automatic)
 				options.unshift(
@@ -13556,6 +14534,12 @@ ${tooltip_default}`,
 					}),
 				);
 			}
+			if (!candidates.some((candidate) => candidate.kind === "wandbox")) {
+				options.push(
+					h("option", {value: "load-wandbox", textContent: this.context.translate("easyTest.loadWandbox")}),
+				);
+			}
+			options.push(h("option", {value: "refresh", textContent: this.context.translate("easyTest.refresh")}));
 			environment.replaceChildren(...options);
 			environment.value = explicit ?? "";
 			this.currentRunner = selected ?? "";
@@ -13604,6 +14588,7 @@ ${tooltip_default}`,
 		}
 
 		async withPreparedRun(run) {
+			const startedAt = performance.now();
 			this.activeRuns++;
 			this.panel.setAllowableErrorLocked(true);
 			try {
@@ -13614,7 +14599,7 @@ ${tooltip_default}`,
 				}
 				if (!(await this.context.paste.settled()) || !this.hasSource()) return false;
 				const before = this.snapshot();
-				await this.refreshEnvironment();
+				await this.selection.ready(this.environmentView);
 				if (!this.matches(before, false)) {
 					this.changed();
 					return false;
@@ -13623,7 +14608,7 @@ ${tooltip_default}`,
 					this.warn("easyTest.noEnvironment");
 					return false;
 				}
-				return await run(this.snapshot(allowableError));
+				return await run(this.snapshot(allowableError), startedAt);
 			} finally {
 				if (--this.activeRuns === 0) this.panel.setAllowableErrorLocked(false);
 			}
@@ -13676,7 +14661,7 @@ ${tooltip_default}`,
 			return this.site.samples().catch(() => []);
 		}
 
-		async runSamples(snapshot, onClose) {
+		async runSamples(snapshot, startedAt, onClose) {
 			const samples = await this.readSamples();
 			if (samples.length === 0) {
 				this.warn("easyTest.noSamples");
@@ -13696,20 +14681,27 @@ ${tooltip_default}`,
 			this.resultList.prepend(row.element);
 			for (const {result, tab} of executions) row.track(result, () => tab.show());
 			const results = await Promise.all(executions.map(({result}) => result));
+			row.showElapsed(performance.now() - startedAt);
+			if (onClose && results.some((result) => result.switched)) {
+				this.warn("easyTest.switched");
+				return false;
+			}
 			return results.every(({status}) => status === "AC");
 		}
 
 		testAll() {
-			return this.withPreparedRun((snapshot) => this.runSamples(snapshot));
+			return this.withPreparedRun((snapshot, startedAt) => this.runSamples(snapshot, startedAt));
 		}
 
 		async testAndSubmit() {
 			let tested = null;
 			await this.session.testAndSubmit(
 				(cancel) =>
-					this.withPreparedRun(async (snapshot) => {
+					this.withPreparedRun(async (snapshot, startedAt) => {
 						tested = snapshot;
-						return (await this.runSamples(snapshot, cancel)) && (await this.context.paste.settled());
+						return (
+							(await this.runSamples(snapshot, startedAt, cancel)) && (await this.context.paste.settled())
+						);
 					}),
 				() => {
 					if (tested && this.matches(tested)) this.site.submit();
@@ -18858,7 +19850,7 @@ ${wide_layout_default}`);
 		const page = matchPage(judges, location.href);
 		const siteSettings = settings.forSite(page?.judge.id ?? null);
 		let panel = null;
-		const services = createServices(page, siteSettings, () => panel?.open());
+		const services = createServices(page, siteSettings, (target) => panel?.open(target));
 		configureToasts({
 			region: host.name,
 			close: () => services.translate("settings.close"),

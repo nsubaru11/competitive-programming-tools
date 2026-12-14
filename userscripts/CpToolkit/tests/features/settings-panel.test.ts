@@ -1,4 +1,7 @@
 import {beforeEach, describe, expect, mock, test} from "bun:test";
+import {readRunnerOrders} from "@domain/execution/runner-order";
+import {parseEndpoint} from "@features/settings-panel/endpoint";
+import {createRunnerOrder} from "@features/settings-panel/runner-order";
 import {judges} from "@catalog/judges";
 import {createTranslator} from "@catalog/messages";
 import {matchPage} from "@domain/page/route";
@@ -7,6 +10,7 @@ import {defineFeature, type Feature} from "@application/feature/definition";
 import {FeatureRuntime} from "@application/feature/runtime";
 import {SettingsService} from "@application/settings/settings-service";
 import {createSettingsPanel} from "@features/settings-panel/index";
+import {easyTest} from "@features/easy-test/index";
 import {stringCopy} from "@features/string-copy/index";
 import {registerShortcut} from "@ui/shortcuts";
 import {addNavigationEntry} from "@features/settings-panel/navigation-entry";
@@ -115,6 +119,17 @@ describe("設定画面", () => {
 		if (expand) expandOptions(host.shadowRoot);
 		return host.shadowRoot;
 	}
+
+	test("Easy Test+ の専用画面は登録した接続先のホストとポートだけを表示する", async () => {
+		const root = await openPanel([easyTest]);
+		settings.setOption("local-runner", "url", "https://example.org:8123/path?item=hidden");
+		query<HTMLButtonElement>(root, ".feature-options button").click();
+		const dialog = document.body.lastElementChild!.shadowRoot!.querySelector("dialog")!;
+		expect(dialog.textContent).toContain("example.org:8123");
+		expect(dialog.textContent).not.toContain("hidden");
+		expect(dialog.querySelector(".runner-order")).not.toBeNull();
+		dialog.close();
+	});
 
 	test("詳細設定は初めて開いた時点の値で作り、再び開いても作り直さない", async () => {
 		const root = await openPanel([liveFeature], false);
@@ -688,4 +703,76 @@ describe("addNavigationEntry", () => {
 		});
 		expect(document.querySelector("a")).toBeNull();
 	});
+});
+
+test("言語を選ぶとすぐに並べ替え、外部サービスや URL を追加できる", () => {
+	let saved = "{}";
+	const field = createRunnerOrder(saved, key => key, value => { saved = value; }, {host: "localhost:8080", enabled: true, judge: "AtCoder"});
+	const language = field.querySelector("select")!;
+	expect(field.querySelector<HTMLElement>(".editor")!.hidden).toBe(true);
+	language.value = "java";
+	language.dispatchEvent(new Event("change"));
+	field.querySelectorAll("li")[1]!.querySelector("button")!.click();
+	const inactive = () => [...field.querySelectorAll<HTMLButtonElement>("li.inactive button")];
+	expect(inactive().map(button => button.ariaLabel)).toEqual(["PaizaIO", "Wandbox", "Judge0", "Compiler Explorer"].map(name => name + " easyTest.enableRunner"));
+	expect(readRunnerOrders(saved)?.java).toEqual(["judge", "local"]);
+	for (const button of inactive()) button.click();
+	expect(readRunnerOrders(saved)?.java).toEqual(["judge", "local", "paiza", "wandbox",
+		{api: "judge0", compiler: "91", url: "https://ce.judge0.com"},
+		{api: "godbolt", compiler: "java2402", url: "https://godbolt.org"}]);
+	expect(field.querySelector(".endpoint select")).toBeNull();
+	const url = field.querySelector<HTMLInputElement>(".endpoint input")!;
+	const add = field.querySelector<HTMLButtonElement>(".endpoint button")!;
+	url.value = "https://user:pass@example.org/";
+	add.click();
+	expect(readRunnerOrders(saved)?.java).toHaveLength(6);
+	url.value = "localhost:8081";
+	add.click();
+	expect(readRunnerOrders(saved)?.java?.at(-1)).toEqual({api: "local", compiler: "", url: "http://localhost:8081/"});
+	expect(field.querySelector(".override")?.textContent).toContain("localhost:8081");
+	url.value = "http://localhost:8081/";
+	add.click();
+	expect(readRunnerOrders(saved)?.java).toHaveLength(7);
+	expect(readRunnerOrders(saved)?.python3).toBeUndefined();
+});
+
+test("言語ごとに実行先を外して末尾に追加し直せる。最後の1件は残す", () => {
+	let saved = "{}";
+	const field = createRunnerOrder(saved, key => key, value => { saved = value; }, {
+		host: "localhost:8080", enabled: true, judge: "AtCoder",
+	});
+	const language = field.querySelector("select")!;
+	language.value = "java";
+	language.dispatchEvent(new Event("change"));
+	const remove = () => field.querySelector<HTMLButtonElement>("li button:last-child")!;
+	remove().click();
+	expect(remove().disabled).toBe(true);
+	expect(readRunnerOrders(saved)?.java).toEqual(["judge"]);
+	field.querySelector<HTMLButtonElement>("li.inactive button")!.click();
+	expect(readRunnerOrders(saved)?.java).toEqual(["judge", "local"]);
+});
+
+test("サイトが提供しない環境を除き、一覧から直接編集・解除できる", () => {
+	let saved = '{"python3":["browser","judge","local"]}';
+	const field = createRunnerOrder(saved, key => key, value => { saved = value; }, {
+		host: "127.0.0.1:9000", enabled: true, judge: null,
+	});
+	const select = field.querySelector("select")!;
+	const row = field.querySelector(".override")!;
+	expect(row.textContent).toContain("Pyodide → 127.0.0.1:9000");
+	row.querySelector("button")!.click();
+	expect(select.value).toBe("python3");
+	expect(field.querySelectorAll("li:not(.inactive)")).toHaveLength(2);
+	field.querySelectorAll("li")[1]!.querySelector("button")!.click();
+	expect(readRunnerOrders(saved)?.python3).toEqual(["local", "judge", "browser"]);
+	field.querySelectorAll<HTMLButtonElement>(".override button")[1]!.click();
+	expect(field.querySelector(".override")).toBeNull();
+	expect(saved).toBe("{}");
+});
+
+test("自分のサーバーの URL のパスを保ち、処理系指定の URL も読み取る", () => {
+	expect(parseEndpoint("https://runner.example.org/run/")).toEqual({api: "local", url: "https://runner.example.org/run/", compiler: ""});
+	expect(parseEndpoint("https://runner.example.org/v1/languages/91")).toEqual({api: "judge0", url: "https://runner.example.org/v1", compiler: "91"});
+	expect(parseEndpoint("https://runner.example.org/api/compiler/g152/compile")).toEqual({api: "godbolt", url: "https://runner.example.org", compiler: "g152"});
+	expect(parseEndpoint("https://runner.example.org/languages/abc")).toBeUndefined();
 });

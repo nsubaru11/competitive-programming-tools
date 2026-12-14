@@ -371,7 +371,33 @@ submissionHelper.foldOnPaste: 貼り付け後に、いちばん外側のブロ�
 easyTest.submitChanged: テスト中に提出内容または実行環境が変わったため、提出を取り消しました。結果はテスト欄で確認できます。
 easyTest.title: Easy Test+
 easyTest.description: 問題ページでサンプルを実行し、すべて通ったらそのまま提出できます。
-easyTest.precompile: Local Runner で編集中のコードを事前にコンパイルする
+easyTest.order: 自動選択の優先順
+easyTest.orderLanguage: 対象の言語
+easyTest.enableRunner: "自動で使う"
+easyTest.exclude: 外す
+easyTest.settings: Easy Test+ の設定
+easyTest.endpoint: 登録した接続先
+easyTest.customTest: コードテスト
+easyTest.onDevice: この端末で実行
+easyTest.overrides: 言語別の設定
+easyTest.noOverrides: 変更した言語はここに表示されます。
+easyTest.editOrder: 編集
+easyTest.otherSettings: テストと結果表示
+easyTest.inherit: 既定に戻す
+easyTest.up: 上へ
+easyTest.down: 下へ
+easyTest.orderNote: "番号のある実行先を上から順に試します。「自動で使う」を押すと末尾に加わります。外部サービスにも実行時や内部エラーでの再試行時にコードと入力を送るため、信頼できる実行先だけを有効にしてください。"
+easyTest.chooseLanguage: "言語を選択"
+easyTest.addUrl: "自分の実行サーバーを追加"
+easyTest.apiNote: "この言語に対応する処理系をサーバーから自動で選びます。list と run に対応したサーバーの URL を指定してください。"
+easyTest.register: "追加"
+easyTest.invalidUrl: "認証情報、クエリ、# を含まない HTTP / HTTPS のURLを入力してください。"
+easyTest.duplicate: "同じ実行先が登録されています。"
+easyTest.external: "外部サービス"
+easyTest.switched: "再試行で実行先が変わったため、提出を中止しました。"
+easyTest.refresh: 実行環境を再取得
+easyTest.loadWandbox: Wandbox の候補を読み込む
+easyTest.precompile: "連携先のサーバーで編集中のコードを事前にコンパイルする"
 easyTest.savedCodeLimit: コードを保存する問題数
 easyTest.allowableError: 許容誤差
 easyTest.invalidAllowableError: 許容誤差は 1e-6 や 0.001 のような正の数で書いてください。10^-6 のような書き方は使えません。
@@ -397,7 +423,7 @@ easyTest.noSavedCode: この問題の保存済みコードはありません。
 easyTest.noSamples: サンプルが見つかりませんでした。テストと提出は行っていません。
 easyTest.noSource: ソースコードが空なので、実行していません。
 easyTest.internalError: 実行環境でエラーが起きたので、コードを実行できませんでした。別の実行環境を選んでやり直してください。
-easyTest.lineOffset: Local Runner がコードを変換したので、エラーの行番号はエディタより {lines} 行ずれています。
+easyTest.lineOffset: "実行先でコードを変換したため、エラーの行番号はエディタより {lines} 行ずれています。"
 easyTest.restoreConfirm: 現在のコードを置き換えます。よろしいですか?
 
 paizaLanguage.title: paiza の言語選択

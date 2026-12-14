@@ -9,7 +9,8 @@ import formCss from "@ui/form/form.css" with {type: "text"};
 import {h} from "@ui/element";
 import {createSiteTabs} from "@ui/tabs/site-tabs";
 import siteTabsCss from "@ui/tabs/site-tabs.css" with {type: "text"};
-import {createFeatureRow, type FeatureRow} from "./feature-row";
+import {openEasyTestSettings} from "./easy-test-settings";
+import {createFeatureRow, type FeatureRow, type FeatureRowParams} from "./feature-row";
 import {createOptionField} from "./option-field";
 import panelCss from "./settings-panel.css" with {type: "text"};
 import {createShortcutDialog} from "./shortcut-dialog";
@@ -35,7 +36,7 @@ export type SettingsPanelDependencies = {
 };
 
 export type SettingsPanel = {
-	open(): void;
+	open(target?: "easy-test"): void;
 };
 
 function downloadText(fileName: string, text: string): void {
@@ -51,9 +52,9 @@ function downloadText(fileName: string, text: string): void {
 export function createSettingsPanel(dependencies: SettingsPanelDependencies): SettingsPanel {
 	let view: SettingsPanel | null = null;
 	return {
-		open() {
+		open(target) {
 			view ??= createPanelView(dependencies);
-			view.open();
+			view.open(target);
 		},
 	};
 }
@@ -87,14 +88,20 @@ function createPanelView(dependencies: SettingsPanelDependencies): SettingsPanel
 		notice.hidden = selectedSite !== currentSite || !rows.some((row) => row.status().state === "reloadRequired");
 	};
 
+	const rowParams = (feature: Feature, site: string | null): FeatureRowParams => {
+		const params = {feature, settings: settings.forSite(site), runtime, translate, showStatus: site === currentSite, shortcutDialog};
+		if (feature.id !== "easy-test") return params;
+		const name = sites.find(item => item.id === site)?.name ?? "";
+		return {...params, openDedicated: () => openEasyTestSettings(params, name)};
+	};
+
 	const render = (): void => {
 		rows = [];
 		tabs.render(tabSites, selectedSite);
 		const store = settings.forSite(selectedSite);
 		const visible = selectedSite === null ? features : features.filter(({routes}) => routes.some((route) => siteOf(route) === selectedSite));
-		const showStatus = selectedSite === currentSite;
 		const sections = [...Map.groupBy(visible, ({category}) => category)].map(([category, members]) => {
-			const memberRows = members.map((feature) => createFeatureRow({feature, settings: store, runtime, translate, showStatus, shortcutDialog}));
+			const memberRows = members.map((feature) => createFeatureRow(rowParams(feature, selectedSite)));
 			rows.push(...memberRows);
 			return h(
 				"section",
@@ -193,7 +200,11 @@ function createPanelView(dependencies: SettingsPanelDependencies): SettingsPanel
 	};
 
 	return {
-		open() {
+		open(target) {
+			if (target) {
+				const feature = features.find(item => item.id === target);
+				if (feature) return rowParams(feature, currentSite).openDedicated?.();
+			}
 			modal ??= createPanelModal();
 			render();
 			modal.open();

@@ -20,6 +20,8 @@ competitive-programming-tools/
 | Local Runner | [local-runner/docs/DEVELOPMENT.md](../local-runner/docs/DEVELOPMENT.md)、[local-runner/java/README.md](../local-runner/java/README.md) |
 | 共通コード   | [shared/README.md](../shared/README.md)                                                                                                |
 
+Easy Test+ 3.6.0 の実行先設定と速度検証を再開する場合は、[開発引き継ぎ](CP_TOOLKIT_EASY_TEST_HANDOFF.md) に確認済みの挙動、未検証の項目、再現手順があります。
+
 ## 方針
 
 - パッケージマネージャは Bun。配布物は CI と同じ版（`package.json` の `packageManager`）でビルドします。版が違うと出力が変わり、CI の配布物の検査が失敗します。CI の workflow は `bun-version` を省き、`setup-bun` が `packageManager` を読むので、版を上げるときは `packageManager` だけを変えます。`bun run check:docs` は、固定版と一致するリテラル以外の `bun-version` と、別ファイルを参照する `bun-version-file` をエラーにします。

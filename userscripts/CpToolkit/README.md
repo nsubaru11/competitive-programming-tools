@@ -269,7 +269,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 </thead>
 <tbody><tr>
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/easy-test.md"><strong>Easy Test+</strong></a> <sub>既定で OFF</sub>&emsp;</td>
-<td>問題ページでサンプルを実行し、すべて通ったらそのまま提出できます。</td>
+<td>言語ごとに自動選択する実行環境と優先順を設定できます。問題ページでサンプルを実行し、すべて通ったらそのまま提出できます。</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/submission-helper.md"><strong>提出補助</strong></a> <sub>既定で OFF</sub>&emsp;</td>
@@ -298,7 +298,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 このスクリプトは、作者のサーバーへ情報を送りません。AtCoder などの表示中のサイトのほかに、次の場合だけ外部と通信します。
 
 - **Local Runner** は、コードの変換・実行に使う接続先です。Easy Test+ で事前コンパイルが有効な場合は、編集中のコードも送ります。
-- **PaizaIO・Wandbox** で実行すると、そのサービスにコードと入力を送ります。内部エラー時にこれらのサービスへ自動で切り替えることはありません。Wandbox のコンパイラ一覧は、実行環境の候補を表示するときに取得し、24時間保存します。
+- **PaizaIO・Wandbox・Judge0・Compiler Explorer・自分で追加したサーバー** には、手動で指定するか、言語ごとの優先順に追加して実行先に選ばれたときにコードと入力を送ります。内部エラー時の再試行も含みます。Wandbox のコンパイラ一覧は、優先順に含めたとき、手動で読み込むとき、前回の指定を復元するときに取得し、24時間保存します。
 - **jsDelivr** から、解説の数式とコードの表示に使う KaTeX と Prettify、ブラウザでの Python の実行に使う Pyodide、Wandbox の C++ で使う AtCoder Library を、必要なときだけ取得します。
 - **Easy Test+** は、AOJ では入出力例を取得するために、問題の番号をサンプルの API（judgedat.u-aizu.ac.jp）へ送ります。
 - **提出結果の通知**は、Library Checker では判定の API（v3.api.judge.yosupo.jp）へ提出番号を送って結果を読みます。解答コードや Cookie は送りません。
@@ -355,7 +355,7 @@ AtCoder Custom Default Submissions、AtCoder Easy Test for Java、AtCoder Highli
 <li>色の設定は <code>#rrggbb</code> の形式だけを受け付けます。</li>
 <li>レーティンググラフの recent は、指定した範囲を表示します。既定は直近20回です。</li>
 <li>ショートカットは、修飾キーまで完全に一致したときだけ動きます。</li>
-<li>Easy Test+ の下部のパネルの設定ボタンは、CP Toolkit の設定画面を開きます。</li>
+<li>Easy Test+ の下部パネルと、CP Toolkit の「詳細設定」から「Easy Test+ の設定」を開けます。</li>
 </ul>
 </details>
 

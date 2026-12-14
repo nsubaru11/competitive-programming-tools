@@ -1,3 +1,4 @@
+import {createEndpointRunner} from "@adapters/runners/endpoint";
 import {afterEach, beforeEach, describe, expect, test} from "bun:test";
 import {AtCoderRunnerProvider} from "@adapters/runners/atcoder-custom-test";
 import {PyodideRunnerProvider} from "@adapters/runners/pyodide";
@@ -224,7 +225,7 @@ describe("実行環境", () => {
 			status: 200,
 			text: JSON.stringify(list),
 		})), () => "http://localhost:8080");
-		expect((await new LocalRunnerProvider(client).runnersFor(java)).map(({label}) => label)).toEqual(["Java 24 [Local]"]);
+		expect((await new LocalRunnerProvider(client).runnersFor(java)).map(({label}) => label)).toEqual(["Java 24 [localhost:8080]"]);
 	});
 
 	test("Local Runner が返した種類を、表記からの判定より優先する", async () => {
@@ -416,5 +417,37 @@ describe("Pyodide", () => {
 		await expect(runner.run("print(1)", "", {})).rejects.toThrow("network");
 		expect(await runner.run("print(1)", "", {})).toMatchObject({status: "OK"});
 		expect(fake.loads()).toBe(2);
+	});
+});
+
+describe("URL で追加した実行先", () => {
+	const url = "https://example.org";
+	test("Judge0 の結果を待ち、実行時間をミリ秒に直す", async () => {
+		const http = new FakeHttpClient(({method}) => method === "POST"
+			? {status: 201, text: '{"token":"test"}'}
+			: {status: 200, text: '{"status":{"id":3},"time":"0.012","stdout":"ok"}'});
+		const runner = createEndpointRunner(http, {api: "judge0", url, compiler: "62"}, java);
+		expect(http.requests).toHaveLength(0);
+		expect(await runner.run("code", "in", {})).toMatchObject({status: "OK", output: "ok", execTime: 12});
+		expect(JSON.parse(http.requests[0]!.body!)).toEqual({language_id: 62, source_code: "code", stdin: "in"});
+		expect(http.requests[1]?.url).toBe(url + "/submissions/test");
+	});
+
+	test("Compiler Explorer に実行を依頼し、標準出力を読む", async () => {
+		const http = new FakeHttpClient(() => ({status: 200, text: '{"code":0,"didExecute":true,"stdout":[{"text":"ok"}]}'}));
+		const runner = createEndpointRunner(http, {api: "godbolt", url, compiler: "g152"}, {id: "1", label: "C++", family: "cpp"});
+		expect(await runner.run("code", "in", {})).toMatchObject({status: "OK", output: "ok"});
+		expect(http.requests[0]?.url).toBe(url + "/api/compiler/g152/compile");
+		expect(JSON.parse(http.requests[0]!.body!)).toMatchObject({source: "code", options: {executeParameters: {stdin: "in"}}});
+	});
+
+	test("追加した Local Runner の一覧を実行時に取得する", async () => {
+		const http = new FakeHttpClient(({body}) => ({status: 200, text: JSON.stringify(body?.includes('"list"')
+			? [{language: "Java", compilerName: "jdk", label: "Java", family: "java"}]
+			: {status: "success", exitCode: 0, stdout: "ok", stderr: "", time: 1, memory: 0})}));
+		const runner = createEndpointRunner(http, {api: "local", url, compiler: "jdk"}, java);
+		expect(http.requests).toHaveLength(0);
+		expect(await runner.run("code", "in", {})).toMatchObject({status: "OK", output: "ok"});
+		expect(http.requests.map(request => request.url)).toEqual([url, url]);
 	});
 });

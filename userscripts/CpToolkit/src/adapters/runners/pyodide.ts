@@ -38,7 +38,7 @@ def __run(source):
 class PyodideRunner implements CodeRunner {
 	readonly kind = "browser";
 	readonly id = "browser:pyodide";
-	readonly label = "Python3 Pyodide [Browser]";
+	readonly label = "Python3 [Pyodide]";
 	private pyodide: Promise<PyodideApi> | null = null;
 	private readonly queue = new SerialQueue();
 	private readonly scripts: ScriptLoader;
@@ -60,13 +60,17 @@ class PyodideRunner implements CodeRunner {
 		return pyodide;
 	}
 
-	private async execute(sourceCode: string, input: string): Promise<RunResult> {
+	preload(): Promise<PyodideApi> {
 		// 読み込みに失敗したら覚えずに、次の実行で読み込み直す。一時的な通信の失敗から戻れるようにする。
 		const loading = this.pyodide ??= this.load().catch((error: unknown) => {
 			if (this.pyodide === loading) this.pyodide = null;
 			throw error;
 		});
-		const pyodide = await loading;
+		return loading;
+	}
+
+	private async execute(sourceCode: string, input: string): Promise<RunResult> {
+		const pyodide = await this.preload();
 		pyodide.globals.set("__stdin", input);
 		pyodide.globals.set("__source", sourceCode);
 		const startedAt = Date.now();

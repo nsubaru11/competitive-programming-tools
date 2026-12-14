@@ -54,8 +54,8 @@ export class TestSession {
 			...(allowableError === undefined ? {} : {allowableError}),
 			...extra,
 		};
-		const candidates = this.selection.explicit ? this.selection.candidates.filter(({id}) => id === runnerId) : this.selection.candidates;
-		return this.runners.test(candidates, runnerId, code, testCase, options).finally(() => {
+		const candidates = this.selection.explicit ? this.selection.candidates.filter(({id}) => id === runnerId) : this.selection.automaticCandidates;
+		return this.runners.test(candidates, runnerId, code, testCase, options, candidates.map(({kind}) => kind)).finally(() => {
 			if (--this.active === 0) this.listener.onBusyChange();
 		});
 	}

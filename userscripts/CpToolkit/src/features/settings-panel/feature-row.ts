@@ -18,6 +18,7 @@ export type FeatureRowParams = {
 	/** 表示中のページのサイトなら、動作の状態を出す。ほかのサイトの状態は、このページからは分からない。 */
 	readonly showStatus: boolean;
 	readonly shortcutDialog: ShortcutDialog;
+	readonly openDedicated?: () => void;
 };
 
 export type FeatureRow = {
@@ -44,13 +45,17 @@ function createOptionsSection(params: FeatureRowParams): HTMLElement | null {
 	const populate = (): void => {
 		if (!section.open) return;
 		section.removeEventListener("toggle", populate);
-		section.append(createFields(params, definitions));
+		if (params.openDedicated) {
+			section.append(h("button", {type: "button", textContent: translate("easyTest.settings"), onclick: params.openDedicated}));
+		} else {
+			section.append(createFields(params, definitions));
+		}
 	};
 	section.addEventListener("toggle", populate);
 	return section;
 }
 
-function createFields(
+export function createFields(
 	{feature, settings, translate, shortcutDialog}: FeatureRowParams,
 	definitions: readonly [string, Feature["options"][string]][],
 ): HTMLElement {

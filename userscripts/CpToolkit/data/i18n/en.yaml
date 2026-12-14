@@ -370,7 +370,33 @@ submissionHelper.foldOnPaste: "Fold the outermost blocks and comments after past
 easyTest.submitChanged: Submission canceled because the source, task, language or runner changed. The test results are still available.
 easyTest.title: Easy Test+
 easyTest.description: Run sample tests from the task page and submit when they all pass.
-easyTest.precompile: Precompile edited code with Local Runner
+easyTest.order: Automatic runner priority
+easyTest.orderLanguage: Language
+easyTest.enableRunner: "Enable for automatic runs"
+easyTest.exclude: Remove
+easyTest.settings: Easy Test+ settings
+easyTest.endpoint: Configured server
+easyTest.customTest: Custom test
+easyTest.onDevice: Run on this device
+easyTest.overrides: Language overrides
+easyTest.noOverrides: Languages with custom priorities appear here.
+easyTest.editOrder: Edit
+easyTest.otherSettings: Tests and results
+easyTest.inherit: Use defaults
+easyTest.up: Move up
+easyTest.down: Move down
+easyTest.orderNote: "Numbered runners are tried in order. Enabling a runner appends it to the list. Only enable trusted services. They receive code and input during tests and retries after internal errors."
+easyTest.chooseLanguage: "Select a language"
+easyTest.addUrl: "Add your own execution server"
+easyTest.apiNote: "Enter a server URL supporting list and run. The compiler for this language is selected automatically."
+easyTest.register: "Add"
+easyTest.invalidUrl: "Enter an HTTP or HTTPS URL without credentials, query or fragment."
+easyTest.duplicate: "This runner is already listed."
+easyTest.external: "External service"
+easyTest.switched: "Submission canceled because a retry used another runner."
+easyTest.refresh: Refresh runners
+easyTest.loadWandbox: Load Wandbox compilers
+easyTest.precompile: "Precompile edited code on the linked server"
 easyTest.savedCodeLimit: Number of tasks to keep code for
 easyTest.allowableError: Allowed error
 easyTest.invalidAllowableError: "Write the allowed error as a positive number such as 1e-6 or 0.001. Forms such as 10^-6 are not accepted."
@@ -396,7 +422,7 @@ easyTest.noSavedCode: No saved code was found for this task.
 easyTest.noSamples: No samples were found. Nothing was tested or submitted.
 easyTest.noSource: The source code is empty, so nothing was run.
 easyTest.internalError: The code could not be run because the environment failed. Choose another environment and try again.
-easyTest.lineOffset: "Local Runner transformed the code, so line numbers in errors are shifted by {lines} from the editor."
+easyTest.lineOffset: "Source transformation on the server shifted error line numbers by {lines} lines."
 easyTest.restoreConfirm: Your current code will be replaced. Continue?
 
 paizaLanguage.title: paiza language selection

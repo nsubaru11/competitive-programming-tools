@@ -42,7 +42,7 @@ export function bootstrap(): void {
 	const page = matchPage(judges, location.href);
 	const siteSettings = settings.forSite(page?.judge.id ?? null);
 	let panel: SettingsPanel | null = null;
-	const services = createServices(page, siteSettings, () => panel?.open());
+	const services = createServices(page, siteSettings, target => panel?.open(target));
 	configureToasts({
 		region: host.name,
 		close: () => services.translate("settings.close"),

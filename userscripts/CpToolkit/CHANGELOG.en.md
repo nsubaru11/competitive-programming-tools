@@ -44,6 +44,9 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
     - Added “Submission notification design”, which replaces the verdict notifications Codeforces and yukicoder show themselves with CP Toolkit’s design. It is off by default (see [Submission notification design](docs/features/notification-design.en.md)).
     - Reduced work when no submissions are pending, and fixed a memory leak when the timer that checks results fails to start.
 - Easy Test+
+    - Open Easy Test+ settings from the bottom panel or feature options. Select a language to add, remove or reorder runners, including PaizaIO, Wandbox, Judge0 and Compiler Explorer for supported languages. Add your own server by URL.
+    - Automatic submission stops if a retry uses a different runner, even if all samples pass.
+    - Tests reuse the runner list. Browser Python starts loading when selected. The results for all samples now show the total time to finish judging.
     - Now works on AOJ and Library Checker. It is off by default; open the settings screen from the Tampermonkey menu to turn it on (see [Easy Test+](docs/features/easy-test.en.md#aoj-and-library-checker)).
     - The panel at the bottom of the page slides open and closed.
     - Unselected tabs of the panel are easier to read, and the result table starts with the verdict, such as `AC` or `WA`.

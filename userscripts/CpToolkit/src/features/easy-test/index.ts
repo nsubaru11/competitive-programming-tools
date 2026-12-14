@@ -1,5 +1,6 @@
 import type {MessageKey} from "@catalog/messages";
 import {parseAllowableError, type RunOptions, type RunResult, type TestCase} from "@domain/execution/result";
+import {readRunnerOrders, runnerOrder} from "@domain/execution/runner-order";
 import {option} from "@domain/settings/option";
 import {featureToastPlaceOption} from "@domain/settings/toast-place";
 import type {CodeRunner} from "@application/execution/runner-catalog";
@@ -20,6 +21,7 @@ import {createResultRow, createResultView, createTestPanel, type TestPanel, tone
 const PRECOMPILE_DELAY_MS = 180;
 
 const featureOptions = {
+	runnerOrder: option.text("{}", "easyTest.order", {validate: value => readRunnerOrders(value) !== undefined}),
 	precompile: option.boolean(true, "easyTest.precompile"),
 	savedCodeLimit: option.number(10, "easyTest.savedCodeLimit", {min: 0, integer: true}),
 	allowableError: option.text("1e-6", "easyTest.allowableError", {
@@ -56,7 +58,8 @@ class EasyTest {
 		this.site = site;
 		this.context = context;
 		const {options, state, translate, openSettings, runners} = context;
-		this.selection = new RunnerSelection(() => site.language(), runners, state);
+		const orders = readRunnerOrders(options.runnerOrder) ?? {};
+		this.selection = new RunnerSelection(() => site.language(), runners, state, language => runnerOrder(orders, language.family));
 		this.session = new TestSession(runners, this.selection, {
 			onBusyChange: () => this.updateRunnable(),
 			onSubmitChange: () => this.siteButtons.showSubmitState(),
@@ -80,7 +83,7 @@ class EasyTest {
 		this.dock = createDock({css, toggleLabel: "Easy Test+", closeLabel: translate("settings.close")});
 		this.panel = createTestPanel(translate, options.allowableError, {
 			onRun: () => void this.runPanel(),
-			onOpenSettings: openSettings,
+			onOpenSettings: () => openSettings("easy-test"),
 		});
 		this.dock.addTab("Easy Test+", this.panel.element);
 	}
@@ -88,8 +91,17 @@ class EasyTest {
 	start(): void {
 		injectStyle(resultRowCss);
 		this.panel.environment.addEventListener("change", () => {
-			this.selection.remember(this.panel.environment.value);
-			void this.refreshEnvironment();
+			const value = this.panel.environment.value;
+			if (value === "refresh" || value === "load-wandbox") {
+				this.panel.environment.value = this.selection.explicit ?? "";
+				void this.selection.refresh(this.environmentView, value === "load-wandbox");
+				return;
+			}
+			this.selection.remember(value);
+			this.selection.select(this.environmentView);
+		});
+		window.addEventListener("focus", () => {
+			void this.selection.recheck(this.environmentView, () => this.activeRuns > 0);
 		});
 		this.site.onLanguageChange(() => void this.refreshEnvironment());
 		void this.refreshEnvironment();
@@ -117,7 +129,7 @@ class EasyTest {
 		const visible = this.site.mounts.testButtons !== null;
 		this.dock.setHidden(!visible);
 		this.mount();
-		if (visible) void this.refreshEnvironment();
+		if (visible) void this.selection.ready(this.environmentView);
 	}
 
 	/** 選んでいる言語を Local Runner が扱えるときだけ、編集中のコードをコンパイルしておく。 */
@@ -158,13 +170,17 @@ class EasyTest {
 	private showEnvironment(candidates: readonly CodeRunner[], selected: string | undefined): void {
 		const {environment} = this.panel;
 		const explicit = this.selection.explicit;
-		const automatic = candidates.find(({kind}) => kind === "local") ?? candidates[0];
+		const automatic = this.selection.automatic;
 		const options = candidates.map(({id, label}) => h("option", {value: id, textContent: label}));
 		if (automatic) options.unshift(h("option", {value: "", textContent: this.context.translate("easyTest.autoRunner") + " — " + automatic.label}));
 		else options.push(h("option", {value: "", textContent: this.context.translate("easyTest.noEnvironment")}));
 		if (explicit && !candidates.some(({id}) => id === explicit)) {
 			options.push(h("option", {value: explicit, textContent: explicit + " — " + this.context.translate("easyTest.noEnvironment")}));
 		}
+		if (!candidates.some(candidate => candidate.kind === "wandbox")) {
+			options.push(h("option", {value: "load-wandbox", textContent: this.context.translate("easyTest.loadWandbox")}));
+		}
+		options.push(h("option", {value: "refresh", textContent: this.context.translate("easyTest.refresh")}));
 		environment.replaceChildren(...options);
 		environment.value = explicit ?? "";
 		this.currentRunner = selected ?? "";
@@ -172,7 +188,7 @@ class EasyTest {
 	}
 
 	private updateRunnable(): void {
-		// 実行先は押した時点で調べ直す。ページを開いた後に Runner を起動する場合も受け付ける。
+		// 候補を読み込んでいる間も、実行の操作を受け付ける。
 		const runnable = this.site.language() !== null && !this.session.busy;
 		this.panel.setRunnable(runnable);
 		this.siteButtons.setRunnable(runnable);
@@ -198,7 +214,8 @@ class EasyTest {
 		this.warn("easyTest.submitChanged");
 	}
 
-	private async withPreparedRun<T>(run: (snapshot: RunSnapshot) => Promise<T>): Promise<T | false> {
+	private async withPreparedRun<T>(run: (snapshot: RunSnapshot, startedAt: number) => Promise<T>): Promise<T | false> {
+		const startedAt = performance.now();
 		this.activeRuns++;
 		this.panel.setAllowableErrorLocked(true);
 		try {
@@ -209,13 +226,13 @@ class EasyTest {
 			}
 			if (!await this.context.paste.settled() || !this.hasSource()) return false;
 			const before = this.snapshot();
-			await this.refreshEnvironment();
+			await this.selection.ready(this.environmentView);
 			if (!this.matches(before, false)) { this.changed(); return false; }
 			if (!this.selection.candidates.some(({id}) => id === this.currentRunner)) {
 				this.warn("easyTest.noEnvironment");
 				return false;
 			}
-			return await run(this.snapshot(allowableError));
+			return await run(this.snapshot(allowableError), startedAt);
 		} finally {
 			if (--this.activeRuns === 0) this.panel.setAllowableErrorLocked(false);
 		}
@@ -262,7 +279,7 @@ class EasyTest {
 	}
 
 	/** サンプルをすべて実行し、全問正解かを返す。ソースが空か、サンプルを読めなければ何も実行しない。 */
-	private async runSamples(snapshot: RunSnapshot, onClose?: () => void): Promise<boolean> {
+	private async runSamples(snapshot: RunSnapshot, startedAt: number, onClose?: () => void): Promise<boolean> {
 		const samples = await this.readSamples();
 		if (samples.length === 0) {
 			this.warn("easyTest.noSamples");
@@ -280,18 +297,23 @@ class EasyTest {
 		this.resultList.prepend(row.element);
 		for (const {result, tab} of executions) row.track(result, () => tab.show());
 		const results = await Promise.all(executions.map(({result}) => result));
+		row.showElapsed(performance.now() - startedAt);
+		if (onClose && results.some(result => result.switched)) {
+			this.warn("easyTest.switched");
+			return false;
+		}
 		return results.every(({status}) => status === "AC");
 	}
 
 	private testAll() {
-		return this.withPreparedRun((snapshot) => this.runSamples(snapshot));
+		return this.withPreparedRun((snapshot, startedAt) => this.runSamples(snapshot, startedAt));
 	}
 
 	private async testAndSubmit(): Promise<void> {
 		let tested: RunSnapshot | null = null;
-		await this.session.testAndSubmit((cancel) => this.withPreparedRun(async (snapshot) => {
+		await this.session.testAndSubmit((cancel) => this.withPreparedRun(async (snapshot, startedAt) => {
 			tested = snapshot;
-			return await this.runSamples(snapshot, cancel) && await this.context.paste.settled();
+			return await this.runSamples(snapshot, startedAt, cancel) && await this.context.paste.settled();
 		}), () => {
 			if (tested && this.matches(tested)) this.site.submit();
 			else this.changed();

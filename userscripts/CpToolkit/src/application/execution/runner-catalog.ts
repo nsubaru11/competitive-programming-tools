@@ -1,4 +1,5 @@
-import type {RunnerKind} from "@catalog/tables";
+import {publicRunners, type RunnerKind} from "@catalog/tables";
+import {type Endpoint, type RunnerTarget, targetKey} from "@domain/execution/runner-order";
 import {labelDistance} from "@domain/execution/language";
 import {
 	type JudgeLanguage,
@@ -23,17 +24,24 @@ export interface CodeRunner {
 
 	run(sourceCode: string, input: string, options: RunOptions): Promise<RunResult>;
 
+	/** ソースを送らずに実行環境だけを準備する。 */
+	preload?(): Promise<unknown>;
+
 	/** 実行に備えて、先にコンパイルする。 */
 	prepare?(sourceCode: string): Promise<unknown>;
 }
 
 export interface RunnerProvider {
+	readonly deferred?: RunnerKind;
 	/** 指定した言語を実行できる環境を返す。取得できなければ空にする。 */
 	runnersFor(language: JudgeLanguage): Promise<readonly CodeRunner[]>;
 }
 
+type EndpointFactory = (target: Endpoint, language: JudgeLanguage) => CodeRunner;
+
 /** 実行環境の候補を集め、優先順に並べて実行する。 */
 export class RunnerCatalogService {
+	private readonly createEndpoint: EndpointFactory | undefined;
 	private readonly providers: () => readonly RunnerProvider[];
 	private readonly order: readonly RunnerKind[];
 	private readonly maxRetry: number;
@@ -44,20 +52,37 @@ export class RunnerCatalogService {
 		order: readonly RunnerKind[],
 		maxRetry: number,
 		external: readonly RunnerKind[] = [],
+		createEndpoint?: EndpointFactory,
 	) {
+		this.createEndpoint = createEndpoint;
 		this.providers = providers;
 		this.order = order;
 		this.maxRetry = maxRetry;
 		this.external = external;
 	}
 
-	async candidates(language: JudgeLanguage): Promise<readonly CodeRunner[]> {
-		const results = await Promise.allSettled(this.providers().map((provider) => provider.runnersFor(language)));
-		const ranked = results
-			.flatMap((result) => (result.status === "fulfilled" ? result.value : []))
-			.map((runner) => ({
+	/** 同じ実行先の別バージョンを再試行する前に、次の実行先を試す。 */
+	automatic(candidates: readonly CodeRunner[], priority?: readonly RunnerTarget[]): CodeRunner[] {
+		const keys = priority?.map(targetKey) ?? this.order.filter(kind => !this.external.includes(kind));
+		return keys.flatMap(kind => candidates.find(runner => runner.kind === kind) ?? []);
+	}
+
+	async candidates(language: JudgeLanguage, priority: readonly RunnerTarget[] = [], includeDeferred = true): Promise<readonly CodeRunner[]> {
+		const keys = priority.map(targetKey);
+		const order = [...new Set([...keys, ...this.order])];
+		const providers = this.providers().filter(provider => includeDeferred || !provider.deferred || keys.includes(provider.deferred));
+		const results = await Promise.allSettled(providers.map((provider) => provider.runnersFor(language)));
+		const candidates = results.flatMap(result => result.status === "fulfilled" ? result.value : []);
+		if (this.createEndpoint) {
+			for (const target of [...priority, ...publicRunners(language.family ?? "")]) {
+				if (typeof target === "string" || candidates.some(item => item.kind === targetKey(target))) continue;
+				candidates.push(this.createEndpoint(target, language));
+				if (!order.includes(targetKey(target))) order.push(targetKey(target));
+			}
+		}
+		const ranked = candidates.map((runner) => ({
 				runner,
-				rank: this.order.indexOf(runner.kind),
+				rank: order.indexOf(runner.kind),
 				distance: labelDistance(runner.label.replace(ENVIRONMENT_SUFFIX, ""), language.label),
 			}));
 		return ranked
@@ -67,19 +92,20 @@ export class RunnerCatalogService {
 			.map(({runner}) => runner);
 	}
 
-	/** 内部エラーのときは、次の候補で実行し直す。外部のサービスへコードを送るのは、選ばれたときだけにする。 */
+	/** 手動指定か、言語別の優先順で選ばれた候補だけを受け取る。 */
 	async test(
 		candidates: readonly CodeRunner[],
 		firstRunnerId: string,
 		sourceCode: string,
 		testCase: TestCase,
 		options: RunOptions,
+		allowed: readonly RunnerKind[] = [],
 	): Promise<RunResult> {
-		const start = Math.max(0, candidates.findIndex(({id}) => id === firstRunnerId));
-		const [first, ...rest] = [...candidates.slice(start), ...candidates.slice(0, start)];
-		const runners = first ? [first, ...rest.filter(({kind}) => !this.external.includes(kind))] : [];
+		const start = candidates.findIndex(({id}) => id === firstRunnerId);
+		const runners = start < 0 ? [] : [...candidates.slice(start), ...candidates.slice(0, start)]
+			.filter(({id, kind}) => id === firstRunnerId || allowed.includes(kind) || (!this.external.includes(kind) && !kind.startsWith("url:")));
 		let result: RunResult = {status: "IE", input: testCase.input};
-		for (let retry = 0; retry < this.maxRetry; retry++) {
+		for (let retry = 0; retry < Math.max(this.maxRetry, runners.length); retry++) {
 			const runner = runners[retry % runners.length];
 			if (!runner) break;
 			try {
@@ -87,6 +113,7 @@ export class RunnerCatalogService {
 			} catch (error) {
 				result = {status: "IE", input: testCase.input, error: String(error)};
 			}
+			result = {...result, runnerLabel: runner.label, switched: runner.id !== firstRunnerId};
 			if (result.status !== "IE") return judgeResult(result, testCase.output, options);
 		}
 		return result;

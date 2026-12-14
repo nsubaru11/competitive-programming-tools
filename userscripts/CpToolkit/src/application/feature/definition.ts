@@ -72,7 +72,7 @@ export type FeatureServices = {
 	readonly watchLanguagePicker: (listener: (picker: LanguagePicker) => void) => Disposer;
 	/** 表示中のコンテストの問題の一覧(順番どおり)。対応していないページや、取得できなければ null。 */
 	readonly contestTasks: () => Promise<readonly ContestTask[] | null>;
-	readonly openSettings: () => void;
+	readonly openSettings: (target?: "easy-test") => void;
 };
 
 export type FeatureContext<S extends OptionSet> = FeatureServices & {

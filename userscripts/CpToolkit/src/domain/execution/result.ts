@@ -21,6 +21,8 @@ export type RunOptions = {
 };
 
 export type RunResult = {
+	readonly runnerLabel?: string;
+	readonly switched?: boolean;
 	readonly status: string;
 	readonly input: string;
 	readonly exitCode?: string | number;

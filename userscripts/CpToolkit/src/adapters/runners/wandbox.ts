@@ -113,6 +113,7 @@ class WandboxRunner implements CodeRunner {
 }
 
 export class WandboxRunnerProvider implements RunnerProvider {
+	readonly deferred = "wandbox";
 	private readonly http: HttpClient;
 	private readonly state: KeyValueStore;
 
@@ -131,7 +132,7 @@ export class WandboxRunnerProvider implements RunnerProvider {
 	private async compilers(): Promise<readonly WandboxCompiler[]> {
 		const cached = readStored(this.state, CACHE_KEY, isCompilerCache, null);
 		if (cached && Date.now() - cached.fetchedAt < runnerCatalog.wandbox.cacheHours * HOUR_MS) return cached.compilers;
-		const response = await this.http.send({url: runnerCatalog.wandbox.listUrl});
+		const response = await this.http.send({url: runnerCatalog.wandbox.listUrl, timeoutMs: 5000});
 		const compilers = JSON.parse(response.text) as readonly WandboxCompiler[];
 		this.state.set(CACHE_KEY, {compilers, fetchedAt: Date.now()});
 		return compilers;

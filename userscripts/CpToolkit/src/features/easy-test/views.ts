@@ -21,6 +21,7 @@ export function createResultView(translate: Translate): {element: HTMLElement; s
 	const error = resultField(translate("easyTest.standardError"), 5);
 	expected.element.hidden = true;
 	error.element.hidden = true;
+	const runner = h("div", {hidden: true});
 	const verdict = h("td");
 	const exitCode = h("td");
 	const execTime = h("td");
@@ -28,6 +29,7 @@ export function createResultView(translate: Translate): {element: HTMLElement; s
 	const element = h(
 		"div",
 		{className: "result"},
+		runner,
 		h("div", {className: "result-inputs"}, input.element, expected.element),
 		h(
 			"table",
@@ -51,6 +53,8 @@ export function createResultView(translate: Translate): {element: HTMLElement; s
 	return {
 		element,
 		show(result) {
+			runner.hidden = !result.runnerLabel;
+			runner.textContent = result.runnerLabel ?? "";
 			const tone = toneOf(result.status);
 			if (tone) output.textarea.dataset.tone = tone;
 			verdict.textContent = result.status;
@@ -87,11 +91,13 @@ export function createResultView(translate: Translate): {element: HTMLElement; s
 export type ResultRow = {
 	readonly element: HTMLElement;
 	/** 1件分のラベルを追加し、結果が出たら進捗に反映する。 */
+	showElapsed(milliseconds: number): void;
 	track(result: Promise<RunResult>, onShow: () => void): void;
 };
 
 /** 同時に実行したサンプルの進捗をまとめて表示する行を作る。 */
 export function createResultRow(total: number, closeLabel: string, onClose: () => void): ResultRow {
+	const time = h("div", {className: "cp-et-time", textContent: new Date().toTimeString().slice(0, 8)});
 	const bar = h("div", {className: "cp-et-progress-bar", textContent: `0 / ${total}`});
 	const element = h(
 		"div",
@@ -107,12 +113,15 @@ export function createResultRow(total: number, closeLabel: string, onClose: () =
 			},
 		}),
 		h("div", {className: "cp-et-progress"}, bar),
-		h("div", {className: "cp-et-time", textContent: new Date().toTimeString().slice(0, 8)}),
+		time,
 	);
 	let finished = 0;
 	let accepted = 0;
 	return {
 		element,
+		showElapsed(milliseconds) {
+			time.prepend(`${Math.round(milliseconds)} ms · `);
+		},
 		track(result, onShow) {
 			const label = h("button", {type: "button", className: "cp-et-label", textContent: "WJ", onclick: onShow});
 			element.append(label);
@@ -215,7 +224,7 @@ export function createTestPanel(
 			h("button", {
 				type: "button",
 				className: "settings-button",
-				textContent: translate("settings.open"),
+				textContent: translate("easyTest.settings"),
 				onclick: onOpenSettings,
 			}),
 		),

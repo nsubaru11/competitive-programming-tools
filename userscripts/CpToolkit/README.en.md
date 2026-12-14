@@ -269,7 +269,7 @@ All features are enabled from the start, except those marked <sub>off by default
 </thead>
 <tbody><tr>
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/easy-test.en.md"><strong>Easy Test+</strong></a> <sub>off by default</sub>&emsp;</td>
-<td>Run sample tests from the task page and submit when they all pass.</td>
+<td>Choose and rank automatic runners per language, run samples on the task page and submit when they all pass.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/submission-helper.en.md"><strong>Submission helper</strong></a> <sub>off by default</sub>&emsp;</td>
@@ -298,7 +298,7 @@ The full list is in [COMPATIBILITY.md](https://github.com/nsubaru11/competitive-
 This script sends nothing to the author's servers. Besides the site you are viewing, it connects to other services only in these cases:
 
 - **Local Runner** receives code for transformation or execution. With precompilation enabled, Easy Test+ also sends code as you edit.
-- **PaizaIO and Wandbox** receive code and input when you run code with that service selected. Easy Test+ never switches to either service after an internal error. When loading available environments, it fetches the Wandbox compiler list and caches it for 24 hours.
+- **PaizaIO, Wandbox, Judge0, Compiler Explorer and custom servers** receive code and input when selected manually or used from the language’s priority list, including retries. The Wandbox compiler list is fetched when required by that list, loaded manually or restored from a previous selection. It is cached for 24 hours.
 - **jsDelivr**: KaTeX and Prettify for editorial math and code, Pyodide for running Python in the browser, and AtCoder Library for C++ on Wandbox are fetched only when needed
 - **Easy Test+** on AOJ sends the problem number to the sample API (judgedat.u-aizu.ac.jp) to fetch the samples.
 - **Submission notifications** on Library Checker send the submission number to its judging API (v3.api.judge.yosupo.jp) to read the verdict. No solution code or cookies are sent.
@@ -355,7 +355,7 @@ AtCoder Custom Default Submissions, AtCoder Easy Test for Java, AtCoder Highligh
 <li>Color settings accept only the <code>#rrggbb</code> format</li>
 <li>&quot;recent&quot; on the rating graph shows the specified range. The default is the last 20 contests</li>
 <li>Shortcuts work only when the modifier keys match exactly</li>
-<li>The settings button on the bottom panel of Easy Test+ opens the CP Toolkit settings</li>
+<li>Open Easy Test+ settings from the bottom panel or from the feature’s options in CP Toolkit.</li>
 </ul>
 </details>
 

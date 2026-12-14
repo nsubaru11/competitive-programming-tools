@@ -9,9 +9,10 @@ import tessokuData from "@data/tessoku.yaml";
 import updateData from "@data/update.yaml";
 import type {ContestCatalog} from "@domain/contest/category";
 import type {LanguageCatalog} from "@domain/execution/language";
+import type {Endpoint, RunnerKey as RunnerKind} from "@domain/execution/runner-order";
 import type {RatingScale} from "@domain/rating/scale";
 
-export type RunnerKind = "local" | "judge" | "browser" | "paiza" | "wandbox";
+export type {RunnerKey as RunnerKind} from "@domain/execution/runner-order";
 
 /** ページの文脈へ読み込む外部のファイル。 */
 export type ExternalResource = {
@@ -23,11 +24,17 @@ export type RunnerCatalog = {
 	readonly order: readonly RunnerKind[];
 	readonly maxRetry: number;
 	readonly external: readonly RunnerKind[];
+	readonly servers: readonly {
+		readonly api: "judge0" | "godbolt";
+		readonly url: string;
+		readonly compilers: Readonly<Record<string, string | undefined>>;
+	}[];
 	readonly paiza: {
 		readonly apiBase: string;
 		readonly languages: readonly {readonly family: string; readonly language: string; readonly label: string}[];
 	};
 	readonly wandbox: {
+		readonly families: readonly string[];
 		readonly listUrl: string;
 		readonly compileUrl: string;
 		readonly cacheHours: number;
@@ -64,6 +71,13 @@ export type UpdateCatalog = {
 export const languageCatalog: LanguageCatalog = languagesData;
 export const updateCatalog: UpdateCatalog = updateData;
 export const runnerCatalog: RunnerCatalog = runnersData;
+
+export function publicRunners(family: string): Endpoint[] {
+	return runnerCatalog.servers.flatMap(({api, url, compilers}) => {
+		const compiler = compilers[family];
+		return compiler ? [{api, url, compiler}] : [];
+	});
+}
 export const statementCatalog: StatementCatalog = statementData;
 export const contestCatalog: ContestCatalog = contestsData;
 export const ratingScale: RatingScale = ratingData;

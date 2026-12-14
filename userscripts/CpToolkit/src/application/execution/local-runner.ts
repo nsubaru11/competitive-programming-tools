@@ -63,6 +63,10 @@ export class LocalRunnerClient {
 		this.endpoint = endpoint;
 	}
 
+	get endpointUrl(): string | null {
+		return this.endpoint();
+	}
+
 	isAvailable(): boolean {
 		return this.endpoint() !== null;
 	}

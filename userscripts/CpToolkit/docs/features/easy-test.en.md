@@ -41,10 +41,33 @@ Easy Test+ is based on [AtCoder Easy Test v2](https://greasyfork.org/scripts/433
 
 Depending on the site and language, you can choose AtCoder custom tests, Python in the browser, PaizaIO, Wandbox and others. C++ on Wandbox supports AtCoder Library.
 
-- "Automatic" checks the candidates at each run and prefers a compatible Local Runner.
+- “Automatic” picks the first available runner in priority order. Browser Python starts loading Pyodide as soon as it is selected.
+- Tests reuse the list. It refreshes when you change languages or return to the window in automatic mode. Choose “Refresh runners” to check again after starting Local Runner.
+- To load Wandbox manually, choose “Load Wandbox compilers” and then select a compiler.
 - A manual choice is saved per language, and retries stay on that environment.
-- When an automatically chosen environment returns an internal error, the run is retried on another candidate, other than PaizaIO and Wandbox.
+- When an automatically chosen environment returns an internal error, the run is retried on another runner on that language’s list. If a different runner supplies the result, “Test & Submit” cancels submission.
 - AtCoder custom tests run one at a time. In browsers with Web Locks, tests started in other tabs also wait their turn.
+
+### Automatic runner priority
+
+1. Choose “Easy Test+ settings” at the bottom right of the panel, or open the feature’s options under the relevant site in CP Toolkit settings.
+2. Select a language. Numbered runners are tried in order. Use ↑ and ↓ to reorder them.
+3. PaizaIO, Wandbox, [Judge0](https://ce.judge0.com/) and [Compiler Explorer](https://godbolt.org/) appear in the same list for supported languages. Choose “Enable for automatic runs” to append one. Their public server URLs and compilers are already configured.
+4. To use your own server, enter a URL such as `localhost:8081` under “Add your own execution server” and choose “Add”.
+5. “Remove” excludes a runner and deletes its URL if you added it yourself. Keep at least one runner. Edit the order from “Language overrides”. “Use defaults” also removes that language’s registered URLs.
+6. Reload the page and choose “Automatic” as the runner.
+
+Only enable trusted servers. They receive code and input during execution and retries after internal errors. Tampermonkey may request permission on first use. Problem pages and APIs requiring authentication are unsupported.
+
+Custom servers use the [Local Runner protocol](local-runner.en.md). Easy Test+ selects a matching compiler from `list` and executes with `run`. For self-hosted Judge0 and Compiler Explorer, include the compiler in the URL, such as `https://example.org/languages/91` or `https://example.org/api/compiler/g152/compile`, respectively.
+
+Added URLs are contacted only during execution and never used for precompilation. Wandbox saves Java as `prog.java`, so the copy sent there omits `public` on top-level types. The editor and submission source stay unchanged.
+
+The configured server appears as a host and port, such as `localhost:8080`. AtCoder custom tests appear only on AtCoder. Pyodide runs Python on this device. Text treats the source as literal output.
+
+Variants share an order. For example, Python3 covers CPython, PyPy and Codon. The browser runs Pyodide. Select a runner manually to match your submission environment.
+
+The results for all samples show milliseconds from the action to the final verdict. This excludes preloading completed before the action.
 
 ### Local Runner
 
@@ -70,7 +93,8 @@ The last code you ran is kept for each task, for the latest 10 tasks by default.
 
 | Setting                                  | Default                |
 |------------------------------------------|------------------------|
-| Precompile edited code with Local Runner | On                     |
+| Automatic runner priority | Configured server → AtCoder (where available) → Pyodide / Text |
+| Precompile edited code on the linked server | On                     |
 | Number of tasks to keep code for         | `10`                   |
 | Allowed error                            | `1e-6`                 |
 | On-page notifications                    | Use the common setting |

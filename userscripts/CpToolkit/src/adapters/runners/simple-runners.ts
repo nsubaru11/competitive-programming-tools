@@ -46,6 +46,7 @@ class PaizaRunner implements CodeRunner {
 			longpoll: "true",
 			longpoll_timeout: "10",
 		}, "POST");
+		if (!id) throw new Error("Invalid PaizaIO response");
 		for (let check = 0; status === "running"; check++) {
 			if (check === PAIZA_MAX_STATUS_CHECKS) throw new Error("PaizaIO timed out.");
 			await sleep(PAIZA_STATUS_INTERVAL_MS);
@@ -62,6 +63,7 @@ class PaizaRunner implements CodeRunner {
 				error: details.build_stderr,
 			};
 		}
+		if (!details.result) throw new Error("Invalid PaizaIO result");
 		const statusByResult: Readonly<Record<string, string>> = {timeout: "TLE", failure: "RE"};
 		return {
 			...measured,
@@ -73,8 +75,12 @@ class PaizaRunner implements CodeRunner {
 	}
 
 	private async request<T>(path: string, query: Record<string, string>, method: "GET" | "POST" = "GET"): Promise<T> {
-		const url = `${runnerCatalog.paiza.apiBase}/${path}?${buildQueryString({...query, api_key: "guest"})}`;
-		const response = await this.http.send({url, method});
+		const base = `${runnerCatalog.paiza.apiBase}/${path}`;
+		const data = buildQueryString({...query, api_key: "guest"});
+		const response = await this.http.send(method === "POST"
+			? {url: base, method, headers: {"Content-Type": "application/x-www-form-urlencoded"}, body: data}
+			: {url: base + "?" + data, method});
+		if (response.status !== 200) throw new Error(`PaizaIO HTTP ${response.status}`);
 		return JSON.parse(response.text) as T;
 	}
 }
@@ -112,7 +118,8 @@ class LocalCodeRunner implements CodeRunner {
 		this.client = client;
 		this.compilerName = compilerName;
 		this.id = `local:${compilerName}`;
-		this.label = `${label} [Local]`;
+		const url = client.endpointUrl;
+		this.label = url && URL.canParse(url) ? `${label} [${new URL(url).host}]` : label;
 		if (preference !== undefined) this.preference = preference;
 	}
 
@@ -123,7 +130,7 @@ class LocalCodeRunner implements CodeRunner {
 	async run(sourceCode: string, input: string): Promise<RunResult> {
 		const response = await this.client.run(sourceCode, input, this.compilerName);
 		if (response.status === "compileError") {
-			return {status: "CE", input, error: response.stderr || "Local Runner could not compile the code.", ...lineOffsetOf(response)};
+			return {status: "CE", input, error: response.stderr || "Compilation failed.", ...lineOffsetOf(response)};
 		}
 		return {
 			status: toEasyTestStatus(response.status, response.exitCode, response.stdoutTruncated),
@@ -159,7 +166,7 @@ export class LocalRunnerProvider implements RunnerProvider {
 class TextRunner implements CodeRunner {
 	readonly kind = "browser";
 	readonly id = "browser:text";
-	readonly label = "Text [Browser]";
+	readonly label = "Text";
 
 	async run(sourceCode: string, input: string, _options: RunOptions): Promise<RunResult> {
 		return {status: "OK", exitCode: "0", input, output: sourceCode};

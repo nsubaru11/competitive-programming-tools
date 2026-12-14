@@ -1,4 +1,6 @@
 import {describe, expect, mock, test} from "bun:test";
+import {publicRunners} from "@catalog/tables";
+import {targetKey} from "@domain/execution/runner-order";
 import {LocalRunnerClient} from "@application/execution/local-runner";
 import {type CodeRunner, RunnerCatalogService} from "@application/execution/runner-catalog";
 import {type EnvironmentView, RunnerSelection} from "@application/execution/runner-selection";
@@ -225,6 +227,75 @@ describe("RunnerCatalogService", () => {
 });
 
 describe("RunnerSelection", () => {
+	test("公開サーバーは一覧に一度だけ表示し、優先順を有効にするまで自動選択しない", async () => {
+		const language = {id: "1", label: "Java", family: "java"};
+		const service = new RunnerCatalogService(() => [], ["local"], 3, [], target => runner(targetKey(target), targetKey(target)));
+		const preset = publicRunners("java")[0]!;
+		const initial = await service.candidates(language);
+		expect(initial).toHaveLength(2);
+		expect(service.automatic(initial)).toEqual([]);
+		const candidates = await service.candidates(language, [preset]);
+		expect(candidates).toHaveLength(2);
+		expect(service.automatic(candidates, [preset]).map(item => item.kind)).toEqual([targetKey(preset)]);
+	});
+
+	test("優先順に追加した外部サービスだけを再試行に使う", async () => {
+		const run = mock(ok);
+		const unused = mock(ok);
+		const catalog = new RunnerCatalogService(() => [{runnersFor: async () => [
+			{...runner("l", "local"), run: async (): Promise<RunResult> => ({status: "IE", input: ""})},
+			{...runner("p", "paiza"), run: unused},
+			{...runner("w", "wandbox"), run},
+		]}], ["local", "paiza", "wandbox"], 3, ["paiza", "wandbox"]);
+		const selection = new RunnerSelection(() => ({id: "1", label: "Java", family: "java"}), catalog, new MemoryStore(), () => ["local", "wandbox"]);
+		await selection.refresh({show() {}});
+		const session = new TestSession(catalog, selection, {onBusyChange() {}, onSubmitChange() {}});
+		await session.start({title: "1", input: "", output: "1"}, "code", "l", undefined, {});
+		expect(run).toHaveBeenCalledTimes(1);
+		expect(unused).not.toHaveBeenCalled();
+	});
+
+	test("言語別設定から外した実行先は自動選択や再試行に使わず手動では選べる", async () => {
+		const local = {...runner("l", "local"), run: mock(ok)};
+		const judge = {...runner("j", "judge"), run: async (): Promise<RunResult> => ({status: "IE", input: ""})};
+		const catalog = new RunnerCatalogService(() => [{runnersFor: async () => [local, judge]}], ["local", "judge"], 3);
+		const selection = new RunnerSelection(() => ({id: "1", label: "Java", family: "java"}), catalog, new MemoryStore(), () => ["judge"]);
+		const view = {show: mock(() => undefined)};
+		await selection.refresh(view);
+		expect(selection.automatic?.id).toBe("j");
+		const session = new TestSession(catalog, selection, {onBusyChange() {}, onSubmitChange() {}});
+		await session.start({title: "1", input: "", output: "1"}, "", "j", undefined, {});
+		expect(local.run).not.toHaveBeenCalled();
+		selection.remember("l");
+		selection.select(view);
+		await session.start({title: "1", input: "", output: "1"}, "", "l", undefined, {});
+		expect(local.run).toHaveBeenCalledTimes(1);
+	});
+
+	test("自動では言語の順序に従い、手動の選択を優先する。選んだ環境だけ先読みする", async () => {
+		const preload = mock(async () => undefined);
+		const deferred = mock(async () => [runner("wandbox:java", "wandbox")]);
+		const catalog = new RunnerCatalogService(() => [
+			{runnersFor: async () => [runner("l", "local"), {...runner("b", "browser"), preload}]},
+			{deferred: "wandbox", runnersFor: deferred},
+		], ["local", "browser", "wandbox"], 3, ["wandbox"]);
+		const selection = new RunnerSelection(() => ({id: "1", label: "Java", family: "java"}), catalog, new MemoryStore(),
+			() => ["browser", "judge", "local"]);
+		const show = mock(() => undefined);
+		await selection.refresh({show});
+		expect(show).toHaveBeenLastCalledWith(selection.candidates, "b");
+		expect(preload).toHaveBeenCalledTimes(1);
+		expect(deferred).not.toHaveBeenCalled();
+		selection.remember("l");
+		selection.select({show});
+		expect(show).toHaveBeenLastCalledWith(selection.candidates, "l");
+		selection.remember("wandbox:java");
+		await selection.refresh({show});
+		expect(deferred).toHaveBeenCalledTimes(1);
+		expect(show).toHaveBeenLastCalledWith(selection.candidates, "wandbox:java");
+		expect(catalog.automatic([runner("wandbox:java", "wandbox")])).toEqual([]);
+	});
+
 	test("Local Runner が使えるときは、それを選ぶ", async () => {
 		const {selection, view, shown} = setup([runner("j", "judge"), runner("l", "local")]);
 		await selection.refresh(view);
@@ -246,7 +317,7 @@ describe("RunnerSelection", () => {
 		expect(shown.at(-1)).toBe("p");
 	});
 
-	test("自動選択は後から起動した Local Runner を次の実行で選ぶ", async () => {
+	test("候補を再取得すると後から起動した Local Runner を選ぶ", async () => {
 		const available = [runner("j", "judge")];
 		const {selection, view, shown} = setup(available);
 		await selection.refresh(view);
@@ -275,10 +346,28 @@ describe("RunnerSelection", () => {
 		expect(state.get("easy-test:runner-selection")).toBeUndefined();
 	});
 
-	test("更新が重なっても、呼んだ順に1件ずつ反映する", async () => {
+	test("接続の再確認を待たずに実行でき、実行中は切り替えない", async () => {
+		const pending = Promise.withResolvers<CodeRunner[]>();
+		const provider = mock(async (): Promise<CodeRunner[]> => [runner("j", "judge")]);
+		const catalog = new RunnerCatalogService(() => [{runnersFor: provider}], ["local", "judge"], 3);
+		const selection = new RunnerSelection(() => ({id: "1", label: "Java", family: "java"}), catalog, new MemoryStore());
+		const view = {show: mock(() => undefined)};
+		await selection.refresh(view);
+		provider.mockImplementation(() => pending.promise);
+		let busy = false;
+		const checking = selection.recheck(view, () => busy);
+		busy = true;
+		await selection.ready(view);
+		expect(selection.candidates[0]?.id).toBe("j");
+		pending.resolve([runner("l", "local")]);
+		await checking;
+		expect(selection.candidates[0]?.id).toBe("j");
+	});
+
+	test("更新が重なったときは最後の結果だけ反映する", async () => {
 		const {selection, view, shown} = setup([runner("j", "judge")]);
 		await Promise.all([selection.refresh(view), selection.refresh(view), selection.refresh(view)]);
-		expect(shown).toEqual(["j", "j", "j"]);
+		expect(shown).toEqual(["j"]);
 	});
 });
 

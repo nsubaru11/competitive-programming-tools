@@ -4,7 +4,7 @@ order: [local, judge, browser, paiza, wandbox]
 # 実行環境が内部エラーを返したときに、次の候補へ切り替える回数
 maxRetry: 3
 
-# コードを外部のサービスへ送る実行環境。利用者が選んだときだけ使い、自動では切り替えない
+# 既定では自動選択しない。言語別の優先順に追加した場合は再試行にも使う
 external: [paiza, wandbox]
 
 # Tampermonkey の @connect に出力する
@@ -13,12 +13,62 @@ connect:
   - 127.0.0.1
   - api.paiza.io
   - wandbox.org
+  - ce.judge0.com
+  - godbolt.org
   - cdn.jsdelivr.net
+
+# 公開サーバーの言語別の処理系。自動実行は言語ごとに明示的に有効にした場合だけ。
+servers:
+  - api: judge0
+    url: https://ce.judge0.com
+    compilers:
+      c: '103'
+      cpp: '105'
+      csharp: '51'
+      java: '91'
+      python3: '109'
+      python2: '70'
+      javascript: '102'
+      typescript: '101'
+      rust: '108'
+      go: '107'
+      kotlin: '111'
+      ruby: '72'
+      bash: '46'
+      basic: '47'
+      clojure: '86'
+      cobol: '77'
+      lisp: '55'
+      dart: '90'
+      d: '56'
+      elixir: '57'
+      erlang: '58'
+      fsharp: '87'
+      fortran: '59'
+      haskell: '61'
+      lua: '64'
+      objective-c: '79'
+      ocaml: '65'
+      octave: '66'
+      pascal: '67'
+      perl: '85'
+      php: '98'
+      prolog: '69'
+      r: '99'
+      scala: '112'
+      swift: '83'
+  - api: godbolt
+    url: https://godbolt.org
+    compilers: {c: cg152, cpp: g152, java: java2402, python3: python313, rust: r1850}
 
 paiza:
   apiBase: https://api.paiza.io/runners
   languages:
     - {family: c, language: c, label: C (C17 / Clang)}
+    - {family: cpp, language: cpp, label: C++}
+    - {family: java, language: java, label: Java}
+    - {family: go, language: go, label: Go}
+    - {family: csharp, language: csharp, label: 'C#'}
     - {family: python3, language: python3, label: Python3}
     - {family: bash, language: bash, label: Bash}
     - {family: clojure, language: clojure, label: Clojure}
@@ -41,6 +91,7 @@ paiza:
     - {family: cobol, language: cobol, label: COBOL - Free}
 
 wandbox:
+  families: [c, cpp, csharp, erlang, elixir, haskell, d, java, rust, python3, ruby, scala, javascript, swift, perl, php, lua, pascal, lisp, ocaml, go, bash, crystal, nim, r, typescript, julia, zig]
   listUrl: https://wandbox.org/api/list.json
   compileUrl: https://wandbox.org/api/compile.json
   cacheHours: 24
