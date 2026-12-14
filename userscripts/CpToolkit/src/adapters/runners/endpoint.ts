@@ -4,13 +4,12 @@ import {LocalRunnerClient} from "@application/execution/local-runner";
 import type {CodeRunner, RunnerProvider} from "@application/execution/runner-catalog";
 import type {HttpClient} from "@application/ports/services";
 import type {JudgeLanguage, RunResult} from "@domain/execution/result";
-import {type Endpoint, type RunnerKey, targetKey} from "@domain/execution/runner-order";
+import {type Endpoint, type RunnerKey, SERVER_NAMES, targetKey} from "@domain/execution/runner-order";
 import {LocalRunnerProvider} from "./simple-runners";
 
 const TIMEOUT = 30_000;
-const NAMES = {judge0: "Judge0", godbolt: "Compiler Explorer"} as const;
 
-type ServerTarget = Endpoint & {readonly api: keyof typeof NAMES};
+type ServerTarget = Endpoint & {readonly api: keyof typeof SERVER_NAMES};
 
 /** 公開サーバーと同じコンパイラの指定を、URL で追加した接続先にも使う。 */
 function compilerOptions(api: ServerTarget["api"], {family}: JudgeLanguage): string | undefined {
@@ -103,7 +102,7 @@ export class PublicServerRunnerProvider implements RunnerProvider {
 		const compiler = compilers[language.family ?? ""];
 		if (!compiler) return [];
 		const name = languageCatalog.families.find(({id}) => id === language.family)?.name ?? language.label;
-		return [serverRunner(this.http, {api, url, compiler}, language, api, `${name} [${NAMES[api]}]`)];
+		return [serverRunner(this.http, {api, url, compiler}, language, api, `${name} [${SERVER_NAMES[api]}]`)];
 	}
 }
 
@@ -116,7 +115,7 @@ export async function createEndpointRunner(http: HttpClient, target: Endpoint, l
 	const {api} = target;
 	if (api !== "local") {
 		const address = target.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
-		return serverRunner(http, {...target, api}, language, key, `${NAMES[api]} ${target.compiler} [${address}]`);
+		return serverRunner(http, {...target, api}, language, key, `${SERVER_NAMES[api]} ${target.compiler} [${address}]`);
 	}
 	const runners = await new LocalRunnerProvider(new LocalRunnerClient(http, () => target.url)).runnersFor(language);
 	const runner = target.compiler ? runners.find(item => item.id === "local:" + target.compiler) : runners[0];

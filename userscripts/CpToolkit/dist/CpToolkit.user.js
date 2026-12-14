@@ -4569,6 +4569,7 @@ ${css}`,
 
 	// CpToolkit/src/domain/execution/runner-order.ts
 	var builtins = ["local", "judge", "browser", "godbolt", "judge0", "paiza", "wandbox"];
+	var SERVER_NAMES = {judge0: "Judge0", godbolt: "Compiler Explorer"};
 	var FALLBACK = ["local", "judge", "browser"];
 
 	function targetKey(target) {
@@ -4725,11 +4726,9 @@ ${css}`,
 			if (typeof kind !== "string") {
 				const address = kind.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
 				if (kind.api === "local") return address + (kind.compiler ? " · " + kind.compiler : "");
-				const name = kind.api === "judge0" ? "Judge0" : "Compiler Explorer";
-				return name + " · " + address + " · " + kind.compiler;
+				return SERVER_NAMES[kind.api] + " · " + address + " · " + kind.compiler;
 			}
-			if (kind === "godbolt") return "Compiler Explorer";
-			if (kind === "judge0") return "Judge0";
+			if (kind === "godbolt" || kind === "judge0") return SERVER_NAMES[kind];
 			if (kind === "paiza") return "PaizaIO";
 			if (kind === "wandbox") return "Wandbox";
 			if (kind === "local") return targets.host + (targets.enabled ? "" : " (OFF)");
@@ -11003,7 +11002,6 @@ ${reason}`
 
 	// CpToolkit/src/adapters/runners/endpoint.ts
 	var TIMEOUT = 30000;
-	var NAMES = {judge0: "Judge0", godbolt: "Compiler Explorer"};
 
 	function compilerOptions(api, {family}) {
 		return runnerCatalog.servers.find((server) => server.api === api)?.options[family ?? ""];
@@ -11109,7 +11107,7 @@ ${reason}`
 			const compiler = compilers[language.family ?? ""];
 			if (!compiler) return [];
 			const name = languageCatalog.families.find(({id}) => id === language.family)?.name ?? language.label;
-			return [serverRunner(this.http, {api, url, compiler}, language, api, `${name} [${NAMES[api]}]`)];
+			return [serverRunner(this.http, {api, url, compiler}, language, api, `${name} [${SERVER_NAMES[api]}]`)];
 		}
 	}
 
@@ -11118,7 +11116,13 @@ ${reason}`
 		const {api} = target;
 		if (api !== "local") {
 			const address = target.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
-			return serverRunner(http, {...target, api}, language, key, `${NAMES[api]} ${target.compiler} [${address}]`);
+			return serverRunner(
+				http,
+				{...target, api},
+				language,
+				key,
+				`${SERVER_NAMES[api]} ${target.compiler} [${address}]`,
+			);
 		}
 		const runners = await new LocalRunnerProvider(new LocalRunnerClient(http, () => target.url)).runnersFor(
 			language,

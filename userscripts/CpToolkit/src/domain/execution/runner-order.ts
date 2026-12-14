@@ -2,6 +2,9 @@ import {isRecordOf, isString} from "@domain/validation/guards";
 
 export const builtins = ["local", "judge", "browser", "godbolt", "judge0", "paiza", "wandbox"] as const;
 export type Builtin = typeof builtins[number];
+/** Judge0 と Compiler Explorer の表示名。組み込みの実行先の識別子は、API の名前と同じ。 */
+export const SERVER_NAMES = {judge0: "Judge0", godbolt: "Compiler Explorer"} as const;
+
 /** 利用者が URL で追加した実行先。 */
 export type Endpoint = {
 	readonly api: "local" | "judge0" | "godbolt";
