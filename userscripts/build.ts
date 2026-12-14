@@ -1,10 +1,11 @@
 // Build AtCoder UserScripts: <Name>/src/main.ts -> <Name>/dist/<Name>.user.js.
 // Run with Bun so TypeScript bundling does not need npm or a separate bundler.
 
-import {access, mkdir, readdir, readFile, stat, watch as fsWatch, writeFile} from "node:fs/promises";
+import {access, readdir, readFile, stat, watch as fsWatch} from "node:fs/promises";
 import {basename, dirname, isAbsolute, join, resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {formatOutput} from "./scripts/format-output";
+import {replaceFile} from "./scripts/replace-file";
 
 // region UserScript メタデータの型定義
 /** @match / @exclude / @grant など複数値を取れるキー */
@@ -348,31 +349,26 @@ async function loadMeta(name: string): Promise<ScriptMeta> {
 // endregion
 
 // region ビルド
-async function formatUserscriptOutput(outfile: string, banner: string, notices: string): Promise<void> {
-	const raw = await readFile(outfile, "utf8");
+async function formatUserscriptOutput(name: string, raw: string, banner: string, notices: string): Promise<string> {
 	if (!raw.startsWith(banner)) {
-		throw new Error(`Generated output does not start with the expected UserScript metadata: ${outfile}`);
+		throw new Error(`Generated output does not start with the expected UserScript metadata: ${name}`);
 	}
 	const body = raw.slice(banner.length).trimStart();
-	await writeFile(outfile, `${banner}\n// @formatter:off\n${notices}${await formatOutput(body)}`, "utf8");
+	return `${banner}\n// @formatter:off\n${notices}${await formatOutput(body)}`;
 }
 
+/** 結果はファイルに書かずに受け取る。配布物を書くのは replaceFile の1回だけにする。 */
 async function bundle(
 	name: string,
-	outdir: string,
-	fileName: string,
 	banner: string,
 	footer = "",
 	developmentBuild: {url: string; builtAt: string} | null = null,
-): Promise<void> {
-	await mkdir(outdir, {recursive: true});
+): Promise<string> {
 	const result = await Bun.build({
 		entrypoints: [scriptPaths(name).entry],
-		outdir,
 		root: scriptDir,
 		format: "iife",
 		target: "browser",
-		naming: fileName,
 		minify: false,
 		define: {CP_TOOLKIT_DEVELOPMENT_BUILD: JSON.stringify(developmentBuild)},
 		banner,
@@ -384,13 +380,16 @@ async function bundle(
 		for (const log of result.logs) console.error(log.message);
 		throw new Error(`Build failed: ${name}`);
 	}
+	const [output] = result.outputs;
+	if (!output) throw new Error(`Build produced no output: ${name}`);
+	return output.text();
 }
 
 async function buildOne(name: string): Promise<void> {
-	const {outdir, outfile} = scriptPaths(name);
+	const {outfile} = scriptPaths(name);
 	const banner = buildBanner(await loadMeta(name), name);
-	await bundle(name, outdir, `${name}.user.js`, banner);
-	await formatUserscriptOutput(outfile, banner, await loadNotices(name));
+	const raw = await bundle(name, banner);
+	await replaceFile(outfile, await formatUserscriptOutput(name, raw, banner, await loadNotices(name)));
 
 	const output = await stat(outfile);
 	console.log(`  -> ${name}/dist/${name}.user.js (${output.size} bytes)`);
@@ -415,7 +414,7 @@ async function buildDev(name: string): Promise<void> {
 	const meta = await loadMeta(name);
 	// GM_info の版は導入した loader のヘッダーの値なので、導入し直さなくても本体の版が出るように差し替える
 	const gmInfo = `{...GM_info, script: {...GM_info.script, version: ${JSON.stringify(meta.version)}}}`;
-	await bundle(name, devOutdir, bodyName, `// @buildTime ${builtAt}\n((GM_info) => {`, `${stamp}\n})(${gmInfo});`, {url: bodyUrl, builtAt});
+	await replaceFile(bodyFile, await bundle(name, `// @buildTime ${builtAt}\n((GM_info) => {`, `${stamp}\n})(${gmInfo});`, {url: bodyUrl, builtAt}));
 
 	// 配布版と別のスクリプトにして、配布元からの更新で上書きされないようにする
 	const devMeta: ScriptMeta = {
@@ -427,7 +426,7 @@ async function buildDev(name: string): Promise<void> {
 		updateURL: undefined,
 		downloadURL: undefined,
 	};
-	await writeFile(join(devOutdir, `${name}.dev.user.js`), buildBanner(devMeta, name), "utf8");
+	await replaceFile(join(devOutdir, `${name}.dev.user.js`), buildBanner(devMeta, name));
 	console.log(`  -> ${name}/dist-dev/${bodyName} (${builtAt})`);
 }
 
