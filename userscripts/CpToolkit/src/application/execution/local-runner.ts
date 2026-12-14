@@ -75,7 +75,7 @@ export class LocalRunnerClient {
 		const url = this.endpoint();
 		if (this.compilers?.url === url && (!refresh || !this.compilers.settled)) return this.compilers.list;
 		const list = this.post<unknown>({mode: "list"}, METADATA_TIMEOUT_MS).then((value) => {
-			if (!Array.isArray(value) || !value.every(compiler)) throw new LocalRunnerError("Invalid Local Runner compiler list.", 200);
+			if (!Array.isArray(value) || !value.every(compiler)) throw new LocalRunnerError("Invalid compiler list from the server.", 200);
 			return value;
 		});
 		if (url !== null) {
@@ -90,11 +90,11 @@ export class LocalRunnerClient {
 
 	private async requireSubmissionApi(): Promise<void> {
 		const url = this.endpoint();
-		if (url === null) throw new LocalRunnerError("Local Runner is not configured.", 0);
+		if (url === null) throw new LocalRunnerError("The server is not configured.", 0);
 		if (this.version?.url !== url || Date.now() >= this.version.expires) {
 			const value = this.post<unknown>({mode: "status"}, METADATA_TIMEOUT_MS).then((info) => {
 				if (!object(info) || info.status !== "running" || typeof info.version !== "string" || !/^\d+\.\d+\.\d+$/.test(info.version)) {
-					throw new LocalRunnerError("Invalid Local Runner version response.", 200);
+					throw new LocalRunnerError("Invalid version response from the server.", 200);
 				}
 				return info.version;
 			});
@@ -103,12 +103,12 @@ export class LocalRunnerClient {
 			void value.catch(() => { if (this.version === cached) this.version = null; });
 		}
 		const version = await this.version.value;
-		if (url !== this.endpoint()) throw new LocalRunnerError("Local Runner endpoint changed.", -1);
+		if (url !== this.endpoint()) throw new LocalRunnerError("The server URL changed.", -1);
 		if (Number(version.split(".")[0]) < 2) {
 			const key = url + "/" + version;
 			const notify = this.warnedVersion !== key;
 			this.warnedVersion = key;
-			throw new LocalRunnerError(`Local Runner ${version}: update to 2.0.0 or later to prepare submissions and attach headers.`, 400, notify);
+			throw new LocalRunnerError(`Server version ${version}: 2.0.0 or later is required to prepare submissions and attach headers.`, 400, notify);
 		}
 		this.warnedVersion = "";
 	}
@@ -132,7 +132,7 @@ export class LocalRunnerClient {
 		const response = await this.post<unknown>(request, TRANSFORM_TIMEOUT_MS);
 		if (!object(response) || (response.status !== "success" && response.status !== "compileError") || typeof response.sourceCode !== "string"
 			|| typeof response.diagnostics !== "string" || !Array.isArray(response.diagnosticItems) || !response.diagnosticItems.every(diagnostic)
-			|| !strings(response.inlinedClasses)) throw new LocalRunnerError("Invalid Local Runner transform response.", 200);
+			|| !strings(response.inlinedClasses)) throw new LocalRunnerError("Invalid transform response from the server.", 200);
 		return {status: response.status, sourceCode: response.sourceCode, diagnostics: response.diagnostics, diagnosticItems: response.diagnosticItems, inlinedClasses: response.inlinedClasses};
 	}
 
@@ -141,7 +141,7 @@ export class LocalRunnerClient {
 		await this.requireSubmissionApi();
 		const response = await this.post<unknown>({mode: "header", ...(compilerName !== undefined && {compilerName}), header}, METADATA_TIMEOUT_MS);
 		if (!object(response) || response.status !== "success" || (response.header !== null && typeof response.header !== "string")) {
-			throw new LocalRunnerError("Invalid Local Runner header response.", 200);
+			throw new LocalRunnerError("Invalid header response from the server.", 200);
 		}
 		return response.header;
 	}
@@ -162,7 +162,7 @@ export class LocalRunnerClient {
 	/** 実行はサンプルの数だけ順番に待つことがあるので、既定では時間を制限しない。 */
 	private async post<T>(request: LocalRunnerRequest, timeoutMs?: number): Promise<T> {
 		const url = this.endpoint();
-		if (url === null) throw new LocalRunnerError("Local Runner is not configured.", 0);
+		if (url === null) throw new LocalRunnerError("The server is not configured.", 0);
 		const lostConnection = request.mode === "transform" || request.mode === "header" ? -1 : 0;
 		let response;
 		try {
@@ -184,12 +184,12 @@ export class LocalRunnerClient {
 			// 誤りの理由は応答の stderr にある(名前を指定したヘッダーが無いなど)
 			const reason = safeJsonParse<{stderr?: unknown} | null>(response.text, null)?.stderr;
 			const detail = typeof reason === "string" && reason ? `\n${reason}` : "";
-			throw new LocalRunnerError(`Local Runner returned ${response.status}.${detail}`, response.status || lostConnection);
+			throw new LocalRunnerError(`The server returned ${response.status}.${detail}`, response.status || lostConnection);
 		}
 		try {
 			return JSON.parse(response.text) as T;
 		} catch {
-			throw new LocalRunnerError("Invalid JSON from Local Runner.", response.status);
+			throw new LocalRunnerError("Invalid JSON from the server.", response.status);
 		}
 	}
 }

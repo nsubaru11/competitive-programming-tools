@@ -70,6 +70,7 @@ describe("easyTest", () => {
 			judgeSite: async () => site,
 			paste: new PastePipeline({locate: async () => null}),
 			openSettings: () => undefined,
+			storedOptions: () => undefined,
 			runners: createRunners(run),
 			localRunner: new LocalRunnerClient(new FakeHttpClient(() => ({status: 500, text: ""})), () => null),
 			...extra,
@@ -294,6 +295,7 @@ describe("easyTest", () => {
 			judgeSite: async () => createSite(),
 			paste: new PastePipeline({locate: async () => null}),
 			openSettings: () => undefined,
+			storedOptions: () => undefined,
 			runners: createRunners(echo),
 			localRunner: new LocalRunnerClient(new FakeHttpClient(() => ({status: 500, text: ""})), () => null),
 		}));

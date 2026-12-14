@@ -106,15 +106,14 @@ describe("実行結果の判定", () => {
 	});
 });
 
-test("旧全言語設定を無視し、個別設定を引き継ぐ", () => {
-	const orders = readRunnerOrders('{"":["judge","local"],"java":["paiza","wandbox"]}')!;
-	expect(orders).toEqual({java: ["paiza", "wandbox"]});
-	expect(runnerOrder(orders, "python3")).toEqual(["local", "judge", "browser"]);
-	expect(runnerOrder(orders, "cpp")).toEqual(["local", "judge"]);
-	for (const value of ["null", "invalid", "[]", '{"java":[]}', '{"java":["local","judge","local"]}']) {
-		expect(readRunnerOrders(value)).toBeUndefined();
-	}
+test("言語ごとに読み、誤った指定があっても、ほかの言語の設定は残す", () => {
+	const orders = readRunnerOrders('{"java":["paiza","wandbox"],"rust":[],"cpp":["local","judge","local","unknown"]}')!;
+	expect(orders).toEqual({java: ["paiza", "wandbox"], rust: ["local", "judge", "browser"], cpp: ["local", "judge"]});
+	expect(runnerOrder(orders, "java", ["local"])).toEqual(["paiza", "wandbox"]);
+	expect(runnerOrder(orders, "python3", ["browser"])).toEqual(["browser"]);
+	for (const value of ["null", "invalid", "[]"]) expect(readRunnerOrders(value)).toBeUndefined();
 	for (const url of ["file:///tmp", "https://user:pass@host", "https://host/?key=value", "https://host/#hash"]) {
-		expect(readRunnerOrders(JSON.stringify({java: [{api: "local", url, compiler: ""}]}))).toBeUndefined();
+		expect(readRunnerOrders(JSON.stringify({java: [{api: "local", url, compiler: ""}]}))!.java).toEqual(["local", "judge", "browser"]);
 	}
+	expect(readRunnerOrders('{"":["judge"],"java":["paiza"]}')).toEqual({java: ["paiza"]});
 });

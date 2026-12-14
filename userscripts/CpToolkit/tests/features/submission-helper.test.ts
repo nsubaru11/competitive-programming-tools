@@ -168,7 +168,7 @@ describe("submissionHelper", () => {
 		await wait();
 
 		const text = shadowRoots().map((root) => root.textContent).join("");
-		expect(text).toContain("lib.* の展開には Local Runner が必要です");
+		expect(text).toContain("lib.* の展開には連携サーバーが必要です");
 		expect(editor.getValue()).toContain("public class Main");
 	});
 
@@ -212,7 +212,7 @@ describe("submissionHelper", () => {
 		await wait();
 
 		const text = shadowRoots().map((root) => root.textContent).join("");
-		expect(text).toContain("Local Runner で変換できませんでした");
+		expect(text).toContain("連携サーバーで変換できませんでした");
 		expect(text).toContain("cannot find symbol");
 		expect(editor.getValue()).toBe(source);
 	});
@@ -225,7 +225,7 @@ describe("submissionHelper", () => {
 		paste();
 		await wait();
 
-		expect(shadowRoots().map((root) => root.textContent).join("")).not.toContain("Local Runner が必要です");
+		expect(shadowRoots().map((root) => root.textContent).join("")).not.toContain("連携サーバーが必要です");
 	});
 
 	test("lib を使わないコードなら Local Runner がなくても案内しない", async () => {

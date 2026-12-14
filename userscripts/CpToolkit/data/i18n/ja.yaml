@@ -182,13 +182,13 @@ languageButtons.hint: チェックした言語のボタンを選択欄の下に�
 
 sourceComments.title: テンプレートとヘッダー・フッター
 sourceComments.description: 登録したテンプレートを挿入し、貼り付けたコードの先頭と末尾に登録した文を追加します。
-sourceComments.runnerHeader: Local Runner のヘッダーの置き場所
+sourceComments.runnerHeader: 連携サーバーのヘッダーの置き場所
 sourceComments.runnerHeaderAbove: 問題ごとのヘッダーの上
 sourceComments.runnerHeaderBelow: 問題ごとのヘッダーの下
 sourceComments.runnerHeaderNone: 付けない
-sourceComments.runnerHeaderName: Local Runner のヘッダーの名前（空欄なら言語の既定）
+sourceComments.runnerHeaderName: 連携サーバーのヘッダーの名前（空欄なら言語の既定）
 sourceComments.runnerHeaderNameInvalid: 英数字で始まり、英数字、_、- だけを使う名前を書いてください（Local Runner の setheader と同じ規則）。
-sourceComments.runnerHeaderFailed: Local Runner のヘッダーを読めませんでした
+sourceComments.runnerHeaderFailed: 連携サーバーのヘッダーを読めませんでした
 sourceComments.placeholder: 参照元の URL など
 sourceComments.format: コメント
 sourceComments.formatLine: 行ごとにコメント
@@ -315,8 +315,8 @@ ratingGraph.showAll: all
 ratingGraph.showRecent: recent
 
 
-localRunner.title: Local Runner との連携
-localRunner.description: 提出補助、ヘッダーの取得、Easy Test+ で使うサーバーの接続先を設定します。
+localRunner.title: 連携サーバー
+localRunner.description: 提出用の変換、ヘッダーの取得、Easy Test+ で使うサーバーを指定します。Local Runner か、同じ API に対応するサーバーを使えます。
 localRunner.url: 接続先の URL
 
 submissionHelper.submitChanged: 提出準備が完了しなかったため、提出を取り消しました。
@@ -357,14 +357,14 @@ keyboardShortcuts.sampleCopied: "{sample} をコピーしました"
 keyboardShortcuts.sampleMissing: "{sample} が見つかりません"
 submissionHelper.title: 提出補助
 submissionHelper.description: 貼り付けたコードを提出用に変換します。
-submissionHelper.localRunnerRequired: "{package}.* の展開には Local Runner が必要です"
-submissionHelper.localRunnerGuide: Local Runner に接続できなかったので、簡易の変換だけを行いました。このまま提出するとコンパイルエラーになります。リンクから導入方法を確認できます。
+submissionHelper.localRunnerRequired: "{package}.* の展開には連携サーバーが必要です"
+submissionHelper.localRunnerGuide: 連携サーバーに接続できなかったので、簡易の変換だけを行いました。このまま提出するとコンパイルエラーになります。リンクから導入方法を確認できます。
 submissionHelper.unresolvedImports: 見つからない import があります
-submissionHelper.transformFailed: Local Runner で変換できませんでした
+submissionHelper.transformFailed: 連携サーバーで変換できませんでした
 submissionHelper.diagnostics: 診断の全文
-submissionHelper.debugFlag: Local Runner がないときに false にするデバッグ用の変数の名前（例：DEBUG。空欄なら変えない）
+submissionHelper.debugFlag: 連携サーバーがないときに false にするデバッグ用の変数の名前（例：DEBUG。空欄なら変えない）
 submissionHelper.debugFlagInvalid: 英字か _ で始まり、英数字と _ だけを使う名前を書いてください（例：DEBUG）。
-submissionHelper.libraryPackage: Local Runner で展開する Java のライブラリのパッケージ（例：lib。空欄なら確かめない）
+submissionHelper.libraryPackage: 連携サーバーで展開する Java のライブラリのパッケージ（例：lib。空欄なら確かめない）
 submissionHelper.libraryPackageInvalid: Java のパッケージ名を書いてください（例：lib、lib.io）。
 submissionHelper.foldOnPaste: 貼り付け後に、いちばん外側のブロックとコメントを折りたたむ
 
@@ -376,7 +376,8 @@ easyTest.orderLanguage: 対象の言語
 easyTest.enableRunner: "自動で使う"
 easyTest.exclude: 外す
 easyTest.settings: Easy Test+ の設定
-easyTest.endpoint: 登録した接続先
+easyTest.linkedServer: 連携サーバー
+easyTest.addedServer: 追加した実行サーバー
 easyTest.customTest: コードテスト
 easyTest.onDevice: この端末で実行
 easyTest.overrides: 言語別の設定
@@ -386,7 +387,7 @@ easyTest.otherSettings: テストと結果表示
 easyTest.inherit: 既定に戻す
 easyTest.up: 上へ
 easyTest.down: 下へ
-easyTest.orderNote: "番号のある実行先を上から順に試します。「自動で使う」を押すと末尾に加わります。外部サービスにも実行時や内部エラーでの再試行時にコードと入力を送るため、信頼できる実行先だけを有効にしてください。"
+easyTest.orderNote: "番号のある実行先を上から順に使います。最初の順は速い順で、外部サービス（Compiler Explorer、Judge0、PaizaIO、Wandbox）も含みます。外部サービスを使うと、コードと入力がそのサービスに送られます。送りたくない実行先は「外す」を押してください。"
 easyTest.chooseLanguage: "言語を選択"
 easyTest.addUrl: "自分の実行サーバーを追加"
 easyTest.apiNote: "この言語に対応する処理系をサーバーから自動で選びます。list と run に対応したサーバーの URL を指定してください。"
@@ -394,10 +395,10 @@ easyTest.register: "追加"
 easyTest.invalidUrl: "認証情報、クエリ、# を含まない HTTP / HTTPS のURLを入力してください。"
 easyTest.duplicate: "同じ実行先が登録されています。"
 easyTest.external: "外部サービス"
-easyTest.switched: "再試行で実行先が変わったため、提出を中止しました。"
+easyTest.switched: "再試行で実行先が変わったため、提出を中止しました。もう一度実行すると、動いた実行先を先に使います。"
 easyTest.refresh: 実行環境を再取得
 easyTest.loadWandbox: Wandbox の候補を読み込む
-easyTest.precompile: "連携先のサーバーで編集中のコードを事前にコンパイルする"
+easyTest.precompile: "連携サーバーで編集中のコードを事前にコンパイルする"
 easyTest.savedCodeLimit: コードを保存する問題数
 easyTest.allowableError: 許容誤差
 easyTest.invalidAllowableError: 許容誤差は 1e-6 や 0.001 のような正の数で書いてください。10^-6 のような書き方は使えません。

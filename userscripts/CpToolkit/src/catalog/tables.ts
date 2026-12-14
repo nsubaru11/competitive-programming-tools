@@ -9,7 +9,7 @@ import tessokuData from "@data/tessoku.yaml";
 import updateData from "@data/update.yaml";
 import type {ContestCatalog} from "@domain/contest/category";
 import type {LanguageCatalog} from "@domain/execution/language";
-import type {Endpoint, RunnerKey as RunnerKind} from "@domain/execution/runner-order";
+import type {Builtin} from "@domain/execution/runner-order";
 import type {RatingScale} from "@domain/rating/scale";
 
 export type {RunnerKey as RunnerKind} from "@domain/execution/runner-order";
@@ -20,15 +20,20 @@ export type ExternalResource = {
 	readonly integrity: string;
 };
 
+/** 登録なしで使える公開サーバー。言語の family ごとに、処理系とコンパイラの指定を持つ。 */
+export type PublicServer = {
+	readonly api: "judge0" | "godbolt";
+	readonly url: string;
+	readonly options: Readonly<Record<string, string | undefined>>;
+	readonly compilers: Readonly<Record<string, string | undefined>>;
+};
+
 export type RunnerCatalog = {
-	readonly order: readonly RunnerKind[];
+	readonly order: readonly Builtin[];
+	/** 言語の family ごとの既定の優先順。default はほかの言語に使う。 */
+	readonly defaults: {readonly default: readonly Builtin[]; readonly [family: string]: readonly Builtin[] | undefined};
 	readonly maxRetry: number;
-	readonly external: readonly RunnerKind[];
-	readonly servers: readonly {
-		readonly api: "judge0" | "godbolt";
-		readonly url: string;
-		readonly compilers: Readonly<Record<string, string | undefined>>;
-	}[];
+	readonly servers: readonly PublicServer[];
 	readonly paiza: {
 		readonly apiBase: string;
 		readonly languages: readonly {readonly family: string; readonly language: string; readonly label: string}[];
@@ -72,12 +77,11 @@ export const languageCatalog: LanguageCatalog = languagesData;
 export const updateCatalog: UpdateCatalog = updateData;
 export const runnerCatalog: RunnerCatalog = runnersData;
 
-export function publicRunners(family: string): Endpoint[] {
-	return runnerCatalog.servers.flatMap(({api, url, compilers}) => {
-		const compiler = compilers[family];
-		return compiler ? [{api, url, compiler}] : [];
-	});
+export function defaultRunnerOrder(family: string | null): readonly Builtin[] {
+	const {defaults} = runnerCatalog;
+	return (family !== null && Object.hasOwn(defaults, family) ? defaults[family] : undefined) ?? defaults.default;
 }
+
 export const statementCatalog: StatementCatalog = statementData;
 export const contestCatalog: ContestCatalog = contestsData;
 export const ratingScale: RatingScale = ratingData;

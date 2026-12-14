@@ -55,7 +55,7 @@ export class TestSession {
 			...extra,
 		};
 		const candidates = this.selection.explicit ? this.selection.candidates.filter(({id}) => id === runnerId) : this.selection.automaticCandidates;
-		return this.runners.test(candidates, runnerId, code, testCase, options, candidates.map(({kind}) => kind)).finally(() => {
+		return this.runners.test(candidates, runnerId, code, testCase, options).finally(() => {
 			if (--this.active === 0) this.listener.onBusyChange();
 		});
 	}

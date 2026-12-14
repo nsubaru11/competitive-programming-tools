@@ -71,9 +71,11 @@ export class FeatureRuntime {
 		this.listeners.add(listener);
 	}
 
-	private settingsKey({id, defaultEnabled}: Feature): string {
+	private settingsKey({id, defaultEnabled, liveOptions}: Feature): string {
 		const {settings} = this.dependencies;
-		return JSON.stringify([settings.isEnabled(id, defaultEnabled), settings.storedOptions(id)]);
+		// 起動した後に読み直す項目は、変わっても再起動や再読み込みが要らない
+		return JSON.stringify([settings.isEnabled(id, defaultEnabled), settings.storedOptions(id) ?? {}],
+			(key, value: unknown) => liveOptions.includes(key) ? undefined : value);
 	}
 
 	private isEnabled({id, defaultEnabled}: Feature): boolean {

@@ -1,11 +1,24 @@
-# 実行環境の候補を並べる順番
-order: [local, judge, browser, paiza, wandbox]
+# 一覧で実行環境の種類を並べる順
+order: [local, browser, godbolt, judge0, paiza, judge, wandbox]
 
-# 実行環境が内部エラーを返したときに、次の候補へ切り替える回数
+# 言語ごとの設定が無いときの自動選択の順。速い順に並べる(計測は docs/CP_TOOLKIT_PERFORMANCE.md)。
+# 使えない候補は飛ばす。連携サーバーは利用者が用意した環境なので、先頭に置く
+defaults:
+  default: [local, browser, godbolt, paiza, judge0, judge, wandbox]
+  c: [local, godbolt, paiza, judge, judge0, wandbox]
+  cpp: [local, godbolt, judge, paiza, judge0, wandbox]
+  csharp: [local, paiza, godbolt, judge0, judge, wandbox]
+  go: [local, paiza, judge, judge0, godbolt, wandbox]
+  java: [local, godbolt, paiza, judge0, judge, wandbox]
+  javascript: [local, paiza, judge0, judge, wandbox]
+  kotlin: [local, godbolt, judge, paiza, judge0, wandbox]
+  python3: [local, browser, godbolt, paiza, judge0, judge, wandbox]
+  ruby: [local, godbolt, judge0, paiza, judge, wandbox]
+  rust: [local, godbolt, paiza, judge, judge0, wandbox]
+  typescript: [local, judge, judge0, wandbox]
+
+# 実行環境が内部エラーを返したときに、実行を試す回数の上限
 maxRetry: 3
-
-# 既定では自動選択しない。言語別の優先順に追加した場合は再試行にも使う
-external: [paiza, wandbox]
 
 # Tampermonkey の @connect に出力する
 connect:
@@ -17,10 +30,11 @@ connect:
   - godbolt.org
   - cdn.jsdelivr.net
 
-# 公開サーバーの言語別の処理系。自動実行は言語ごとに明示的に有効にした場合だけ。
+# 公開サーバーの言語別の処理系。options はコンパイラへの指定で、提出先の最適化に合わせる
 servers:
   - api: judge0
     url: https://ce.judge0.com
+    options: {c: '-std=gnu2x -O2 -lm', cpp: '-std=gnu++23 -O2', rust: '--edition 2024 -C opt-level=3'}
     compilers:
       c: '103'
       cpp: '105'
@@ -59,7 +73,8 @@ servers:
       swift: '83'
   - api: godbolt
     url: https://godbolt.org
-    compilers: {c: cg152, cpp: g152, java: java2402, python3: python313, rust: r1850}
+    options: {c: '-std=gnu2x -O2 -lm', cpp: '-std=gnu++23 -O2', rust: '--edition 2024 -C opt-level=3'}
+    compilers: {c: cg142, cpp: g152, csharp: dotnet90csharpcoreclr, go: gl1257, java: java2402, kotlin: kotlinc2210, python3: python313, ruby: ruby347, rust: r1890}
 
 paiza:
   apiBase: https://api.paiza.io/runners

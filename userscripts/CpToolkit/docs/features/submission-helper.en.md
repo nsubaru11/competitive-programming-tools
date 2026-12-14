@@ -31,20 +31,20 @@ Pasting a complete solution transforms it into a form that can be submitted. Pas
 
 If the editor cannot tell the language, such as a shared C/C++ mode, the code is not transformed.
 
-### With Local Runner
+### With a linked server
 
-With [Local Runner integration](local-runner.en.md), the code is transformed with the Local Runner language that matches the selected language. Local Runner's settings decide what is done.
+With a [linked server](local-runner.en.md), the code is transformed with the server language that matches the selected language. The server decides what is done. The following applies to Local Runner.
 
 - For Java, it expands libraries and renames the class to `Main`.
 - For other languages, it runs the conversion command you set (`bundle`) and rewrites a debug variable. Local Runner's `debugFlag` setting decides which variable.
 
 For library setup, supported imports, and **the limits on `import static`**, see [Java libraries in Local Runner (Japanese)](../../../../local-runner/README.md#java-のライブラリを使う).
 
-If Local Runner reports a transform error, the editor keeps the original code and the basic transform below is skipped.
+If the server reports a transform error, the editor keeps the original code and the basic transform below is skipped.
 
 ### Basic transform
 
-The browser transforms the code itself when Local Runner integration is disabled, the server is unreachable, or no compiler matches the language.
+The browser transforms the code itself when the linked server feature is off, the server is unreachable, or no compiler matches the language.
 
 **Debug variable**: if you enter its name in the detailed settings, it is set to `false`.
 
@@ -66,14 +66,14 @@ The browser transforms the code itself when Local Runner integration is disabled
 
 ## Submission header
 
-The header is added by [Templates, header and footer](source-comments.en.md). On paiza, which does not have that feature, the submission helper adds the header for the language while Local Runner is running.
+The header is added by [Templates, header and footer](source-comments.en.md). On paiza, which does not have that feature, the submission helper adds the header for the language while the linked server is reachable.
 
 ## Detailed settings
 
 | Setting                                               | Default                |
 |-------------------------------------------------------|------------------------|
-| Debug variable to set to false without Local Runner   | (empty)                |
-| Package of the Java library that Local Runner expands | (empty)                |
+| Debug variable to set to false without a linked server  | (empty)                |
+| Package of the Java library that the linked server expands | (empty)                |
 | Fold the outermost blocks and comments after pasting  | Off                    |
 | On-page notifications                                 | Use the common setting |
 

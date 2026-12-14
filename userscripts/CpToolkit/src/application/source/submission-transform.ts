@@ -115,7 +115,7 @@ export async function transformSubmission(
 		ambiguousMain: "More than one Java entry point was found.",
 		nameCollision: "Renaming the entry class would cause a name collision.",
 		ambiguousReference: "The browser cannot reliably resolve references to the entry class.",
-		unsupportedSyntax: "This Java syntax requires Local Runner for a safe transform.",
+		unsupportedSyntax: "This Java syntax requires a linked server for a safe transform.",
 	};
 	return {sourceCode, via: "fallback", failure: issue ? {diagnostics: reasons[issue], items: []} : null};
 }

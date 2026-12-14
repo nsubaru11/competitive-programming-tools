@@ -73,6 +73,8 @@ export type FeatureServices = {
 	/** 表示中のコンテストの問題の一覧(順番どおり)。対応していないページや、取得できなければ null。 */
 	readonly contestTasks: () => Promise<readonly ContestTask[] | null>;
 	readonly openSettings: (target?: "easy-test") => void;
+	/** いま保存されている設定。起動した後の変更を、再読み込みせずに使う機能だけが読む。 */
+	readonly storedOptions: (featureId: string) => unknown;
 };
 
 export type FeatureContext<S extends OptionSet> = FeatureServices & {
@@ -88,6 +90,8 @@ type FeatureMetadata<S extends OptionSet<MessageKey>> = {
 	readonly routes: readonly RouteId[];
 	readonly phase: PagePhase;
 	readonly options: S;
+	/** 起動した後の変更も storedOptions から読むので、再読み込みを案内しない項目。 */
+	readonly liveOptions?: readonly (keyof S & string)[];
 	/** 起動より早く、DOM の構築の直後に呼ぶ。最初の描画に間に合わせたい読み込みに使い、DOM は変えない。 */
 	readonly preload?: (() => void) | undefined;
 };
@@ -107,6 +111,7 @@ export type FeatureDefinition<S extends OptionSet<MessageKey>> = LiveFeatureDefi
 
 export type Feature = FeatureMetadata<OptionSet<MessageKey>> & {
 	readonly live: boolean;
+	readonly liveOptions: readonly string[];
 	run(storedOptions: unknown, services: FeatureServices): Promise<Disposer | undefined>;
 };
 
@@ -120,6 +125,7 @@ export function defineFeature<S extends OptionSet<MessageKey>>(definition: Featu
 		routes: definition.routes,
 		phase: definition.phase,
 		options: definition.options,
+		liveOptions: definition.liveOptions ?? [],
 		preload: definition.preload,
 		live: definition.live === true,
 		async run(storedOptions, services) {

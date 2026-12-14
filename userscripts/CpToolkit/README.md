@@ -27,7 +27,7 @@
 
 ### 2.1 設定画面
 
-Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolkit」から開きます。上部のタブでサイトを選び、各機能のスイッチや「詳細設定」を変更します。Local Runner の URL など、一部の設定は全サイトで共通です。画面は日本語と英語に対応しています。
+Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolkit」から開きます。上部のタブでサイトを選び、各機能のスイッチや「詳細設定」を変更します。連携サーバーの URL など、一部の設定は全サイトで共通です。画面は日本語と英語に対応しています。
 
 現在のサイトのタブでは、スイッチの横に機能の状態が表示されます。「このページは対象外」は別のページで使える機能、「待機中」はページの読み込み待ち、「起動に失敗」は機能を開始できなかったことを示します。「再読み込みで反映」と表示されたら、下部の「ページを再読み込み」を押してください。
 
@@ -260,6 +260,9 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 
 ### 4.6 実行・提出の補助
 
+> **⚠️ 重要：Easy Test+ は、設定を変えなくても、コードと入力を外部のサービスへ送ります。**
+> 自動選択の既定の優先順には、[Compiler Explorer](https://godbolt.org/)、[Judge0](https://ce.judge0.com/)、[PaizaIO](https://paiza.io/)、[Wandbox](https://wandbox.org/) が含まれます。送りたくないサービスは、「Easy Test+ の設定」で言語ごとに「外す」を押してから使ってください。
+
 <table>
 <thead>
 <tr style="background-color: rgba(128, 128, 128, 0.25)">
@@ -295,10 +298,14 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 
 ## 6. 外部との通信
 
+> **⚠️ 重要：Easy Test+ は、設定を変えなくても、コードと入力を外部のサービスへ送ります。**
+> 自動選択の既定の優先順には、[Compiler Explorer](https://godbolt.org/)、[Judge0](https://ce.judge0.com/)、[PaizaIO](https://paiza.io/)、[Wandbox](https://wandbox.org/) が含まれます。送りたくないサービスは、「Easy Test+ の設定」で言語ごとに「外す」を押してから使ってください。
+
 このスクリプトは、作者のサーバーへ情報を送りません。AtCoder などの表示中のサイトのほかに、次の場合だけ外部と通信します。
 
-- **Local Runner** は、コードの変換・実行に使う接続先です。Easy Test+ で事前コンパイルが有効な場合は、編集中のコードも送ります。
-- **PaizaIO・Wandbox・Judge0・Compiler Explorer・自分で追加したサーバー** には、手動で指定するか、言語ごとの優先順に追加して実行先に選ばれたときにコードと入力を送ります。内部エラー時の再試行も含みます。Wandbox のコンパイラ一覧は、優先順に含めたとき、手動で読み込むとき、前回の指定を復元するときに取得し、24時間保存します。
+- **連携サーバー**（[Local Runner](../../local-runner/README.md) など、設定した URL のサーバー）は、コードの変換・実行に使います。Easy Test+ で事前コンパイルが有効で、連携サーバーが実行先に選ばれている場合は、編集中のコードも送ります。
+- **Compiler Explorer・Judge0・PaizaIO・Wandbox** には、Easy Test+ で実行先に選ばれたときにコードと入力を送ります。4つとも既定の優先順に含まれ、内部エラー後の再試行で送ることもあります。「外す」で自動の送信先から除けます。外した実行先も、手動で指定した場合は送ります。Wandbox のコンパイラ一覧は、手動で読み込むとき、自分で保存した優先順に含まれるとき、ほかに使える実行先がないとき、前回の指定を復元するときに取得し、24時間保存します。
+- **自分で追加したサーバー** には、その言語の実行先に選ばれたときにコードと入力を送ります。
 - **jsDelivr** から、解説の数式とコードの表示に使う KaTeX と Prettify、ブラウザでの Python の実行に使う Pyodide、Wandbox の C++ で使う AtCoder Library を、必要なときだけ取得します。
 - **Easy Test+** は、AOJ では入出力例を取得するために、問題の番号をサンプルの API（judgedat.u-aizu.ac.jp）へ送ります。
 - **提出結果の通知**は、Library Checker では判定の API（v3.api.judge.yosupo.jp）へ提出番号を送って結果を読みます。解答コードや Cookie は送りません。
@@ -338,7 +345,7 @@ AtCoder Custom Default Submissions、AtCoder Easy Test for Java、AtCoder Highli
 <p>移行後は設定をサイト間で共有します。CP Toolkit で設定済みの項目は引き継ぎ時に上書きしません。</p>
 <p>引き継ぐ設定は次のとおりです。</p>
 <ul>
-<li><strong>AtCoder Easy Test for Java</strong>: 編集中のコードの事前コンパイルなどの設定、Local Runner の URL</li>
+<li><strong>AtCoder Easy Test for Java</strong>: 編集中のコードの事前コンパイルなどの設定、Local Runner（連携サーバー）の URL</li>
 <li><strong>AtCoder Highlighter</strong>: 強調の色</li>
 <li><strong>AtCoder Widen Container</strong>: ページ幅</li>
 <li><strong>Paiza Language Selector</strong>: 自動で選ぶ言語</li>

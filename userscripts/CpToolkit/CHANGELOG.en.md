@@ -18,10 +18,13 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 2026-12-13
 
 - Before you update
+    - **⚠️ Easy Test+ sends your code and input to external services (Compiler Explorer, Judge0, PaizaIO and Wandbox) without any extra setup.** To keep code away from a service, remove it for each language in “Easy Test+ settings”.
+    - “Local Runner integration” is now “Linked server”. The server URL is carried over.
+    - A PaizaIO or Wandbox runner you chose manually in Easy Test+ is not carried over; choose it again if you need it. Manual choices are now saved per site and language.
     - “Code header and footer” is now “Templates, header and footer”, and the “Header and footer” button is now “Template”. Entries saved under a name, the last content and per-task content are carried over.
     - “Restore from history” has been removed. To keep text, save it under a name; you can have any number of entries.
     - The “Default comment style” setting has been removed, because you now choose the style for each entry. The choice saved with your entries is kept, even if you had set it to multi-line.
-    - Templates, header and footer are no longer offered on paiza, because their buttons cannot be shown there. While Local Runner is running, the submission helper still adds the Local Runner header when you paste.
+    - Templates, header and footer are no longer offered on paiza, because their buttons cannot be shown there. While the linked server (such as Local Runner) is reachable, the submission helper still adds its header when you paste.
 - Templates, header and footer
     - The management screen is new. You can save any number of templates, headers and footers, each with a name and a language ([Templates, header and footer](docs/features/source-comments.en.md)).
     - Added templates. Insert one with “Insert into the editor” or Ctrl+Enter. Automatic insertion into an empty editor can be turned on per site on the management screen (off by default).
@@ -44,7 +47,9 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
     - Added “Submission notification design”, which replaces the verdict notifications Codeforces and yukicoder show themselves with CP Toolkit’s design. It is off by default (see [Submission notification design](docs/features/notification-design.en.md)).
     - Reduced work when no submissions are pending, and fixed a memory leak when the timer that checks results fails to start.
 - Easy Test+
-    - Open Easy Test+ settings from the bottom panel or feature options. Select a language to add, remove or reorder runners, including PaizaIO, Wandbox, Judge0 and Compiler Explorer for supported languages. Add your own server by URL.
+    - Open Easy Test+ settings from the bottom panel or feature options. Select a language to add, remove or reorder runners, and the list for supported languages also includes Compiler Explorer, Judge0, PaizaIO and Wandbox. Add your own server by URL.
+    - Languages you have not set now pick runners automatically, fastest first. A runner that returned an internal error moves to the back until you choose “Refresh runners”.
+    - Edited code is precompiled only while the linked server is the selected runner.
     - Automatic submission stops if a retry uses a different runner, even if all samples pass.
     - Tests reuse the runner list. Browser Python starts loading when selected. The results for all samples now show the total time to finish judging.
     - Now works on AOJ and Library Checker. It is off by default; open the settings screen from the Tampermonkey menu to turn it on (see [Easy Test+](docs/features/easy-test.en.md#aoj-and-library-checker)).
@@ -67,7 +72,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
     - The performance button and “all” / “recent” now sit on the same row as the “Rating” tabs.
     - The range that is shown is highlighted.
 - Other changes
-    - Features on the settings screen are in the same order as the feature list in the README. The Local Runner integration, which is not in the list, comes last.
+    - Features on the settings screen are in the same order as the feature list in the README. The linked server, which is not in the list, comes last.
     - Other on-page notifications show their kind with a round icon instead of a colored left edge: red for failures, green for completed actions, and blue for clarification and update notices.
     - The input box added below Codeforces problem pages now says what it is for.
     - Reduced the work needed to color the Tasks dropdown, prepare “Open multiple tasks”, and display settings.

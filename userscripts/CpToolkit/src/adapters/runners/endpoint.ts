@@ -1,12 +1,21 @@
 import {sleep} from "@atcoder-tools/shared";
+import {languageCatalog, type PublicServer, runnerCatalog} from "@catalog/tables";
 import {LocalRunnerClient} from "@application/execution/local-runner";
-import type {CodeRunner} from "@application/execution/runner-catalog";
+import type {CodeRunner, RunnerProvider} from "@application/execution/runner-catalog";
 import type {HttpClient} from "@application/ports/services";
 import type {JudgeLanguage, RunResult} from "@domain/execution/result";
-import {type Endpoint, targetKey} from "@domain/execution/runner-order";
+import {type Endpoint, type RunnerKey, targetKey} from "@domain/execution/runner-order";
 import {LocalRunnerProvider} from "./simple-runners";
 
 const TIMEOUT = 30_000;
+const NAMES = {judge0: "Judge0", godbolt: "Compiler Explorer"} as const;
+
+type ServerTarget = Endpoint & {readonly api: keyof typeof NAMES};
+
+/** 公開サーバーと同じコンパイラの指定を、URL で追加した接続先にも使う。 */
+function compilerOptions(api: ServerTarget["api"], {family}: JudgeLanguage): string | undefined {
+	return runnerCatalog.servers.find(server => server.api === api)?.options[family ?? ""];
+}
 
 async function request(http: HttpClient, url: string, data?: object): Promise<Record<string, unknown>> {
 	const response = await http.send({
@@ -20,10 +29,12 @@ async function request(http: HttpClient, url: string, data?: object): Promise<Re
 	return result as Record<string, unknown>;
 }
 
-async function judge0(http: HttpClient, target: Endpoint, source: string, input: string): Promise<RunResult> {
+async function judge0(http: HttpClient, target: ServerTarget, language: JudgeLanguage, source: string, input: string): Promise<RunResult> {
 	const base = target.url + "/submissions";
+	const options = compilerOptions("judge0", language);
 	const {token} = await request(http, base + "?wait=false", {
 		language_id: Number(target.compiler), source_code: source, stdin: input,
+		...(options !== undefined && {compiler_options: options}),
 	});
 	if (typeof token !== "string" || !/^[\w-]+$/.test(token)) throw new Error("Invalid Judge0 token");
 	for (let attempt = 0; attempt < 60; attempt++) {
@@ -49,49 +60,66 @@ function lines(value: unknown): string {
 	return value.map(line => String(line.text ?? "")).join("\n");
 }
 
-async function godbolt(http: HttpClient, target: Endpoint, language: JudgeLanguage, source: string, input: string): Promise<RunResult> {
+async function godbolt(http: HttpClient, target: ServerTarget, language: JudgeLanguage, source: string, input: string): Promise<RunResult> {
 	const java = language.family === "java";
 	const result = await request(http, target.url + "/api/compiler/" + target.compiler + "/compile", {
 		// Java は既定の example.java に公開クラスを置けない。元のソースは別ファイルとして渡す。
 		...(java ? {source: "// Main.java", files: [{filename: "Main.java", contents: source}]} : {source}),
 		compiler: target.compiler,
 		options: {
-			userArguments: java ? "Main.java" : language.family === "cpp" ? "-std=gnu++23" : "",
+			userArguments: java ? "Main.java" : compilerOptions("godbolt", language) ?? "",
 			executeParameters: {args: [], stdin: input}, compilerOptions: {executorRequest: true}, filters: {execute: true},
 		},
 	});
-	if (typeof result.code !== "number" || typeof result.didExecute !== "boolean") throw new Error("Invalid Compiler Explorer response");
+	const {code, didExecute, timedOut, truncated, execTime, buildResult} = result;
+	if (typeof code !== "number" || typeof didExecute !== "boolean") throw new Error("Invalid Compiler Explorer response");
+	// コンパイルの診断は、応答によって buildResult の側にある
+	const build = !didExecute && buildResult && typeof buildResult === "object" && "stderr" in buildResult ? lines(buildResult.stderr) : "";
 	return {
-		input, status: !result.didExecute ? "CE" : result.code === 0 ? "OK" : "RE",
-		exitCode: result.code, output: lines(result.stdout), error: lines(result.stderr),
+		input,
+		status: timedOut === true ? "TLE" : !didExecute ? "CE" : truncated === true ? "OLE" : code === 0 ? "OK" : "RE",
+		exitCode: code, output: lines(result.stdout), error: build || lines(result.stderr),
+		...(execTime != null && Number.isFinite(Number(execTime)) && {execTime: Number(execTime)}),
 	};
 }
 
-/** URL ごとに独立した実行先。追加した接続先には、実行するときだけ通信する。 */
-export function createEndpointRunner(http: HttpClient, target: Endpoint, language: JudgeLanguage): CodeRunner {
-	const id = targetKey(target);
-	const api = {local: "", judge0: "Judge0", godbolt: "Compiler Explorer"}[target.api];
-	const address = target.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
-	const local = new LocalRunnerProvider(new LocalRunnerClient(http, () => target.url));
-	let resolved: Promise<CodeRunner> | undefined;
-	return {
-		id, kind: id, label: api ? `${api} ${target.compiler} [${address}]` : address + (target.compiler ? " · " + target.compiler : ""),
-		async run(source, input, options) {
-			const url = new URL(target.url);
-			if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
-				throw new Error("Invalid runner URL");
-			}
-			if (target.api === "judge0") return judge0(http, target, source, input);
-			if (target.api === "godbolt") return godbolt(http, target, language, source, input);
-			resolved ??= local.runnersFor(language).then(runners => {
-				const runner = target.compiler ? runners.find(item => item.id === "local:" + target.compiler) : runners[0];
-				if (!runner) throw new Error("No matching compiler at " + target.url);
-				return runner;
-			}).catch(error => {
-				resolved = undefined;
-				throw error;
-			});
-			return (await resolved).run(source, input, options);
-		},
-	};
+function serverRunner(http: HttpClient, target: ServerTarget, language: JudgeLanguage, kind: RunnerKey, label: string): CodeRunner {
+	const run = target.api === "judge0" ? judge0 : godbolt;
+	return {id: kind, kind, label, run: (source, input) => run(http, target, language, source, input)};
+}
+
+/** 追加の操作なしで使える公開サーバー。言語ごとに1つの実行先になる。 */
+export class PublicServerRunnerProvider implements RunnerProvider {
+	private readonly http: HttpClient;
+	private readonly server: PublicServer;
+
+	constructor(http: HttpClient, server: PublicServer) {
+		this.http = http;
+		this.server = server;
+	}
+
+	async runnersFor(language: JudgeLanguage): Promise<readonly CodeRunner[]> {
+		const {api, url, compilers} = this.server;
+		const compiler = compilers[language.family ?? ""];
+		if (!compiler) return [];
+		const name = languageCatalog.families.find(({id}) => id === language.family)?.name ?? language.label;
+		return [serverRunner(this.http, {api, url, compiler}, language, api, `${name} [${NAMES[api]}]`)];
+	}
+}
+
+/**
+ * URL で追加した接続先の実行環境。list と run に対応するサーバーは、先に処理系を調べる。
+ * ソースは送らない。言語に合う処理系が無ければ null、接続できなければ例外。
+ */
+export async function createEndpointRunner(http: HttpClient, target: Endpoint, language: JudgeLanguage): Promise<CodeRunner | null> {
+	const key = targetKey(target);
+	const {api} = target;
+	if (api !== "local") {
+		const address = target.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+		return serverRunner(http, {...target, api}, language, key, `${NAMES[api]} ${target.compiler} [${address}]`);
+	}
+	const runners = await new LocalRunnerProvider(new LocalRunnerClient(http, () => target.url)).runnersFor(language);
+	const runner = target.compiler ? runners.find(item => item.id === "local:" + target.compiler) : runners[0];
+	if (!runner) return null;
+	return {id: key, kind: key, label: runner.label, run: (source, input, options) => runner.run(source, input, options)};
 }

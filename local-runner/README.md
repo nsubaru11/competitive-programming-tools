@@ -112,7 +112,7 @@ lr update
 ## CP Toolkit とつなぐ
 
 1. `lr serve` でサーバーを起動します。`lr test` などのコマンドを実行すると自動でも起動します。
-2. CP Toolkit の設定で「Local Runner との連携」が有効で、接続先の URL が `http://localhost:8080` であることを確かめます。
+2. CP Toolkit の設定で「連携サーバー」が有効で、接続先の URL が `http://localhost:8080` であることを確かめます。
 3. 問題ページからも実行するなら、「Easy Test+」を有効にします。
 
 ## 安全のために

@@ -209,6 +209,21 @@ describe("FeatureRuntime", () => {
 			expect(runtime.statusOf("reload")).toEqual({state: "running"});
 		});
 
+		test("起動した後に読み直す項目を変えても、再読み込みを求めない", async () => {
+			const runtime = await startRuntime([defineFeature({
+				...metadata,
+				id: "reload",
+				defaultEnabled: true,
+				options: {value: option.text("initial", "wideLayout.width")},
+				liveOptions: ["value"],
+				start: () => undefined,
+			})]);
+
+			settings.setOption("reload", "value", "changed");
+			await runtime.settled();
+			expect(runtime.statusOf("reload")).toEqual({state: "running"});
+		});
+
 		test("無効のまま設定を変えても再読み込みを求めない", async () => {
 			const runtime = await startRuntime([reloadFeature(() => {
 			}, false)]);

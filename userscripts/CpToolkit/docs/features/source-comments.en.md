@@ -80,9 +80,9 @@ Choose under "Comment" for each entry.
 
 "One block comment" is not offered for languages without block comments.
 
-### Local Runner header
+### Linked server header
 
-If a header is set in [Local Runner](local-runner.en.md), the header for the selected language is added above the header saved here. The same header is never added twice.
+If a header is set in the [linked server](local-runner.en.md) (such as Local Runner), the header for the selected language is added above the header saved here. The same header is never added twice.
 
 - In the detailed settings, you can put it below or leave it out.
 - If you enter a header name in the detailed settings, the header with that name is used instead of the language default. A notification tells you if no header has that name.
@@ -107,8 +107,8 @@ They are included in "Back up settings to a file" on the settings screen. "Reset
 
 | Setting                                                    | Default                |
 |------------------------------------------------------------|------------------------|
-| Where to put the Local Runner header                       | Above the task header  |
-| Local Runner header name (empty for the language default)  | (empty)                |
+| Where to put the linked server header                      | Above the task header  |
+| Linked server header name (empty for the language default) | (empty)                |
 | On-page notifications                                      | Use the common setting |
 
 ## Pages

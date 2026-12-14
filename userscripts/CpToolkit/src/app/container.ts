@@ -1,6 +1,6 @@
 import {judges, type RouteId} from "@catalog/judges";
 import {createTranslator, type Translate} from "@catalog/messages";
-import {contestCatalog, runnerCatalog} from "@catalog/tables";
+import {contestCatalog, defaultRunnerOrder, runnerCatalog} from "@catalog/tables";
 import {contestPagesOf} from "@domain/contest/pages";
 import {contestIdOf, type PageMatch, type SubmissionTarget} from "@domain/page/route";
 import {normalizeOptions} from "@domain/settings/option";
@@ -26,7 +26,7 @@ import {detectLocale} from "@adapters/page/locale";
 import {UnsafeWindowPageBridge} from "@adapters/page/page-bridge";
 import {SameOriginHttpClient} from "@adapters/page/same-origin-http-client";
 import {WorkerTicker} from "@adapters/page/worker-ticker";
-import {createEndpointRunner} from "@adapters/runners/endpoint";
+import {createEndpointRunner, PublicServerRunnerProvider} from "@adapters/runners/endpoint";
 import {AtCoderRunnerProvider} from "@adapters/runners/atcoder-custom-test";
 import {PyodideRunnerProvider} from "@adapters/runners/pyodide";
 import {LocalRunnerProvider, PaizaRunnerProvider, TextRunnerProvider} from "@adapters/runners/simple-runners";
@@ -107,6 +107,7 @@ export function createServices(
 			new AtCoderRunnerProvider(site, getJudgeSite),
 			new TextRunnerProvider(),
 			new PyodideRunnerProvider(scripts),
+			...runnerCatalog.servers.map(server => new PublicServerRunnerProvider(http, server)),
 			new PaizaRunnerProvider(http),
 			new WandboxRunnerProvider(http, state),
 		];
@@ -140,8 +141,9 @@ export function createServices(
 		editors,
 		paste: new PastePipeline(editors),
 		localRunner,
-		runners: new RunnerCatalogService(getProviders, runnerCatalog.order, runnerCatalog.maxRetry, runnerCatalog.external,
-			(target, language) => createEndpointRunner(http, target, language)),
+		runners: new RunnerCatalogService(getProviders, runnerCatalog.order, runnerCatalog.maxRetry,
+			(target, language) => createEndpointRunner(http, target, language), defaultRunnerOrder),
+		storedOptions: featureId => settings.storedOptions(featureId),
 		judgeSite: getJudgeSite,
 		submissionForm: getSubmissionForm,
 		resultSource,

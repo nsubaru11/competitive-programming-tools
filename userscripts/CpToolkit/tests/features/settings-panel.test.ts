@@ -705,51 +705,57 @@ describe("addNavigationEntry", () => {
 	});
 });
 
-test("言語を選ぶとすぐに並べ替え、外部サービスや URL を追加できる", () => {
-	let saved = "{}";
-	const field = createRunnerOrder(saved, key => key, value => { saved = value; }, {host: "localhost:8080", enabled: true, judge: "AtCoder"});
+const orderRows = (field: HTMLElement) => [...field.querySelectorAll<HTMLElement>("li:not(.inactive)")];
+const orderNames = (field: HTMLElement) => orderRows(field).map(row => row.querySelector("strong")!.textContent);
+const enableButtons = (field: HTMLElement) => [...field.querySelectorAll<HTMLButtonElement>("li.inactive button")];
+
+function openOrder(family: string, commit: (value: string) => void): HTMLElement {
+	const field = createRunnerOrder("{}", key => key, commit, {host: "localhost:8080", enabled: true, judge: "AtCoder"});
 	const language = field.querySelector("select")!;
-	expect(field.querySelector<HTMLElement>(".editor")!.hidden).toBe(true);
-	language.value = "java";
+	language.value = family;
 	language.dispatchEvent(new Event("change"));
-	field.querySelectorAll("li")[1]!.querySelector("button")!.click();
-	const inactive = () => [...field.querySelectorAll<HTMLButtonElement>("li.inactive button")];
-	expect(inactive().map(button => button.ariaLabel)).toEqual(["PaizaIO", "Wandbox", "Judge0", "Compiler Explorer"].map(name => name + " easyTest.enableRunner"));
-	expect(readRunnerOrders(saved)?.java).toEqual(["judge", "local"]);
-	for (const button of inactive()) button.click();
-	expect(readRunnerOrders(saved)?.java).toEqual(["judge", "local", "paiza", "wandbox",
-		{api: "judge0", compiler: "91", url: "https://ce.judge0.com"},
-		{api: "godbolt", compiler: "java2402", url: "https://godbolt.org"}]);
+	return field;
+}
+
+test("言語を選ぶと外部サービスを含む既定の順が並び、外した実行先の追加し直しと URL の追加ができる", () => {
+	let saved = "{}";
+	const field = openOrder("java", value => { saved = value; });
+	expect(orderNames(field).toSorted()).toEqual(["AtCoder", "Compiler Explorer", "Judge0", "PaizaIO", "Wandbox", "localhost:8080"]);
+	expect(enableButtons(field)).toHaveLength(0);
+	orderRows(field).find(row => row.querySelector("strong")!.textContent === "Wandbox")!
+		.querySelector<HTMLButtonElement>("button:last-child")!.click();
+	expect(enableButtons(field).map(button => button.ariaLabel)).toEqual(["Wandbox easyTest.enableRunner"]);
+	expect(readRunnerOrders(saved)?.java).not.toContain("wandbox");
+	enableButtons(field)[0]!.click();
+	expect(readRunnerOrders(saved)?.java?.at(-1)).toBe("wandbox");
 	expect(field.querySelector(".endpoint select")).toBeNull();
+	const count = readRunnerOrders(saved)!.java!.length;
 	const url = field.querySelector<HTMLInputElement>(".endpoint input")!;
 	const add = field.querySelector<HTMLButtonElement>(".endpoint button")!;
 	url.value = "https://user:pass@example.org/";
 	add.click();
-	expect(readRunnerOrders(saved)?.java).toHaveLength(6);
+	expect(readRunnerOrders(saved)?.java).toHaveLength(count);
 	url.value = "localhost:8081";
 	add.click();
 	expect(readRunnerOrders(saved)?.java?.at(-1)).toEqual({api: "local", compiler: "", url: "http://localhost:8081/"});
 	expect(field.querySelector(".override")?.textContent).toContain("localhost:8081");
 	url.value = "http://localhost:8081/";
 	add.click();
-	expect(readRunnerOrders(saved)?.java).toHaveLength(7);
+	expect(readRunnerOrders(saved)?.java).toHaveLength(count + 1);
 	expect(readRunnerOrders(saved)?.python3).toBeUndefined();
 });
 
 test("言語ごとに実行先を外して末尾に追加し直せる。最後の1件は残す", () => {
 	let saved = "{}";
-	const field = createRunnerOrder(saved, key => key, value => { saved = value; }, {
-		host: "localhost:8080", enabled: true, judge: "AtCoder",
-	});
-	const language = field.querySelector("select")!;
-	language.value = "java";
-	language.dispatchEvent(new Event("change"));
-	const remove = () => field.querySelector<HTMLButtonElement>("li button:last-child")!;
-	remove().click();
-	expect(remove().disabled).toBe(true);
-	expect(readRunnerOrders(saved)?.java).toEqual(["judge"]);
-	field.querySelector<HTMLButtonElement>("li.inactive button")!.click();
-	expect(readRunnerOrders(saved)?.java).toEqual(["judge", "local"]);
+	const field = openOrder("java", value => { saved = value; });
+	const remove = () => field.querySelector<HTMLButtonElement>("li:not(.inactive) button:last-child")!;
+	while (!remove().disabled) remove().click();
+	expect(orderRows(field)).toHaveLength(1);
+	const first = orderNames(field)[0]!;
+	enableButtons(field)[0]!.click();
+	expect(orderRows(field)).toHaveLength(2);
+	expect(orderNames(field)[0]).toBe(first);
+	expect(readRunnerOrders(saved)?.java?.length).toBeGreaterThanOrEqual(2);
 });
 
 test("サイトが提供しない環境を除き、一覧から直接編集・解除できる", () => {

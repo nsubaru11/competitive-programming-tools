@@ -27,7 +27,7 @@ We compared 26 separate public userscripts with CP Toolkit with its public featu
 
 ### 2.1 Settings screen
 
-Open it from “Open settings” in Tampermonkey or “CP Toolkit” in the AtCoder header. Select a site in the tabs at the top, then toggle a feature or open its “Options”. Some settings, including the Local Runner URL, apply to all sites. The screen is available in Japanese and English.
+Open it from “Open settings” in Tampermonkey or “CP Toolkit” in the AtCoder header. Select a site in the tabs at the top, then toggle a feature or open its “Options”. Some settings, including the linked server URL, apply to all sites. The screen is available in Japanese and English.
 
 On the current site’s tab, each switch shows the feature’s status. “Not on this page” means the feature works on other pages. “Waiting” means the page is still loading. “Failed to start” means the feature could not start. If you see “Reload to apply”, choose “Reload page” at the bottom.
 
@@ -260,6 +260,9 @@ All features are enabled from the start, except those marked <sub>off by default
 
 ### 4.6 Testing and submission tools
 
+> **⚠️ Important: Easy Test+ sends your code and input to external services without any extra setup.**
+> The default automatic priority includes [Compiler Explorer](https://godbolt.org/), [Judge0](https://ce.judge0.com/), [PaizaIO](https://paiza.io/) and [Wandbox](https://wandbox.org/). To keep code away from a service, open “Easy Test+ settings” and press “Remove” for it in each language before you run anything.
+
 <table>
 <thead>
 <tr style="background-color: rgba(128, 128, 128, 0.25)">
@@ -295,10 +298,14 @@ The full list is in [COMPATIBILITY.md](https://github.com/nsubaru11/competitive-
 
 ## 6. Network access
 
+> **⚠️ Important: Easy Test+ sends your code and input to external services without any extra setup.**
+> The default automatic priority includes [Compiler Explorer](https://godbolt.org/), [Judge0](https://ce.judge0.com/), [PaizaIO](https://paiza.io/) and [Wandbox](https://wandbox.org/). To keep code away from a service, open “Easy Test+ settings” and press “Remove” for it in each language before you run anything.
+
 This script sends nothing to the author's servers. Besides the site you are viewing, it connects to other services only in these cases:
 
-- **Local Runner** receives code for transformation or execution. With precompilation enabled, Easy Test+ also sends code as you edit.
-- **PaizaIO, Wandbox, Judge0, Compiler Explorer and custom servers** receive code and input when selected manually or used from the language’s priority list, including retries. The Wandbox compiler list is fetched when required by that list, loaded manually or restored from a previous selection. It is cached for 24 hours.
+- **The linked server** (the server at the URL you set, such as [Local Runner](../../local-runner/README.md)) receives code for transformation or execution. With precompilation enabled, Easy Test+ also sends code as you edit while the linked server is the selected runner.
+- **Compiler Explorer, Judge0, PaizaIO and Wandbox** receive code and input when Easy Test+ runs on them. All four are in the default priority, and retries after internal errors may send to them too. “Remove” takes a service off the automatic list; choosing it manually still sends to it. The Wandbox compiler list is fetched when you load it manually, when a priority you saved includes Wandbox, when no other runner is available, or when restoring a previous selection. It is cached for 24 hours.
+- **Servers you added** receive code and input when they are chosen to run that language.
 - **jsDelivr**: KaTeX and Prettify for editorial math and code, Pyodide for running Python in the browser, and AtCoder Library for C++ on Wandbox are fetched only when needed
 - **Easy Test+** on AOJ sends the problem number to the sample API (judgedat.u-aizu.ac.jp) to fetch the samples.
 - **Submission notifications** on Library Checker send the submission number to its judging API (v3.api.judge.yosupo.jp) to read the verdict. No solution code or cookies are sent.
@@ -338,7 +345,7 @@ AtCoder Custom Default Submissions, AtCoder Easy Test for Java, AtCoder Highligh
 <p>Imported settings are shared across sites. Settings you already chose in CP Toolkit are preserved.</p>
 <p>These settings are carried over:</p>
 <ul>
-<li><strong>AtCoder Easy Test for Java</strong>: Settings such as precompiling the code being edited, and the Local Runner URL</li>
+<li><strong>AtCoder Easy Test for Java</strong>: Settings such as precompiling the code being edited, and the Local Runner (linked server) URL</li>
 <li><strong>AtCoder Highlighter</strong>: Highlight colors</li>
 <li><strong>AtCoder Widen Container</strong>: Page width</li>
 <li><strong>Paiza Language Selector</strong>: The language to select automatically</li>

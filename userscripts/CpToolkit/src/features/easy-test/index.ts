@@ -1,7 +1,7 @@
 import type {MessageKey} from "@catalog/messages";
 import {parseAllowableError, type RunOptions, type RunResult, type TestCase} from "@domain/execution/result";
-import {readRunnerOrders, runnerOrder} from "@domain/execution/runner-order";
-import {option} from "@domain/settings/option";
+import {readRunnerOrders} from "@domain/execution/runner-order";
+import {normalizeOptions, option} from "@domain/settings/option";
 import {featureToastPlaceOption} from "@domain/settings/toast-place";
 import type {CodeRunner} from "@application/execution/runner-catalog";
 import {type EnvironmentView, RunnerSelection} from "@application/execution/runner-selection";
@@ -58,8 +58,16 @@ class EasyTest {
 		this.site = site;
 		this.context = context;
 		const {options, state, translate, openSettings, runners} = context;
-		const orders = readRunnerOrders(options.runnerOrder) ?? {};
-		this.selection = new RunnerSelection(() => site.language(), runners, state, language => runnerOrder(orders, language.family));
+		this.selection = new RunnerSelection(() => site.language(), runners, state, {
+			site: context.judge?.id ?? "",
+			linkedServer: () => context.localRunner.endpointUrl,
+			// 設定画面で変えた順を次のテストから使うので、起動時の値は使わない
+			priority: ({family}) => {
+				const {runnerOrder} = normalizeOptions(featureOptions, context.storedOptions("easy-test"));
+				const orders = readRunnerOrders(runnerOrder) ?? {};
+				return family !== null && Object.hasOwn(orders, family) ? orders[family] : undefined;
+			},
+		});
 		this.session = new TestSession(runners, this.selection, {
 			onBusyChange: () => this.updateRunnable(),
 			onSubmitChange: () => this.siteButtons.showSubmitState(),
@@ -94,6 +102,7 @@ class EasyTest {
 			const value = this.panel.environment.value;
 			if (value === "refresh" || value === "load-wandbox") {
 				this.panel.environment.value = this.selection.explicit ?? "";
+				this.context.runners.recover();
 				void this.selection.refresh(this.environmentView, value === "load-wandbox");
 				return;
 			}
@@ -245,6 +254,8 @@ class EasyTest {
 		const tab = this.dock.addTab(`#${this.session.nextNumber()} ${testCase.title}`, view.element, {closable: true});
 		const result = this.session.start(testCase, snapshot.source, snapshot.runner, snapshot.allowableError, options);
 		void result.then((value) => {
+			// 失敗した実行先は後ろに回るので、次のテストで選ぶ環境を選び直す
+			if (value.switched || value.status === "IE") this.selection.select(this.environmentView);
 			view.show(value);
 			const tone = toneOf(value.status);
 			if (tone) tab.setTone(tone);
@@ -343,6 +354,7 @@ export const easyTest = defineFeature({
 	],
 	phase: "ready",
 	options: featureOptions,
+	liveOptions: ["runnerOrder"],
 	async start(context) {
 		const site = await context.judgeSite();
 		if (!site) return;

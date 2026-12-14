@@ -1,6 +1,4 @@
 import {describe, expect, mock, test} from "bun:test";
-import {publicRunners} from "@catalog/tables";
-import {targetKey} from "@domain/execution/runner-order";
 import {LocalRunnerClient} from "@application/execution/local-runner";
 import {type CodeRunner, RunnerCatalogService} from "@application/execution/runner-catalog";
 import {type EnvironmentView, RunnerSelection} from "@application/execution/runner-selection";
@@ -67,7 +65,7 @@ describe("LocalRunnerClient", () => {
 	test("サーバーの失敗はそのまま伝える", async () => {
 		const http = new FakeHttpClient(() => ({status: 400, text: ""}));
 		const client = new LocalRunnerClient(http, () => "http://localhost:8080");
-		await expect(client.run("code", "")).rejects.toThrow("Local Runner returned 400.");
+		await expect(client.run("code", "")).rejects.toThrow("The server returned 400.");
 		expect(http.requests).toHaveLength(1);
 	});
 
@@ -79,7 +77,7 @@ describe("LocalRunnerClient", () => {
 		await client.list();
 		expect(http.requests).toHaveLength(1);
 		fail = true;
-		await expect(client.run("code", "")).rejects.toThrow("Local Runner returned 500.");
+		await expect(client.run("code", "")).rejects.toThrow("The server returned 500.");
 		fail = false;
 		await client.list();
 		expect(http.requests).toHaveLength(3);
@@ -183,34 +181,29 @@ describe("RunnerCatalogService", () => {
 		expect(result.status).toBe("AC");
 	});
 
-	test("内部エラーでも、外部のサービスへは自動で切り替えない", async () => {
+	test("実行先が1つなら、内部エラーでも同じ実行先で上限まで試す", async () => {
 		const failing = mock(async (): Promise<RunResult> => ({status: "IE", input: ""}));
-		const external = mock(ok);
-		const service = new RunnerCatalogService(() => [], ["local", "paiza"], 3, ["paiza"]);
-		const result = await service.test(
-			[runner("a", "local", failing), runner("b", "paiza", external)],
-			"a",
-			"code",
-			{title: "t", input: "", output: "1"},
-			{trim: true, split: true},
-		);
-		expect(external).not.toHaveBeenCalled();
+		const result = await catalog([]).test([runner("a", "paiza", failing)], "a", "code", {title: "t", input: "", output: "1"}, {});
 		expect(failing).toHaveBeenCalledTimes(3);
 		expect(result.status).toBe("IE");
 	});
 
-	test("外部のサービスを選んだときは、そのサービスで実行する", async () => {
-		const external = mock(ok);
-		const service = new RunnerCatalogService(() => [], ["local", "paiza"], 3, ["paiza"]);
-		const result = await service.test(
-			[runner("a", "local", ok), runner("b", "paiza", external)],
-			"b",
-			"code",
-			{title: "t", input: "", output: "1"},
-			{trim: true, split: true},
-		);
-		expect(external).toHaveBeenCalledTimes(1);
-		expect(result.status).toBe("AC");
+	test("回数の制限と通信の時間切れでは、同じ実行先に続けて送らない", async () => {
+		for (const message of ["HTTP 429", "The server returned 429.", "Request timed out: https://example.org/", "PaizaIO timed out."]) {
+			const failing = mock(() => Promise.reject(new Error(message)));
+			await catalog([]).test([runner("a", "judge0", failing)], "a", "code", {title: "t", input: "", output: "1"}, {});
+			expect(failing).toHaveBeenCalledTimes(1);
+		}
+	});
+
+	test("内部エラーになった実行先は、記録を消すまで自動選択の後ろに回す", async () => {
+		const service = catalog([]);
+		const runners = [runner("a", "local", () => Promise.reject(new Error("offline"))), runner("b", "judge", ok)];
+		const priority = ["local", "judge"] as const;
+		expect(await service.test(runners, "a", "code", {title: "t", input: "", output: "1"}, {})).toMatchObject({status: "AC", switched: true});
+		expect(service.automatic(runners, priority).map(({id}) => id)).toEqual(["b", "a"]);
+		service.recover();
+		expect(service.automatic(runners, priority).map(({id}) => id)).toEqual(["a", "b"]);
 	});
 
 	test("例外も内部エラーとして扱う", async () => {
@@ -227,16 +220,63 @@ describe("RunnerCatalogService", () => {
 });
 
 describe("RunnerSelection", () => {
-	test("公開サーバーは一覧に一度だけ表示し、優先順を有効にするまで自動選択しない", async () => {
-		const language = {id: "1", label: "Java", family: "java"};
-		const service = new RunnerCatalogService(() => [], ["local"], 3, [], target => runner(targetKey(target), targetKey(target)));
-		const preset = publicRunners("java")[0]!;
-		const initial = await service.candidates(language);
-		expect(initial).toHaveLength(2);
-		expect(service.automatic(initial)).toEqual([]);
-		const candidates = await service.candidates(language, [preset]);
-		expect(candidates).toHaveLength(2);
-		expect(service.automatic(candidates, [preset]).map(item => item.kind)).toEqual([targetKey(preset)]);
+	const url = "http://localhost:8081/";
+	const added = {api: "local", url, compiler: ""} as const;
+	const addedKey = `url:local::${url}` as const;
+	const java = {id: "1", label: "Java", family: "java"};
+
+	test("追加した URL の手動指定は、候補の読み込みの前後で変わらない", async () => {
+		const service = new RunnerCatalogService(() => [], ["local"], 3, async () => runner(addedKey, addedKey));
+		const state = new MemoryStore();
+		const selection = new RunnerSelection(() => java, service, state, {priority: () => [added]});
+		selection.remember(addedKey);
+		const loading = selection.ready({show() {}});
+		expect(selection.explicit).toBe(addedKey);
+		await loading;
+		expect(selection.explicit).toBe(addedKey);
+	});
+
+	test("追加した URL が使えなければ、候補にせず次の実行先を選ぶ", async () => {
+		const service = new RunnerCatalogService(() => [{runnersFor: async () => [runner("j", "judge")]}], ["local", "judge"], 3,
+			() => Promise.reject(new Error("offline")));
+		const selection = new RunnerSelection(() => java, service, new MemoryStore(), {priority: () => [added, "judge"]});
+		await selection.refresh({show() {}});
+		expect(selection.automatic?.id).toBe("j");
+		expect(selection.candidates.map(({id}) => id)).toEqual(["j"]);
+	});
+
+	test("手動指定はサイトごとに分け、分ける前の外部サービスの指定は引き継がない", async () => {
+		const service = new RunnerCatalogService(() => [], ["local"], 3);
+		const state = new MemoryStore();
+		const at = (site: string) => new RunnerSelection(() => java, service, state, {site});
+		at("atcoder").remember("paiza:java");
+		expect(at("codeforces").explicit).toBeUndefined();
+		expect(at("atcoder").explicit).toBe("paiza:java");
+		state.set("easy-test:runner-selection", {"1": "wandbox:java"});
+		expect(at("atcoder").explicit).toBeUndefined();
+		state.set("easy-test:runner-selection", {"1": "judge:1"});
+		expect(at("atcoder").explicit).toBe("judge:1");
+	});
+
+	test("優先順を変えると、次の実行の前に候補を取り直す", async () => {
+		const service = new RunnerCatalogService(() => [{runnersFor: async () => [runner("l", "local"), runner("j", "judge")]}], ["local", "judge"], 3);
+		let order: ("local" | "judge")[] = ["local", "judge"];
+		const selection = new RunnerSelection(() => java, service, new MemoryStore(), {priority: () => order});
+		const view = {show() {}};
+		await selection.ready(view);
+		expect(selection.automatic?.id).toBe("l");
+		order = ["judge"];
+		await selection.ready(view);
+		expect(selection.automatic?.id).toBe("j");
+	});
+
+	test("連携サーバーを選んでいないときは、事前コンパイルの対象にしない", async () => {
+		const service = new RunnerCatalogService(() => [{runnersFor: async () => [runner("l", "local"), runner("j", "judge")]}], ["local", "judge"], 3);
+		const selection = new RunnerSelection(() => java, service, new MemoryStore(), {priority: () => ["judge", "local"]});
+		await selection.refresh({show() {}});
+		expect(selection.local()).toBeUndefined();
+		selection.remember("l");
+		expect(selection.local()?.id).toBe("l");
 	});
 
 	test("優先順に追加した外部サービスだけを再試行に使う", async () => {
@@ -246,8 +286,8 @@ describe("RunnerSelection", () => {
 			{...runner("l", "local"), run: async (): Promise<RunResult> => ({status: "IE", input: ""})},
 			{...runner("p", "paiza"), run: unused},
 			{...runner("w", "wandbox"), run},
-		]}], ["local", "paiza", "wandbox"], 3, ["paiza", "wandbox"]);
-		const selection = new RunnerSelection(() => ({id: "1", label: "Java", family: "java"}), catalog, new MemoryStore(), () => ["local", "wandbox"]);
+		]}], ["local", "paiza", "wandbox"], 3);
+		const selection = new RunnerSelection(() => ({id: "1", label: "Java", family: "java"}), catalog, new MemoryStore(), {priority: () => ["local", "wandbox"]});
 		await selection.refresh({show() {}});
 		const session = new TestSession(catalog, selection, {onBusyChange() {}, onSubmitChange() {}});
 		await session.start({title: "1", input: "", output: "1"}, "code", "l", undefined, {});
@@ -259,7 +299,7 @@ describe("RunnerSelection", () => {
 		const local = {...runner("l", "local"), run: mock(ok)};
 		const judge = {...runner("j", "judge"), run: async (): Promise<RunResult> => ({status: "IE", input: ""})};
 		const catalog = new RunnerCatalogService(() => [{runnersFor: async () => [local, judge]}], ["local", "judge"], 3);
-		const selection = new RunnerSelection(() => ({id: "1", label: "Java", family: "java"}), catalog, new MemoryStore(), () => ["judge"]);
+		const selection = new RunnerSelection(() => ({id: "1", label: "Java", family: "java"}), catalog, new MemoryStore(), {priority: () => ["judge"]});
 		const view = {show: mock(() => undefined)};
 		await selection.refresh(view);
 		expect(selection.automatic?.id).toBe("j");
@@ -278,9 +318,9 @@ describe("RunnerSelection", () => {
 		const catalog = new RunnerCatalogService(() => [
 			{runnersFor: async () => [runner("l", "local"), {...runner("b", "browser"), preload}]},
 			{deferred: "wandbox", runnersFor: deferred},
-		], ["local", "browser", "wandbox"], 3, ["wandbox"]);
+		], ["local", "browser", "wandbox"], 3);
 		const selection = new RunnerSelection(() => ({id: "1", label: "Java", family: "java"}), catalog, new MemoryStore(),
-			() => ["browser", "judge", "local"]);
+			{priority: () => ["browser", "judge", "local"]});
 		const show = mock(() => undefined);
 		await selection.refresh({show});
 		expect(show).toHaveBeenLastCalledWith(selection.candidates, "b");
@@ -293,7 +333,7 @@ describe("RunnerSelection", () => {
 		await selection.refresh({show});
 		expect(deferred).toHaveBeenCalledTimes(1);
 		expect(show).toHaveBeenLastCalledWith(selection.candidates, "wandbox:java");
-		expect(catalog.automatic([runner("wandbox:java", "wandbox")])).toEqual([]);
+		expect(catalog.automatic([runner("wandbox:java", "wandbox")], ["local"])).toEqual([]);
 	});
 
 	test("Local Runner が使えるときは、それを選ぶ", async () => {

@@ -181,13 +181,13 @@ languageButtons.hint: Buttons for the checked languages appear below the languag
 
 sourceComments.title: Templates, header and footer
 sourceComments.description: Insert your saved templates, and add your saved header and footer when you paste a complete solution.
-sourceComments.runnerHeader: Where to put the Local Runner header
+sourceComments.runnerHeader: Where to put the linked server header
 sourceComments.runnerHeaderAbove: Above the task header
 sourceComments.runnerHeaderBelow: Below the task header
 sourceComments.runnerHeaderNone: Do not add it
-sourceComments.runnerHeaderName: Local Runner header name (empty for the language default)
+sourceComments.runnerHeaderName: Linked server header name (empty for the language default)
 sourceComments.runnerHeaderNameInvalid: "Use a name that starts with a letter or digit and contains only letters, digits, _ and - (the same rule as setheader in Local Runner)."
-sourceComments.runnerHeaderFailed: Could not read the Local Runner header
+sourceComments.runnerHeaderFailed: Could not read the linked server header
 sourceComments.placeholder: e.g. reference URLs
 sourceComments.format: Comment
 sourceComments.formatLine: Comment each line
@@ -314,8 +314,8 @@ ratingGraph.showAll: all
 ratingGraph.showRecent: recent
 
 
-localRunner.title: Local Runner integration
-localRunner.description: Set the server for Easy Test+, submission transforms and headers.
+localRunner.title: Linked server
+localRunner.description: "Choose the server used to transform submissions, get headers and run Easy Test+. Use Local Runner or a server with the same API."
 localRunner.url: Server URL
 
 submissionHelper.submitChanged: Submission canceled because preparation could not finish.
@@ -356,14 +356,14 @@ keyboardShortcuts.sampleCopied: "Copied {sample}"
 keyboardShortcuts.sampleMissing: "{sample} was not found"
 submissionHelper.title: Submission helper
 submissionHelper.description: Prepare pasted code for submission.
-submissionHelper.localRunnerRequired: "Expanding {package}.* needs Local Runner"
-submissionHelper.localRunnerGuide: Could not connect to Local Runner, so only the basic transform was applied. Submitting this code will cause a compile error. See the link for setup instructions.
+submissionHelper.localRunnerRequired: "Expanding {package}.* needs a linked server"
+submissionHelper.localRunnerGuide: Could not connect to the linked server, so only the basic transform was applied. Submitting this code will cause a compile error. See the link for setup instructions.
 submissionHelper.unresolvedImports: Some imports could not be found
-submissionHelper.transformFailed: Local Runner could not transform the code
+submissionHelper.transformFailed: The linked server could not transform the code
 submissionHelper.diagnostics: Full diagnostics
-submissionHelper.debugFlag: "Debug variable to set to false without Local Runner (e.g. DEBUG; leave empty to keep it)"
+submissionHelper.debugFlag: "Debug variable to set to false without a linked server (e.g. DEBUG; leave empty to keep it)"
 submissionHelper.debugFlagInvalid: "Use a name that starts with a letter or _ and contains only letters, digits and _ (for example, DEBUG)."
-submissionHelper.libraryPackage: Package of the Java library that Local Runner expands (e.g. lib; empty to skip the check)
+submissionHelper.libraryPackage: Package of the Java library that the linked server expands (e.g. lib; empty to skip the check)
 submissionHelper.libraryPackageInvalid: "Write a Java package name (for example, lib or lib.io)."
 submissionHelper.foldOnPaste: "Fold the outermost blocks and comments after pasting"
 
@@ -375,7 +375,8 @@ easyTest.orderLanguage: Language
 easyTest.enableRunner: "Enable for automatic runs"
 easyTest.exclude: Remove
 easyTest.settings: Easy Test+ settings
-easyTest.endpoint: Configured server
+easyTest.linkedServer: Linked server
+easyTest.addedServer: Added execution server
 easyTest.customTest: Custom test
 easyTest.onDevice: Run on this device
 easyTest.overrides: Language overrides
@@ -385,7 +386,7 @@ easyTest.otherSettings: Tests and results
 easyTest.inherit: Use defaults
 easyTest.up: Move up
 easyTest.down: Move down
-easyTest.orderNote: "Numbered runners are tried in order. Enabling a runner appends it to the list. Only enable trusted services. They receive code and input during tests and retries after internal errors."
+easyTest.orderNote: "Numbered runners are used from the top. The initial order is fastest first and includes external services (Compiler Explorer, Judge0, PaizaIO, Wandbox). Using them sends your code and input to those services. Press Remove for any runner that must not receive them."
 easyTest.chooseLanguage: "Select a language"
 easyTest.addUrl: "Add your own execution server"
 easyTest.apiNote: "Enter a server URL supporting list and run. The compiler for this language is selected automatically."
@@ -393,7 +394,7 @@ easyTest.register: "Add"
 easyTest.invalidUrl: "Enter an HTTP or HTTPS URL without credentials, query or fragment."
 easyTest.duplicate: "This runner is already listed."
 easyTest.external: "External service"
-easyTest.switched: "Submission canceled because a retry used another runner."
+easyTest.switched: "Submission canceled because a retry used another runner. Run again to use the working runner first."
 easyTest.refresh: Refresh runners
 easyTest.loadWandbox: Load Wandbox compilers
 easyTest.precompile: "Precompile edited code on the linked server"

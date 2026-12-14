@@ -39,29 +39,32 @@ Easy Test+ is based on [AtCoder Easy Test v2](https://greasyfork.org/scripts/433
 
 ## Execution environments
 
-Depending on the site and language, you can choose AtCoder custom tests, Python in the browser, PaizaIO, Wandbox and others. C++ on Wandbox supports AtCoder Library.
+> **⚠️ Important: Easy Test+ sends your code and input to external services without any extra setup.**
+> The default automatic priority includes [Compiler Explorer](https://godbolt.org/), [Judge0](https://ce.judge0.com/), [PaizaIO](https://paiza.io/) and [Wandbox](https://wandbox.org/). To keep code away from a service, open “Easy Test+ settings” and press “Remove” for it in each language before you run anything.
+
+Depending on the site and language, you can choose the linked server, AtCoder custom tests, Python in the browser, Compiler Explorer, Judge0, PaizaIO, Wandbox and others. C++ on Wandbox supports AtCoder Library.
 
 - “Automatic” picks the first available runner in priority order. Browser Python starts loading Pyodide as soon as it is selected.
-- Tests reuse the list. It refreshes when you change languages or return to the window in automatic mode. Choose “Refresh runners” to check again after starting Local Runner.
-- To load Wandbox manually, choose “Load Wandbox compilers” and then select a compiler.
-- A manual choice is saved per language, and retries stay on that environment.
-- When an automatically chosen environment returns an internal error, the run is retried on another runner on that language’s list. If a different runner supplies the result, “Test & Submit” cancels submission.
+- Tests reuse the list. It refreshes when you change languages or return to the window in automatic mode. Choose “Refresh runners” to check again after starting the linked server.
+- To use Wandbox manually, choose “Load Wandbox compilers” and then select a compiler.
+- A manual choice is saved per site and language, and retries stay on that environment.
+- When an automatically chosen environment returns an internal error, the run is retried on another runner on that language’s list. If a different runner supplies the result, “Test & Submit” cancels submission. A runner that returned an internal error moves to the back until you choose “Refresh runners”.
 - AtCoder custom tests run one at a time. In browsers with Web Locks, tests started in other tabs also wait their turn.
 
 ### Automatic runner priority
 
 1. Choose “Easy Test+ settings” at the bottom right of the panel, or open the feature’s options under the relevant site in CP Toolkit settings.
-2. Select a language. Numbered runners are tried in order. Use ↑ and ↓ to reorder them.
-3. PaizaIO, Wandbox, [Judge0](https://ce.judge0.com/) and [Compiler Explorer](https://godbolt.org/) appear in the same list for supported languages. Choose “Enable for automatic runs” to append one. Their public server URLs and compilers are already configured.
+2. Select a language. Numbered runners are tried in order. Use ↑ and ↓ to reorder them. Languages you have not set use the default, fastest first.
+3. Compiler Explorer, Judge0, PaizaIO and Wandbox are already in the list for supported languages. Their public server URLs and compilers are configured.
 4. To use your own server, enter a URL such as `localhost:8081` under “Add your own execution server” and choose “Add”.
-5. “Remove” excludes a runner and deletes its URL if you added it yourself. Keep at least one runner. Edit the order from “Language overrides”. “Use defaults” also removes that language’s registered URLs.
-6. Reload the page and choose “Automatic” as the runner.
+5. “Remove” excludes a runner and deletes its URL if you added it yourself; “Enable for automatic runs” puts it back at the end. Keep at least one runner. Edit the order from “Language overrides”. “Use defaults” also removes that language’s registered URLs.
+6. With “Automatic” selected as the runner, the next run uses the new order.
 
-Only enable trusted servers. They receive code and input during execution and retries after internal errors. Tampermonkey may request permission on first use. Problem pages and APIs requiring authentication are unsupported.
+Runners in the priority list receive code and input during execution and retries after internal errors. Add only servers you trust. Tampermonkey may request permission on first use. Problem pages and APIs requiring authentication are unsupported.
 
 Custom servers use the [Local Runner protocol](local-runner.en.md). Easy Test+ selects a matching compiler from `list` and executes with `run`. For self-hosted Judge0 and Compiler Explorer, include the compiler in the URL, such as `https://example.org/languages/91` or `https://example.org/api/compiler/g152/compile`, respectively.
 
-Added URLs are contacted only during execution and never used for precompilation. Wandbox saves Java as `prog.java`, so the copy sent there omits `public` on top-level types. The editor and submission source stay unchanged.
+Servers you added that answer `list` are contacted when the runner list is loaded; Judge0 and Compiler Explorer URLs only when code runs. Added URLs are never used for precompilation. Wandbox saves Java as `prog.java`, so the copy sent there omits `public` on top-level types. The editor and submission source stay unchanged.
 
 The configured server appears as a host and port, such as `localhost:8080`. AtCoder custom tests appear only on AtCoder. Pyodide runs Python on this device. Text treats the source as literal output.
 
@@ -69,11 +72,11 @@ Variants share an order. For example, Python3 covers CPython, PyPy and Codon. Th
 
 The results for all samples show milliseconds from the action to the final verdict. This excludes preloading completed before the action.
 
-### Local Runner
+### Linked server
 
-With [Local Runner integration](local-runner.en.md), supported languages run on the configured server. The bundled runner reports cumulative allocation for Java and peak memory usage for C, C++ and Python.
+With the [linked server](local-runner.en.md) feature on, supported languages run on that server. [Local Runner](../../../../local-runner/README.md) reports cumulative allocation for Java and peak memory usage for C, C++ and Python.
 
-When precompilation is on and the server has a compatible environment, the code you are editing is sent to the server even if another environment is selected.
+When precompilation is on and the linked server is the selected runner, the code you are editing is sent to the server.
 
 ## Saved code
 
@@ -93,7 +96,7 @@ The last code you ran is kept for each task, for the latest 10 tasks by default.
 
 | Setting                                  | Default                |
 |------------------------------------------|------------------------|
-| Automatic runner priority | Configured server → AtCoder (where available) → Pyodide / Text |
+| Automatic runner priority | Fastest first, per language |
 | Precompile edited code on the linked server | On                     |
 | Number of tasks to keep code for         | `10`                   |
 | Allowed error                            | `1e-6`                 |

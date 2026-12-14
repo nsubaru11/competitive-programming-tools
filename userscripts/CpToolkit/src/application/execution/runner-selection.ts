@@ -1,64 +1,82 @@
-import type {RunnerTarget} from "@domain/execution/runner-order";
+import {type RunnerTarget, targetKey} from "@domain/execution/runner-order";
 import type {JudgeLanguage} from "@domain/execution/result";
 import {isRecordOf, isString} from "@domain/validation/guards";
 import {type KeyValueStore, readStored} from "@application/ports/key-value-store";
 import type {CodeRunner, RunnerCatalogService} from "./runner-catalog";
 
 const RUNNER_SELECTION_KEY = "easy-test:runner-selection";
+/** サイトを分けずに保存していた頃の指定のうち、どのサイトでも引き継げるもの。外部へ送る指定は選び直してもらう。 */
+const PORTABLE_SELECTION = /^(local|judge|browser):/;
 
 /** 選んだ実行環境を表示する側。 */
 export interface EnvironmentView {
 	show(candidates: readonly CodeRunner[], selected: string | undefined): void;
 }
 
+export type RunnerSelectionSettings = {
+	/** 利用者が設定した言語の優先順。設定していなければ undefined。 */
+	readonly priority?: (language: JudgeLanguage) => readonly RunnerTarget[] | undefined;
+	/** 手動の指定を分けて保存する単位。言語の識別子はサイトどうしで重なるので、サイトの識別子を渡す。 */
+	readonly site?: string;
+	/** 連携サーバーの URL。変わったら候補を取り直す。 */
+	readonly linkedServer?: () => string | null;
+};
+
 /** サイトで選んだ言語に合わせて、実行環境の候補と、その中から選ぶものを決める。 */
 export class RunnerSelection {
 	private readonly language: () => JudgeLanguage | null;
 	private readonly runners: RunnerCatalogService;
 	private readonly state: KeyValueStore;
+	private readonly settings: RunnerSelectionSettings;
 	private current: readonly CodeRunner[] = [];
-	get explicit(): string | undefined {
-		const language = this.language();
-		if (!language) return undefined;
-		const saved = this.selections()[language.id];
-		if (saved?.startsWith("url:") && !this.current.some(runner => runner.id === saved)) return undefined;
-		return saved;
-	}
 	private refreshing: Promise<void> = Promise.resolve();
-	private languageId: string | undefined;
+	/** 候補を読み込んだときの言語と設定。 */
+	private requested: string | undefined;
 	private loaded = false;
-	private readonly priority: (language: JudgeLanguage) => readonly RunnerTarget[] | undefined;
 	private generation = 0;
 
 	constructor(
 		language: () => JudgeLanguage | null,
 		runners: RunnerCatalogService,
 		state: KeyValueStore,
-		priority: (language: JudgeLanguage) => readonly RunnerTarget[] | undefined = () => undefined,
+		settings: RunnerSelectionSettings = {},
 	) {
-		this.priority = priority;
 		this.language = language;
 		this.runners = runners;
 		this.state = state;
+		this.settings = settings;
 	}
 
 	get candidates(): readonly CodeRunner[] {
 		return this.current;
 	}
 
+	/** 手動で指定した実行環境。候補の読み込みの前後で値が変わらないよう、保存した値と設定だけから決める。 */
+	get explicit(): string | undefined {
+		const language = this.language();
+		if (!language) return undefined;
+		const selections = this.selections();
+		const legacy = selections[language.id];
+		const saved = selections[this.key(language)] ?? (legacy && PORTABLE_SELECTION.test(legacy) ? legacy : undefined);
+		// 追加した URL を優先順から外したら、その指定は使わない
+		if (saved?.startsWith("url:") && !this.order(language).some(target => targetKey(target) === saved)) return undefined;
+		return saved;
+	}
+
 	/** 手動選択には全候補を残し、自動選択とその再試行だけを言語別設定で絞る。 */
 	get automaticCandidates(): readonly CodeRunner[] {
 		const language = this.language();
-		return language ? this.runners.automatic(this.current, this.priority(language)) : [];
+		return language ? this.runners.automatic(this.current, this.order(language)) : [];
 	}
 
 	get automatic(): CodeRunner | undefined {
 		return this.automaticCandidates[0];
 	}
 
-	/** Local Runner の実行環境。使えないときは undefined。 */
+	/** 事前コンパイルする実行環境。選んでいるのが連携サーバーのときだけで、ほかは undefined。 */
 	local(): CodeRunner | undefined {
-		return this.current.find(runner => runner.kind === "local");
+		const selected = this.explicit ?? this.automatic?.id;
+		return this.current.find(runner => runner.kind === "local" && runner.id === selected);
 	}
 
 	/** 候補が更新し終わるのを待つ。 */
@@ -66,16 +84,16 @@ export class RunnerSelection {
 		return this.refreshing;
 	}
 
-	/** 同じ言語なら、読み込み中の要求か、取得済みの候補を使う。 */
+	/** 言語と設定が同じなら、読み込み中の要求か、取得済みの候補を使う。 */
 	ready(view: EnvironmentView): Promise<void> {
-		if (this.languageId !== this.language()?.id) return this.refresh(view);
+		if (this.requested !== this.signature()) return this.refresh(view);
 		return this.refreshing;
 	}
 
 	refresh(view: EnvironmentView, includeWandbox = false): Promise<void> {
 		const language = this.language();
 		this.loaded = false;
-		this.languageId = language?.id;
+		this.requested = this.signature();
 		const generation = ++this.generation;
 		this.refreshing = this.load(language, view, generation, includeWandbox);
 		return this.refreshing;
@@ -84,9 +102,9 @@ export class RunnerSelection {
 	/** フォーカスが戻ったときの接続確認では、テストを待たせず、実行中の選択も変えない。 */
 	async recheck(view: EnvironmentView, busy: () => boolean): Promise<void> {
 		const language = this.language();
-		if (!language || !this.loaded || this.languageId !== language.id || this.explicit || busy()) return;
+		if (!language || !this.loaded || this.requested !== this.signature() || this.explicit || busy()) return;
 		const generation = ++this.generation;
-		const candidates = await this.runners.candidates(language, this.priority(language), false);
+		const candidates = await this.runners.candidates(language, this.order(language), this.usesWandbox(language));
 		if (generation !== this.generation || this.language()?.id !== language.id || this.explicit || busy()) return;
 		this.current = [...candidates, ...this.current.filter(runner => runner.kind === "wandbox" && !candidates.some(item => item.kind === "wandbox"))];
 		this.select(view);
@@ -104,9 +122,28 @@ export class RunnerSelection {
 		const language = this.language();
 		if (!language) return;
 		const next = {...this.selections()};
-		if (runnerId) next[language.id] = runnerId;
-		else delete next[language.id];
+		delete next[language.id];
+		if (runnerId) next[this.key(language)] = runnerId;
+		else delete next[this.key(language)];
 		this.state.set(RUNNER_SELECTION_KEY, next);
+	}
+
+	private key({id}: JudgeLanguage): string {
+		return `${this.settings.site ?? ""}:${id}`;
+	}
+
+	private order(language: JudgeLanguage): readonly RunnerTarget[] {
+		return this.settings.priority?.(language) ?? this.runners.defaultOrder(language);
+	}
+
+	/** 利用者が優先順に入れた Wandbox は、ほかの候補と一緒に読み込む。 */
+	private usesWandbox(language: JudgeLanguage): boolean {
+		return this.settings.priority?.(language)?.includes("wandbox") === true;
+	}
+
+	private signature(): string | undefined {
+		const language = this.language();
+		return language ? JSON.stringify([language.id, this.order(language), this.settings.linkedServer?.()]) : undefined;
 	}
 
 	private selections(): Readonly<Record<string, string>> {
@@ -114,8 +151,8 @@ export class RunnerSelection {
 	}
 
 	private async load(language: JudgeLanguage | null, view: EnvironmentView, generation: number, includeWandbox: boolean): Promise<void> {
-		const deferred = includeWandbox || this.explicit?.startsWith("wandbox:") === true;
-		const candidates = language ? await this.runners.candidates(language, this.priority(language), deferred) : [];
+		const deferred = includeWandbox || this.explicit?.startsWith("wandbox:") === true || (language !== null && this.usesWandbox(language));
+		const candidates = language ? await this.runners.candidates(language, this.order(language), deferred) : [];
 		if (generation !== this.generation || this.language()?.id !== language?.id) return;
 		this.current = candidates;
 		this.loaded = true;

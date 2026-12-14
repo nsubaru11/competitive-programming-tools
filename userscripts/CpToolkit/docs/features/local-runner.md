@@ -1,4 +1,4 @@
-# Local Runner との連携
+# 連携サーバー
 
 [機能一覧へ戻る](../../README.md#4-機能一覧) ・ [English](local-runner.en.md)
 
@@ -12,10 +12,13 @@
 - [提出補助](submission-helper.md) の提出用の変換
 - 提出用のヘッダーの追加（[テンプレートとヘッダー・フッター](source-comments.md)。paiza では提出補助）
 
-接続先には、自分のサーバーの URL を指定します。
+接続先には、サーバーの URL を指定します。
 
-- サーバーは、[Local Runner](../../../../local-runner/README.md) か、同じ API に対応するものを使います。Local Runner は別途導入が必要です。
+- サーバーは、下の API に対応していれば使えます。手元のコンピュータで動かすものに限りません。
+- このリポジトリの [Local Runner](../../../../local-runner/README.md) は、この API に対応しています。別途導入が必要です。
 - 手元の Local Runner を既定の設定で起動した場合、URL は `http://localhost:8080` です。
+
+接続先にはコードと入力を送るので、信頼できるサーバーを指定してください。`localhost` 以外の URL では、Tampermonkey が接続の許可を求める場合があります。
 
 Easy Test+ の実行は Local Runner 1.x でも使えます。提出補助の変換と、ヘッダーの取得には 2.0.0 以降が必要です。
 
@@ -27,7 +30,7 @@ Easy Test+ の実行は Local Runner 1.x でも使えます。提出補助の変
 
 <p><img src="../images/local-runner.png" alt="接続先の URL の設定"><br><sub>設定画面の「詳細設定」にある、接続先の URL の欄。</sub></p>
 
-## 自作のサーバーに必要な API
+## サーバーに必要な API
 
 - 詳細設定の URL へ、JSON の本文で `POST` します。応答も JSON で、HTTP のステータスは 200 番台で返します。
 - 要求の `mode` で処理を分けます。Easy Test+ だけを使うなら `list`、`precompile`、`run` の3つで足ります。

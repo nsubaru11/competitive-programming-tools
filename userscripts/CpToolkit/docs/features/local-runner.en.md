@@ -1,4 +1,4 @@
-# Local Runner integration
+# Linked server
 
 [Back to the feature list](../../README.en.md#4-feature-list) ・ [日本語](local-runner.md)
 
@@ -12,10 +12,13 @@ These features share the connection.
 - Transforming submissions with the [submission helper](submission-helper.en.md)
 - Adding the submission header ([Templates, header and footer](source-comments.en.md); the submission helper on paiza)
 
-Enter the URL of your own server.
+Enter the URL of a server.
 
-- Use [Local Runner](../../../../local-runner/README.md) or any server that implements the same API. Local Runner needs a separate installation.
+- Any server that implements the API below works. It does not have to run on your own computer.
+- [Local Runner](../../../../local-runner/README.md) in this repository implements the API. It needs a separate installation.
 - If you run Local Runner on your computer with its default settings, the URL is `http://localhost:8080`.
+
+Code and input are sent to this server, so set only a server you trust. Tampermonkey may ask for permission for URLs other than `localhost`.
 
 Easy Test+ works with Local Runner 1.x. Transforming submissions and fetching headers need Local Runner 2.0.0 or later.
 
@@ -27,7 +30,7 @@ Easy Test+ works with Local Runner 1.x. Transforming submissions and fetching he
 
 <p><img src="../images/local-runner.png" alt="Server URL setting"><br><sub>The server URL field in the detailed settings.</sub></p>
 
-## API required for your own server
+## API required from the server
 
 - Requests are `POST`ed to the URL in the detailed settings with a JSON body. Respond with JSON and an HTTP status in the 200s.
 - The `mode` of the request selects the operation. For Easy Test+ alone, `list`, `precompile` and `run` are enough.

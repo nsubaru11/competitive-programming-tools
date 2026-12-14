@@ -1,5 +1,5 @@
 import type {Translate} from "@catalog/messages";
-import {languageCatalog, publicRunners, runnerCatalog} from "@catalog/tables";
+import {defaultRunnerOrder, languageCatalog, runnerCatalog} from "@catalog/tables";
 import {builtins, readRunnerOrders, runnerOrder, type RunnerTarget, targetKey} from "@domain/execution/runner-order";
 import {h} from "@ui/element";
 import {endpointForm} from "./endpoint";
@@ -21,7 +21,7 @@ export function createRunnerOrder(value: unknown, translate: Translate, commit: 
 	function populate(key: string): void {
 		language.value = key;
 		editor.replaceChildren(note, list, endpointForm(translate, target => {
-			const current = runnerOrder(orders, key);
+			const current = orderOf(key);
 			if (current.some(item => targetKey(item) === targetKey(target))) return false;
 			if (target.api === "local" && !target.compiler && targets.enabled && targets.url
 				&& URL.canParse(targets.url) && new URL(targets.url).href === target.url) return false;
@@ -36,13 +36,19 @@ export function createRunnerOrder(value: unknown, translate: Translate, commit: 
 		h("h3", {textContent: translate("easyTest.overrides")}), overrides,
 	);
 
+	function orderOf(key: string): readonly RunnerTarget[] {
+		return runnerOrder(orders, key, defaultRunnerOrder(key));
+	}
+
 	function nameOf(kind: RunnerTarget, key: string): string {
 		if (typeof kind !== "string") {
 			const address = kind.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
 			if (kind.api === "local") return address + (kind.compiler ? " · " + kind.compiler : "");
 			const name = kind.api === "judge0" ? "Judge0" : "Compiler Explorer";
-			return publicRunners(key).some(item => targetKey(item) === targetKey(kind)) ? name : name + " · " + address + " · " + kind.compiler;
+			return name + " · " + address + " · " + kind.compiler;
 		}
+		if (kind === "godbolt") return "Compiler Explorer";
+		if (kind === "judge0") return "Judge0";
 		if (kind === "paiza") return "PaizaIO";
 		if (kind === "wandbox") return "Wandbox";
 		if (kind === "local") return targets.host + (targets.enabled ? "" : " (OFF)");
@@ -51,11 +57,15 @@ export function createRunnerOrder(value: unknown, translate: Translate, commit: 
 		return "Pyodide";
 	}
 
-	function visible(key: string, kinds = runnerOrder(orders, key)): RunnerTarget[] {
+	function visible(key: string, kinds = orderOf(key)): RunnerTarget[] {
 		return kinds.filter(kind => {
 			if (kind === "judge") return targets.judge !== null;
+			if (kind === "godbolt" || kind === "judge0") {
+				return runnerCatalog.servers.some(({api, compilers}) => api === kind && compilers[key] !== undefined);
+			}
 			if (kind === "paiza") return runnerCatalog.paiza.languages.some(entry => entry.family === key);
-			if (kind === "browser") return !key || key === "python3" || key === "text";
+			if (kind === "wandbox") return runnerCatalog.wandbox.families.includes(key);
+			if (kind === "browser") return key === "python3" || key === "text";
 			return true;
 		});
 	}
@@ -92,9 +102,7 @@ export function createRunnerOrder(value: unknown, translate: Translate, commit: 
 		reset.hidden = !orders[key];
 		reset.onclick = () => inherit(key);
 		editor.hidden = !key;
-		const options = [...visible(key, builtins), ...publicRunners(key)];
-		const unused = options.filter(kind => !order.some(item => targetKey(item) === targetKey(kind))
-			&& (kind !== "wandbox" || runnerCatalog.wandbox.families.includes(key)));
+		const unused = visible(key, builtins).filter(kind => !order.some(item => targetKey(item) === targetKey(kind)));
 		list.replaceChildren(...[...order, ...unused].map((kind, index) => {
 			const name = nameOf(kind, key);
 			const move = (delta: number) => {
@@ -107,7 +115,7 @@ export function createRunnerOrder(value: unknown, translate: Translate, commit: 
 					onclick() {
 						if (!other) return;
 						// このサイトや言語で表示しない候補の位置は変えない。
-						orders[key] = runnerOrder(orders, key).map(item => item === kind ? other : item === other ? kind : item);
+						orders[key] = orderOf(key).map(item => item === kind ? other : item === other ? kind : item);
 						save();
 						const buttons = list.children[target]?.querySelectorAll("button");
 						const button = buttons?.[delta < 0 ? 0 : 1];
@@ -115,15 +123,15 @@ export function createRunnerOrder(value: unknown, translate: Translate, commit: 
 					},
 				});
 			};
-			const detail = typeof kind !== "string" ? (kind.api === "local" ? translate("easyTest.endpoint") : kind.url) : kind === "wandbox" || kind === "paiza"
-				? translate("easyTest.external") : kind === "browser" ? translate("easyTest.onDevice") : kind === "local"
-				? translate("easyTest.endpoint") : translate("easyTest.customTest");
+			const detail = typeof kind !== "string" ? (kind.api === "local" ? translate("easyTest.addedServer") : kind.url)
+				: kind === "local" ? translate("easyTest.linkedServer") : kind === "judge" ? translate("easyTest.customTest")
+				: kind === "browser" ? translate("easyTest.onDevice") : translate("easyTest.external");
 			const info = h("div", {}, h("strong", {textContent: name}), h("small", {textContent: detail}));
 			if (index >= order.length) {
 				const enable = translate("easyTest.enableRunner");
 				return h("li", {className: "inactive"}, h("span", {className: "rank", textContent: "–"}), info,
 					h("button", {type: "button", textContent: enable, ariaLabel: name + " " + enable, onclick() {
-						orders[key] = [...runnerOrder(orders, key), kind];
+						orders[key] = [...orderOf(key), kind];
 						save();
 					}}));
 			}
@@ -131,7 +139,7 @@ export function createRunnerOrder(value: unknown, translate: Translate, commit: 
 				type: "button", disabled: order.length < 2, textContent: translate("easyTest.exclude"),
 				ariaLabel: name + " " + translate("easyTest.exclude"),
 				onclick() {
-					orders[key] = runnerOrder(orders, key).filter(item => item !== kind);
+					orders[key] = orderOf(key).filter(item => item !== kind);
 					save();
 				},
 			});

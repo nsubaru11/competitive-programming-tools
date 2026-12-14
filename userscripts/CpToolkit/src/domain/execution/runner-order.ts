@@ -1,7 +1,8 @@
 import {isRecordOf, isString} from "@domain/validation/guards";
 
-export const builtins = ["local", "judge", "browser", "paiza", "wandbox"] as const;
+export const builtins = ["local", "judge", "browser", "godbolt", "judge0", "paiza", "wandbox"] as const;
 export type Builtin = typeof builtins[number];
+/** 利用者が URL で追加した実行先。 */
 export type Endpoint = {
 	readonly api: "local" | "judge0" | "godbolt";
 	readonly url: string;
@@ -10,6 +11,9 @@ export type Endpoint = {
 export type RunnerTarget = Builtin | Endpoint;
 export type RunnerOrders = Record<string, readonly RunnerTarget[]>;
 export type RunnerKey = Builtin | `url:${string}`;
+
+/** 保存した指定がすべて読めないときに使う。外したかもしれない外部サービスには送らない。 */
+const FALLBACK: readonly RunnerTarget[] = ["local", "judge", "browser"];
 
 export function targetKey(target: RunnerTarget): RunnerKey {
 	return typeof target === "string" ? target : `url:${target.api}:${target.compiler}:${target.url}`;
@@ -30,24 +34,25 @@ function isTarget(value: unknown): value is RunnerTarget {
 		&& compiler !== undefined && validCompiler(api, compiler);
 }
 
-function isOrder(value: unknown): value is readonly RunnerTarget[] {
-	return Array.isArray(value) && value.length > 0 && value.every(isTarget)
-		&& new Set(value.map(targetKey)).size === value.length;
+function readOrder(value: unknown): readonly RunnerTarget[] {
+	const targets = Array.isArray(value) ? value.filter(isTarget) : [];
+	const unique = [...new Map(targets.map(target => [targetKey(target), target])).values()];
+	return unique.length > 0 ? unique : FALLBACK;
 }
 
+/** 言語ごとに読み、誤った指定があっても、ほかの言語の設定は残す。 */
 export function readRunnerOrders(value: unknown): RunnerOrders | undefined {
 	if (typeof value !== "string") return undefined;
 	try {
 		const parsed: unknown = JSON.parse(value);
-		if (!isRecordOf(isOrder)(parsed)) return undefined;
+		if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return undefined;
 		// 3.6.0 開発版の全言語設定は使わず、言語ごとの指定だけを引き継ぐ。
-		return Object.fromEntries(Object.entries(parsed).filter(([id]) => id !== ""));
+		return Object.fromEntries(Object.entries(parsed).flatMap(([id, order]) => id === "" ? [] : [[id, readOrder(order)]]));
 	} catch {
 		return undefined;
 	}
 }
 
-export function runnerOrder(orders: RunnerOrders, family: string | null): readonly RunnerTarget[] {
-	if (family && Object.hasOwn(orders, family)) return orders[family]!;
-	return family === "python3" || family === "text" ? ["local", "judge", "browser"] : ["local", "judge"];
+export function runnerOrder(orders: RunnerOrders, family: string | null, defaults: readonly RunnerTarget[]): readonly RunnerTarget[] {
+	return family && Object.hasOwn(orders, family) ? orders[family]! : defaults;
 }
