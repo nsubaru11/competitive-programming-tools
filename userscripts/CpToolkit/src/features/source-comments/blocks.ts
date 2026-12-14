@@ -105,7 +105,7 @@ export function createBlockComposer({order, onUnsupported}: ComposerOptions) {
 
 	return {
 		compose,
-		/** 貼り付けか手動の反映をした。以後の書き直しでは、後から登録した内容も付ける。 */
+		/** 貼り付けか手動の反映をした。以後の書き直しでは、後から取れるようになった Local Runner のヘッダーも付ける。 */
 		markApplied(): void {
 			applied = true;
 		},

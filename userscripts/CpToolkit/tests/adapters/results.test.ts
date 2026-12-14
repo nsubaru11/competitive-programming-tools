@@ -65,6 +65,16 @@ describe("AOJ の提出結果", () => {
 		expect((await source.check([pendingOf("after:next")])).finished.size).toBe(0);
 	});
 
+	test("後の提出の判定が先に出ても、前の提出を後から通知する", async () => {
+		const now = Date.now();
+		const records = [record(12, 4, now + 6000), record(11, 5, now)];
+		const source = new AojResultSource(respond(records), new MemoryStore());
+		const first = await source.check([pendingOf("after:1", now), pendingOf("after:2", now + 6000)]);
+		expect([...first.finished.keys()]).toEqual(["after:2"]);
+		records[1] = record(11, 1, now);
+		expect((await source.check([pendingOf("after:1", now)])).finished.get("after:1")).toMatchObject({verdict: "WA"});
+	});
+
 	test("判定中は待ち、記録が現れないまま時間が経ったら諦める", async () => {
 		const now = Date.now();
 		const source = new AojResultSource(respond([record(11, 5, now)]), new MemoryStore());

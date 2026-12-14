@@ -47,7 +47,7 @@ Depending on the site and language, you can choose the linked server, AtCoder cu
 - The list shows the language version and the runner name. For the linked server, it shows the name the server returns.
 - “Automatic” picks the first available runner in priority order. A runner in the browser starts loading its runtime as soon as it is selected.
 - Tests reuse the list. It refreshes when you change languages or return to the window in automatic mode. Choose “Refresh runners” to check again after starting the linked server.
-- To use Wandbox manually, choose “Load Wandbox compilers” and then select a compiler.
+- To use Wandbox manually, choose “Load Wandbox compilers” and then select a compiler. For a language whose priority you have not changed, “Automatic” uses Wandbox only when no other runner is available.
 - A manual choice is saved per site and language. It alone is used, whatever the result. If it is not available, for example because it cannot be reached, nothing runs and you are told. Removing an added URL from the priority list clears that choice and returns to “Automatic”.
 - With “Automatic”, when a runner returns an internal error (such as a failed connection), the run is retried on the other runners on that language’s list until one works. If a different runner supplies the result, “Test & Submit” cancels submission.
 - With “Automatic”, for 10 minutes after an internal error, that runner is tried only when every other one fails. Choose “Refresh runners” to restore the order right away.

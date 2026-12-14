@@ -15,7 +15,7 @@
 
 ### 3.6.0
 
-2026-12-13
+2026-12-14
 
 - 更新時の注意
     - **⚠️ Easy Test+ は、設定を変えなくても、コードと入力を外部のサービス（Compiler Explorer、Judge0、PaizaIO、Wandbox）へ送ります。** 送りたくないサービスは、「Easy Test+ の設定」で言語ごとに外してください。
@@ -54,6 +54,7 @@
     - 連携サーバーが実行先に選ばれているときだけ、編集中のコードを事前にコンパイルするようにしました。
     - JavaScript、TypeScript、Ruby をブラウザ内で実行する環境を追加しました。コードは外部に送りません。「自動」では優先順の最後です（制限は [Easy Test+](docs/features/easy-test.md#実行時の制限)）。
     - ブラウザ内の Python を別のスレッドで動かし、10秒で打ち切るようにしました。無限ループのコードでもページが固まりません。
+    - ブラウザ内の Python で、`open(0)`、`os.read(0)`、`/dev/stdin` から入力を読めない不具合と、`sys.exit` に文字列を渡しても成功と表示される不具合を修正しました。
     - AtCoder Library を使う C++ も Compiler Explorer で実行できます。「自動」では、Boost などの必要なライブラリを持たない実行先は飛ばします。
     - 設定画面の Compiler Explorer、Judge0、PaizaIO、ブラウザ内の Python にも言語の版を表示します。サービスの説明と実行時間の目安は [Easy Test+](docs/features/easy-test.md#実行先のサービス) にあります。
     - 内部エラーで別の実行先に切り替わった場合、全サンプルが正解でも自動提出を止めます。

@@ -10572,6 +10572,7 @@ ${reason}`
 	var SAME_SUBMIT_MS = 5000;
 	var CLOCK_SKEW_MS = 1e4;
 	var GIVE_UP_MS = 3 * 60 * 1000;
+	var REMEMBERED_COUNT = 20;
 
 	function watchSubmits(isSubmit, found, taskName = () => "") {
 		let lastClick = 0;
@@ -10585,11 +10586,11 @@ ${reason}`
 
 	class SubmissionMatcher {
 		state;
-		lastKey;
+		notifiedKey;
 
 		constructor(state, site) {
 			this.state = state;
-			this.lastKey = `result-notifier:${site}:last`;
+			this.notifiedKey = `result-notifier:${site}:notified`;
 		}
 
 		settle(submissions, records, resultOf) {
@@ -10609,31 +10610,32 @@ ${reason}`
 		match(submissions, records) {
 			const oldestFirst = records.toSorted((a, b) => a.id - b.id);
 			const matched = new Map();
-			const last = readStored(this.state, this.lastKey, isNumber, 0);
-			const claimed = new Set();
+			const used = new Set(this.notified());
 			const dropped = [];
 			for (const {id, addedAt} of submissions.toSorted((a, b) => a.addedAt - b.addedAt)) {
-				const record = oldestFirst.find((candidate) => {
-					return (
-						candidate.id > last &&
-						!claimed.has(candidate.id) &&
-						candidate.submittedAt >= addedAt - CLOCK_SKEW_MS
-					);
-				});
+				const record = oldestFirst.find(
+					(candidate) => !used.has(candidate.id) && candidate.submittedAt >= addedAt - CLOCK_SKEW_MS,
+				);
 				if (!record) {
 					if (Date.now() - addedAt > GIVE_UP_MS) dropped.push(id);
 					continue;
 				}
-				claimed.add(record.id);
+				used.add(record.id);
 				matched.set(id, record);
 			}
 			return {matched, dropped};
 		}
 
+		notified() {
+			return readStored(this.state, this.notifiedKey, isArrayOf(isNumber), []);
+		}
+
 		remember(records) {
-			const last = readStored(this.state, this.lastKey, isNumber, 0);
-			const newest = Math.max(last, ...records.map(({id}) => id));
-			if (newest > last) this.state.set(this.lastKey, newest);
+			if (!records.length) return;
+			this.state.set(
+				this.notifiedKey,
+				[...this.notified(), ...records.map(({id}) => id)].slice(-REMEMBERED_COUNT),
+			);
 		}
 	}
 
@@ -11255,19 +11257,28 @@ ${reason}`
 		return result;
 	}
 
+	function toBase64(text) {
+		return btoa(Array.from(new TextEncoder().encode(text), (byte) => String.fromCharCode(byte)).join(""));
+	}
+
+	function fromBase64(value) {
+		if (typeof value !== "string") return "";
+		return new TextDecoder().decode(Uint8Array.from(atob(value.replace(/\s/g, "")), (char) => char.charCodeAt(0)));
+	}
+
 	async function judge0(http, target, language, source, input) {
 		const base = target.url + "/submissions";
 		const options = compilerOptions("judge0", language);
-		const {token} = await request(http, base + "?wait=false", {
+		const {token} = await request(http, base + "?base64_encoded=true&wait=false", {
 			language_id: Number(target.compiler),
-			source_code: source,
-			stdin: input,
+			source_code: toBase64(source),
+			stdin: toBase64(input),
 			...(options !== undefined && {compiler_options: options}),
 		});
 		if (typeof token !== "string" || !/^[\w-]+$/.test(token)) throw new Error("Invalid Judge0 token");
 		for (let attempt = 0; attempt < 60; attempt++) {
 			await sleep(attempt === 0 ? 200 : 750);
-			const result = await request(http, base + "/" + token);
+			const result = await request(http, base + "/" + token + "?base64_encoded=true");
 			const status = result.status;
 			if (!status || typeof status !== "object" || !("id" in status) || typeof status.id !== "number") break;
 			const id = status.id;
@@ -11275,8 +11286,11 @@ ${reason}`
 			return {
 				input,
 				status: id === 3 ? "OK" : id === 5 ? "TLE" : id === 6 ? "CE" : id >= 7 && id <= 12 ? "RE" : "IE",
-				output: String(result.stdout ?? ""),
-				error: String(result.compile_output ?? result.stderr ?? result.message ?? ""),
+				output: fromBase64(result.stdout),
+				error:
+					id === 6
+						? fromBase64(result.compile_output)
+						: fromBase64(result.stderr) || fromBase64(result.message),
 				...(typeof result.memory === "number" && {memory: result.memory}),
 				...(result.time != null &&
 					Number.isFinite(Number(result.time)) && {execTime: Number(result.time) * 1000}),
@@ -11684,12 +11698,24 @@ self.onmessage = async ({data}) => {
 
 	// CpToolkit/src/adapters/runners/pyodide.ts
 	var SETUP_CODE = `
-import contextlib, io, platform, sys
+import contextlib, gc, io, os, platform, sys
+
+__STDIN_PATH = "/tmp/stdin"
+os.remove("/dev/stdin")
+os.symlink(__STDIN_PATH, "/dev/stdin")
 
 @contextlib.contextmanager
 def __redirect_stdin(text):
+  # 前の実行の open(0) は fd 0 を閉じる。実行の途中で閉じられないように先に回収して、つなぎ直す
+  gc.collect()
+  with open(__STDIN_PATH, "wb") as file:
+    file.write(text.encode())
+  descriptor = os.open(__STDIN_PATH, os.O_RDONLY)
+  if descriptor != 0:
+    os.dup2(descriptor, 0)
+    os.close(descriptor)
   previous = sys.stdin
-  sys.stdin = io.TextIOWrapper(io.BytesIO(text.encode()), encoding="utf-8")
+  sys.stdin = open(0, encoding="utf-8", closefd=False)
   try:
     yield sys.stdin
   finally:
@@ -11708,7 +11734,12 @@ def __run(source):
         try:
           exec(compile(source, "Main.py", "exec", dont_inherit=True), namespace)
         except SystemExit as e:
-          __code = e.code
+          # python コマンドと同じく、数値でない値は標準エラーに出して、終了コードを 1 にする
+          if isinstance(e.code, int):
+            __code = int(e.code)
+          elif e.code is not None:
+            print(e.code, file=sys.stderr)
+            __code = 1
 `;
 
 	class PyodideRunnerProvider {
@@ -11946,7 +11977,8 @@ async function execute(source, input) {
 
 	let main;
 	try {
-		main = new Function(...Object.keys(scope), source);
+		// 提出は内側の関数に置く。Node.js と同じく、const process = require("process") のように同じ名前を宣言できる
+		main = new Function(...Object.keys(scope), "return (function () {\n" + source + "\n}).call(exports);");
 	} catch (error) {
 		return {status: "CE", exitCode: "1", error: String(error)};
 	}

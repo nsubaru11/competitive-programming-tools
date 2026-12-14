@@ -4,7 +4,7 @@ import {AtCoderRunnerProvider} from "@adapters/runners/atcoder-custom-test";
 import {PyodideRunnerProvider} from "@adapters/runners/pyodide";
 import {JAVASCRIPT_WORKER_SOURCE} from "@adapters/runners/javascript-worker";
 import {ScriptRunnerProvider} from "@adapters/runners/script-runners";
-import type {RunnerWorker, WorkerRequest, WorkerResponse} from "@adapters/runners/worker-runner";
+import {type RunnerWorker, type WorkerRequest, type WorkerResponse, WorkerThread} from "@adapters/runners/worker-runner";
 import {CrossTabQueue} from "@adapters/runners/serial-queue";
 import {LocalRunnerProvider, PaizaRunnerProvider} from "@adapters/runners/simple-runners";
 import {WandboxRunnerProvider} from "@adapters/runners/wandbox";
@@ -455,6 +455,7 @@ describe("ブラウザ内の JavaScript", () => {
 		["タイマーを待つ", 'setTimeout(() => process.stdout.write("later"), 5);', "later"],
 		["Node.js と同じ形で値を出力する", 'console.log([1, "a"], 10n, {x: -0}, new Set([1]));', "[ 1, 'a' ] 10n { x: -0 } Set(1) { 1 }\n"],
 		["process.exit で打ち切る", 'console.log(1); process.exit(0); console.log(2);', "1\n"],
+		["用意した名前を自分で宣言する", 'const process = require("process");\nconst console = require("util");\nprocess.stdout.write(console.format("%d", process.argv.length));', "2"],
 	])("%s", async (_name, source, output) => {
 		expect(await runScript(source, "1 2\n")).toMatchObject({status: "OK", output});
 	});
@@ -531,12 +532,32 @@ describe("URL で追加した実行先", () => {
 	test("Judge0 の結果を待ち、実行時間をミリ秒に直す", async () => {
 		const http = new FakeHttpClient(({method}) => method === "POST"
 			? {status: 201, text: '{"token":"test"}'}
-			: {status: 200, text: '{"status":{"id":3},"time":"0.012","stdout":"ok"}'});
+			: {status: 200, text: '{"status":{"id":3},"time":"0.012","stdout":"b2s="}'});
 		const runner = (await createEndpointRunner(http, {api: "judge0", url, compiler: "62"}, java))!;
 		expect(http.requests).toHaveLength(0);
 		expect(await runner.run("code", "in", {})).toMatchObject({status: "OK", output: "ok", execTime: 12});
-		expect(JSON.parse(http.requests[0]!.body!)).toEqual({language_id: 62, source_code: "code", stdin: "in"});
-		expect(http.requests[1]?.url).toBe(url + "/submissions/test");
+		expect(JSON.parse(http.requests[0]!.body!)).toEqual({language_id: 62, source_code: "Y29kZQ==", stdin: "aW4="});
+		expect(http.requests.map(request => request.url))
+			.toEqual([url + "/submissions?base64_encoded=true&wait=false", url + "/submissions/test?base64_encoded=true"]);
+	});
+
+	test("Judge0 とは日本語を base64 でやり取りし、警告があっても標準エラーを出す", async () => {
+		const encode = (text: string) => Buffer.from(text).toString("base64");
+		const run = async (body: object) => {
+			const http = new FakeHttpClient(({method}) => method === "POST"
+				? {status: 201, text: '{"token":"test"}'}
+				: {status: 200, text: JSON.stringify(body)});
+			const runner = (await createEndpointRunner(http, {api: "judge0", url, compiler: "62"}, java))!;
+			const result = await runner.run("// 解", "入力", {});
+			expect(JSON.parse(http.requests[0]!.body!)).toMatchObject({source_code: encode("// 解"), stdin: encode("入力")});
+			return result;
+		};
+		// Judge0 の base64 は、60 文字ごとに改行が入る
+		const wrapped = encode("出力".repeat(30)).replace(/.{60}/g, "$&\n");
+		expect(await run({status: {id: 3}, stdout: wrapped, stderr: encode("debug"), compile_output: encode("warning")}))
+			.toMatchObject({status: "OK", output: "出力".repeat(30), error: "debug"});
+		expect(await run({status: {id: 6}, compile_output: encode("error: 値")})).toMatchObject({status: "CE", error: "error: 値"});
+		expect(await run({status: {id: 13}, message: encode("internal")})).toMatchObject({status: "IE", error: "internal"});
 	});
 
 	test("Compiler Explorer に実行を依頼し、標準出力を読む", async () => {
@@ -568,4 +589,20 @@ describe("URL で追加した実行先", () => {
 		expect(await runner.run("code", "in", {})).toMatchObject({status: "OK", output: "ok"});
 		expect(http.requests.map(request => request.url)).toEqual([url, url]);
 	});
+});
+
+test("Wandbox の利用制限を実行時エラーにしない", async () => {
+	const http = new FakeHttpClient(({method}) => method === "POST"
+		? {status: 429, text: '{"error":"busy"}'}
+		: {status: 200, text: '[{"name":"jdk","language":"Java","version":"24","switches":[]}]'});
+	const [runner] = await new WandboxRunnerProvider(http, new MemoryStore()).runnersFor(java);
+	await expect(runner!.run("", "", {})).rejects.toThrow("HTTP 429");
+});
+
+test("処理系の準備中でも応答が途絶えたら破棄する", async () => {
+	let terminated = false;
+	const thread = new WorkerThread({load: {type: "load"}, timeLimitMs: 10, setupLimitMs: 15,
+		create: () => ({onmessage: null, onerror: null, postMessage() {}, terminate() { terminated = true; }})});
+	await expect(thread.preload()).rejects.toThrow("timed out");
+	expect(terminated).toBe(true);
 });

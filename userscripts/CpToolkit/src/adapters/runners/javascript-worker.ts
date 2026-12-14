@@ -213,7 +213,8 @@ async function execute(source, input) {
 
 	let main;
 	try {
-		main = new Function(...Object.keys(scope), source);
+		// 提出は内側の関数に置く。Node.js と同じく、const process = require("process") のように同じ名前を宣言できる
+		main = new Function(...Object.keys(scope), "return (function () {\n" + source + "\n}).call(exports);");
 	} catch (error) {
 		return {status: "CE", exitCode: "1", error: String(error)};
 	}

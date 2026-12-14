@@ -30,24 +30,40 @@ async function request(http: HttpClient, url: string, data?: object): Promise<Re
 	return result as Record<string, unknown>;
 }
 
+/**
+ * Judge0 とは、文字列を base64 にしてやり取りする。base64 でないと、日本語の識別子を含むコンパイルエラーのように
+ * 応答を UTF-8 にできない提出で、結果の代わりに HTTP 400 が返る。
+ */
+function toBase64(text: string): string {
+	return btoa(Array.from(new TextEncoder().encode(text), byte => String.fromCharCode(byte)).join(""));
+}
+
+function fromBase64(value: unknown): string {
+	if (typeof value !== "string") return "";
+	// Judge0 の base64 は改行を含む
+	return new TextDecoder().decode(Uint8Array.from(atob(value.replace(/\s/g, "")), char => char.charCodeAt(0)));
+}
+
 async function judge0(http: HttpClient, target: ServerTarget, language: JudgeLanguage, source: string, input: string): Promise<RunResult> {
 	const base = target.url + "/submissions";
 	const options = compilerOptions("judge0", language);
-	const {token} = await request(http, base + "?wait=false", {
-		language_id: Number(target.compiler), source_code: source, stdin: input,
+	const {token} = await request(http, base + "?base64_encoded=true&wait=false", {
+		language_id: Number(target.compiler), source_code: toBase64(source), stdin: toBase64(input),
 		...(options !== undefined && {compiler_options: options}),
 	});
 	if (typeof token !== "string" || !/^[\w-]+$/.test(token)) throw new Error("Invalid Judge0 token");
 	for (let attempt = 0; attempt < 60; attempt++) {
 		await sleep(attempt === 0 ? 200 : 750);
-		const result = await request(http, base + "/" + token);
+		const result = await request(http, base + "/" + token + "?base64_encoded=true");
 		const status = result.status;
 		if (!status || typeof status !== "object" || !("id" in status) || typeof status.id !== "number") break;
 		const id = status.id;
 		if (id === 1 || id === 2) continue;
 		return {
 			input, status: id === 3 ? "OK" : id === 5 ? "TLE" : id === 6 ? "CE" : id >= 7 && id <= 12 ? "RE" : "IE",
-			output: String(result.stdout ?? ""), error: String(result.compile_output ?? result.stderr ?? result.message ?? ""),
+			// コンパイルの警告は compile_output に入る。実行できたときは、ほかの実行先と同じく標準エラーを出す
+			output: fromBase64(result.stdout),
+			error: id === 6 ? fromBase64(result.compile_output) : fromBase64(result.stderr) || fromBase64(result.message),
 			...(typeof result.memory === "number" && {memory: result.memory}),
 			...(result.time != null && Number.isFinite(Number(result.time)) && {execTime: Number(result.time) * 1000}),
 			...(typeof result.exit_code === "number" && {exitCode: result.exit_code}),

@@ -4,7 +4,7 @@
 import {type KeyValueStore, readStored} from "@application/ports/key-value-store";
 import type {PendingSubmission} from "@application/submission/pending-submissions";
 import type {CheckOutcome, SubmissionResult} from "@application/submission/result-source";
-import {isNumber} from "@domain/validation/guards";
+import {isArrayOf, isNumber} from "@domain/validation/guards";
 import {onSubmitClick} from "./submit-click";
 
 const PREFIX = "after:";
@@ -14,6 +14,8 @@ const SAME_SUBMIT_MS = 5000;
 const CLOCK_SKEW_MS = 10_000;
 /** 提出の記録が現れないまま、この時間が過ぎたら待つのをやめる(提出できなかった場合)。 */
 const GIVE_UP_MS = 3 * 60 * 1000;
+/** 通知した記録の番号を覚える件数。サイトから読む最近の記録の件数より多ければ足りる。 */
+const REMEMBERED_COUNT = 20;
 
 export type SubmissionRecord = {readonly id: number; readonly submittedAt: number};
 
@@ -35,11 +37,11 @@ export function watchSubmits(
 /** 判定を待つ提出と、サイトの記録を対応させる。通知した記録の番号を覚えて、同じ記録を二度使わない。 */
 export class SubmissionMatcher {
 	private readonly state: KeyValueStore;
-	private readonly lastKey: string;
+	private readonly notifiedKey: string;
 
 	constructor(state: KeyValueStore, site: string) {
 		this.state = state;
-		this.lastKey = `result-notifier:${site}:last`;
+		this.notifiedKey = `result-notifier:${site}:notified`;
 	}
 
 	/** 待っている提出を記録と対応させ、判定が出たものを結果にする。resultOf は、判定中なら null を返す。 */
@@ -57,31 +59,34 @@ export class SubmissionMatcher {
 		return {finished, dropped, ok: true};
 	}
 
-	/** 待っている提出を、押した順に、通知した記録より新しい、押した後の記録に古い順で対応させる。 */
+	/**
+	 * 待っている提出を、押した順に、まだ通知していない、押した後の記録に古い順で対応させる。
+	 * 後の提出の判定が先に出ることがあるので、番号の大小では通知済みかを判断しない。
+	 */
 	private match<T extends SubmissionRecord>(submissions: readonly PendingSubmission[], records: readonly T[]): {matched: Map<string, T>; dropped: string[]} {
 		const oldestFirst = records.toSorted((a, b) => a.id - b.id);
 		const matched = new Map<string, T>();
-		const last = readStored(this.state, this.lastKey, isNumber, 0);
-		const claimed = new Set<number>();
+		const used = new Set(this.notified());
 		const dropped: string[] = [];
 		for (const {id, addedAt} of submissions.toSorted((a, b) => a.addedAt - b.addedAt)) {
-			const record = oldestFirst.find((candidate) => {
-				return candidate.id > last && !claimed.has(candidate.id) && candidate.submittedAt >= addedAt - CLOCK_SKEW_MS;
-			});
+			const record = oldestFirst.find((candidate) => !used.has(candidate.id) && candidate.submittedAt >= addedAt - CLOCK_SKEW_MS);
 			if (!record) {
 				if (Date.now() - addedAt > GIVE_UP_MS) dropped.push(id);
 				continue;
 			}
-			claimed.add(record.id);
+			used.add(record.id);
 			matched.set(id, record);
 		}
 		return {matched, dropped};
 	}
 
+	private notified(): readonly number[] {
+		return readStored(this.state, this.notifiedKey, isArrayOf(isNumber), []);
+	}
+
 	/** 判定を通知する記録を覚える。 */
 	private remember(records: readonly SubmissionRecord[]): void {
-		const last = readStored(this.state, this.lastKey, isNumber, 0);
-		const newest = Math.max(last, ...records.map(({id}) => id));
-		if (newest > last) this.state.set(this.lastKey, newest);
+		if (!records.length) return;
+		this.state.set(this.notifiedKey, [...this.notified(), ...records.map(({id}) => id)].slice(-REMEMBERED_COUNT));
 	}
 }

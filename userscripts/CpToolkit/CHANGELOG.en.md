@@ -15,7 +15,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 ### 3.6.0
 
-2026-12-13
+2026-12-14
 
 - Before you update
     - **⚠️ Easy Test+ sends your code and input to external services (Compiler Explorer, Judge0, PaizaIO and Wandbox) without any extra setup.** To keep code away from a service, remove it for each language in “Easy Test+ settings”.
@@ -54,6 +54,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
     - Edited code is precompiled only while the linked server is the selected runner.
     - Added runners for JavaScript, TypeScript and Ruby inside the browser. Code is not sent anywhere. “Automatic” tries them last (see [limits](docs/features/easy-test.en.md#limits)).
     - Python in the browser now runs in a separate thread and is stopped after 10 seconds, so an infinite loop no longer freezes the page.
+    - Fixed Python in the browser failing to read input through `open(0)`, `os.read(0)` or `/dev/stdin`, and reporting success when `sys.exit` was given a string.
     - C++ that uses AtCoder Library now also runs on Compiler Explorer. “Automatic” skips runners without a required library, such as Boost.
     - The settings screen also shows language versions for Compiler Explorer, Judge0, PaizaIO and browser Python. See [Easy Test+](docs/features/easy-test.en.md#services) for the services and typical run times.
     - Automatic submission stops if a retry uses a different runner, even if all samples pass.
