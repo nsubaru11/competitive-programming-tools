@@ -6,6 +6,7 @@ import {type Guard, isArrayOf, isNumber, isObjectOf, isString} from "@domain/val
 import type {CodeRunner, RunnerProvider} from "@application/execution/runner-catalog";
 import {type KeyValueStore, readStored} from "@application/ports/key-value-store";
 import type {HttpClient} from "@application/ports/services";
+import {collectAclFiles, usesBoost} from "./cpp-libraries";
 
 type WandboxCompiler = {
 	readonly name: string;
@@ -43,7 +44,6 @@ const isCompilerCache = isObjectOf<CompilerCache>({
 
 const CACHE_KEY = "easy-test:wandbox-compilers";
 const HOUR_MS = 60 * 60 * 1000;
-const ACL_INCLUDE_PATTERN = /^#\s*include\s*[<"]atcoder\/([^>"]+)[>"]/gm;
 
 class WandboxRunner implements CodeRunner {
 	readonly kind = "wandbox";
@@ -62,9 +62,13 @@ class WandboxRunner implements CodeRunner {
 		this.optimization = compiler.switches.find((item) => item["display-name"] === "Optimization")?.name;
 	}
 
+	supports(sourceCode: string): boolean {
+		return this.compiler.language !== "C++" || !usesBoost(sourceCode);
+	}
+
 	async run(sourceCode: string, input: string, _options: RunOptions): Promise<RunResult> {
 		const usesAcl = this.compiler.language === "C++";
-		const files = usesAcl ? await this.collectAclFiles(sourceCode) : new Map<string, string>();
+		const files = usesAcl ? await collectAclFiles(this.http, sourceCode) : new Map<string, string>();
 		// Wandbox は Java を prog.java として保存するので、public な型はコンパイルできない
 		const code = this.compiler.language === "Java" ? withoutPublicTypes(sourceCode) : sourceCode;
 		const startedAt = Date.now();
@@ -96,19 +100,6 @@ class WandboxRunner implements CodeRunner {
 			output: (body.compiler_output ?? "") + output,
 			error: (body.compiler_error ?? "") + error,
 		};
-	}
-
-	/** C++ の AtCoder Library を、コンパイルに必要なファイルとして集める。 */
-	private async collectAclFiles(source: string, files = new Map<string, string>()): Promise<Map<string, string>> {
-		const paths = [...source.matchAll(ACL_INCLUDE_PATTERN)].map((match) => `atcoder/${match[1]}`);
-		const missing = paths.filter((path) => !files.has(path));
-		const loaded = await Promise.all(missing.map(async (path) => {
-			const response = await this.http.send({url: runnerCatalog.wandbox.aclBaseUrl + path});
-			return [path, response.text] as const;
-		}));
-		for (const [path, code] of loaded) files.set(path, code);
-		for (const [, code] of loaded) await this.collectAclFiles(code, files);
-		return files;
 	}
 }
 

@@ -306,7 +306,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 - **連携サーバー**（[Local Runner](../../local-runner/README.md) など、設定した URL のサーバー）は、コードの変換・実行に使います。Easy Test+ で事前コンパイルが有効で、連携サーバーが実行先に選ばれている場合は、編集中のコードも送ります。
 - **Compiler Explorer・Judge0・PaizaIO・Wandbox** には、Easy Test+ で実行先に選ばれたときにコードと入力を送ります。4つとも既定の優先順に含まれ、内部エラー後の再試行で送ることもあります。「外す」で自動の送信先から除けます。外した実行先も、手動で指定した場合は送ります。Wandbox のコンパイラ一覧は、手動で読み込むとき、自分で保存した優先順に含まれるとき、ほかに使える実行先がないとき、前回の指定を復元するときに取得し、24時間保存します。
 - **自分で追加したサーバー** には、その言語の実行先に選ばれたときにコードと入力を送ります。
-- **jsDelivr** から、解説の数式とコードの表示に使う KaTeX と Prettify、ブラウザでの Python の実行に使う Pyodide、Wandbox の C++ で使う AtCoder Library を、必要なときだけ取得します。
+- **jsDelivr** から、解説の数式とコードの表示に使う KaTeX と Prettify、ブラウザでの Python の実行に使う Pyodide、Compiler Explorer と Wandbox の C++ で使う AtCoder Library を、必要なときだけ取得します。
 - **Easy Test+** は、AOJ では入出力例を取得するために、問題の番号をサンプルの API（judgedat.u-aizu.ac.jp）へ送ります。
 - **提出結果の通知**は、Library Checker では判定の API（v3.api.judge.yosupo.jp）へ提出番号を送って結果を読みます。解答コードや Cookie は送りません。
 - **更新確認**では、導入元の GitHub または Greasy Fork からバージョン情報を取得します。自動確認は1日1回です。解答コードや設定は送信しません。

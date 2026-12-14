@@ -2,6 +2,7 @@ import {createEndpointRunner} from "@adapters/runners/endpoint";
 import {afterEach, beforeEach, describe, expect, test} from "bun:test";
 import {AtCoderRunnerProvider} from "@adapters/runners/atcoder-custom-test";
 import {PyodideRunnerProvider} from "@adapters/runners/pyodide";
+import type {PyodideRequest, PyodideResponse, PyodideWorker} from "@adapters/runners/pyodide-worker";
 import {CrossTabQueue} from "@adapters/runners/serial-queue";
 import {LocalRunnerProvider, PaizaRunnerProvider} from "@adapters/runners/simple-runners";
 import {WandboxRunnerProvider} from "@adapters/runners/wandbox";
@@ -370,53 +371,90 @@ describe("実行環境", () => {
 });
 
 describe("Pyodide", () => {
-	const globals = globalThis as {unsafeWindow?: unknown};
 	const python = {id: "1", label: "Python (CPython 3.13.7)", family: "python3"};
 
-	afterEach(() => {
-		delete globals.unsafeWindow;
-	});
-
-	/** 実行で渡された値を記録する Pyodide の代役。読み込みは failures 回だけ失敗する。 */
-	function fakePyodide(failures: number) {
-		const values = new Map<string, unknown>();
-		const ran: string[] = [];
+	/** 別スレッドの Pyodide の代役。読み込みは failures 回だけ失敗する。hang なら実行の結果を返さない。 */
+	function fakeWorkers(failures: number, hang = false) {
+		const requests: PyodideRequest[] = [];
 		let loads = 0;
-		const api = {
-			globals: {
-				set: (name: string, value: unknown) => values.set(name, value),
-				get: (name: string) => name === "__code" ? null : {getvalue: () => name === "__stdout" ? "out" : ""},
-			},
-			loadPackagesFromImports: async () => undefined,
-			runPythonAsync: async () => undefined,
-			runPython: (code: string) => ran.push(code),
+		let terminated = 0;
+		const create = (): PyodideWorker => {
+			const worker: PyodideWorker = {
+				onmessage: null,
+				onerror: null,
+				terminate: () => void terminated++,
+				postMessage(request) {
+					requests.push(request);
+					const send = (data: PyodideResponse) => queueMicrotask(() => worker.onmessage?.({data}));
+					if (request.type === "load") {
+						send(++loads <= failures ? {type: "failed", error: "network"} : {type: "ready"});
+						return;
+					}
+					send({type: "started"});
+					if (!hang) send({type: "result", status: "OK", exitCode: "0", execTime: 1, output: "out", error: ""});
+				},
+			};
+			return worker;
 		};
-		globals.unsafeWindow = {loadPyodide: async () => {
-			if (++loads <= failures) throw new Error("network");
-			return api;
-		}};
-		const scripts = {loadScript: async () => undefined, loadStylesheet: async () => undefined};
-		return {values, ran, scripts, loads: () => loads};
+		return {create, requests, loads: () => loads, terminated: () => terminated};
 	}
 
-	test("提出のソースを書き換えずに渡して実行する", async () => {
-		const fake = fakePyodide(0);
-		const [runner] = await new PyodideRunnerProvider(fake.scripts).runnersFor(python);
+	async function runnerFor(fake: ReturnType<typeof fakeWorkers>, timeLimitMs?: number) {
+		const [runner] = await new PyodideRunnerProvider(fake.create, timeLimitMs).runnersFor(python);
 		if (!runner) throw new Error("Pyodide was not offered");
+		return runner;
+	}
+
+	test("提出のソースを書き換えずに別スレッドへ渡して実行する", async () => {
+		const fake = fakeWorkers(0);
 		const source = 'from __future__ import annotations\ns = """a\nb"""\nprint(s)\n';
-		expect(await runner.run(source, "1\n", {})).toMatchObject({status: "OK", output: "out"});
-		expect(fake.values.get("__source")).toBe(source);
-		expect(fake.values.get("__stdin")).toBe("1\n");
-		expect(fake.ran).toEqual(["__run(__source)"]);
+		expect(await (await runnerFor(fake)).run(source, "1\n", {})).toMatchObject({status: "OK", output: "out", input: "1\n"});
+		expect(fake.requests.at(-1)).toEqual({type: "run", source, input: "1\n"});
 	});
 
 	test("読み込みに失敗したら、次の実行で読み込み直す", async () => {
-		const fake = fakePyodide(1);
-		const [runner] = await new PyodideRunnerProvider(fake.scripts).runnersFor(python);
-		if (!runner) throw new Error("Pyodide was not offered");
+		const fake = fakeWorkers(1);
+		const runner = await runnerFor(fake);
 		await expect(runner.run("print(1)", "", {})).rejects.toThrow("network");
 		expect(await runner.run("print(1)", "", {})).toMatchObject({status: "OK"});
 		expect(fake.loads()).toBe(2);
+	});
+
+	test("時間内に終わらないコードは、スレッドを終了して TLE にする", async () => {
+		const fake = fakeWorkers(0, true);
+		expect(await (await runnerFor(fake, 5)).run("while True: pass", "", {})).toMatchObject({status: "TLE", execTime: 5});
+		expect(fake.terminated()).toBe(1);
+	});
+});
+
+describe("C++ のライブラリ", () => {
+	const cpp = {id: "1", label: "C++23", family: "cpp"};
+	const url = "https://godbolt.org";
+
+	test("Compiler Explorer には、使う AtCoder Library のヘッダーを添えて送る", async () => {
+		const http = new FakeHttpClient(({url: address, method}) => method === "POST"
+			? {status: 200, text: '{"code":0,"didExecute":true,"stdout":[{"text":"ok"}]}'}
+			: {status: 200, text: address.endsWith("atcoder/dsu") ? '#include "atcoder/dsu.hpp"' : "// body"});
+		const runner = (await createEndpointRunner(http, {api: "godbolt", url, compiler: "g152"}, cpp))!;
+		expect(runner.label).toBe("C++23 (GCC 15.2) [Compiler Explorer godbolt.org]");
+		expect(await runner.run("#include <atcoder/dsu>", "", {})).toMatchObject({status: "OK"});
+		const body = JSON.parse(http.requests.at(-1)!.body!);
+		expect(body.files.map(({filename}: {filename: string}) => filename)).toEqual(["atcoder/dsu", "atcoder/dsu.hpp"]);
+		expect(body.options.userArguments).toBe("-std=gnu++23 -O2 -I.");
+		expect(body.allowStoreCodeDebug).toBe(false);
+	});
+
+	test("ライブラリを持たない実行先は、そのソースを実行できないと答える", async () => {
+		const http = new FakeHttpClient(() => ({status: 200, text: "{}"}));
+		const [godbolt, judge0] = await Promise.all((["godbolt", "judge0"] as const).map(async api =>
+			(await createEndpointRunner(http, {api, url: api === "godbolt" ? url : "https://ce.judge0.com", compiler: api === "godbolt" ? "g152" : "105"}, cpp))!));
+		const [paiza] = await new PaizaRunnerProvider(http).runnersFor(cpp);
+		const supported = (source: string) => [godbolt, judge0, paiza!].map(runner => runner!.supports?.(source));
+		expect(supported("#include <atcoder/all>")).toEqual([true, false, false]);
+		expect(supported("#include <boost/rational.hpp>")).toEqual([false, false, false]);
+		expect(supported("#include <vector>")).toEqual([true, true, true]);
+		const own = (await createEndpointRunner(http, {api: "godbolt", url: "https://ce.example.org", compiler: "g152"}, cpp))!;
+		expect(own.supports?.("#include <boost/rational.hpp>")).toBe(true);
 	});
 });
 

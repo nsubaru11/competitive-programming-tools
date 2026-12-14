@@ -28,6 +28,9 @@ export interface CodeRunner {
 
 	run(sourceCode: string, input: string, options: RunOptions): Promise<RunResult>;
 
+	/** このソースが使うライブラリを持たないなら false。省くと、どのソースも実行できる。 */
+	supports?(sourceCode: string): boolean;
+
 	/** ソースを送らずに実行環境だけを準備する。 */
 	preload?(): Promise<unknown>;
 

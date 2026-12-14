@@ -107,7 +107,7 @@ export function createServices(
 			new LocalRunnerProvider(localRunner),
 			new AtCoderRunnerProvider(site, getJudgeSite),
 			new TextRunnerProvider(),
-			new PyodideRunnerProvider(scripts),
+			new PyodideRunnerProvider(),
 			...runnerCatalog.servers.map(server => new PublicServerRunnerProvider(http, server)),
 			new PaizaRunnerProvider(http),
 			new WandboxRunnerProvider(http, state),

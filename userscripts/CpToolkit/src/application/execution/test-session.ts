@@ -56,8 +56,12 @@ export class TestSession {
 		};
 		// 指定した実行環境を先頭にし、内部エラーになったら自動選択の候補で実行し直す
 		const requested = this.selection.candidates.filter(({id}) => id === runnerId);
-		const candidates = [...requested, ...this.selection.automaticCandidates.filter(({id}) => id !== runnerId)];
-		return this.runners.test(candidates, runnerId, code, testCase, options).finally(() => {
+		const all = [...requested, ...this.selection.automaticCandidates.filter(({id}) => id !== runnerId)];
+		// 使っているライブラリが無い実行先は除く。どれにも無ければ、そのまま試す
+		const supported = all.filter(runner => runner.supports?.(code) !== false);
+		const candidates = supported.length > 0 ? supported : all;
+		const firstId = candidates.some(({id}) => id === runnerId) ? runnerId : candidates[0]?.id ?? runnerId;
+		return this.runners.test(candidates, firstId, code, testCase, options).finally(() => {
 			if (--this.active === 0) this.listener.onBusyChange();
 		});
 	}

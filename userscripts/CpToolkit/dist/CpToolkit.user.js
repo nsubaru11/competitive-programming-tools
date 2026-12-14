@@ -4667,6 +4667,16 @@ ${css}`,
 		return family && Object.hasOwn(orders, family) ? orders[family] : defaults;
 	}
 
+	// CpToolkit/src/application/execution/runner-versions.ts
+	function publicServerAt({api, url}) {
+		return runnerCatalog.servers.find((server) => server.api === api && server.url === url.replace(/\/$/, ""));
+	}
+
+	function endpointVersion(target, family) {
+		const server = publicServerAt(target);
+		return server?.compilers[family] === target.compiler ? server.names[family] : undefined;
+	}
+
 	// CpToolkit/src/features/settings-panel/endpoint.ts
 	function parseEndpoint(raw) {
 		const value = raw.trim();
@@ -4786,6 +4796,14 @@ ${css}`,
 			return "Pyodide";
 		}
 
+		function versionOf(kind, key) {
+			if (typeof kind !== "string") return endpointVersion(kind, key);
+			if (kind === "godbolt" || kind === "judge0")
+				return runnerCatalog.servers.find(({api}) => api === kind)?.names[key];
+			if (kind === "paiza") return runnerCatalog.paiza.languages.find((entry) => entry.family === key)?.label;
+			return kind === "browser" && key === "python3" ? runnerCatalog.pyodide.name : undefined;
+		}
+
 		function visible(key, kinds = orderOf(key)) {
 			return kinds.filter((kind) => {
 				if (kind === "judge") return targets.judge !== null;
@@ -4892,7 +4910,12 @@ ${css}`,
 									: kind === "browser"
 										? translate("easyTest.onDevice")
 										: translate("easyTest.external");
-					const info = h("div", {}, h("strong", {textContent: name}), h("small", {textContent: detail}));
+					const info = h(
+						"div",
+						{},
+						h("strong", {textContent: name}),
+						h("small", {textContent: [versionOf(kind, key), detail].filter(Boolean).join(" · ")}),
+					);
 					if (index >= order.length) {
 						const enable = translate("easyTest.enableRunner");
 						return h(
@@ -10955,6 +10978,44 @@ ${reason}`
 		}
 	}
 
+	// CpToolkit/src/adapters/runners/cpp-libraries.ts
+	var ACL_INCLUDE = /^\s*#\s*include\s*[<"]atcoder\/([^>"]+)[>"]/gm;
+	var BOOST_INCLUDE = /^\s*#\s*include\s*[<"]boost\//m;
+
+	function usesAcl(source) {
+		return source.search(ACL_INCLUDE) >= 0;
+	}
+
+	function usesBoost(source) {
+		return BOOST_INCLUDE.test(source);
+	}
+
+	var loaded = new WeakMap();
+
+	function header(http, path) {
+		const cache = loaded.get(http) ?? new Map();
+		loaded.set(http, cache);
+		let request = cache.get(path);
+		if (!request) {
+			request = http.send({url: runnerCatalog.wandbox.aclBaseUrl + path}).then((response) => {
+				if (response.status >= 300) throw new Error(`HTTP ${response.status}: ${path}`);
+				return response.text;
+			});
+			cache.set(path, request);
+			request.catch(() => cache.delete(path));
+		}
+		return request;
+	}
+
+	async function collectAclFiles(http, source, files = new Map()) {
+		const paths = [...source.matchAll(ACL_INCLUDE)].map((match) => `atcoder/${match[1]}`);
+		const missing = paths.filter((path) => !files.has(path));
+		const found = await Promise.all(missing.map(async (path) => [path, await header(http, path)]));
+		for (const [path, code] of found) files.set(path, code);
+		for (const [, code] of found) await collectAclFiles(http, code, files);
+		return files;
+	}
+
 	// CpToolkit/src/adapters/runners/simple-runners.ts
 	var PAIZA_STATUS_INTERVAL_MS = 1000;
 	var PAIZA_MAX_STATUS_CHECKS = 60;
@@ -10971,6 +11032,10 @@ ${reason}`
 			this.language = language;
 			this.id = `paiza:${language}`;
 			this.label = `${label} [PaizaIO]`;
+		}
+
+		supports(sourceCode) {
+			return this.language !== "cpp" || (!usesAcl(sourceCode) && !usesBoost(sourceCode));
 		}
 
 		async run(sourceCode, input) {
@@ -11189,11 +11254,15 @@ ${reason}`
 
 	async function godbolt(http, target, language, source, input) {
 		const java = language.family === "java";
+		const acl = language.family === "cpp" && usesAcl(source) ? await collectAclFiles(http, source) : null;
+		const options = compilerOptions("godbolt", language) ?? "";
 		const result = await request(http, target.url + "/api/compiler/" + target.compiler + "/compile", {
 			...(java ? {source: "// Main.java", files: [{filename: "Main.java", contents: source}]} : {source}),
+			...(acl && {files: [...acl].map(([filename, contents]) => ({filename, contents}))}),
 			compiler: target.compiler,
+			allowStoreCodeDebug: false,
 			options: {
-				userArguments: java ? "Main.java" : (compilerOptions("godbolt", language) ?? ""),
+				userArguments: java ? "Main.java" : acl ? `${options} -I.` : options,
 				executeParameters: {args: [], stdin: input},
 				compilerOptions: {executorRequest: true},
 				filters: {execute: true},
@@ -11219,7 +11288,11 @@ ${reason}`
 
 	function serverRunner(http, target, language, kind, label) {
 		const run = target.api === "judge0" ? judge0 : godbolt;
-		return {id: kind, kind, label, run: (source, input) => run(http, target, language, source, input)};
+		const supports = (source) =>
+			language.family !== "cpp" ||
+			!publicServerAt(target) ||
+			(!usesBoost(source) && (target.api === "godbolt" || !usesAcl(source)));
+		return {id: kind, kind, label, supports, run: (source, input) => run(http, target, language, source, input)};
 	}
 
 	class PublicServerRunnerProvider {
@@ -11245,13 +11318,11 @@ ${reason}`
 		const {api} = target;
 		if (api !== "local") {
 			const address = target.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
-			return serverRunner(
-				http,
-				{...target, api},
-				language,
-				key,
-				`${SERVER_NAMES[api]} ${target.compiler} [${address}]`,
-			);
+			const name = endpointVersion(target, language.family ?? "");
+			const label = name
+				? `${name} [${SERVER_NAMES[api]} ${address}]`
+				: `${SERVER_NAMES[api]} ${target.compiler} [${address}]`;
+			return serverRunner(http, {...target, api}, language, key, label);
 		}
 		const runners = await new LocalRunnerProvider(new LocalRunnerClient(http, () => target.url)).runnersFor(
 			language,
@@ -11417,7 +11488,52 @@ ${reason}`
 		}
 	}
 
+	// CpToolkit/src/adapters/runners/pyodide-worker.ts
+	var WORKER_SOURCE2 = `
+let pyodide;
+self.onmessage = async ({data}) => {
+	if (data.type === "load") {
+		try {
+			const response = await fetch(data.baseUrl + "pyodide.js", {integrity: data.integrity});
+			importScripts(URL.createObjectURL(await response.blob()));
+			pyodide = await self.loadPyodide({indexURL: data.baseUrl});
+			await pyodide.runPythonAsync(data.setup);
+			self.postMessage({type: "ready"});
+		} catch (error) {
+			self.postMessage({type: "failed", error: String(error)});
+		}
+		return;
+	}
+	try {
+		pyodide.globals.set("__stdin", data.input);
+		pyodide.globals.set("__source", data.source);
+		await pyodide.loadPackagesFromImports(data.source);
+		self.postMessage({type: "started"});
+		const startedAt = Date.now();
+		pyodide.runPython("__run(__source)");
+		const execTime = Date.now() - startedAt;
+		const code = pyodide.globals.get("__code");
+		self.postMessage({
+			type: "result",
+			status: typeof code === "number" && code !== 0 ? "RE" : "OK",
+			exitCode: String(code ?? 0),
+			execTime,
+			output: pyodide.globals.get("__stdout").getvalue(),
+			error: pyodide.globals.get("__stderr").getvalue(),
+		});
+	} catch (error) {
+		self.postMessage({type: "result", status: "RE", exitCode: "-1", error: error.message ?? String(error)});
+	}
+};
+`;
+
+	function createPyodideWorker() {
+		const url = URL.createObjectURL(new Blob([WORKER_SOURCE2], {type: "text/javascript"}));
+		return new Worker(url);
+	}
+
 	// CpToolkit/src/adapters/runners/pyodide.ts
+	var PYODIDE_TIME_LIMIT_MS = 1e4;
 	var SETUP_CODE = `
 import contextlib, io, platform, sys
 
@@ -11450,68 +11566,90 @@ def __run(source):
 		kind = "browser";
 		id = "browser:pyodide";
 		label = `${runnerCatalog.pyodide.name} [Pyodide]`;
-		pyodide = null;
+		worker = null;
 		queue = new SerialQueue();
-		scripts;
+		createWorker;
+		timeLimitMs;
 
-		constructor(scripts) {
-			this.scripts = scripts;
+		constructor(createWorker, timeLimitMs) {
+			this.createWorker = createWorker;
+			this.timeLimitMs = timeLimitMs;
 		}
 
 		run(sourceCode, input) {
 			return this.queue.run(() => this.execute(sourceCode, input));
 		}
 
-		async load() {
-			const {baseUrl, integrity} = runnerCatalog.pyodide;
-			await this.scripts.loadScript({url: `${baseUrl}pyodide.js`, integrity});
-			const pyodide = await pageGlobals().loadPyodide?.({indexURL: baseUrl});
-			if (!pyodide) throw new Error("Pyodide was not loaded.");
-			await pyodide.runPythonAsync(SETUP_CODE);
-			return pyodide;
-		}
-
 		preload() {
-			const loading = (this.pyodide ??= this.load().catch((error) => {
-				if (this.pyodide === loading) this.pyodide = null;
+			const loading = (this.worker ??= this.load().catch((error) => {
+				if (this.worker === loading) this.worker = null;
 				throw error;
 			}));
 			return loading;
 		}
 
-		async execute(sourceCode, input) {
-			const pyodide = await this.preload();
-			pyodide.globals.set("__stdin", input);
-			pyodide.globals.set("__source", sourceCode);
-			const startedAt = Date.now();
+		async load() {
+			const {baseUrl, integrity} = runnerCatalog.pyodide;
+			const worker = this.createWorker();
 			try {
-				await pyodide.loadPackagesFromImports(sourceCode);
-				pyodide.runPython("__run(__source)");
+				await this.exchange(worker, {type: "load", baseUrl, integrity, setup: SETUP_CODE});
 			} catch (error) {
-				return {
-					status: "RE",
-					exitCode: "-1",
-					input,
-					error: error instanceof Error ? error.message : String(error),
-				};
+				worker.terminate();
+				throw error;
 			}
-			const exitCode = pyodide.globals.get("__code");
-			return {
-				status: typeof exitCode === "number" && exitCode !== 0 ? "RE" : "OK",
-				exitCode: String(exitCode ?? 0),
-				execTime: Date.now() - startedAt,
-				input,
-				output: pyodide.globals.get("__stdout").getvalue(),
-				error: pyodide.globals.get("__stderr").getvalue(),
-			};
+			return worker;
+		}
+
+		exchange(worker, request, onStarted) {
+			return new Promise((resolve, reject) => {
+				worker.onerror = ({message}) => reject(new Error(message ?? "Pyodide worker failed"));
+				worker.onmessage = ({data}) => {
+					if (data.type === "started") onStarted?.();
+					else if (data.type === "failed") reject(new Error(data.error));
+					else resolve(data);
+				};
+				worker.postMessage(request);
+			});
+		}
+
+		async execute(sourceCode, input) {
+			const worker = await this.preload();
+			let timer;
+			let timeout;
+			const timedOut = new Promise((resolve) => void (timeout = resolve));
+			const finished = this.exchange(worker, {type: "run", source: sourceCode, input}, () => {
+				timer = setTimeout(() => {
+					worker.terminate();
+					this.worker = null;
+					this.preload().catch(() => {
+						return;
+					});
+					timeout({status: "TLE", input, execTime: this.timeLimitMs});
+				}, this.timeLimitMs);
+			})
+				.then((response) => {
+					if (response.type !== "result") throw new Error("Invalid Pyodide response");
+					const {type: _type, ...result} = response;
+					return {...result, input};
+				})
+				.catch((error) => {
+					worker.terminate();
+					this.worker = null;
+					throw error;
+				});
+			try {
+				return await Promise.race([finished, timedOut]);
+			} finally {
+				clearTimeout(timer);
+			}
 		}
 	}
 
 	class PyodideRunnerProvider {
 		runner;
 
-		constructor(scripts) {
-			this.runner = new PyodideRunner(scripts);
+		constructor(createWorker = createPyodideWorker, timeLimitMs = PYODIDE_TIME_LIMIT_MS) {
+			this.runner = new PyodideRunner(createWorker, timeLimitMs);
 		}
 
 		async runnersFor({family}) {
@@ -11577,7 +11715,6 @@ def __run(source):
 	});
 	var CACHE_KEY2 = "easy-test:wandbox-compilers";
 	var HOUR_MS2 = 60 * 60 * 1000;
-	var ACL_INCLUDE_PATTERN = /^#\s*include\s*[<"]atcoder\/([^>"]+)[>"]/gm;
 
 	class WandboxRunner {
 		kind = "wandbox";
@@ -11596,9 +11733,13 @@ def __run(source):
 			this.optimization = compiler.switches.find((item) => item["display-name"] === "Optimization")?.name;
 		}
 
+		supports(sourceCode) {
+			return this.compiler.language !== "C++" || !usesBoost(sourceCode);
+		}
+
 		async run(sourceCode, input, _options) {
 			const usesAcl = this.compiler.language === "C++";
-			const files = usesAcl ? await this.collectAclFiles(sourceCode) : new Map();
+			const files = usesAcl ? await collectAclFiles(this.http, sourceCode) : new Map();
 			const code = this.compiler.language === "Java" ? withoutPublicTypes(sourceCode) : sourceCode;
 			const startedAt = Date.now();
 			const response = await this.http.send({
@@ -11631,20 +11772,6 @@ def __run(source):
 				output: (body.compiler_output ?? "") + output,
 				error: (body.compiler_error ?? "") + error,
 			};
-		}
-
-		async collectAclFiles(source, files = new Map()) {
-			const paths = [...source.matchAll(ACL_INCLUDE_PATTERN)].map((match) => `atcoder/${match[1]}`);
-			const missing = paths.filter((path) => !files.has(path));
-			const loaded = await Promise.all(
-				missing.map(async (path) => {
-					const response = await this.http.send({url: runnerCatalog.wandbox.aclBaseUrl + path});
-					return [path, response.text];
-				}),
-			);
-			for (const [path, code] of loaded) files.set(path, code);
-			for (const [, code] of loaded) await this.collectAclFiles(code, files);
-			return files;
 		}
 	}
 
@@ -13028,7 +13155,7 @@ ${inner}
 				new LocalRunnerProvider(localRunner2),
 				new AtCoderRunnerProvider(site, getJudgeSite),
 				new TextRunnerProvider(),
-				new PyodideRunnerProvider(scripts),
+				new PyodideRunnerProvider(),
 				...runnerCatalog.servers.map((server) => new PublicServerRunnerProvider(http, server)),
 				new PaizaRunnerProvider(http),
 				new WandboxRunnerProvider(http, state),
@@ -13491,8 +13618,11 @@ ${inner}
 				...extra,
 			};
 			const requested = this.selection.candidates.filter(({id}) => id === runnerId);
-			const candidates = [...requested, ...this.selection.automaticCandidates.filter(({id}) => id !== runnerId)];
-			return this.runners.test(candidates, runnerId, code, testCase, options).finally(() => {
+			const all = [...requested, ...this.selection.automaticCandidates.filter(({id}) => id !== runnerId)];
+			const supported = all.filter((runner) => runner.supports?.(code) !== false);
+			const candidates = supported.length > 0 ? supported : all;
+			const firstId = candidates.some(({id}) => id === runnerId) ? runnerId : (candidates[0]?.id ?? runnerId);
+			return this.runners.test(candidates, firstId, code, testCase, options).finally(() => {
 				if (--this.active === 0) this.listener.onBusyChange();
 			});
 		}

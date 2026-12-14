@@ -2,9 +2,11 @@ import {sleep} from "@atcoder-tools/shared";
 import {type PublicServer, runnerCatalog} from "@catalog/tables";
 import {LocalRunnerClient} from "@application/execution/local-runner";
 import type {CodeRunner, RunnerProvider} from "@application/execution/runner-catalog";
+import {endpointVersion, publicServerAt} from "@application/execution/runner-versions";
 import type {HttpClient} from "@application/ports/services";
 import type {JudgeLanguage, RunResult} from "@domain/execution/result";
 import {type Endpoint, type RunnerKey, SERVER_NAMES, targetKey} from "@domain/execution/runner-order";
+import {collectAclFiles, usesAcl, usesBoost} from "./cpp-libraries";
 import {LocalRunnerProvider} from "./simple-runners";
 
 const TIMEOUT = 30_000;
@@ -64,12 +66,18 @@ function lines(value: unknown): string {
 
 async function godbolt(http: HttpClient, target: ServerTarget, language: JudgeLanguage, source: string, input: string): Promise<RunResult> {
 	const java = language.family === "java";
+	// Compiler Explorer には AtCoder Library が無いので、使うヘッダーをソースと一緒に送る
+	const acl = language.family === "cpp" && usesAcl(source) ? await collectAclFiles(http, source) : null;
+	const options = compilerOptions("godbolt", language) ?? "";
 	const result = await request(http, target.url + "/api/compiler/" + target.compiler + "/compile", {
 		// Java は既定の example.java に公開クラスを置けない。元のソースは別ファイルとして渡す。
 		...(java ? {source: "// Main.java", files: [{filename: "Main.java", contents: source}]} : {source}),
+		...(acl && {files: [...acl].map(([filename, contents]) => ({filename, contents}))}),
 		compiler: target.compiler,
+		// 不具合の調査用にソースを残す設定は使わない
+		allowStoreCodeDebug: false,
 		options: {
-			userArguments: java ? "Main.java" : compilerOptions("godbolt", language) ?? "",
+			userArguments: java ? "Main.java" : acl ? `${options} -I.` : options,
 			executeParameters: {args: [], stdin: input}, compilerOptions: {executorRequest: true}, filters: {execute: true},
 		},
 	});
@@ -87,7 +95,11 @@ async function godbolt(http: HttpClient, target: ServerTarget, language: JudgeLa
 
 function serverRunner(http: HttpClient, target: ServerTarget, language: JudgeLanguage, kind: RunnerKey, label: string): CodeRunner {
 	const run = target.api === "judge0" ? judge0 : godbolt;
-	return {id: kind, kind, label, run: (source, input) => run(http, target, language, source, input)};
+	// Boost は、Compiler Explorer では 30 秒を超えることがあり、Judge0 には無い。AtCoder Library は Judge0 に無い
+	// 自分で追加したサーバーの中身は分からないので、公開サーバーだけに当てはめる
+	const supports = (source: string): boolean => language.family !== "cpp" || !publicServerAt(target)
+		|| (!usesBoost(source) && (target.api === "godbolt" || !usesAcl(source)));
+	return {id: kind, kind, label, supports, run: (source, input) => run(http, target, language, source, input)};
 }
 
 /** 追加の操作なしで使える公開サーバー。言語ごとに1つの実行先になる。 */
@@ -118,7 +130,9 @@ export async function createEndpointRunner(http: HttpClient, target: Endpoint, l
 	const {api} = target;
 	if (api !== "local") {
 		const address = target.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
-		return serverRunner(http, {...target, api}, language, key, `${SERVER_NAMES[api]} ${target.compiler} [${address}]`);
+		const name = endpointVersion(target, language.family ?? "");
+		const label = name ? `${name} [${SERVER_NAMES[api]} ${address}]` : `${SERVER_NAMES[api]} ${target.compiler} [${address}]`;
+		return serverRunner(http, {...target, api}, language, key, label);
 	}
 	const runners = await new LocalRunnerProvider(new LocalRunnerClient(http, () => target.url)).runnersFor(language);
 	const runner = target.compiler ? runners.find(item => item.id === "local:" + target.compiler) : runners[0];

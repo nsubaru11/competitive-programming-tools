@@ -1,9 +1,11 @@
 import {runnerCatalog} from "@catalog/tables";
 import type {JudgeLanguage, RunResult} from "@domain/execution/result";
 import type {CodeRunner, RunnerProvider} from "@application/execution/runner-catalog";
-import type {ScriptLoader} from "@application/ports/services";
-import {pageGlobals, type PyodideApi} from "@adapters/page/globals";
+import {createPyodideWorker, type PyodideRequest, type PyodideResponse, type PyodideWorker} from "./pyodide-worker";
 import {SerialQueue} from "./serial-queue";
+
+/** 提出のコードを打ち切るまでの時間。読み込みとパッケージの取得は含めない。 */
+export const PYODIDE_TIME_LIMIT_MS = 10_000;
 
 // 標準入力の差し替えは contextlib の非公開クラスを使わずに書く。
 // sys.stdin.buffer で読む提出もあるので、バイト列の層を持つ TextIOWrapper にする。
@@ -39,64 +41,89 @@ class PyodideRunner implements CodeRunner {
 	readonly kind = "browser";
 	readonly id = "browser:pyodide";
 	readonly label = `${runnerCatalog.pyodide.name} [Pyodide]`;
-	private pyodide: Promise<PyodideApi> | null = null;
+	private worker: Promise<PyodideWorker> | null = null;
 	private readonly queue = new SerialQueue();
-	private readonly scripts: ScriptLoader;
+	private readonly createWorker: () => PyodideWorker;
+	private readonly timeLimitMs: number;
 
-	constructor(scripts: ScriptLoader) {
-		this.scripts = scripts;
+	constructor(createWorker: () => PyodideWorker, timeLimitMs: number) {
+		this.createWorker = createWorker;
+		this.timeLimitMs = timeLimitMs;
 	}
 
 	run(sourceCode: string, input: string): Promise<RunResult> {
 		return this.queue.run(() => this.execute(sourceCode, input));
 	}
 
-	private async load(): Promise<PyodideApi> {
-		const {baseUrl, integrity} = runnerCatalog.pyodide;
-		await this.scripts.loadScript({url: `${baseUrl}pyodide.js`, integrity});
-		const pyodide = await pageGlobals().loadPyodide?.({indexURL: baseUrl});
-		if (!pyodide) throw new Error("Pyodide was not loaded.");
-		await pyodide.runPythonAsync(SETUP_CODE);
-		return pyodide;
-	}
-
-	preload(): Promise<PyodideApi> {
+	preload(): Promise<PyodideWorker> {
 		// 読み込みに失敗したら覚えずに、次の実行で読み込み直す。一時的な通信の失敗から戻れるようにする。
-		const loading = this.pyodide ??= this.load().catch((error: unknown) => {
-			if (this.pyodide === loading) this.pyodide = null;
+		const loading = this.worker ??= this.load().catch((error: unknown) => {
+			if (this.worker === loading) this.worker = null;
 			throw error;
 		});
 		return loading;
 	}
 
-	private async execute(sourceCode: string, input: string): Promise<RunResult> {
-		const pyodide = await this.preload();
-		pyodide.globals.set("__stdin", input);
-		pyodide.globals.set("__source", sourceCode);
-		const startedAt = Date.now();
+	private async load(): Promise<PyodideWorker> {
+		const {baseUrl, integrity} = runnerCatalog.pyodide;
+		const worker = this.createWorker();
 		try {
-			await pyodide.loadPackagesFromImports(sourceCode);
-			pyodide.runPython("__run(__source)");
+			await this.exchange(worker, {type: "load", baseUrl, integrity, setup: SETUP_CODE});
 		} catch (error) {
-			return {status: "RE", exitCode: "-1", input, error: error instanceof Error ? error.message : String(error)};
+			worker.terminate();
+			throw error;
 		}
-		const exitCode = pyodide.globals.get("__code");
-		return {
-			status: typeof exitCode === "number" && exitCode !== 0 ? "RE" : "OK",
-			exitCode: String(exitCode ?? 0),
-			execTime: Date.now() - startedAt,
-			input,
-			output: pyodide.globals.get("__stdout").getvalue(),
-			error: pyodide.globals.get("__stderr").getvalue(),
-		};
+		return worker;
+	}
+
+	/** 指示を送り、読み込みの完了か実行の結果を待つ。 */
+	private exchange(worker: PyodideWorker, request: PyodideRequest, onStarted?: () => void): Promise<PyodideResponse> {
+		return new Promise((resolve, reject) => {
+			worker.onerror = ({message}) => reject(new Error(message ?? "Pyodide worker failed"));
+			worker.onmessage = ({data}) => {
+				if (data.type === "started") onStarted?.();
+				else if (data.type === "failed") reject(new Error(data.error));
+				else resolve(data);
+			};
+			worker.postMessage(request);
+		});
+	}
+
+	private async execute(sourceCode: string, input: string): Promise<RunResult> {
+		const worker = await this.preload();
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		let timeout!: (result: RunResult) => void;
+		const timedOut = new Promise<RunResult>(resolve => void (timeout = resolve));
+		const finished = this.exchange(worker, {type: "run", source: sourceCode, input}, () => {
+			timer = setTimeout(() => {
+				// 止まらないコードは、スレッドごと終了する。次の実行の準備を始めておく
+				worker.terminate();
+				this.worker = null;
+				void this.preload().catch(() => undefined);
+				timeout({status: "TLE", input, execTime: this.timeLimitMs});
+			}, this.timeLimitMs);
+		}).then((response): RunResult => {
+			if (response.type !== "result") throw new Error("Invalid Pyodide response");
+			const {type: _type, ...result} = response;
+			return {...result, input};
+		}).catch((error: unknown) => {
+			worker.terminate();
+			this.worker = null;
+			throw error;
+		});
+		try {
+			return await Promise.race([finished, timedOut]);
+		} finally {
+			clearTimeout(timer);
+		}
 	}
 }
 
 export class PyodideRunnerProvider implements RunnerProvider {
 	private readonly runner: PyodideRunner;
 
-	constructor(scripts: ScriptLoader) {
-		this.runner = new PyodideRunner(scripts);
+	constructor(createWorker: () => PyodideWorker = createPyodideWorker, timeLimitMs = PYODIDE_TIME_LIMIT_MS) {
+		this.runner = new PyodideRunner(createWorker, timeLimitMs);
 	}
 
 	async runnersFor({family}: JudgeLanguage): Promise<readonly CodeRunner[]> {

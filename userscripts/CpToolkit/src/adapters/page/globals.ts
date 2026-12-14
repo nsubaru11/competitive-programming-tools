@@ -65,17 +65,6 @@ type JQueryObject = {
 	data(key: string): {doc: {setValue(value: string): void}};
 };
 
-export type PyodideApi = {
-	globals: {
-		set(name: string, value: unknown): void;
-		get(name: "__code"): unknown;
-		get(name: "__stdout" | "__stderr"): {getvalue(): string};
-	};
-	loadPackagesFromImports(code: string): Promise<void>;
-	runPythonAsync(code: string): Promise<void>;
-	runPython(code: string): void;
-};
-
 export type RatingEntry = {
 	readonly ContestName: string;
 	readonly EndTime: number;
@@ -105,7 +94,6 @@ export type PageGlobals = {
 	getSourceCode?: () => string;
 	renderMathInElement?: (target: Element, options: object) => void;
 	PR?: {prettyPrint(): void};
-	loadPyodide?: (options: {indexURL: string}) => Promise<PyodideApi>;
 };
 
 export function pageGlobals(): PageGlobals {

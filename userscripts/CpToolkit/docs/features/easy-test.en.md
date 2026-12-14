@@ -53,6 +53,48 @@ Depending on the site and language, you can choose the linked server, AtCoder cu
 - For 10 minutes, a runner that returned an internal error is tried only when every other one fails, and a manual choice of it is set aside. Choose it again or choose “Refresh runners” to use it right away.
 - AtCoder custom tests run one at a time. In browsers with Web Locks, tests started in other tabs also wait their turn.
 
+### Services
+
+| Runner              | What it is                                      | How your code is handled, and terms                                                                                                                  |
+|---------------------|-------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
+| AtCoder custom test | AtCoder’s own run feature                       | Sent to AtCoder                                                                                                                                      |
+| Pyodide             | Python running inside the browser               | Not sent anywhere. Pyodide itself is loaded from [jsDelivr](https://www.jsdelivr.com/)                                                               |
+| Compiler Explorer   | A site for inspecting compiler output           | Source is usually deleted within minutes, and keeping it for diagnostics is turned off ([privacy policy](https://godbolt.org/#privacy))             |
+| Judge0              | Public server of a judge API (ce.judge0.com)    | No published retention period or terms                                                                                                               |
+| PaizaIO             | paiza’s online execution environment            | Its [terms](https://paiza.jp/guide/kiyaku.html) allow private use only, forbid commercial use, and target people living in Japan                    |
+| Wandbox             | An online compiler run by an individual         | Its [FAQ](https://github.com/melpon/wandbox#readme) allows course and commercial use with per-IP limits. Handling of source is not published        |
+| Linked server       | A server you provide                            | Sent to the URL you set                                                                                                                              |
+
+### Versions and typical run time
+
+Times are for one run of a program that reads and prints one integer (December 14, 2026). They vary with server load, and runs from the browser can take longer because requests are queued.
+
+| Language   | AtCoder    | Compiler Explorer | PaizaIO               | Judge0             |
+|------------|------------|-------------------|-----------------------|--------------------|
+| C          | GCC 14.2   | GCC 14.2 (0.8 s)  | Clang 14 (1.1 s)      | GCC 14.1 (3.1 s)   |
+| C++        | GCC 15.2   | GCC 15.2 (0.8 s)  | Clang 18, C++20 (3.2 s) | GCC 14.1 (4.7 s) |
+| Java       | 24         | 24 (1.2 s)        | 18 (1.6 s)            | 17 (2.0 s)         |
+| Python     | 3.13       | 3.13 (0.4 s)      | 3.11 (1.1 s)          | 3.13 (2.0 s)       |
+| Rust       | 1.89       | 1.89 (0.8 s)      | 1.75 (1.9 s)          | 1.85 (3.1 s)       |
+| Go         | 1.25       | 1.25 (12.8 s)     | 1.19 (1.1 s)          | 1.23 (5.4 s)       |
+| C#         | .NET 9     | .NET 9 (1.1 s)    | Mono 6.8 (1.1 s)      | Mono 6.6 (1.9 s)   |
+| JavaScript | Node.js 22 | —                 | Node.js 16 (1.1 s)    | Node.js 22 (2.1 s) |
+| TypeScript | 5.9        | —                 | —                     | 5.6 (4.3 s)        |
+| Kotlin     | 2.2        | 2.2 (1.2 s)       | 1.7 (5.3 s)           | 2.1 (6.4 s)        |
+| Ruby       | 3.4        | 3.4 (0.7 s)       | 3.1 (1.1 s)           | 2.7 (0.9 s)        |
+
+- AtCoder custom test takes about 2.3 seconds per run.
+- Pyodide is Python 3.13 and takes under 0.1 seconds per run once loaded.
+- Wandbox takes about 3 seconds for Python and 6 to 60 seconds for many other languages.
+- Versions of the other languages Judge0 and PaizaIO support are shown in the runner list and the settings screen.
+
+### Limits
+
+- Python in the browser is stopped after 10 seconds with `TLE`.
+- For C++ that uses AtCoder Library, the headers are sent along to Compiler Explorer and Wandbox; Judge0 and PaizaIO are not used.
+- C++ that uses Boost runs on the AtCoder custom test or the linked server. On sites where neither is available, it may fail to compile.
+- The same applies when a runner you chose manually lacks a library; “Test & Submit” is not canceled in that case. Servers you added are used as they are.
+
 ### Automatic runner priority
 
 1. Choose “Easy Test+ settings” at the bottom right of the panel, or open the feature’s options under the relevant site in CP Toolkit settings.

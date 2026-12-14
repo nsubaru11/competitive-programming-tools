@@ -455,6 +455,16 @@ describe("TestSession", () => {
 		expect(shown.at(-1)).toBe("local:java");
 	});
 
+	test("使っているライブラリが無い実行先は飛ばし、切り替えの扱いにしない", async () => {
+		const without: CodeRunner = {...runner("local:a", "local"), supports: source => !source.includes("boost")};
+		const {catalog, selection, view} = setup([without, runner("atcoder:1", "judge")]);
+		await selection.refresh(view);
+		const session = new TestSession(catalog, selection, {onBusyChange() {}, onSubmitChange() {}});
+		const used = async (code: string) => session.start(testCase, code, "local:a", undefined, {});
+		expect(await used("boost")).toMatchObject({runnerLabel: "atcoder:1", switched: false});
+		expect(await used("plain")).toMatchObject({runnerLabel: "local:a", switched: false});
+	});
+
 	test("内部エラーなら、上限の回数より多くても動く実行先が見つかるまで試す", async () => {
 		const calls: string[] = [];
 		const failing = (id: string, kind: CodeRunner["kind"]): CodeRunner => ({...runner(id, kind), async run() {

@@ -3,6 +3,7 @@ import {runnerCatalog} from "@catalog/tables";
 import type {JudgeLanguage, RunOptions, RunResult} from "@domain/execution/result";
 import type {LocalRunnerClient} from "@application/execution/local-runner";
 import {orderLocalCompilers} from "@application/execution/local-languages";
+import {usesAcl, usesBoost} from "./cpp-libraries";
 import type {CodeRunner, RunnerProvider} from "@application/execution/runner-catalog";
 import type {HttpClient} from "@application/ports/services";
 
@@ -36,6 +37,11 @@ class PaizaRunner implements CodeRunner {
 		this.language = language;
 		this.id = `paiza:${language}`;
 		this.label = `${label} [PaizaIO]`;
+	}
+
+	supports(sourceCode: string): boolean {
+		// AtCoder Library と Boost は入っていない
+		return this.language !== "cpp" || (!usesAcl(sourceCode) && !usesBoost(sourceCode));
 	}
 
 	async run(sourceCode: string, input: string): Promise<RunResult> {

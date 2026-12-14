@@ -191,7 +191,7 @@ AOJ の入出力例の API(`judgedat.u-aizu.ac.jp`)は、`data/judges/aoj.yaml` 
 
 Library Checker の判定の API は表示中のサイトとは別のホストにあるので、`data/judges/library-checker.yaml` の `connect` に書きます。「提出結果の通知」を ON にしていれば（このサイトでは既定で OFF）、提出のたびに使います。送るのは提出番号だけで、Cookie は付けません。
 
-ページの文脈で動くライブラリ(KaTeX、Prettify、Pyodide)は `data/libraries.yaml` と `data/runners.yaml` に置き、npm の版番号か GitHub のコミットの SHA で固定して、integrity で検証します。読み込んだ先でさらに別のファイルを検証なしで読むもの(Prettify の `run_prettify.js` など)は使いません。Pyodide は AtCoder と同じ Python の版の系列から選びます。
+ページで読み込むライブラリ(KaTeX、Prettify)と、別スレッド(Web Worker)で読み込む Pyodide は `data/libraries.yaml` と `data/runners.yaml` に置き、npm の版番号か GitHub のコミットの SHA で固定して、integrity で検証します。読み込んだ先でさらに別のファイルを検証なしで読むもの(Prettify の `run_prettify.js` など)は使いません。Pyodide は AtCoder と同じ Python の版の系列から選びます。
 
 ### 更新の確認
 
