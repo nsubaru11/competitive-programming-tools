@@ -1,5 +1,5 @@
 import {sleep} from "@atcoder-tools/shared";
-import {languageCatalog, type PublicServer, runnerCatalog} from "@catalog/tables";
+import {type PublicServer, runnerCatalog} from "@catalog/tables";
 import {LocalRunnerClient} from "@application/execution/local-runner";
 import type {CodeRunner, RunnerProvider} from "@application/execution/runner-catalog";
 import type {HttpClient} from "@application/ports/services";
@@ -101,10 +101,10 @@ export class PublicServerRunnerProvider implements RunnerProvider {
 	}
 
 	async runnersFor(language: JudgeLanguage): Promise<readonly CodeRunner[]> {
-		const {api, url, compilers} = this.server;
+		const {api, url, compilers, names} = this.server;
 		const compiler = compilers[language.family ?? ""];
 		if (!compiler) return [];
-		const name = languageCatalog.families.find(({id}) => id === language.family)?.name ?? language.label;
+		const name = names[language.family ?? ""] ?? language.label;
 		return [serverRunner(this.http, {api, url, compiler}, language, api, `${name} [${SERVER_NAMES[api]}]`)];
 	}
 }

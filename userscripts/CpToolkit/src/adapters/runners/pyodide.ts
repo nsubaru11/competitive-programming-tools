@@ -38,7 +38,7 @@ def __run(source):
 class PyodideRunner implements CodeRunner {
 	readonly kind = "browser";
 	readonly id = "browser:pyodide";
-	readonly label = "Python3 [Pyodide]";
+	readonly label = `${runnerCatalog.pyodide.name} [Pyodide]`;
 	private pyodide: Promise<PyodideApi> | null = null;
 	private readonly queue = new SerialQueue();
 	private readonly scripts: ScriptLoader;

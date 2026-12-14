@@ -26,6 +26,8 @@ export type PublicServer = {
 	readonly url: string;
 	readonly options: Readonly<Record<string, string | undefined>>;
 	readonly compilers: Readonly<Record<string, string | undefined>>;
+	/** 選択欄に出す言語の版。compilers と同じ family を持つ。 */
+	readonly names: Readonly<Record<string, string | undefined>>;
 };
 
 export type RunnerCatalog = {
@@ -45,7 +47,7 @@ export type RunnerCatalog = {
 		readonly cacheHours: number;
 		readonly aclBaseUrl: string;
 	};
-	readonly pyodide: {readonly baseUrl: string; readonly integrity: string};
+	readonly pyodide: {readonly name: string; readonly baseUrl: string; readonly integrity: string};
 };
 
 export type StatementCatalog = {

@@ -44,6 +44,7 @@ Easy Test+ is based on [AtCoder Easy Test v2](https://greasyfork.org/scripts/433
 
 Depending on the site and language, you can choose the linked server, AtCoder custom tests, Python in the browser, Compiler Explorer, Judge0, PaizaIO, Wandbox and others. C++ on Wandbox supports AtCoder Library.
 
+- The list shows the language version and the runner name. For the linked server, it shows the name the server returns.
 - “Automatic” picks the first available runner in priority order. Browser Python starts loading Pyodide as soon as it is selected.
 - Tests reuse the list. It refreshes when you change languages or return to the window in automatic mode. Choose “Refresh runners” to check again after starting the linked server.
 - To use Wandbox manually, choose “Load Wandbox compilers” and then select a compiler.

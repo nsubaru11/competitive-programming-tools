@@ -2641,6 +2641,43 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 					scala: "112",
 					swift: "83",
 				},
+				names: {
+					c: "C23 (GCC 14.1)",
+					cpp: "C++23 (GCC 14.1)",
+					csharp: "C# (Mono 6.6)",
+					java: "Java 17",
+					python3: "Python 3.13",
+					python2: "Python 2.7",
+					javascript: "JavaScript (Node.js 22)",
+					typescript: "TypeScript 5.6",
+					rust: "Rust 1.85",
+					go: "Go 1.23",
+					kotlin: "Kotlin 2.1",
+					ruby: "Ruby 2.7",
+					bash: "Bash 5.0",
+					basic: "BASIC (FreeBASIC 1.07)",
+					clojure: "Clojure 1.10",
+					cobol: "COBOL (GnuCOBOL 2.2)",
+					lisp: "Common Lisp (SBCL 2.0)",
+					dart: "Dart 2.19",
+					d: "D (DMD 2.089)",
+					elixir: "Elixir 1.9",
+					erlang: "Erlang (OTP 22)",
+					fsharp: "F# (.NET Core 3.1)",
+					fortran: "Fortran (GFortran 9.2)",
+					haskell: "Haskell (GHC 8.8)",
+					lua: "Lua 5.3",
+					"objective-c": "Objective-C (Clang 7.0)",
+					ocaml: "OCaml 4.09",
+					octave: "Octave 5.1",
+					pascal: "Pascal (FPC 3.0)",
+					perl: "Perl 5.28",
+					php: "PHP 8.3",
+					prolog: "Prolog (GNU Prolog 1.4)",
+					r: "R 4.4",
+					scala: "Scala 3.4",
+					swift: "Swift 5.2",
+				},
 			},
 			{
 				api: "godbolt",
@@ -2661,6 +2698,17 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 					ruby: "ruby347",
 					rust: "r1890",
 				},
+				names: {
+					c: "C23 (GCC 14.2)",
+					cpp: "C++23 (GCC 15.2)",
+					csharp: "C# (.NET 9.0)",
+					go: "Go 1.25",
+					java: "Java 24",
+					kotlin: "Kotlin 2.2",
+					python3: "Python 3.13",
+					ruby: "Ruby 3.4",
+					rust: "Rust 1.89",
+				},
 			},
 		],
 		paiza: {
@@ -2669,127 +2717,127 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 				{
 					family: "c",
 					language: "c",
-					label: "C (C17 / Clang)",
+					label: "C17 (Clang 14)",
 				},
 				{
 					family: "cpp",
 					language: "cpp",
-					label: "C++",
+					label: "C++20 (Clang 18)",
 				},
 				{
 					family: "java",
 					language: "java",
-					label: "Java",
+					label: "Java 18",
 				},
 				{
 					family: "go",
 					language: "go",
-					label: "Go",
+					label: "Go 1.19",
 				},
 				{
 					family: "csharp",
 					language: "csharp",
-					label: "C#",
+					label: "C# (Mono 6.8)",
 				},
 				{
 					family: "python3",
 					language: "python3",
-					label: "Python3",
+					label: "Python 3.11",
 				},
 				{
 					family: "bash",
 					language: "bash",
-					label: "Bash",
+					label: "Bash 5.2",
 				},
 				{
 					family: "clojure",
 					language: "clojure",
-					label: "Clojure",
+					label: "Clojure 1.11",
 				},
 				{
 					family: "d",
 					language: "d",
-					label: "D (LDC)",
+					label: "D (LDC, D 2.097)",
 				},
 				{
 					family: "erlang",
 					language: "erlang",
-					label: "Erlang",
+					label: "Erlang (OTP 25)",
 				},
 				{
 					family: "elixir",
 					language: "elixir",
-					label: "Elixir",
+					label: "Elixir 1.12",
 				},
 				{
 					family: "fsharp",
 					language: "fsharp",
-					label: "F# (Interactive)",
+					label: "F# (Interactive, Mono 6.8)",
 				},
 				{
 					family: "haskell",
 					language: "haskell",
-					label: "Haskell",
+					label: "Haskell (GHC 9.4)",
 				},
 				{
 					family: "javascript",
 					language: "javascript",
-					label: "JavaScript",
+					label: "JavaScript (Node.js 16)",
 				},
 				{
 					family: "kotlin",
 					language: "kotlin",
-					label: "Kotlin",
+					label: "Kotlin 1.7",
 				},
 				{
 					family: "objective-c",
 					language: "objective-c",
-					label: "Objective-C",
+					label: "Objective-C (GCC 13.3)",
 				},
 				{
 					family: "perl",
 					language: "perl",
-					label: "Perl",
+					label: "Perl 5.38",
 				},
 				{
 					family: "php",
 					language: "php",
-					label: "PHP",
+					label: "PHP 8.1",
 				},
 				{
 					family: "ruby",
 					language: "ruby",
-					label: "Ruby",
+					label: "Ruby 3.1",
 				},
 				{
 					family: "rust",
 					language: "rust",
-					label: "Rust",
+					label: "Rust 1.75",
 				},
 				{
 					family: "scala",
 					language: "scala",
-					label: "Scala",
+					label: "Scala 2.13",
 				},
 				{
 					family: "scheme",
 					language: "scheme",
-					label: "Scheme",
+					label: "Scheme (Gauche 0.9)",
 				},
 				{
 					family: "swift",
 					language: "swift",
-					label: "Swift",
+					label: "Swift 5.10",
 				},
 				{
 					family: "basic",
 					language: "vb",
-					label: "Visual Basic",
+					label: "Visual Basic (Mono 6.8)",
 				},
 				{
 					family: "cobol",
 					language: "cobol",
-					label: "COBOL - Free",
+					label: "COBOL - Free (GnuCOBOL 3.1)",
 				},
 			],
 		},
@@ -2830,6 +2878,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 			aclBaseUrl: "https://cdn.jsdelivr.net/gh/atcoder/ac-library@864245a00b00dd008d1abfdc239618fdb7d139da/",
 		},
 		pyodide: {
+			name: "Python 3.13",
 			baseUrl: "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/",
 			integrity: "sha384-VR47TfKeAmT7vMej7bwOVg0tHTQLLGMSIpsXtFMCZG5OpKZSIXoSLtGY//qHcxc6",
 		},
@@ -11183,10 +11232,10 @@ ${reason}`
 		}
 
 		async runnersFor(language) {
-			const {api, url, compilers} = this.server;
+			const {api, url, compilers, names} = this.server;
 			const compiler = compilers[language.family ?? ""];
 			if (!compiler) return [];
-			const name = languageCatalog.families.find(({id}) => id === language.family)?.name ?? language.label;
+			const name = names[language.family ?? ""] ?? language.label;
 			return [serverRunner(this.http, {api, url, compiler}, language, api, `${name} [${SERVER_NAMES[api]}]`)];
 		}
 	}
@@ -11400,7 +11449,7 @@ def __run(source):
 	class PyodideRunner {
 		kind = "browser";
 		id = "browser:pyodide";
-		label = "Python3 [Pyodide]";
+		label = `${runnerCatalog.pyodide.name} [Pyodide]`;
 		pyodide = null;
 		queue = new SerialQueue();
 		scripts;

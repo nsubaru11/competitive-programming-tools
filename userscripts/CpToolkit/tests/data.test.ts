@@ -76,6 +76,12 @@ describe("languages", () => {
 });
 
 describe("libraries", () => {
+	test("公開サーバーは、対応するすべての言語に表示する版を持つ", () => {
+		for (const {compilers, names} of runnerCatalog.servers) {
+			expect(Object.keys(names).toSorted()).toEqual(Object.keys(compilers).toSorted());
+		}
+	});
+
 	test("ページへ読み込むファイルは版を固定し、integrity を持つ", () => {
 		const resources = [...Object.values(libraries), {
 			url: runnerCatalog.pyodide.baseUrl,
