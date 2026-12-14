@@ -37,6 +37,7 @@ export type RunnerCatalog = {
 	readonly order: readonly Builtin[];
 	/** 言語の family ごとの既定の優先順。default はほかの言語に使う。 */
 	readonly defaults: {readonly default: readonly Builtin[]; readonly [family: string]: readonly Builtin[] | undefined};
+	readonly siteDefaults: Readonly<Record<string, Readonly<Record<string, readonly Builtin[]>>>>;
 	readonly maxRetry: number;
 	readonly servers: readonly PublicServer[];
 	readonly paiza: {
@@ -92,9 +93,13 @@ export const languageCatalog: LanguageCatalog = languagesData;
 export const updateCatalog: UpdateCatalog = updateData;
 export const runnerCatalog: RunnerCatalog = runnersData;
 
-export function defaultRunnerOrder(family: string | null): readonly Builtin[] {
-	const {defaults} = runnerCatalog;
-	return (family !== null && Object.hasOwn(defaults, family) ? defaults[family] : undefined) ?? defaults.default;
+/** 言語ごとの設定が無いときの順。サイトの順があればそれを、無ければ共通の順を使う。 */
+export function defaultRunnerOrder(family: string | null, site?: string | null): readonly Builtin[] {
+	const {defaults, siteDefaults} = runnerCatalog;
+	const overrides = site && Object.hasOwn(siteDefaults, site) ? siteDefaults[site] : undefined;
+	const own = (table: typeof overrides | typeof defaults) =>
+		family !== null && table && Object.hasOwn(table, family) ? table[family] : undefined;
+	return own(overrides) ?? own(defaults) ?? defaults.default;
 }
 
 export const statementCatalog: StatementCatalog = statementData;

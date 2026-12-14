@@ -23,6 +23,7 @@ export function openEasyTestSettings(params: FeatureRowParams, siteName: string)
 		host: URL.canParse(String(url)) ? new URL(String(url)).host : translate("settings.invalidValue"),
 		enabled: settings.isEnabled(localRunner.id, localRunner.defaultEnabled),
 		judge: settings.site === "atcoder" ? siteName || "AtCoder" : null,
+		site: settings.site,
 	});
 	const others = Object.entries(feature.options).filter(([key, option]) => key !== "runnerOrder" && isOptionOnSite(option, settings.site));
 	modal.body.append(

@@ -90,6 +90,29 @@ Times are for one run of a program that reads and prints one integer (December 1
 - Wandbox takes about 3 seconds for Python and 6 to 60 seconds for many other languages.
 - Versions of the other languages Judge0 and PaizaIO support are shown in the runner list and the settings screen.
 
+### Judge versions and default order
+
+The default order puts runners with the same or a newer version than the judge first, nearest first, and older ones last. The versions below were checked on December 14, 2026. “—” means the language is not offered there or was not checked.
+
+| Language   | AtCoder    | Codeforces | yukicoder  | AOJ        | Library Checker |
+|------------|------------|------------|------------|------------|-----------------|
+| C          | GCC 14.2   | GCC 5.1    | GCC 15.3   | GCC 8.3    | —               |
+| C++        | GCC 15.2   | GCC 14.2   | GCC 15.3   | GCC 11.4   | GCC 15.2        |
+| Java       | 24         | 21         | 27         | 11         | 17              |
+| Python     | 3.13       | 3.13       | 3.15       | 3.9        | 3.10            |
+| Rust       | 1.89       | 1.89       | 1.99       | 1.79       | 1.94            |
+| Go         | 1.25       | 1.22       | 1.27       | 1.19       | 1.18            |
+| C#         | .NET 9     | .NET 9     | .NET 10    | Mono 6.10  | .NET 10         |
+| JavaScript | Node.js 22 | Node.js 15 | Node.js 26 | Node.js 10 | Deno 2.7        |
+| TypeScript | 5.9        | —          | 7.0        | —          | Deno 2.7        |
+| Kotlin     | 2.2        | 2.2        | 2.4        | 1.4        | —               |
+| Ruby       | 3.4        | 3.2        | 4.0        | 2.5        | 2.7             |
+
+- yukicoder keeps the common order because the judge is newer than the runners for most languages.
+- AOJ keeps the common order for C and C++. Every public server is newer than the judge, so Compiler Explorer, which is fast and has the libraries, stays first.
+- AOJ uses Mono for C#, so the Mono runners come first even though their versions are slightly older.
+- Compiling Go on Compiler Explorer takes more than 10 seconds, so AtCoder and yukicoder try the older Judge0 first.
+
 ### Limits
 
 - Runs in the browser are stopped after 10 seconds with `TLE`.
@@ -104,7 +127,7 @@ Times are for one run of a program that reads and prints one integer (December 1
 ### Automatic runner priority
 
 1. Choose “Easy Test+ settings” at the bottom right of the panel, or open the feature’s options under the relevant site in CP Toolkit settings.
-2. Select a language. Numbered runners are tried in order. Use ↑ and ↓ to reorder them. Languages you have not set use the default order: runners whose versions are close to AtCoder’s come first.
+2. Select a language. Numbered runners are tried in order. Use ↑ and ↓ to reorder them. Languages you have not set use the default order based on the [judge site’s versions](#judge-versions-and-default-order).
 3. Compiler Explorer, Judge0, PaizaIO and Wandbox are already in the list for supported languages. Their public server URLs and compilers are configured.
 4. To use your own server, enter a URL such as `localhost:8081` under “Add your own execution server” and choose “Add”.
 5. “Remove” excludes a runner and deletes its URL if you added it yourself; “Enable for automatic runs” puts it back at the end. Keep at least one runner. Edit the order from “Language overrides”. “Use defaults” also removes that language’s registered URLs.
@@ -146,7 +169,7 @@ The last code you ran is kept for each task, for the latest 10 tasks by default.
 
 | Setting                                  | Default                |
 |------------------------------------------|------------------------|
-| Automatic runner priority | Fastest first, per language |
+| Automatic runner priority | Per site and language, versions close to the judge’s first |
 | Precompile edited code on the linked server | On                     |
 | Number of tasks to keep code for         | `10`                   |
 | Allowed error                            | `1e-6`                 |

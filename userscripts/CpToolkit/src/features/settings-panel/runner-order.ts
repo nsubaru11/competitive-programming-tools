@@ -5,7 +5,7 @@ import {browserLanguage, endpointVersion} from "@application/execution/runner-ve
 import {h} from "@ui/element";
 import {endpointForm} from "./endpoint";
 
-type Targets = {url?: string; host: string; enabled: boolean; judge: string | null};
+type Targets = {url?: string; host: string; enabled: boolean; judge: string | null; site?: string | null};
 
 export function createRunnerOrder(value: unknown, translate: Translate, commit: (value: string) => void, targets: Targets): HTMLElement {
 	const orders = readRunnerOrders(value) ?? {};
@@ -38,7 +38,7 @@ export function createRunnerOrder(value: unknown, translate: Translate, commit: 
 	);
 
 	function orderOf(key: string): readonly RunnerTarget[] {
-		return runnerOrder(orders, key, defaultRunnerOrder(key));
+		return runnerOrder(orders, key, defaultRunnerOrder(key, targets.site));
 	}
 
 	function nameOf(kind: RunnerTarget, key: string): string {

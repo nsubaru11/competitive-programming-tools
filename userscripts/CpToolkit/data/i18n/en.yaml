@@ -386,7 +386,7 @@ easyTest.otherSettings: Tests and results
 easyTest.inherit: Use defaults
 easyTest.up: Move up
 easyTest.down: Move down
-easyTest.orderNote: "Numbered runners are used from the top. The initial order puts versions close to AtCoder’s first and includes external services (Compiler Explorer, Judge0, PaizaIO, Wandbox). Using them sends your code and input to those services. Press Remove for any runner that must not receive them."
+easyTest.orderNote: "Numbered runners are used from the top. The initial order puts versions close to the judge site’s first and includes external services (Compiler Explorer, Judge0, PaizaIO, Wandbox). Using them sends your code and input to those services. Press Remove for any runner that must not receive them."
 easyTest.chooseLanguage: "Select a language"
 easyTest.addUrl: "Add your own execution server"
 easyTest.apiNote: "Enter a server URL supporting list and run. The compiler for this language is selected automatically."

@@ -84,3 +84,14 @@
 - 公開サーバーの混み具合で変わります。順を見直すときは、同じ条件でまとめて測り直します。
 - Compiler Explorer は、1回目だけ数秒から十数秒かかることがあります。中央値には現れません。
 
+## 提出先の版
+
+2026-12-14 に確認した。表は [Easy Test+ の文書](../userscripts/CpToolkit/docs/features/easy-test.md#提出先の版と既定の順) にある。確認元は次のとおりで、版を見直すときはここを読み直す。
+
+| サイト          | 確認元                                                                                      |
+|-----------------|---------------------------------------------------------------------------------------------|
+| AtCoder         | 上の「実行先の速度」の版の表                                                                |
+| Codeforces      | [提出ページ](https://codeforces.com/problemset/submit) の言語の選択欄（ログインが要る）     |
+| yukicoder       | [実行環境](https://yukicoder.me/help/environments)                                          |
+| AOJ             | [システム情報](https://onlinejudge.u-aizu.ac.jp/system_info) の Running の版（更新日が古い） |
+| Library Checker | [Help](https://judge.yosupo.jp/help) の Compiler list                                       |

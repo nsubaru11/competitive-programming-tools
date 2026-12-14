@@ -387,7 +387,7 @@ easyTest.otherSettings: テストと結果表示
 easyTest.inherit: 既定に戻す
 easyTest.up: 上へ
 easyTest.down: 下へ
-easyTest.orderNote: "番号のある実行先を上から順に使います。最初の順は AtCoder と版が近い実行先が先で、外部サービス（Compiler Explorer、Judge0、PaizaIO、Wandbox）も含みます。外部サービスを使うと、コードと入力がそのサービスに送られます。送りたくない実行先は「外す」を押してください。"
+easyTest.orderNote: "番号のある実行先を上から順に使います。最初の順は提出先のサイトと版が近い実行先が先で、外部サービス（Compiler Explorer、Judge0、PaizaIO、Wandbox）も含みます。外部サービスを使うと、コードと入力がそのサービスに送られます。送りたくない実行先は「外す」を押してください。"
 easyTest.chooseLanguage: "言語を選択"
 easyTest.addUrl: "自分の実行サーバーを追加"
 easyTest.apiNote: "この言語に対応する処理系をサーバーから自動で選びます。list と run に対応したサーバーの URL を指定してください。"

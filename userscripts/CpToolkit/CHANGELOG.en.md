@@ -48,7 +48,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
     - Reduced work when no submissions are pending, and fixed a memory leak when the timer that checks results fails to start.
 - Easy Test+
     - Open Easy Test+ settings from the bottom panel or feature options. Select a language to add, remove or reorder runners, and the list for supported languages also includes Compiler Explorer, Judge0, PaizaIO and Wandbox. Add your own server by URL.
-    - Languages you have not set now pick runners automatically: those with versions close to AtCoder’s come first, fastest among them. Runners with old versions, such as Java 17 on Judge0, come later.
+    - Languages you have not set now pick runners automatically: those with versions close to the judge site’s come first and older ones later (see [judge versions](docs/features/easy-test.en.md#judge-versions-and-default-order)).
     - Compiler Explorer, Judge0, PaizaIO and browser Python entries in the runner list show the language version, such as `Java 24 [Compiler Explorer]`.
     - With “Automatic”, when a runner returns an internal error, the run is retried on other runners until one works, and the failed runner is tried last for 10 minutes.
     - Edited code is precompiled only while the linked server is the selected runner.

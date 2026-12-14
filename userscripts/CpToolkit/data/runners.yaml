@@ -18,6 +18,27 @@ defaults:
   rust: [local, godbolt, judge, judge0, paiza, wandbox]
   typescript: [local, judge, judge0, wandbox, browser]
 
+# 提出先の版が AtCoder と大きく違うサイトの順。書いていない言語は、上の順を使う。
+# 提出先と同じか新しい版のうち近いものを先にし、古い版は後ろに置く(提出先の版は docs/CP_TOOLKIT_PERFORMANCE.md)。
+# ブラウザ内の Python は外部に送らないので先頭のままにし、JavaScript と Ruby のブラウザ内は最後に置く。
+siteDefaults:
+  aoj:
+    csharp: [local, paiza, judge0, godbolt, wandbox]
+    go: [local, paiza, judge0, godbolt, wandbox]
+    java: [local, judge0, paiza, godbolt, wandbox]
+    javascript: [local, paiza, judge0, wandbox, browser]
+    kotlin: [local, paiza, judge0, godbolt, wandbox]
+    python3: [local, browser, paiza, godbolt, judge0, wandbox]
+    ruby: [local, judge0, paiza, godbolt, wandbox, browser]
+    rust: [local, judge0, godbolt, paiza, wandbox]
+  codeforces:
+    javascript: [local, paiza, judge0, wandbox, browser]
+  libraryChecker:
+    go: [local, paiza, judge0, godbolt, wandbox]
+    java: [local, judge0, paiza, godbolt, wandbox]
+    python3: [local, browser, paiza, godbolt, judge0, wandbox]
+    ruby: [local, judge0, paiza, godbolt, wandbox, browser]
+
 # 実行先が1つしかないときに、内部エラーで実行し直す回数の上限。複数あれば、動くまで1回ずつ試す
 maxRetry: 3
 

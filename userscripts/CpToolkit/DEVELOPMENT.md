@@ -185,7 +185,7 @@ YAML の型は `scripts/gen-data-types.ts` が `<name>.d.yaml.ts` として生�
 
 ### 通信
 
-`SameOriginHttpClient` は表示中のサイトにしか送りません。外部の実行環境は、`data/runners.yaml` の `defaults` にある順で、設定していない言語の自動選択と内部エラー後の再試行に使います。利用者が優先順から外した実行環境は、手動で選んだときだけ使います。
+`SameOriginHttpClient` は表示中のサイトにしか送りません。外部の実行環境は、`data/runners.yaml` の `siteDefaults`（無いサイトと言語は `defaults`）の順で、設定していない言語の自動選択と内部エラー後の再試行に使います。利用者が優先順から外した実行環境は、手動で選んだときだけ使います。
 
 AOJ の入出力例の API(`judgedat.u-aizu.ac.jp`)は、`data/judges/aoj.yaml` の `connect` に書きます。送るのは問題の番号だけです。
 

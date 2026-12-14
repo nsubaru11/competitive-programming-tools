@@ -2585,6 +2585,27 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 			rust: ["local", "godbolt", "judge", "judge0", "paiza", "wandbox"],
 			typescript: ["local", "judge", "judge0", "wandbox", "browser"],
 		},
+		siteDefaults: {
+			aoj: {
+				csharp: ["local", "paiza", "judge0", "godbolt", "wandbox"],
+				go: ["local", "paiza", "judge0", "godbolt", "wandbox"],
+				java: ["local", "judge0", "paiza", "godbolt", "wandbox"],
+				javascript: ["local", "paiza", "judge0", "wandbox", "browser"],
+				kotlin: ["local", "paiza", "judge0", "godbolt", "wandbox"],
+				python3: ["local", "browser", "paiza", "godbolt", "judge0", "wandbox"],
+				ruby: ["local", "judge0", "paiza", "godbolt", "wandbox", "browser"],
+				rust: ["local", "judge0", "godbolt", "paiza", "wandbox"],
+			},
+			codeforces: {
+				javascript: ["local", "paiza", "judge0", "wandbox", "browser"],
+			},
+			libraryChecker: {
+				go: ["local", "paiza", "judge0", "godbolt", "wandbox"],
+				java: ["local", "judge0", "paiza", "godbolt", "wandbox"],
+				python3: ["local", "browser", "paiza", "godbolt", "judge0", "wandbox"],
+				ruby: ["local", "judge0", "paiza", "godbolt", "wandbox", "browser"],
+			},
+		},
 		maxRetry: 3,
 		connect: [
 			"localhost",
@@ -3082,9 +3103,11 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	var updateCatalog = update_default;
 	var runnerCatalog = runners_default;
 
-	function defaultRunnerOrder(family) {
-		const {defaults} = runnerCatalog;
-		return (family !== null && Object.hasOwn(defaults, family) ? defaults[family] : undefined) ?? defaults.default;
+	function defaultRunnerOrder(family, site) {
+		const {defaults, siteDefaults} = runnerCatalog;
+		const overrides = site && Object.hasOwn(siteDefaults, site) ? siteDefaults[site] : undefined;
+		const own = (table) => (family !== null && table && Object.hasOwn(table, family) ? table[family] : undefined);
+		return own(overrides) ?? own(defaults) ?? defaults.default;
 	}
 
 	var statementCatalog = statement_default;
@@ -4804,7 +4827,7 @@ ${css}`,
 		);
 
 		function orderOf(key) {
-			return runnerOrder(orders, key, defaultRunnerOrder(key));
+			return runnerOrder(orders, key, defaultRunnerOrder(key, targets.site));
 		}
 
 		function nameOf(kind, key) {
@@ -5430,6 +5453,7 @@ dialog {
 				host: URL.canParse(String(url)) ? new URL(String(url)).host : translate("settings.invalidValue"),
 				enabled: settings.isEnabled(localRunnerSettings.id, localRunnerSettings.defaultEnabled),
 				judge: settings.site === "atcoder" ? siteName || "AtCoder" : null,
+				site: settings.site,
 			},
 		);
 		const others = Object.entries(feature.options).filter(
@@ -7111,7 +7135,7 @@ ${page_button_places_default}`;
 		"easyTest.up": "Move up",
 		"easyTest.down": "Move down",
 		"easyTest.orderNote":
-			"Numbered runners are used from the top. The initial order puts versions close to AtCoder’s first and includes external services (Compiler Explorer, Judge0, PaizaIO, Wandbox). Using them sends your code and input to those services. Press Remove for any runner that must not receive them.",
+			"Numbered runners are used from the top. The initial order puts versions close to the judge site’s first and includes external services (Compiler Explorer, Judge0, PaizaIO, Wandbox). Using them sends your code and input to those services. Press Remove for any runner that must not receive them.",
 		"easyTest.chooseLanguage": "Select a language",
 		"easyTest.addUrl": "Add your own execution server",
 		"easyTest.apiNote":
@@ -7536,7 +7560,7 @@ ${page_button_places_default}`;
 		"easyTest.up": "上へ",
 		"easyTest.down": "下へ",
 		"easyTest.orderNote":
-			"番号のある実行先を上から順に使います。最初の順は AtCoder と版が近い実行先が先で、外部サービス（Compiler Explorer、Judge0、PaizaIO、Wandbox）も含みます。外部サービスを使うと、コードと入力がそのサービスに送られます。送りたくない実行先は「外す」を押してください。",
+			"番号のある実行先を上から順に使います。最初の順は提出先のサイトと版が近い実行先が先で、外部サービス（Compiler Explorer、Judge0、PaizaIO、Wandbox）も含みます。外部サービスを使うと、コードと入力がそのサービスに送られます。送りたくない実行先は「外す」を押してください。",
 		"easyTest.chooseLanguage": "言語を選択",
 		"easyTest.addUrl": "自分の実行サーバーを追加",
 		"easyTest.apiNote":
@@ -13706,7 +13730,7 @@ ${inner}
 				runnerCatalog.order,
 				runnerCatalog.maxRetry,
 				(target, language) => createEndpointRunner(http, target, language),
-				defaultRunnerOrder,
+				(family) => defaultRunnerOrder(family, page?.judge.id),
 				new RunnerFailures(state),
 			),
 			storedOptions: (featureId) => settings.storedOptions(featureId),

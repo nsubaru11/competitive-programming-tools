@@ -1,6 +1,6 @@
 import {describe, expect, test} from "bun:test";
 import {judges} from "@catalog/judges";
-import {languageCatalog, libraries, runnerCatalog} from "@catalog/tables";
+import {defaultRunnerOrder, languageCatalog, libraries, runnerCatalog} from "@catalog/tables";
 import {commentSyntaxOf, resolveFamily} from "@domain/execution/language";
 import en from "@data/i18n/en.yaml";
 import ja from "@data/i18n/ja.yaml";
@@ -96,6 +96,22 @@ describe("libraries", () => {
 			// npm の版番号か、GitHub のコミットの完全な SHA。ブランチ名やタグは中身が変わりうる
 			expect(url).toMatch(/@\d|@[0-9a-f]{40}\/|\/v\d/);
 			expect(integrity).toMatch(/^sha384-[A-Za-z0-9+/]{64}$/);
+		}
+	});
+});
+
+describe("サイトごとの既定の順", () => {
+	test("サイトの順があればそれを使い、無い言語とサイトは共通の順にする", () => {
+		expect(defaultRunnerOrder("java", "aoj")[1]).toBe("judge0");
+		expect(defaultRunnerOrder("java", "atcoder")).toEqual(defaultRunnerOrder("java"));
+		expect(defaultRunnerOrder("cpp", "aoj")).toEqual(defaultRunnerOrder("cpp"));
+	});
+
+	test("サイトと言語は、対応するものだけを書く", () => {
+		const families = new Set(languageCatalog.families.map(({id}) => id));
+		for (const [site, orders] of Object.entries(runnerCatalog.siteDefaults)) {
+			expect(judges.map(({id}) => String(id))).toContain(site);
+			for (const family of Object.keys(orders)) expect(families).toContain(family);
 		}
 	});
 });
