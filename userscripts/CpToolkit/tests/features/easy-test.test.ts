@@ -349,7 +349,7 @@ describe("easyTest", () => {
 			await wait();
 			pressKey("Enter", {ctrlKey: true});
 			await wait();
-			expect(tabLabels()).toEqual(["Easy Test+", "#1 Sample 1", "#2 Sample 2"]);
+			expect(tabLabels()).toEqual(["入力して実行", "#1 Sample 1", "#2 Sample 2"]);
 			open();
 			await wait(30);
 			expect(site.submit).toHaveBeenCalledTimes(1);
@@ -529,7 +529,7 @@ describe("easyTest", () => {
 		});
 		button("Test All Samples")?.click();
 		await wait(60);
-		expect(tabLabels()).toEqual(["Easy Test+", "#1 Sample 1", "#2 Sample 2"]);
+		expect(tabLabels()).toEqual(["入力して実行", "#1 Sample 1", "#2 Sample 2"]);
 		const [input, , expected] = [...(dock()?.querySelector(".result")?.querySelectorAll("textarea") ?? [])];
 		expect(input?.value).toBe("1");
 		expect(expected?.value).toBe("1");
@@ -633,8 +633,8 @@ describe("easyTest", () => {
 		expect(labels()).toEqual(["AC", "AC"]);
 		row()?.querySelector<HTMLElement>(".cp-et-close")?.click();
 		expect(row()).toBeNull();
-		expect(tabLabels()).toEqual(["Easy Test+"]);
-		expect(activeTab()).toBe("Easy Test+");
+		expect(tabLabels()).toEqual(["入力して実行"]);
+		expect(activeTab()).toBe("入力して実行");
 	});
 
 	test("行のラベルからその結果を開ける", async () => {
@@ -728,16 +728,16 @@ describe("easyTest", () => {
 
 describe("Easy Test の入力のパネル", () => {
 	test("どの欄も、読み上げられる名前を持つ", () => {
-		const {element} = createTestPanel(((key: string) => key) as Translate, "1e-6", {onRun: () => undefined, onOpenSettings: () => undefined});
+		const {element} = createTestPanel(((key: string) => key) as Translate, "1e-6", {onRun: () => undefined});
 		const names = [...element.querySelectorAll<HTMLElement>("select, textarea, input")].map((control) => {
 			return control.ariaLabel ?? control.closest("label")?.querySelector(".form-row-label")?.textContent;
 		});
 		expect(names).toEqual([
 			"easyTest.environment",
 			"easyTest.standardInput",
-			"easyTest.allowableError",
-			"easyTest.allowableError",
 			"easyTest.expectedOutput",
+			"easyTest.allowableError",
+			"easyTest.allowableError",
 		]);
 	});
 });

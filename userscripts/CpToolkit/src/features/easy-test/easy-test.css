@@ -19,30 +19,47 @@ input[aria-invalid="true"] {
 	border-color: var(--cp-danger, #cf222e);
 }
 
+/* 結果のタブと同じ幅で中央に寄せ、欄の名前を上に置く */
 .test-form {
 	display: grid;
-	grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 0 30px;
+	max-width: 1170px;
+	margin: 0 auto;
 	padding-top: 10px;
 }
 
-@media (max-width: 1199px) {
+.test-form > :first-child,
+.test-run {
+	grid-column: 1 / -1;
+}
+
+@media (max-width: 767px) {
 	.test-form {
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
 
 .form-row {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(0, 5fr);
-	gap: 0 15px;
+	display: block;
 	margin-bottom: 15px;
 }
 
 .form-row-label {
-	padding-top: 7px;
+	display: block;
 	font-weight: 700;
-	text-align: right;
+}
+
+.allowable-row {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 10px;
+	margin-bottom: 15px;
+}
+
+.allowable-row input[type="text"] {
+	width: 8em;
 }
 
 .environment {
@@ -73,44 +90,33 @@ input[aria-invalid="true"] {
 	border-radius: 0 4px 4px 0;
 }
 
-summary {
-	margin-bottom: 15px;
-	padding-top: 7px;
-	cursor: pointer;
-}
-
-.test-actions {
+.test-run {
 	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	margin-bottom: 15px;
+	justify-content: center;
+	margin-bottom: 10px;
 }
 
-.run-button {
-	padding: 6px 12px;
-	border: 1px solid #2e6da4;
-	border-radius: 4px;
-	background: #337ab7;
-	color: #fff;
-}
-
-.run-button:hover {
-	border-color: #204d74;
-	background: #286090;
-}
-
-.run-button:disabled {
-	opacity: 0.65;
-	cursor: not-allowed;
-}
-
+/* ページのボタンと同じ見た目で、パネルでは一回り大きくする */
+.run-button,
 .settings-button {
-	padding: 1px 5px;
-	border: 1px solid #ccc;
-	border-radius: 3px;
-	background: #fff;
-	color: #333;
-	font-size: 12px;
+	--cp-height: 36px;
+	--cp-padding: 0 18px;
+	--cp-font-size: 14px;
+	--cp-margin: 0;
+}
+
+.settings-button .cp-gear {
+	width: 14px;
+	height: 14px;
+}
+
+/* 広い画面では、中央の内容の左の余白に重ねて、実行ボタンと同じ高さにそろえる */
+@media (min-width: 1600px) {
+	.dock-footer {
+		position: absolute;
+		bottom: 0;
+		left: 0;
+	}
 }
 
 .result {

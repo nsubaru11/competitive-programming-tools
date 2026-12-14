@@ -155,3 +155,8 @@
 	padding: 5px 15px;
 	overflow-y: auto;
 }
+
+.dock-footer {
+	display: flex;
+	padding: 0 15px 10px;
+}

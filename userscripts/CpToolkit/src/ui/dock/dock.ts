@@ -8,6 +8,8 @@ export type DockOptions = {
 	readonly css: string;
 	readonly toggleLabel: string;
 	readonly closeLabel: string;
+	/** どのタブを選んでいても、パネルの下端に表示する要素。 */
+	readonly footer?: HTMLElement;
 };
 
 export type DockTab = {
@@ -33,10 +35,11 @@ type DockEntry = {
 };
 
 /** 画面下部の開閉できるパネル。サイトの CSS に左右されないよう Shadow DOM に作る。 */
-export function createDock({css, toggleLabel, closeLabel}: DockOptions): Dock {
+export function createDock({css, toggleLabel, closeLabel, footer}: DockOptions): Dock {
 	const tabs = h("div", {className: "dock-tabs"});
 	const content = h("div", {className: "dock-content"});
 	const panel = h("div", {className: "dock-panel"}, tabs, content);
+	if (footer) panel.append(h("div", {className: "dock-footer"}, footer));
 	// 開閉は滑らかに動かすので、要素を hidden にせず、data-open を見て CSS が位置を決める
 	const setOpen = (open: boolean): void => {
 		dock.dataset.open = String(open);
@@ -99,6 +102,15 @@ export function createDock({css, toggleLabel, closeLabel}: DockOptions): Dock {
 			};
 			tab.addEventListener("click", show);
 			if (closable) {
+				// 中ボタンでも閉じる。押し下げで自動スクロールが始まらないようにする
+				tab.addEventListener("mousedown", (event) => {
+					if (event.button === 1) event.preventDefault();
+				});
+				tab.addEventListener("auxclick", (event) => {
+					if (event.button !== 1) return;
+					event.preventDefault();
+					close();
+				});
 				tab.append(h("button", {
 					type: "button",
 					className: "dock-tab-close",

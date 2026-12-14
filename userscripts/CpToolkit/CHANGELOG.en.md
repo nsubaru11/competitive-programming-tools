@@ -50,6 +50,9 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
     - C++ runner lists and priority settings show ACL support. You can still try a runner without ACL and choose another after a compile error.
     - Fixed incorrect acceptance of inconsistent results. Overlapping tests share a concurrency limit per public service, and rate limits stop pending requests in the same group. Loading Wandbox compilers preserves other runners’ failure history.
     - Open Easy Test+ settings from the bottom panel or feature options. Select a language to add, remove or reorder runners, and the list for supported languages also includes Compiler Explorer, Judge0, PaizaIO and Wandbox. Add your own server by URL.
+    - The bottom panel now makes it clearer that you can run your own input. The tab is “Custom input”, the button is “Run with this input”, and the “Expected output” field is always shown.
+    - The “Easy Test+ settings” button is larger and is shown at the bottom left of every tab in the panel.
+    - Result tabs can also be closed with the middle mouse button.
     - The runner list shows the language, compiler and runner in columns. Added URLs can be edited, disabled for a while and reused for other languages.
     - Sample tests can now be stopped. While they run, “Test All Samples” becomes “Stop tests”. “Cancel Submission” also stops the tests, not just the submission.
     - Testing all samples in TypeScript now transforms the code only once.

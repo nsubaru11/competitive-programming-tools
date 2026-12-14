@@ -40,6 +40,32 @@ describe("パネル", () => {
 		expect(state()).toBe("false");
 	});
 
+	test("閉じられるタブは、中ボタンのクリックでも閉じる", () => {
+		open().addTab("B", h("div"), {closable: true});
+		const tab = () => [...find(".dock-tabs").children].find(({textContent}) => textContent?.startsWith("B"));
+		const mouse = (type: string, target: Element, button: number): boolean => {
+			const event = new MouseEvent(type, {bubbles: true, cancelable: true, button});
+			target.dispatchEvent(event);
+			return event.defaultPrevented;
+		};
+		mouse("auxclick", tab()!, 2);
+		expect(tab()).toBeDefined();
+		// 中ボタンの押し下げで、自動スクロールを始めない
+		expect(mouse("mousedown", tab()!, 1)).toBe(true);
+		mouse("auxclick", tab()!, 1);
+		expect(tab()).toBeUndefined();
+		// 閉じられないタブは残る
+		mouse("auxclick", find(".dock-tab"), 1);
+		expect(find(".dock-tabs").children).toHaveLength(1);
+	});
+
+	test("渡した要素は、どのタブでも見えるパネルの下端に置く", () => {
+		const footer = h("button");
+		dock = createDock({css: "", toggleLabel: "開閉", closeLabel: "閉じる", footer});
+		expect(find(".dock-footer").firstElementChild).toBe(footer);
+		expect(find(".dock-content").contains(footer)).toBe(false);
+	});
+
 	test("高さのドラッグは、pointerup なしで中断されても終わる", () => {
 		open();
 		const tabs = find(".dock-tabs");

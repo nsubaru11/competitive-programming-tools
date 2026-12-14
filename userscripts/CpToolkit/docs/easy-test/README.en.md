@@ -2,7 +2,7 @@
 
 [Back to the feature list](../../README.en.md#4-feature-list) ・ [日本語](README.md)
 
-> Run sample tests from the task page and submit when they all pass.
+> Run samples or your own input on the task page and submit when all samples pass.
 
 **This feature is off by default. Turn it on in the settings.**
 
@@ -18,7 +18,7 @@ Easy Test+ is based on [AtCoder Easy Test v2](https://greasyfork.org/scripts/433
 | Test All Samples | Runs all samples                                    |
 | Test & Submit    | Runs all samples and submits the code if they pass |
 
-- The bottom panel runs your own input.
+- Besides samples, you can run [your own input](#running-your-own-input).
 - While tests run, the button you pressed becomes a stop button: “Stop tests” for “Test All Samples”, or “Cancel Submission” for “Test & Submit”. Both stop the tests, and “Cancel Submission” also cancels the automatic submission.
 - If the code, task, language or environment differs between the start of the tests and the submission, the submission is canceled and the results are kept.
 - If no samples are found, nothing is tested or submitted.
@@ -29,6 +29,14 @@ Easy Test+ is based on [AtCoder Easy Test v2](https://greasyfork.org/scripts/433
 <p><img src="easy-test-results.png" alt="List of run results"><br><sub>Results below the buttons. Newer runs are listed first, with the time taken and the start time on the right. The upper run was stopped partway, so samples without a result show <code>CANCEL</code>.</sub></p>
 
 <p><img src="easy-test-panel.png" alt="Result for each sample"><br><sub>The bottom panel. Switch samples with the tabs at the top. It shows the expected output, standard input, verdict, exit code, time, memory and standard output.</sub></p>
+
+## Running your own input
+
+Open the bottom panel with “▲” at the bottom of the screen and use the “Custom input” tab. Type the standard input and press “Run with this input” to run your code with it. If you also fill in “Expected output”, the output is checked against it.
+
+<p><img src="easy-test-input.png" alt="The Custom input tab"><br><sub>The “Custom input” tab. The button at the bottom left opens the Easy Test+ settings and is shown on every tab.</sub></p>
+
+Results appear in tabs such as “#1 Run”. Close a result tab with “×” or the middle mouse button.
 
 ## Reading the results
 

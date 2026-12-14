@@ -10,15 +10,17 @@ import {TestSession} from "@application/execution/test-session";
 import {defineFeature, type FeatureContext} from "@application/feature/definition";
 import type {JudgeSite, SampleCase} from "@application/ports/judge-site";
 import {SHORTCUT_ACTIONS} from "@application/shortcuts/shortcut-actions";
+import pageButtonCss from "@ui/button/page-button.css" with {type: "text"};
 import {createDock, type Dock, type DockTab} from "@ui/dock/dock";
 import {h, injectStyle} from "@ui/element";
+import gearCss from "@ui/icon/gear.css" with {type: "text"};
 import {showActionWarning} from "@ui/toast/toast";
 import css from "./easy-test.css" with {type: "text"};
 import resultRowCss from "./result-row.css" with {type: "text"};
 import {environmentOption, replaceEnvironments} from "./environment";
 import {SavedCodes} from "./saved-code";
 import {SiteButtons} from "./site-buttons";
-import {createResultRow, createResultView, createTestPanel, type TestPanel, toneOf} from "./views";
+import {createResultRow, createResultView, createSettingsButton, createTestPanel, type TestPanel, toneOf} from "./views";
 
 const PRECOMPILE_DELAY_MS = 180;
 
@@ -98,12 +100,14 @@ class EasyTest {
 			},
 		});
 		this.savedCodes = new SavedCodes(state, options.savedCodeLimit);
-		this.dock = createDock({css, toggleLabel: "Easy Test+", closeLabel: translate("settings.close")});
-		this.panel = createTestPanel(translate, options.allowableError, {
-			onRun: () => void this.runPanel(),
-			onOpenSettings: () => openSettings("easy-test"),
+		this.dock = createDock({
+			css: [pageButtonCss, gearCss, css].join("\n"),
+			toggleLabel: "Easy Test+",
+			closeLabel: translate("settings.close"),
+			footer: createSettingsButton(translate, () => openSettings("easy-test")),
 		});
-		this.dock.addTab("Easy Test+", this.panel.element);
+		this.panel = createTestPanel(translate, options.allowableError, {onRun: () => void this.runPanel()});
+		this.dock.addTab(translate("easyTest.inputTab"), this.panel.element);
 	}
 
 	start(): void {

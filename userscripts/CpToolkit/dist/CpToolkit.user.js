@@ -7322,7 +7322,7 @@ ${page_button_places_default}`;
 		"easyTest.submitChanged":
 			"Submission canceled because the source, task, language or runner changed. The test results are still available.",
 		"easyTest.title": "Easy Test+",
-		"easyTest.description": "Run sample tests from the task page and submit when they all pass.",
+		"easyTest.description": "Run samples or your own input on the task page and submit when all samples pass.",
 		"easyTest.externalEnabled": "Allow code to be sent to public services and added URLs",
 		"easyTest.retry": "Try another automatic runner after an internal error",
 		"easyTest.conflict": "Settings changed elsewhere. Check the latest order and try again.",
@@ -7378,6 +7378,10 @@ ${page_button_places_default}`;
 		"easyTest.invalidAllowableError":
 			"Write the allowed error as a positive number such as 1e-6 or 0.001. Forms such as 10^-6 are not accepted.",
 		"easyTest.run": "Run",
+		"easyTest.inputTab": "Custom input",
+		"easyTest.runInput": "Run with this input",
+		"easyTest.inputPlaceholder": "Type any input to run your code with it",
+		"easyTest.expectedPlaceholder": "Optional. If filled in, the output is checked against it",
 		"easyTest.sourceInput": "Code to test and submit with Easy Test+ (choosing a file fills it in)",
 		"easyTest.testAndSubmit": "Test & Submit",
 		"easyTest.cancelSubmit": "Cancel Submission",
@@ -7772,7 +7776,8 @@ ${page_button_places_default}`;
 		"easyTest.submitChanged":
 			"テスト中に提出内容または実行環境が変わったため、提出を取り消しました。結果はテスト欄で確認できます。",
 		"easyTest.title": "Easy Test+",
-		"easyTest.description": "問題ページでサンプルを実行し、すべて通ったらそのまま提出できます。",
+		"easyTest.description":
+			"問題ページでサンプルや自分の入力を実行し、サンプルがすべて通ったらそのまま提出できます。",
 		"easyTest.externalEnabled": "公開サービスと追加 URL へのコード送信を許可する",
 		"easyTest.retry": "自動選択で内部エラーになったら別の実行先を試す",
 		"easyTest.conflict": "ほかの画面で設定が変更されました。最新の設定を確認してやり直してください。",
@@ -7828,6 +7833,10 @@ ${page_button_places_default}`;
 		"easyTest.invalidAllowableError":
 			"許容誤差は 1e-6 や 0.001 のような正の数で書いてください。10^-6 のような書き方は使えません。",
 		"easyTest.run": "Run",
+		"easyTest.inputTab": "入力して実行",
+		"easyTest.runInput": "この入力で実行",
+		"easyTest.inputPlaceholder": "好きな入力を書くと、その入力でコードを実行できます",
+		"easyTest.expectedPlaceholder": "任意。書くと、出力と比べて判定します",
 		"easyTest.sourceInput": "Easy Test+ で実行して提出するコード（ファイルを選ぶと、その内容が入ります）",
 		"easyTest.testAndSubmit": "Test & Submit",
 		"easyTest.cancelSubmit": "提出を中止",
@@ -15030,13 +15039,19 @@ ${inner}
 	padding: 5px 15px;
 	overflow-y: auto;
 }
+
+.dock-footer {
+	display: flex;
+	padding: 0 15px 10px;
+}
 `;
 
 	// CpToolkit/src/ui/dock/dock.ts
-	function createDock({css, toggleLabel, closeLabel}) {
+	function createDock({css, toggleLabel, closeLabel, footer}) {
 		const tabs = h("div", {className: "dock-tabs"});
 		const content = h("div", {className: "dock-content"});
 		const panel = h("div", {className: "dock-panel"}, tabs, content);
+		if (footer) panel.append(h("div", {className: "dock-footer"}, footer));
 		const setOpen = (open) => {
 			dock.dataset.open = String(open);
 		};
@@ -15104,6 +15119,14 @@ ${css}`,
 				};
 				tab.addEventListener("click", show);
 				if (closable) {
+					tab.addEventListener("mousedown", (event) => {
+						if (event.button === 1) event.preventDefault();
+					});
+					tab.addEventListener("auxclick", (event) => {
+						if (event.button !== 1) return;
+						event.preventDefault();
+						close();
+					});
 					tab.append(
 						h("button", {
 							type: "button",
@@ -15161,30 +15184,47 @@ input[aria-invalid="true"] {
 	border-color: var(--cp-danger, #cf222e);
 }
 
+/* 結果のタブと同じ幅で中央に寄せ、欄の名前を上に置く */
 .test-form {
 	display: grid;
-	grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 0 30px;
+	max-width: 1170px;
+	margin: 0 auto;
 	padding-top: 10px;
 }
 
-@media (max-width: 1199px) {
+.test-form > :first-child,
+.test-run {
+	grid-column: 1 / -1;
+}
+
+@media (max-width: 767px) {
 	.test-form {
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
 
 .form-row {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(0, 5fr);
-	gap: 0 15px;
+	display: block;
 	margin-bottom: 15px;
 }
 
 .form-row-label {
-	padding-top: 7px;
+	display: block;
 	font-weight: 700;
-	text-align: right;
+}
+
+.allowable-row {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 10px;
+	margin-bottom: 15px;
+}
+
+.allowable-row input[type="text"] {
+	width: 8em;
 }
 
 .environment {
@@ -15215,44 +15255,33 @@ input[aria-invalid="true"] {
 	border-radius: 0 4px 4px 0;
 }
 
-summary {
-	margin-bottom: 15px;
-	padding-top: 7px;
-	cursor: pointer;
-}
-
-.test-actions {
+.test-run {
 	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	margin-bottom: 15px;
+	justify-content: center;
+	margin-bottom: 10px;
 }
 
-.run-button {
-	padding: 6px 12px;
-	border: 1px solid #2e6da4;
-	border-radius: 4px;
-	background: #337ab7;
-	color: #fff;
-}
-
-.run-button:hover {
-	border-color: #204d74;
-	background: #286090;
-}
-
-.run-button:disabled {
-	opacity: 0.65;
-	cursor: not-allowed;
-}
-
+/* ページのボタンと同じ見た目で、パネルでは一回り大きくする */
+.run-button,
 .settings-button {
-	padding: 1px 5px;
-	border: 1px solid #ccc;
-	border-radius: 3px;
-	background: #fff;
-	color: #333;
-	font-size: 12px;
+	--cp-height: 36px;
+	--cp-padding: 0 18px;
+	--cp-font-size: 14px;
+	--cp-margin: 0;
+}
+
+.settings-button .cp-gear {
+	width: 14px;
+	height: 14px;
+}
+
+/* 広い画面では、中央の内容の左の余白に重ねて、実行ボタンと同じ高さにそろえる */
+@media (min-width: 1600px) {
+	.dock-footer {
+		position: absolute;
+		bottom: 0;
+		left: 0;
+	}
 }
 
 .result {
@@ -16011,10 +16040,19 @@ ${tooltip_default}`,
 		);
 	}
 
-	function createTestPanel(translate, allowableError, {onRun, onOpenSettings}) {
+	function createSettingsButton(translate, onClick) {
+		return h(
+			"button",
+			{type: "button", className: `${PAGE_BUTTON_CLASS} cp-row settings-button`, onclick: onClick},
+			gearIcon(),
+			translate("easyTest.settings"),
+		);
+	}
+
+	function createTestPanel(translate, allowableError, {onRun}) {
 		const environment = h("select", {className: "environment"});
-		const input = h("textarea", {rows: 3});
-		const expected = h("textarea", {rows: 3});
+		const input = h("textarea", {rows: 3, placeholder: translate("easyTest.inputPlaceholder")});
+		const expected = h("textarea", {rows: 3, placeholder: translate("easyTest.expectedPlaceholder")});
 		const allowable = h("input", {type: "text", value: allowableError});
 		const markAllowable = () => {
 			const invalid = useAllowable.checked && parseAllowableError(allowable.value) === null;
@@ -16036,47 +16074,23 @@ ${tooltip_default}`,
 		allowable.ariaLabel = allowableName;
 		const allowableRow = h(
 			"div",
-			{className: "form-row"},
+			{className: "allowable-row"},
 			h("span", {className: "form-row-label", textContent: allowableName}),
 			h("div", {className: "input-group"}, h("span", {className: "input-group-addon"}, useAllowable), allowable),
 		);
 		const runButton = h("button", {
 			type: "button",
-			className: "run-button",
-			textContent: translate("easyTest.run"),
+			className: `${PAGE_BUTTON_CLASS} btn-primary cp-run cp-row run-button`,
+			textContent: translate("easyTest.runInput"),
 			onclick: onRun,
 		});
 		const element = h(
 			"div",
-			{},
-			h(
-				"div",
-				{className: "test-form"},
-				h(
-					"div",
-					{},
-					formRow(translate("easyTest.environment"), environment),
-					formRow(translate("easyTest.standardInput"), input),
-				),
-				h(
-					"details",
-					{},
-					h("summary", {textContent: translate("easyTest.expectedOutput")}),
-					allowableRow,
-					formRow(translate("easyTest.expectedOutput"), expected),
-				),
-			),
-			h(
-				"div",
-				{className: "test-actions"},
-				runButton,
-				h("button", {
-					type: "button",
-					className: "settings-button",
-					textContent: translate("easyTest.settings"),
-					onclick: onOpenSettings,
-				}),
-			),
+			{className: "test-form"},
+			formRow(translate("easyTest.environment"), environment),
+			h("div", {}, formRow(translate("easyTest.standardInput"), input)),
+			h("div", {}, formRow(translate("easyTest.expectedOutput"), expected), allowableRow),
+			h("div", {className: "test-run"}, runButton),
 		);
 		return {
 			element,
@@ -16168,15 +16182,14 @@ ${tooltip_default}`,
 			});
 			this.savedCodes = new SavedCodes(state, options.savedCodeLimit);
 			this.dock = createDock({
-				css: easy_test_default,
+				css: [page_button_default, gear_default, easy_test_default].join(`
+`),
 				toggleLabel: "Easy Test+",
 				closeLabel: translate("settings.close"),
+				footer: createSettingsButton(translate, () => openSettings("easy-test")),
 			});
-			this.panel = createTestPanel(translate, options.allowableError, {
-				onRun: () => void this.runPanel(),
-				onOpenSettings: () => openSettings("easy-test"),
-			});
-			this.dock.addTab("Easy Test+", this.panel.element);
+			this.panel = createTestPanel(translate, options.allowableError, {onRun: () => void this.runPanel()});
+			this.dock.addTab(translate("easyTest.inputTab"), this.panel.element);
 		}
 
 		start() {

@@ -369,7 +369,7 @@ submissionHelper.foldOnPaste: "Fold the outermost blocks and comments after past
 
 easyTest.submitChanged: Submission canceled because the source, task, language or runner changed. The test results are still available.
 easyTest.title: Easy Test+
-easyTest.description: Run sample tests from the task page and submit when they all pass.
+easyTest.description: Run samples or your own input on the task page and submit when all samples pass.
 easyTest.externalEnabled: "Allow code to be sent to public services and added URLs"
 easyTest.retry: "Try another automatic runner after an internal error"
 easyTest.conflict: "Settings changed elsewhere. Check the latest order and try again."
@@ -421,6 +421,10 @@ easyTest.savedCodeLimit: Number of tasks to keep code for
 easyTest.allowableError: Allowed error
 easyTest.invalidAllowableError: "Write the allowed error as a positive number such as 1e-6 or 0.001. Forms such as 10^-6 are not accepted."
 easyTest.run: Run
+easyTest.inputTab: Custom input
+easyTest.runInput: Run with this input
+easyTest.inputPlaceholder: Type any input to run your code with it
+easyTest.expectedPlaceholder: Optional. If filled in, the output is checked against it
 easyTest.sourceInput: Code to test and submit with Easy Test+ (choosing a file fills it in)
 easyTest.testAndSubmit: Test & Submit
 easyTest.cancelSubmit: Cancel Submission

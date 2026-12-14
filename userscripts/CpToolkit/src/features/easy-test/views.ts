@@ -1,7 +1,9 @@
 import type {Translate} from "@catalog/messages";
 import {parseAllowableError, type RunResult} from "@domain/execution/result";
+import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
 import type {DockTone} from "@ui/dock/dock";
 import {h} from "@ui/element";
+import {gearIcon} from "@ui/icon/gear";
 
 export function toneOf(status: string): DockTone | null {
 	if (status === "AC") return "success";
@@ -158,15 +160,17 @@ function formRow(name: string, control: HTMLElement): HTMLElement {
 	return h("label", {className: "form-row"}, h("span", {className: "form-row-label", textContent: name}), control);
 }
 
+/** どのタブからも開けるように、パネルの下端に置く設定ボタン。 */
+export function createSettingsButton(translate: Translate, onClick: () => void): HTMLButtonElement {
+	return h("button", {type: "button", className: `${PAGE_BUTTON_CLASS} cp-row settings-button`, onclick: onClick},
+		gearIcon(), translate("easyTest.settings"));
+}
+
 /** 任意の入力で実行するためのパネルを作る。 */
-export function createTestPanel(
-	translate: Translate,
-	allowableError: string,
-	{onRun, onOpenSettings}: {onRun: () => void; onOpenSettings: () => void},
-): TestPanel {
+export function createTestPanel(translate: Translate, allowableError: string, {onRun}: {onRun: () => void}): TestPanel {
 	const environment = h("select", {className: "environment"});
-	const input = h("textarea", {rows: 3});
-	const expected = h("textarea", {rows: 3});
+	const input = h("textarea", {rows: 3, placeholder: translate("easyTest.inputPlaceholder")});
+	const expected = h("textarea", {rows: 3, placeholder: translate("easyTest.expectedPlaceholder")});
 	const allowable = h("input", {type: "text", value: allowableError});
 	// 数として読めない値(10^-6 など)は、欄を赤くして知らせる
 	const markAllowable = (): void => {
@@ -190,47 +194,23 @@ export function createTestPanel(
 	allowable.ariaLabel = allowableName;
 	const allowableRow = h(
 		"div",
-		{className: "form-row"},
+		{className: "allowable-row"},
 		h("span", {className: "form-row-label", textContent: allowableName}),
 		h("div", {className: "input-group"}, h("span", {className: "input-group-addon"}, useAllowable), allowable),
 	);
 	const runButton = h("button", {
 		type: "button",
-		className: "run-button",
-		textContent: translate("easyTest.run"),
+		className: `${PAGE_BUTTON_CLASS} btn-primary cp-run cp-row run-button`,
+		textContent: translate("easyTest.runInput"),
 		onclick: onRun,
 	});
 	const element = h(
 		"div",
-		{},
-		h(
-			"div",
-			{className: "test-form"},
-			h(
-				"div",
-				{},
-				formRow(translate("easyTest.environment"), environment),
-				formRow(translate("easyTest.standardInput"), input),
-			),
-			h(
-				"details",
-				{},
-				h("summary", {textContent: translate("easyTest.expectedOutput")}),
-				allowableRow,
-				formRow(translate("easyTest.expectedOutput"), expected),
-			),
-		),
-		h(
-			"div",
-			{className: "test-actions"},
-			runButton,
-			h("button", {
-				type: "button",
-				className: "settings-button",
-				textContent: translate("easyTest.settings"),
-				onclick: onOpenSettings,
-			}),
-		),
+		{className: "test-form"},
+		formRow(translate("easyTest.environment"), environment),
+		h("div", {}, formRow(translate("easyTest.standardInput"), input)),
+		h("div", {}, formRow(translate("easyTest.expectedOutput"), expected), allowableRow),
+		h("div", {className: "test-run"}, runButton),
 	);
 	return {
 		element,

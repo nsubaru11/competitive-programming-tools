@@ -272,7 +272,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 </thead>
 <tbody><tr>
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/easy-test/README.md"><strong>Easy Test+</strong></a> <sub>既定で OFF</sub>&emsp;</td>
-<td>言語ごとに自動選択する実行環境と優先順を設定できます。問題ページでサンプルを実行し、すべて通ったらそのまま提出できます。</td>
+<td>言語ごとに自動選択する実行環境と優先順を設定できます。問題ページでサンプルや自分の入力を実行し、サンプルがすべて通ったらそのまま提出できます。</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/submission-helper/README.md"><strong>提出補助</strong></a> <sub>既定で OFF</sub>&emsp;</td>

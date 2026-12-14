@@ -272,7 +272,7 @@ All features are enabled from the start, except those marked <sub>off by default
 </thead>
 <tbody><tr>
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/easy-test/README.en.md"><strong>Easy Test+</strong></a> <sub>off by default</sub>&emsp;</td>
-<td>Choose and rank automatic runners per language, run samples on the task page and submit when they all pass.</td>
+<td>Choose and rank automatic runners per language, run samples or your own input on the task page, and submit when all samples pass.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/submission-helper/README.en.md"><strong>Submission helper</strong></a> <sub>off by default</sub>&emsp;</td>
