@@ -28,7 +28,7 @@ Easy Test+ is based on [AtCoder Easy Test v2](https://greasyfork.org/scripts/433
 
 <p><img src="easy-test-results.png" alt="List of run results"><br><sub>Results below the buttons. Newer runs are listed first, with the time taken and the start time on the right. The upper run was stopped partway, so samples without a result show <code>CANCEL</code>.</sub></p>
 
-<p><img src="easy-test-panel.png" alt="Result for each sample"><br><sub>The bottom panel. Switch samples with the tabs at the top. It shows the expected output, standard input, verdict, exit code, time, memory and standard output.</sub></p>
+<p><img src="easy-test-panel.png" alt="Result for each sample"><br><sub>The bottom panel. Switch samples with the tabs at the top. It shows the runner used, expected output, standard input, verdict, exit code, time, memory and standard output.</sub></p>
 
 ## Running your own input
 
@@ -55,6 +55,8 @@ Results appear in tabs such as “#1 Run”. Close a result tab with “×” or
 > The default automatic priority includes [Compiler Explorer](https://godbolt.org/), [Judge0](https://ce.judge0.com/), [PaizaIO](https://paiza.io/) and [Wandbox](https://wandbox.org/). Turn off “Allow code to be sent to public services and added URLs” in Easy Test+ settings to block these destinations for all languages on this site. The linked server and AtCoder custom tests are separate.
 
 Depending on the site and language, you can choose the linked server, AtCoder custom tests, Python, JavaScript, TypeScript or Ruby in the browser, Compiler Explorer, Judge0, PaizaIO, Wandbox and others. C++ on Wandbox supports AtCoder Library.
+
+<p><img src="easy-test-runners.png" alt="List of execution environments"><br><sub>The open environment list, with columns for the language, compiler version and runner. <code>localhost:8080</code> in this example is the linked server.</sub></p>
 
 - The list shows the language version and the runner name. For the linked server, it shows the name the server returns.
 - “Automatic” picks the first available runner in priority order. A runner in the browser starts loading its runtime as soon as it is selected.
@@ -140,6 +142,8 @@ The default order puts runners with the same or a newer version than the judge f
 - A runner you chose manually is not replaced when it lacks a library; the compile error is shown. Servers you added are assumed to have the libraries.
 
 ### Runner order for “Automatic”
+
+<p><img src="easy-test-settings.png" alt="Easy Test+ settings"><br><sub>The Easy Test+ settings with Java selected. Reorder with ↑ and ↓, disable a runner with “Remove”, and add your own server in the field below. The labels follow the language setting.</sub></p>
 
 1. Choose “Easy Test+ settings” at the bottom left of the panel, or open the feature’s options under the relevant site in CP Toolkit settings.
 2. Select a language. Numbered runners are tried in order. Use ↑ and ↓ to reorder them. Languages you have not set use the default order based on the [judge site’s versions](#judge-versions-and-default-order).

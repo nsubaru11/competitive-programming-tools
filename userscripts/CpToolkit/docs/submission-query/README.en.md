@@ -8,6 +8,8 @@
 
 - Carries over search filters such as the task and language when switching between the All and My submissions tabs.
 
+<p><img src="submission-query.png" alt="Submission list with the filters kept"><br><sub>“My Submissions” after filtering “All Submissions”. The task, language and status filters remain.</sub></p>
+
 ## Pages
 
 - AtCoder submission lists
