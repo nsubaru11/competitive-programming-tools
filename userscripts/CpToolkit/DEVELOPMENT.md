@@ -185,7 +185,9 @@ YAML の型は `scripts/gen-data-types.ts` が `<name>.d.yaml.ts` として生�
 
 ### 通信
 
-`SameOriginHttpClient` は表示中のサイトにしか送りません。外部の実行環境は、`data/runners.yaml` の `siteDefaults`（無いサイトと言語は `defaults`）の順で、設定していない言語の自動選択と内部エラー後の再試行に使います。利用者が優先順から外した実行環境は、手動で選んだときだけ使います。
+`SameOriginHttpClient` は表示中のサイトにしか送りません。外部の実行環境は、`data/runners.yaml` の `siteDefaults`（無いサイトと言語は `defaults`）の順で、設定していない言語の自動選択と内部エラー後の再試行に使います。優先順から外した組み込みの実行先は手動で選べます。外した追加 URL は再び有効にするまで使えません。公開サービスと追加 URL への送信を停止した場合は手動選択でも使いません。連携サーバーと AtCoder のコードテストは別扱いです。
+
+同一ページでの実行枠は [RunnerQueue](src/application/execution/sample-batch.ts) が管理し、コンパイルエラーや利用制限の共有と中止は全サンプル実行の組ごとに管理します。C++ のヘッダーの検出には [共通の判別規則](src/domain/execution/cpp-libraries.ts) を使います。
 
 AOJ の入出力例の API(`judgedat.u-aizu.ac.jp`)は、`data/judges/aoj.yaml` の `connect` に書きます。送るのは問題の番号だけです。
 
