@@ -54,6 +54,9 @@ async function judge0(http: HttpClient, target: ServerTarget, language: JudgeLan
 	throw new Error("Judge0 did not return a final status");
 }
 
+/** Compiler Explorer のコンパイラの診断には色の制御文字が入り、欄では文字化けに見える。 */
+const ANSI_ESCAPE = /\u001b\[[0-9;]*[A-Za-z]/g;
+
 function lines(value: unknown): string {
 	if (!Array.isArray(value)) return "";
 	return value.map(line => String(line.text ?? "")).join("\n");
@@ -77,7 +80,7 @@ async function godbolt(http: HttpClient, target: ServerTarget, language: JudgeLa
 	return {
 		input,
 		status: timedOut === true ? "TLE" : !didExecute ? "CE" : truncated === true ? "OLE" : code === 0 ? "OK" : "RE",
-		exitCode: code, output: lines(result.stdout), error: build || lines(result.stderr),
+		exitCode: code, output: lines(result.stdout), error: (build || lines(result.stderr)).replace(ANSI_ESCAPE, ""),
 		...(execTime != null && Number.isFinite(Number(execTime)) && {execTime: Number(execTime)}),
 	};
 }

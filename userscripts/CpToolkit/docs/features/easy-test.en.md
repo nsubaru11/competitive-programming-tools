@@ -55,7 +55,7 @@ Depending on the site and language, you can choose the linked server, AtCoder cu
 ### Automatic runner priority
 
 1. Choose “Easy Test+ settings” at the bottom right of the panel, or open the feature’s options under the relevant site in CP Toolkit settings.
-2. Select a language. Numbered runners are tried in order. Use ↑ and ↓ to reorder them. Languages you have not set use the default, fastest first.
+2. Select a language. Numbered runners are tried in order. Use ↑ and ↓ to reorder them. Languages you have not set use the default order: runners whose versions are close to AtCoder’s come first.
 3. Compiler Explorer, Judge0, PaizaIO and Wandbox are already in the list for supported languages. Their public server URLs and compilers are configured.
 4. To use your own server, enter a URL such as `localhost:8081` under “Add your own execution server” and choose “Add”.
 5. “Remove” excludes a runner and deletes its URL if you added it yourself; “Enable for automatic runs” puts it back at the end. Keep at least one runner. Edit the order from “Language overrides”. “Use defaults” also removes that language’s registered URLs.

@@ -1,20 +1,21 @@
 # 一覧で実行環境の種類を並べる順
 order: [local, browser, godbolt, judge0, paiza, judge, wandbox]
 
-# 言語ごとの設定が無いときの自動選択の順。速い順に並べる(計測は docs/CP_TOOLKIT_PERFORMANCE.md)。
+# 言語ごとの設定が無いときの自動選択の順。AtCoder と同じか近い版の実行先を先にし、その中は速い順に並べる。
+# 版が古い実行先(PaizaIO の多くの言語、Judge0 の Java・C#・Ruby)は後ろに置く(版と計測は docs/CP_TOOLKIT_PERFORMANCE.md)。
 # 使えない候補は飛ばす。連携サーバーは利用者が用意した環境なので、先頭に置く
 defaults:
-  default: [local, browser, godbolt, paiza, judge0, judge, wandbox]
-  c: [local, godbolt, paiza, judge, judge0, wandbox]
-  cpp: [local, godbolt, judge, paiza, judge0, wandbox]
-  csharp: [local, paiza, godbolt, judge0, judge, wandbox]
-  go: [local, paiza, judge, judge0, godbolt, wandbox]
-  java: [local, godbolt, paiza, judge0, judge, wandbox]
-  javascript: [local, paiza, judge0, judge, wandbox]
-  kotlin: [local, godbolt, judge, paiza, judge0, wandbox]
-  python3: [local, browser, godbolt, paiza, judge0, judge, wandbox]
-  ruby: [local, godbolt, judge0, paiza, judge, wandbox]
-  rust: [local, godbolt, paiza, judge, judge0, wandbox]
+  default: [local, browser, godbolt, judge, paiza, judge0, wandbox]
+  c: [local, godbolt, judge, judge0, paiza, wandbox]
+  cpp: [local, godbolt, judge, judge0, paiza, wandbox]
+  csharp: [local, godbolt, judge, paiza, judge0, wandbox]
+  go: [local, judge, judge0, godbolt, paiza, wandbox]
+  java: [local, godbolt, judge, paiza, judge0, wandbox]
+  javascript: [local, judge0, judge, paiza, wandbox]
+  kotlin: [local, godbolt, judge, judge0, paiza, wandbox]
+  python3: [local, browser, godbolt, judge0, judge, paiza, wandbox]
+  ruby: [local, godbolt, judge, paiza, judge0, wandbox]
+  rust: [local, godbolt, judge, judge0, paiza, wandbox]
   typescript: [local, judge, judge0, wandbox]
 
 # 実行先が1つしかないときに、内部エラーで実行し直す回数の上限。複数あれば、動くまで1回ずつ試す

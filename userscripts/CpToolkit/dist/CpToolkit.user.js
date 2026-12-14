@@ -2572,17 +2572,17 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	var runners_default = {
 		order: ["local", "browser", "godbolt", "judge0", "paiza", "judge", "wandbox"],
 		defaults: {
-			default: ["local", "browser", "godbolt", "paiza", "judge0", "judge", "wandbox"],
-			c: ["local", "godbolt", "paiza", "judge", "judge0", "wandbox"],
-			cpp: ["local", "godbolt", "judge", "paiza", "judge0", "wandbox"],
-			csharp: ["local", "paiza", "godbolt", "judge0", "judge", "wandbox"],
-			go: ["local", "paiza", "judge", "judge0", "godbolt", "wandbox"],
-			java: ["local", "godbolt", "paiza", "judge0", "judge", "wandbox"],
-			javascript: ["local", "paiza", "judge0", "judge", "wandbox"],
-			kotlin: ["local", "godbolt", "judge", "paiza", "judge0", "wandbox"],
-			python3: ["local", "browser", "godbolt", "paiza", "judge0", "judge", "wandbox"],
-			ruby: ["local", "godbolt", "judge0", "paiza", "judge", "wandbox"],
-			rust: ["local", "godbolt", "paiza", "judge", "judge0", "wandbox"],
+			default: ["local", "browser", "godbolt", "judge", "paiza", "judge0", "wandbox"],
+			c: ["local", "godbolt", "judge", "judge0", "paiza", "wandbox"],
+			cpp: ["local", "godbolt", "judge", "judge0", "paiza", "wandbox"],
+			csharp: ["local", "godbolt", "judge", "paiza", "judge0", "wandbox"],
+			go: ["local", "judge", "judge0", "godbolt", "paiza", "wandbox"],
+			java: ["local", "godbolt", "judge", "paiza", "judge0", "wandbox"],
+			javascript: ["local", "judge0", "judge", "paiza", "wandbox"],
+			kotlin: ["local", "godbolt", "judge", "judge0", "paiza", "wandbox"],
+			python3: ["local", "browser", "godbolt", "judge0", "judge", "paiza", "wandbox"],
+			ruby: ["local", "godbolt", "judge", "paiza", "judge0", "wandbox"],
+			rust: ["local", "godbolt", "judge", "judge0", "paiza", "wandbox"],
 			typescript: ["local", "judge", "judge0", "wandbox"],
 		},
 		maxRetry: 3,
@@ -7013,7 +7013,7 @@ ${page_button_places_default}`;
 		"easyTest.up": "Move up",
 		"easyTest.down": "Move down",
 		"easyTest.orderNote":
-			"Numbered runners are used from the top. The initial order is fastest first and includes external services (Compiler Explorer, Judge0, PaizaIO, Wandbox). Using them sends your code and input to those services. Press Remove for any runner that must not receive them.",
+			"Numbered runners are used from the top. The initial order puts versions close to AtCoder’s first and includes external services (Compiler Explorer, Judge0, PaizaIO, Wandbox). Using them sends your code and input to those services. Press Remove for any runner that must not receive them.",
 		"easyTest.chooseLanguage": "Select a language",
 		"easyTest.addUrl": "Add your own execution server",
 		"easyTest.apiNote":
@@ -7438,7 +7438,7 @@ ${page_button_places_default}`;
 		"easyTest.up": "上へ",
 		"easyTest.down": "下へ",
 		"easyTest.orderNote":
-			"番号のある実行先を上から順に使います。最初の順は速い順で、外部サービス（Compiler Explorer、Judge0、PaizaIO、Wandbox）も含みます。外部サービスを使うと、コードと入力がそのサービスに送られます。送りたくない実行先は「外す」を押してください。",
+			"番号のある実行先を上から順に使います。最初の順は AtCoder と版が近い実行先が先で、外部サービス（Compiler Explorer、Judge0、PaizaIO、Wandbox）も含みます。外部サービスを使うと、コードと入力がそのサービスに送られます。送りたくない実行先は「外す」を押してください。",
 		"easyTest.chooseLanguage": "言語を選択",
 		"easyTest.addUrl": "自分の実行サーバーを追加",
 		"easyTest.apiNote":
@@ -11130,6 +11130,8 @@ ${reason}`
 		throw new Error("Judge0 did not return a final status");
 	}
 
+	var ANSI_ESCAPE = /\u001b\[[0-9;]*[A-Za-z]/g;
+
 	function lines(value) {
 		if (!Array.isArray(value)) return "";
 		return value.map((line) => String(line.text ?? "")).join(`
@@ -11161,7 +11163,7 @@ ${reason}`
 				timedOut === true ? "TLE" : !didExecute ? "CE" : truncated === true ? "OLE" : code === 0 ? "OK" : "RE",
 			exitCode: code,
 			output: lines(result.stdout),
-			error: build || lines(result.stderr),
+			error: (build || lines(result.stderr)).replace(ANSI_ESCAPE, ""),
 			...(execTime != null && Number.isFinite(Number(execTime)) && {execTime: Number(execTime)}),
 		};
 	}

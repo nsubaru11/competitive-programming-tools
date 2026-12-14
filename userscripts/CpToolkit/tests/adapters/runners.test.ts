@@ -448,6 +448,9 @@ describe("URL で追加した実行先", () => {
 		expect(await run({code: 143, didExecute: true, timedOut: true})).toMatchObject({status: "TLE"});
 		expect(await run({code: -1, didExecute: false, stderr: [{text: "Build failed"}], buildResult: {stderr: [{text: "error: x"}]}}))
 			.toMatchObject({status: "CE", error: "error: x"});
+		// 診断の色の制御文字は除く
+		expect(await run({code: -1, didExecute: false, buildResult: {stderr: [{text: "\u001b[01;31m\u001b[Kerror: \u001b[m\u001b[Kx"}]}}))
+			.toMatchObject({status: "CE", error: "error: x"});
 	});
 
 	test("追加した接続先は、候補を作るときに一覧だけを取得する", async () => {
