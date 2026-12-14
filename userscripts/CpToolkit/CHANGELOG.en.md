@@ -49,6 +49,8 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
     - Added “Submission notification design”, which replaces the verdict notifications Codeforces and yukicoder show themselves with CP Toolkit’s design. It is off by default (see [Submission notification design](docs/features/notification-design.en.md)).
     - Reduced work when no submissions are pending, and fixed a memory leak when the timer that checks results fails to start.
 - Easy Test+
+    - C++ runner lists and priority settings show ACL support. You can still try a runner without ACL and choose another after a compile error.
+    - Fixed incorrect acceptance of inconsistent results. Overlapping tests share a concurrency limit per public service, and rate limits stop pending requests in the same group. Loading Wandbox compilers preserves other runners’ failure history.
     - Open Easy Test+ settings from the bottom panel or feature options. Select a language to add, remove or reorder runners, and the list for supported languages also includes Compiler Explorer, Judge0, PaizaIO and Wandbox. Add your own server by URL.
     - Languages you have not set now pick runners automatically: those with versions close to the judge site’s come first and older ones later (see [judge versions](docs/features/easy-test.en.md#judge-versions-and-default-order)).
     - Compiler Explorer, Judge0, PaizaIO and browser Python entries in the runner list show the language version, such as `Java 24 [Compiler Explorer]`.

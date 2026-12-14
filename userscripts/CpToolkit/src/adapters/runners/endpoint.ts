@@ -61,6 +61,9 @@ async function judge0(http: HttpClient, target: ServerTarget, language: JudgeLan
 		if (!status || typeof status !== "object" || !("id" in status) || typeof status.id !== "number") break;
 		const id = status.id;
 		if (id === 1 || id === 2) continue;
+		if (id === 3 && ((result.exit_code != null && String(result.exit_code) !== "0") || result.exit_signal)) {
+			throw new Error("Inconsistent Judge0 success response");
+		}
 		return {
 			input, status: id === 3 ? "OK" : id === 5 ? "TLE" : id === 6 ? "CE" : id >= 7 && id <= 12 ? "RE" : "IE",
 			// コンパイルの警告は compile_output に入る。実行できたときは、ほかの実行先と同じく標準エラーを出す

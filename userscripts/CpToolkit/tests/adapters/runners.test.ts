@@ -626,3 +626,19 @@ test("処理系の準備中でも応答が途絶えたら破棄する", async ()
 	await expect(thread.preload()).rejects.toThrow("timed out");
 	expect(terminated).toBe(true);
 });
+
+test("Judge0 は成功と非ゼロ終了が矛盾した応答を採用しない", async () => {
+	const http = new FakeHttpClient(({method}) => method === "POST"
+		? {status: 201, text: '{"token":"test"}'}
+		: {status: 200, text: '{"status":{"id":3},"exit_code":1,"stdout":"MQ=="}'});
+	const runner = (await createEndpointRunner(http, {api: "judge0", url: "https://example.org", compiler: "62"}, java))!;
+	await expect(runner.run("", "", {})).rejects.toThrow("Judge0");
+});
+
+test("Wandbox の終了シグナルを成功として扱わない", async () => {
+	const http = new FakeHttpClient(({method}) => method === "POST"
+		? {status: 200, text: '{"status":"0","signal":"Killed","program_output":"1"}'}
+		: {status: 200, text: '[{"name":"jdk","language":"Java","version":"24","switches":[]}]'});
+	const [runner] = await new WandboxRunnerProvider(http, new MemoryStore()).runnersFor(java);
+	expect(await runner!.run("", "", {})).toMatchObject({status: "RE"});
+});

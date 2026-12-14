@@ -1,6 +1,6 @@
 import type {MessageKey} from "@catalog/messages";
 import {parseAllowableError, type RunOptions, type RunResult, type TestCase} from "@domain/execution/result";
-import {runnerPolicy} from "@domain/execution/runner-order";
+import {aclSupport, runnerPolicy} from "@domain/execution/runner-order";
 import {option} from "@domain/settings/option";
 import {featureToastPlaceOption} from "@domain/settings/toast-place";
 import type {CodeRunner} from "@application/execution/runner-catalog";
@@ -109,7 +109,7 @@ class EasyTest {
 			const value = this.panel.environment.value;
 			if (value === "refresh" || value === "load-wandbox") {
 				this.panel.environment.value = this.selection.explicit ?? "";
-				this.context.runners.recover();
+				if (value === "refresh") this.context.runners.recover();
 				void this.selection.refresh(this.environmentView, value === "load-wandbox");
 				return;
 			}
@@ -193,13 +193,15 @@ class EasyTest {
 		const t = this.context.translate;
 		const skipped = this.selection.automaticCandidates[0]?.id !== automatic?.id;
 		const reason = explicit ? t("easyTest.manual") : skipped ? t("easyTest.skipped") : t("easyTest.preferred");
+		const cpp = this.site.language()?.family === "cpp";
+		const acl = (runner: CodeRunner) => cpp ? t(`easyTest.acl.${aclSupport(runner.kind, runner.label)}`) : "";
 		const options = candidates.filter(item => !item.backgroundList && !(item.resolve && item.kind === "wandbox")).map(item => {
 			const remaining = this.context.runners.remaining(item);
 			const status = remaining > 0 ? t("easyTest.later").replace("{minutes}", String(Math.ceil(remaining / 60_000)))
 				: item.resolve ? t("easyTest.pending") : item.kind === "local" ? t("easyTest.connected") : "";
-			return environmentOption(item.id, item.label, "", status);
+			return environmentOption(item.id, item.label, "", [acl(item), status].filter(Boolean).join(" · "));
 		});
-		if (automatic) options.unshift(environmentOption("", automatic.label, t("easyTest.autoRunner"), skipped ? t("easyTest.skipped") : ""));
+		if (automatic) options.unshift(environmentOption("", automatic.label, t("easyTest.autoRunner"), acl(automatic) || (skipped ? t("easyTest.skipped") : "")));
 		else options.push(h("option", {value: "", textContent: this.context.translate("easyTest.noEnvironment")}));
 		if (explicit && !candidates.some(({id}) => id === explicit)) {
 			options.push(h("option", {value: explicit, textContent: explicit + " — " + this.context.translate("easyTest.noEnvironment")}));

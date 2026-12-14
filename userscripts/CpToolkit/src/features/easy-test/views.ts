@@ -71,7 +71,10 @@ export function createResultView(translate: Translate): {element: HTMLElement; s
 			const lineOffset = result.error && result.lineOffset
 				? translate("easyTest.lineOffset").replace("{lines}", result.lineOffset > 0 ? `+${result.lineOffset}` : String(result.lineOffset))
 				: "";
-			const errorText = [internalError, lineOffset, result.error].filter(Boolean).join("\n");
+			const acl = result.aclUnsupported ? translate("easyTest.aclError") : "";
+			const diagnostic = result.status === "CE" && !result.error?.trim() && !result.output?.trim()
+				? translate("easyTest.noDiagnostic") : result.error;
+			const errorText = [internalError, acl, lineOffset, diagnostic].filter(Boolean).join("\n");
 			if (errorText) {
 				error.textarea.value = errorText;
 				error.element.hidden = false;

@@ -1,6 +1,6 @@
 import type {Translate} from "@catalog/messages";
 import {defaultRunnerOrder, languageCatalog, runnerCatalog} from "@catalog/tables";
-import {builtins, type Endpoint, isActive, readRunnerOrders, runnerOrder, type RunnerTarget, SERVER_NAMES, targetKey} from "@domain/execution/runner-order";
+import {aclSupport, builtins, type Endpoint, isActive, readRunnerOrders, runnerOrder, type RunnerTarget, SERVER_NAMES, targetKey} from "@domain/execution/runner-order";
 import {browserLanguage, endpointVersion} from "@application/execution/runner-versions";
 import {h} from "@ui/element";
 import {endpointForm} from "./endpoint";
@@ -178,7 +178,7 @@ export function createRunnerOrder(value: unknown, translate: Translate, commit: 
 				: kind === "local" ? translate("easyTest.linkedServer") : kind === "judge" ? translate("easyTest.customTest")
 				: kind === "browser" ? translate("easyTest.onDevice") : translate("easyTest.external");
 			const info = h("div", {}, h("strong", {textContent: name}),
-				h("small", {textContent: [versionOf(kind, key), detail].filter(Boolean).join(" · ")}));
+				h("small", {textContent: [versionOf(kind, key), detail, key === "cpp" && translate(`easyTest.acl.${aclSupport(targetKey(kind))}`)].filter(Boolean).join(" · ")}));
 			if (typeof kind !== "string") {
 				const edit = h("button", {type: "button", textContent: translate("easyTest.editOrder"), onclick() {
 					const form = endpointForm(translate, target => {

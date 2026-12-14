@@ -74,7 +74,7 @@ export class TestSession {
 		current.pending++;
 		return this.runners.test(group.candidates, group.firstId, code, testCase, {
 			...options, onStop: listener => current.batch.onStop(listener), cancelled: () => current.batch.isStopped || current.changed() || !!extra.cancelled?.(),
-		}, id ? group.batch : undefined).finally(() => {
+		}, group.batch).finally(() => {
 			if (--current.pending === 0 && id) this.groups.delete(id);
 			if (--this.active === 0) this.listener.onBusyChange();
 		});

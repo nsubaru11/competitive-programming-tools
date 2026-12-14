@@ -53,6 +53,7 @@ class PaizaRunner implements CodeRunner {
 			longpoll_timeout: "10",
 		}, "POST");
 		if (!id) throw new Error("Invalid PaizaIO response");
+		if (typeof id !== "string" || !id) throw new Error("Invalid PaizaIO run ID");
 		for (let check = 0; status === "running"; check++) {
 			if (check === PAIZA_MAX_STATUS_CHECKS) throw new Error("PaizaIO timed out.");
 			await sleep(PAIZA_STATUS_INTERVAL_MS);
@@ -60,8 +61,13 @@ class PaizaRunner implements CodeRunner {
 			({status} = await this.request<PaizaStatus>("get_status", {id}));
 		}
 		if (options.cancelled?.()) return {status: "CANCEL", input};
+		if (status !== "completed") throw new Error("Invalid PaizaIO status");
 		const details = await this.request<PaizaDetails>("get_details", {id});
-		const measured = {execTime: Number(details.time) * 1000, memory: Number(details.memory) / 1000, input};
+		const measured = {
+			input,
+			...(Number.isFinite(Number(details.time)) && {execTime: Number(details.time) * 1000}),
+			...(Number.isFinite(Number(details.memory)) && {memory: Number(details.memory) / 1000}),
+		};
 		if (details.build_result === "failure") {
 			return {
 				...measured,
@@ -71,11 +77,15 @@ class PaizaRunner implements CodeRunner {
 				error: details.build_stderr,
 			};
 		}
-		if (!details.result) throw new Error("Invalid PaizaIO result");
-		const statusByResult: Readonly<Record<string, string>> = {timeout: "TLE", failure: "RE"};
+		const result = details.result;
+		if (result !== "success" && result !== "timeout" && result !== "failure") throw new Error("Invalid PaizaIO result");
+		if (result === "success" && (String(details.exit_code) !== "0" || typeof details.stdout !== "string"
+			|| (details.build_result != null && details.build_result !== "success"))) {
+			throw new Error("Inconsistent PaizaIO success response");
+		}
 		return {
 			...measured,
-			status: statusByResult[details.result] ?? "OK",
+			status: result === "success" ? "OK" : result === "timeout" ? "TLE" : "RE",
 			exitCode: details.exit_code,
 			output: details.stdout,
 			error: details.stderr,

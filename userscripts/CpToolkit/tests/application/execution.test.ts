@@ -456,6 +456,58 @@ test("未設定、送信を停止中、優先順が破損した状態を区別�
 });
 
 describe("TestSession", () => {
+	test("送信を停止した後は待機分を送らず別のサービスにも切り替えない", async () => {
+		let external = true;
+		const gate = Promise.withResolvers<RunResult>();
+		const run = mock(() => gate.promise);
+		const other = mock(ok);
+		const service = new RunnerCatalogService(() => [{runnersFor: async () => [
+			{...runner("p", "paiza"), run}, {...runner("j", "judge0"), run: other},
+		]}], ["paiza", "judge0"], 1);
+		const selection = new RunnerSelection(() => ({id: "1", family: "java", label: "Java"}), service, new MemoryStore(), {external: () => external});
+		await selection.refresh({show() {}});
+		const session = new TestSession(service, selection, {onBusyChange() {}, onSubmitChange() {}});
+		const results = [1, 2, 3].map(() => session.start(testCase, "", "p", undefined, {runGroupId: "a"}));
+		external = false;
+		gate.resolve({status: "IE", input: ""});
+		expect((await Promise.all(results)).every(item => item.status === "CANCEL")).toBe(true);
+		expect(run).toHaveBeenCalledTimes(2);
+		expect(other).not.toHaveBeenCalled();
+	});
+
+	test("単一の実行先が利用制限を返したら未送信のサンプルを送らない", async () => {
+		const run = mock(async () => { throw new Error("HTTP 429"); });
+		const {catalog, selection, view} = setup([{...runner("p", "paiza"), run}]);
+		await selection.refresh(view);
+		const session = new TestSession(catalog, selection, {onBusyChange() {}, onSubmitChange() {}});
+		const results = await Promise.all(["1", "2", "3", "4"].map(input =>
+			session.start({...testCase, input}, "", "p", undefined, {runGroupId: "g"})));
+		expect(results.map(item => item.status)).toEqual(["IE", "IE", "IE", "IE"]);
+		expect(run).toHaveBeenCalledTimes(2);
+	});
+
+	test("複数組と単独実行で外部サービスの枠を共有し、中止済みの待機分だけを除く", async () => {
+		const gate = Promise.withResolvers<void>();
+		const calls: string[] = [];
+		const run = async (_source: string, input: string) => {
+			calls.push(input);
+			await gate.promise;
+			return ok();
+		};
+		const {catalog, selection, view} = setup([{...runner("p", "paiza"), run}]);
+		await selection.refresh(view);
+		const session = new TestSession(catalog, selection, {onBusyChange() {}, onSubmitChange() {}});
+		const start = (input: string, id?: string) => session.start({...testCase, input}, "", "p", undefined, id ? {runGroupId: id} : {});
+		const first = [start("1", "a"), start("2", "a"), start("3", "a")];
+		const next = [start("4", "b"), start("5", "b"), start("6")];
+		session.stop("a");
+		expect((await Promise.all(first)).every(item => item.status === "CANCEL")).toBe(true);
+		const started = [...calls];
+		gate.resolve();
+		expect((await Promise.all(next)).every(item => item.status === "AC")).toBe(true);
+		expect(started).toEqual(["1", "2"]);
+		expect(calls).toEqual(["1", "2", "4", "5", "6"]);
+	});
 	test("全サンプルで CE は共有し、単一の実行先の IE は再試行する", async () => {
 		const run = mock(async (): Promise<RunResult> => ({status: run.mock.calls.length === 1 ? "IE" : "CE", input: ""}));
 		const {catalog, selection, view} = setup([{...runner("j", "judge"), run}]);

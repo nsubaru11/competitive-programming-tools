@@ -24,6 +24,7 @@ export type RunOptions = {
 
 export type RunResult = {
 	readonly runnerLabel?: string;
+	readonly aclUnsupported?: boolean;
 	readonly switched?: boolean;
 	readonly status: string;
 	readonly input: string;

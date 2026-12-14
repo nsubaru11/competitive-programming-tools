@@ -4333,6 +4333,13 @@ ${css}`,
 	var SERVER_NAMES = {judge0: "Judge0", godbolt: "Compiler Explorer"};
 	var FALLBACK = ["local", "judge", "browser"];
 
+	function aclSupport(kind, label) {
+		if (kind === "godbolt" || kind === "wandbox") return "supported";
+		if (kind === "judge" && (!label || /^C\+\+\d+\b/.test(label))) return "supported";
+		if (kind === "judge0" || kind === "paiza") return "unsupported";
+		return "unknown";
+	}
+
 	function targetKey(target) {
 		return typeof target === "string" ? target : `url:${target.api}:${target.compiler}:${target.url}`;
 	}
@@ -5067,7 +5074,15 @@ ${css}`,
 						"div",
 						{},
 						h("strong", {textContent: name}),
-						h("small", {textContent: [versionOf(kind, key), detail].filter(Boolean).join(" · ")}),
+						h("small", {
+							textContent: [
+								versionOf(kind, key),
+								detail,
+								key === "cpp" && translate(`easyTest.acl.${aclSupport(targetKey(kind))}`),
+							]
+								.filter(Boolean)
+								.join(" · "),
+						}),
 					);
 					if (typeof kind !== "string") {
 						const edit = h("button", {
@@ -7383,6 +7398,12 @@ ${page_button_places_default}`;
 		"easyTest.noSavedCode": "No saved code was found for this task.",
 		"easyTest.noSamples": "No samples were found. Nothing was tested or submitted.",
 		"easyTest.noSource": "The source code is empty, so nothing was run.",
+		"easyTest.acl.supported": "ACL supported",
+		"easyTest.acl.unsupported": "No ACL",
+		"easyTest.acl.unknown": "Check ACL",
+		"easyTest.aclError":
+			"This runner does not support AtCoder Library (ACL). Choose a runner marked “ACL supported”.",
+		"easyTest.noDiagnostic": "Compilation failed. The runner returned no diagnostic message.",
 		"easyTest.internalError":
 			"The code could not be run because the environment failed. Wait a moment and try again, or choose another environment.",
 		"easyTest.lineOffset": "Source transformation on the server shifted error line numbers by {lines} lines.",
@@ -7827,6 +7848,12 @@ ${page_button_places_default}`;
 		"easyTest.noSavedCode": "この問題の保存済みコードはありません。",
 		"easyTest.noSamples": "サンプルが見つかりませんでした。テストと提出は行っていません。",
 		"easyTest.noSource": "ソースコードが空なので、実行していません。",
+		"easyTest.acl.supported": "ACL 対応",
+		"easyTest.acl.unsupported": "ACL 非対応",
+		"easyTest.acl.unknown": "ACL 要確認",
+		"easyTest.aclError":
+			"この実行環境は AtCoder Library（ACL）に対応していません。実行環境の一覧から「ACL 対応」の環境を選び直してください。",
+		"easyTest.noDiagnostic": "コンパイルに失敗しました。実行先から診断メッセージが返りませんでした。",
 		"easyTest.internalError":
 			"実行環境でエラーが起きたので、コードを実行できませんでした。少し待ってやり直すか、実行環境を選び直してください。",
 		"easyTest.lineOffset": "実行先でコードを変換したため、エラーの行番号はエディタより {lines} 行ずれています。",
@@ -8233,6 +8260,98 @@ ${reason}`
 		return {...result, ...judged};
 	}
 
+	// CpToolkit/src/application/execution/sample-batch.ts
+	function cannotRetry(error) {
+		return /(?:HTTP|returned) 429|timed out|TimeoutError/i.test(error ?? "");
+	}
+
+	class RunnerQueue {
+		lanes = new Map();
+
+		async run(runner, options, cancel, execute) {
+			if (runner.kind === "local") return execute();
+			const limit = runner.kind === "browser" || runner.kind === "judge" ? 1 : 2;
+			const key = runner.kind === "browser" ? runner.id : runner.kind;
+			const lane = this.lanes.get(key) ?? {running: 0, waiting: new Set()};
+			this.lanes.set(key, lane);
+			if (lane.running >= limit) {
+				const ticket = Promise.withResolvers();
+				const start = () => ticket.resolve(true);
+				lane.waiting.add(start);
+				const unsubscribe = options.onStop?.(() => {
+					if (lane.waiting.delete(start)) ticket.resolve(false);
+				});
+				const acquired = await ticket.promise;
+				unsubscribe?.();
+				if (!acquired) return cancel;
+			} else lane.running++;
+			try {
+				return options.cancelled?.() ? cancel : await execute();
+			} finally {
+				const next = lane.waiting.values().next().value;
+				if (next) {
+					lane.waiting.delete(next);
+					next();
+				} else if (--lane.running === 0) this.lanes.delete(key);
+			}
+		}
+	}
+
+	class SampleBatch {
+		failures = new Map();
+		stopped = Promise.withResolvers();
+		listeners = new Set();
+		cancelled = false;
+
+		onStop(listener) {
+			if (this.cancelled) listener();
+			else this.listeners.add(listener);
+			return () => this.listeners.delete(listener);
+		}
+
+		get isStopped() {
+			return this.cancelled;
+		}
+
+		waitForRunner(loading) {
+			return Promise.race([
+				loading,
+				this.stopped.promise.then(() => {
+					return;
+				}),
+			]);
+		}
+
+		stop() {
+			this.cancelled = true;
+			for (const listener of this.listeners) listener();
+			this.listeners.clear();
+			this.stopped.resolve();
+		}
+
+		run(queue, runner, code, input, options, shareInternalError) {
+			const cancel = {status: "CANCEL", input};
+			const work = queue.run(runner, options, cancel, async () => {
+				const failure = this.failures.get(runner.id);
+				if (failure) return {...failure, input};
+				let result;
+				try {
+					result = await runner.run(code, input, options);
+				} catch (error) {
+					result = {status: "IE", input, error: String(error)};
+				}
+				if (
+					result.status === "CE" ||
+					(result.status === "IE" && (shareInternalError || cannotRetry(result.error)))
+				) {
+					this.failures.set(runner.id, result);
+				}
+				return result;
+			});
+			return Promise.race([work, this.stopped.promise.then(() => cancel)]);
+		}
+	}
+
 	// CpToolkit/src/application/execution/runner-failures.ts
 	var FAILURES_KEY = "easy-test:failed-runners";
 	var RETRY_AFTER_MS = 10 * 60000;
@@ -8290,11 +8409,11 @@ ${reason}`
 	}
 
 	// CpToolkit/src/application/execution/runner-catalog.ts
-	var NO_RETRY = /(?:HTTP|returned) 429|timed out|TimeoutError/i;
 	var ENVIRONMENT_SUFFIX = /\s*\[[^\]]*\]$/;
 	var failureKey = ({kind, id}) => (kind === "browser" ? id : kind);
 
 	class RunnerCatalogService {
+		queue = new RunnerQueue();
 		providers;
 		order;
 		maxRetry;
@@ -8453,7 +8572,7 @@ ${reason}`
 				.map(({runner}) => runner);
 		}
 
-		async test(candidates, firstRunnerId, sourceCode, testCase, options, batch) {
+		async test(candidates, firstRunnerId, sourceCode, testCase, options, batch = new SampleBatch()) {
 			const start = candidates.findIndex(({id}) => id === firstRunnerId);
 			const untried = start < 0 ? [] : [...candidates.slice(start), ...candidates.slice(0, start)];
 			const single = untried.length === 1 ? untried[0] : undefined;
@@ -8466,19 +8585,25 @@ ${reason}`
 				let label = runner.label;
 				try {
 					const loading = runner.resolve?.();
-					const actual = loading ? await (batch?.waitForRunner(loading) ?? loading) : runner;
-					if (batch?.isStopped) return {status: "CANCEL", input: testCase.input};
-					if (!actual || (runner.resolve && actual.supports?.(sourceCode) === false))
-						throw new Error("No compatible compiler");
+					const actual = loading ? await batch.waitForRunner(loading) : runner;
+					if (batch.isStopped) return {status: "CANCEL", input: testCase.input};
+					if (!actual) throw new Error("No compatible compiler");
 					if (options.cancelled?.()) return {status: "CANCEL", input: testCase.input};
 					label = actual.label;
-					result = batch
-						? await batch.run(actual, sourceCode, testCase.input, options, !single)
-						: await actual.run(sourceCode, testCase.input, options);
+					result = await batch.run(this.queue, actual, sourceCode, testCase.input, options, !single);
 				} catch (error) {
 					result = {status: "IE", input: testCase.input, error: String(error)};
 				}
-				result = {...result, runnerLabel: label, switched: runner.id !== firstRunnerId};
+				const missingAcl =
+					result.status === "CE" &&
+					aclSupport(runner.kind) === "unsupported" &&
+					/^\s*#\s*include\s*[<"]atcoder\//m.test(sourceCode);
+				result = {
+					...result,
+					runnerLabel: label,
+					switched: runner.id !== firstRunnerId,
+					...(missingAcl && {aclUnsupported: true}),
+				};
 				if (options.cancelled?.()) return {status: "CANCEL", input: testCase.input};
 				if (result.status === "CANCEL") return result;
 				if (result.status !== "IE") {
@@ -8487,7 +8612,7 @@ ${reason}`
 				}
 				this.failures.add(failureKey(runner));
 				errors.push(`${runner.label}: ${result.error ?? "IE"}`);
-				if (single && result.error && NO_RETRY.test(result.error)) break;
+				if (single && cannotRetry(result.error)) break;
 			}
 			return !single && errors.length > 0
 				? {
@@ -11412,6 +11537,7 @@ ${reason}`
 				"POST",
 			);
 			if (!id) throw new Error("Invalid PaizaIO response");
+			if (typeof id !== "string" || !id) throw new Error("Invalid PaizaIO run ID");
 			for (let check = 0; status === "running"; check++) {
 				if (check === PAIZA_MAX_STATUS_CHECKS) throw new Error("PaizaIO timed out.");
 				await sleep(PAIZA_STATUS_INTERVAL_MS);
@@ -11419,8 +11545,13 @@ ${reason}`
 				({status} = await this.request("get_status", {id}));
 			}
 			if (options.cancelled?.()) return {status: "CANCEL", input};
+			if (status !== "completed") throw new Error("Invalid PaizaIO status");
 			const details = await this.request("get_details", {id});
-			const measured = {execTime: Number(details.time) * 1000, memory: Number(details.memory) / 1000, input};
+			const measured = {
+				input,
+				...(Number.isFinite(Number(details.time)) && {execTime: Number(details.time) * 1000}),
+				...(Number.isFinite(Number(details.memory)) && {memory: Number(details.memory) / 1000}),
+			};
 			if (details.build_result === "failure") {
 				return {
 					...measured,
@@ -11430,11 +11561,20 @@ ${reason}`
 					error: details.build_stderr,
 				};
 			}
-			if (!details.result) throw new Error("Invalid PaizaIO result");
-			const statusByResult = {timeout: "TLE", failure: "RE"};
+			const result = details.result;
+			if (result !== "success" && result !== "timeout" && result !== "failure")
+				throw new Error("Invalid PaizaIO result");
+			if (
+				result === "success" &&
+				(String(details.exit_code) !== "0" ||
+					typeof details.stdout !== "string" ||
+					(details.build_result != null && details.build_result !== "success"))
+			) {
+				throw new Error("Inconsistent PaizaIO success response");
+			}
 			return {
 				...measured,
-				status: statusByResult[details.result] ?? "OK",
+				status: result === "success" ? "OK" : result === "timeout" ? "TLE" : "RE",
 				exitCode: details.exit_code,
 				output: details.stdout,
 				error: details.stderr,
@@ -11617,6 +11757,9 @@ ${reason}`
 			if (!status || typeof status !== "object" || !("id" in status) || typeof status.id !== "number") break;
 			const id = status.id;
 			if (id === 1 || id === 2) continue;
+			if (id === 3 && ((result.exit_code != null && String(result.exit_code) !== "0") || result.exit_signal)) {
+				throw new Error("Inconsistent Judge0 success response");
+			}
 			return {
 				input,
 				status: id === 3 ? "OK" : id === 5 ? "TLE" : id === 6 ? "CE" : id >= 7 && id <= 12 ? "RE" : "IE",
@@ -12744,9 +12887,10 @@ self.onmessage = async ({data}) => {
 			}
 			const output = body.program_output ?? "";
 			const error = body.program_error ?? "";
-			if (String(body.status) === "0") return {status: "OK", exitCode: "0", execTime, input, output, error};
+			if (String(body.status) === "0" && !body.signal)
+				return {status: "OK", exitCode: "0", execTime, input, output, error};
 			return {
-				status: body.compiler_output || body.compiler_error ? "CE" : "RE",
+				status: !body.signal && (body.compiler_output || body.compiler_error) ? "CE" : "RE",
 				exitCode: `${body.status ?? ""}${body.signal ? ` (${body.signal})` : ""}`,
 				execTime,
 				input,
@@ -14608,65 +14752,6 @@ ${inner}
 		}
 	}
 
-	// CpToolkit/src/application/execution/sample-batch.ts
-	class SampleBatch {
-		lanes = new Map();
-		stopped = Promise.withResolvers();
-		listeners = new Set();
-		cancelled = false;
-
-		onStop(listener) {
-			if (this.cancelled) listener();
-			else this.listeners.add(listener);
-			return () => this.listeners.delete(listener);
-		}
-
-		get isStopped() {
-			return this.cancelled;
-		}
-
-		waitForRunner(loading) {
-			return Promise.race([
-				loading,
-				this.stopped.promise.then(() => {
-					return;
-				}),
-			]);
-		}
-
-		stop() {
-			this.cancelled = true;
-			for (const listener of this.listeners) listener();
-			this.listeners.clear();
-			this.stopped.resolve();
-		}
-
-		async run(runner, code, input, options, shareInternalError) {
-			const lane = this.lanes.get(runner.id) ?? {running: 0, waiting: []};
-			this.lanes.set(runner.id, lane);
-			const limit =
-				runner.kind === "local" ? Infinity : runner.kind === "browser" || runner.kind === "judge" ? 1 : 2;
-			const cancel = {status: "CANCEL", input};
-			if (lane.running >= limit)
-				await Promise.race([new Promise((resolve) => lane.waiting.push(resolve)), this.stopped.promise]);
-			else lane.running++;
-			try {
-				if (this.isStopped || options.cancelled?.()) return cancel;
-				if (lane.failure) return {...lane.failure, input};
-				const result = await Promise.race([
-					runner.run(code, input, options).catch((error) => ({status: "IE", input, error: String(error)})),
-					this.stopped.promise.then(() => cancel),
-				]);
-				if (result.status === "CE" || (shareInternalError && result.status === "IE")) lane.failure = result;
-				return result;
-			} finally {
-				const next = lane.waiting.shift();
-				if (next) next();
-				else lane.running--;
-			}
-		}
-	}
-
 	// CpToolkit/src/application/execution/test-session.ts
 	class TestSession {
 		runners;
@@ -14735,7 +14820,7 @@ ${inner}
 						onStop: (listener) => current.batch.onStop(listener),
 						cancelled: () => current.batch.isStopped || current.changed() || !!extra.cancelled?.(),
 					},
-					id ? group.batch : undefined,
+					group.batch,
 				)
 				.finally(() => {
 					if (--current.pending === 0 && id) this.groups.delete(id);
@@ -15281,6 +15366,9 @@ summary {
 		flex: 1;
 		min-width: 0;
 	}
+	.environment selectedcontent span:last-child {
+		padding-right: 12px;
+	}
 	.environment selectedcontent span {
 		white-space: nowrap;
 		overflow: hidden;
@@ -15288,7 +15376,7 @@ summary {
 	}
 	.environment selectedcontent, .environment .runner-choice {
 		display: grid;
-		grid-template-columns: 4em minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.4fr) minmax(0, .9fr);
+		grid-template-columns: 4em minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr);
 		gap: 8px;
 		align-items: center;
 		white-space: normal;
@@ -15322,6 +15410,9 @@ summary {
 		}
 		.environment .runner-choice {
 			padding: 6px;
+		}
+		.environment {
+			height: auto;
 		}
 		.environment selectedcontent span:nth-child(4) {
 			padding-right: 16px;
@@ -15819,7 +15910,12 @@ ${tooltip_default}`,
 								result.lineOffset > 0 ? `+${result.lineOffset}` : String(result.lineOffset),
 							)
 						: "";
-				const errorText = [internalError, lineOffset, result.error].filter(Boolean).join(`
+				const acl = result.aclUnsupported ? translate("easyTest.aclError") : "";
+				const diagnostic =
+					result.status === "CE" && !result.error?.trim() && !result.output?.trim()
+						? translate("easyTest.noDiagnostic")
+						: result.error;
+				const errorText = [internalError, acl, lineOffset, diagnostic].filter(Boolean).join(`
 `);
 				if (errorText) {
 					error.textarea.value = errorText;
@@ -16066,7 +16162,7 @@ ${tooltip_default}`,
 				const value = this.panel.environment.value;
 				if (value === "refresh" || value === "load-wandbox") {
 					this.panel.environment.value = this.selection.explicit ?? "";
-					this.context.runners.recover();
+					if (value === "refresh") this.context.runners.recover();
 					this.selection.refresh(this.environmentView, value === "load-wandbox");
 					return;
 				}
@@ -16155,6 +16251,8 @@ ${tooltip_default}`,
 			const t = this.context.translate;
 			const skipped = this.selection.automaticCandidates[0]?.id !== automatic?.id;
 			const reason = explicit ? t("easyTest.manual") : skipped ? t("easyTest.skipped") : t("easyTest.preferred");
+			const cpp = this.site.language()?.family === "cpp";
+			const acl = (runner) => (cpp ? t(`easyTest.acl.${aclSupport(runner.kind, runner.label)}`) : "");
 			const options = candidates
 				.filter((item) => !item.backgroundList && !(item.resolve && item.kind === "wandbox"))
 				.map((item) => {
@@ -16167,7 +16265,7 @@ ${tooltip_default}`,
 								: item.kind === "local"
 									? t("easyTest.connected")
 									: "";
-					return environmentOption(item.id, item.label, "", status);
+					return environmentOption(item.id, item.label, "", [acl(item), status].filter(Boolean).join(" · "));
 				});
 			if (automatic)
 				options.unshift(
@@ -16175,7 +16273,7 @@ ${tooltip_default}`,
 						"",
 						automatic.label,
 						t("easyTest.autoRunner"),
-						skipped ? t("easyTest.skipped") : "",
+						acl(automatic) || (skipped ? t("easyTest.skipped") : ""),
 					),
 				);
 			else options.push(h("option", {value: "", textContent: this.context.translate("easyTest.noEnvironment")}));

@@ -103,9 +103,9 @@ class WandboxRunner implements CodeRunner {
 		}
 		const output = body.program_output ?? "";
 		const error = body.program_error ?? "";
-		if (String(body.status) === "0") return {status: "OK", exitCode: "0", execTime, input, output, error};
+		if (String(body.status) === "0" && !body.signal) return {status: "OK", exitCode: "0", execTime, input, output, error};
 		return {
-			status: body.compiler_output || body.compiler_error ? "CE" : "RE",
+			status: !body.signal && (body.compiler_output || body.compiler_error) ? "CE" : "RE",
 			exitCode: `${body.status ?? ""}${body.signal ? ` (${body.signal})` : ""}`,
 			execTime,
 			input,

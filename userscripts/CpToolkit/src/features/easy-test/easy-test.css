@@ -243,6 +243,9 @@ summary {
 		flex: 1;
 		min-width: 0;
 	}
+	.environment selectedcontent span:last-child {
+		padding-right: 12px;
+	}
 	.environment selectedcontent span {
 		white-space: nowrap;
 		overflow: hidden;
@@ -250,7 +253,7 @@ summary {
 	}
 	.environment selectedcontent, .environment .runner-choice {
 		display: grid;
-		grid-template-columns: 4em minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.4fr) minmax(0, .9fr);
+		grid-template-columns: 4em minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr);
 		gap: 8px;
 		align-items: center;
 		white-space: normal;
@@ -284,6 +287,9 @@ summary {
 		}
 		.environment .runner-choice {
 			padding: 6px;
+		}
+		.environment {
+			height: auto;
 		}
 		.environment selectedcontent span:nth-child(4) {
 			padding-right: 16px;

@@ -122,7 +122,8 @@ The default order puts runners with the same or a newer version than the judge f
 - TypeScript in the browser is not type-checked, so type errors do not produce `CE`.
 - Printing arrays or objects directly with `console.log` may look different from Node.js.
 - ruby.wasm computes more slowly than Ruby on AtCoder.
-- For C++ that uses AtCoder Library, the headers are sent along to Compiler Explorer and Wandbox. “Automatic” does not use Judge0 or PaizaIO.
+- The C++ runner list and priority settings show AtCoder Library (ACL) support. “Check ACL” means the configuration is unknown, for example on a linked server or an added URL. Compiler Explorer and Wandbox receive the required headers.
+- “Automatic” prefers compatible runners for code using ACL. If only Judge0 or PaizaIO is available, you can still run the code. A compile error (CE) does not trigger a switch. Check standard error and choose a different runner if needed.
 - With “Automatic”, C++ that uses Boost runs on the AtCoder custom test or the linked server. On sites where neither is available, it may fail to compile.
 - A runner you chose manually is not replaced when it lacks a library; the compile error is shown. Servers you added are assumed to have the libraries.
 
@@ -135,7 +136,7 @@ The default order puts runners with the same or a newer version than the judge f
 5. “Remove” disables a runner and keeps its URL. Use “Enable for automatic runs” to put it back at the end. You can edit or delete URLs. Keep at least one runner. “Use defaults” also deletes this language’s registered URLs.
 6. For servers using the linked server protocol, “Check connection” looks up matching compilers without sending code or input. Use “+” to reuse a URL from another language.
 
-Turn off “Try another automatic runner after an internal error” to limit retries to the same runner. Rate limits and network timeouts prevent immediate retries on the same runner.
+Turn off “Try another automatic runner after an internal error” to limit retries to the same runner. After a rate limit or network timeout, pending samples in the same group skip that runner. Each public service handles up to two concurrent runs per page, including overlapping tests.
 6. With “Automatic” selected as the runner, the next run uses the new order.
 
 Runners in the priority list receive code and input during execution and retries after internal errors. Add only servers you trust. Tampermonkey may request permission on first use. Problem pages and APIs requiring authentication are unsupported.

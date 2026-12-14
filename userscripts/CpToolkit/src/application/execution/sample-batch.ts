@@ -1,9 +1,47 @@
 import type {RunOptions, RunResult} from "@domain/execution/result";
 import type {CodeRunner} from "./runner-catalog";
 
-/** 1回の全サンプル実行の間だけ、実行先ごとに送信数と共有できる失敗を管理する。 */
+/** 同じ実行先に送り直しても負荷が増えるだけの通信エラー。 */
+export function cannotRetry(error?: string): boolean {
+	return /(?:HTTP|returned) 429|timed out|TimeoutError/i.test(error ?? "");
+}
+
+/** 1ページの単独実行と全サンプル実行が共有する。通信中の枠は中止しても応答が届くまで保持する。 */
+export class RunnerQueue {
+	private readonly lanes = new Map<string, {running: number; waiting: Set<() => void>}>();
+
+	async run(runner: CodeRunner, options: RunOptions, cancel: RunResult, execute: () => Promise<RunResult>): Promise<RunResult> {
+		if (runner.kind === "local") return execute();
+		const limit = runner.kind === "browser" || runner.kind === "judge" ? 1 : 2;
+		const key = runner.kind === "browser" ? runner.id : runner.kind;
+		const lane = this.lanes.get(key) ?? {running: 0, waiting: new Set<() => void>()};
+		this.lanes.set(key, lane);
+		if (lane.running >= limit) {
+			const ticket = Promise.withResolvers<boolean>();
+			const start = () => ticket.resolve(true);
+			lane.waiting.add(start);
+			const unsubscribe = options.onStop?.(() => {
+				if (lane.waiting.delete(start)) ticket.resolve(false);
+			});
+			const acquired = await ticket.promise;
+			unsubscribe?.();
+			if (!acquired) return cancel;
+		} else lane.running++;
+		try {
+			return options.cancelled?.() ? cancel : await execute();
+		} finally {
+			const next = lane.waiting.values().next().value;
+			if (next) {
+				lane.waiting.delete(next);
+				next();
+			} else if (--lane.running === 0) this.lanes.delete(key);
+		}
+	}
+}
+
+/** 中止とコンパイル結果の共有は、同じコードで開始した1組だけに適用する。 */
 export class SampleBatch {
-	private readonly lanes = new Map<string, {running: number; waiting: (() => void)[]; failure?: RunResult}>();
+	private readonly failures = new Map<string, RunResult>();
 	private readonly stopped = Promise.withResolvers<void>();
 	private readonly listeners = new Set<() => void>();
 	private cancelled = false;
@@ -29,26 +67,22 @@ export class SampleBatch {
 		this.stopped.resolve();
 	}
 
-	async run(runner: CodeRunner, code: string, input: string, options: RunOptions, shareInternalError: boolean): Promise<RunResult> {
-		const lane = this.lanes.get(runner.id) ?? {running: 0, waiting: [] as (() => void)[]};
-		this.lanes.set(runner.id, lane);
-		const limit = runner.kind === "local" ? Infinity : runner.kind === "browser" || runner.kind === "judge" ? 1 : 2;
+	run(queue: RunnerQueue, runner: CodeRunner, code: string, input: string, options: RunOptions, shareInternalError: boolean): Promise<RunResult> {
 		const cancel: RunResult = {status: "CANCEL", input};
-		if (lane.running >= limit) await Promise.race([new Promise<void>(resolve => lane.waiting.push(resolve)), this.stopped.promise]);
-		else lane.running++;
-		try {
-			if (this.isStopped || options.cancelled?.()) return cancel;
-			if (lane.failure) return {...lane.failure, input};
-			const result = await Promise.race([
-				runner.run(code, input, options).catch((error: unknown): RunResult => ({status: "IE", input, error: String(error)})),
-				this.stopped.promise.then(() => cancel),
-			]);
-			if (result.status === "CE" || (shareInternalError && result.status === "IE")) lane.failure = result;
+		const work = queue.run(runner, options, cancel, async () => {
+			const failure = this.failures.get(runner.id);
+			if (failure) return {...failure, input};
+			let result: RunResult;
+			try {
+				result = await runner.run(code, input, options);
+			} catch (error) {
+				result = {status: "IE", input, error: String(error)};
+			}
+			if (result.status === "CE" || (result.status === "IE" && (shareInternalError || cannotRetry(result.error)))) {
+				this.failures.set(runner.id, result);
+			}
 			return result;
-		} finally {
-			const next = lane.waiting.shift();
-			if (next) next();
-			else lane.running--;
-		}
+		});
+		return Promise.race([work, this.stopped.promise.then(() => cancel)]);
 	}
 }

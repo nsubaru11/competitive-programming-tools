@@ -1,5 +1,5 @@
 import type {RunnerKind} from "@catalog/tables";
-import {type Builtin, type Endpoint, type RunnerTarget, targetKey} from "@domain/execution/runner-order";
+import {aclSupport, type Builtin, type Endpoint, type RunnerTarget, targetKey} from "@domain/execution/runner-order";
 import {labelDistance} from "@domain/execution/language";
 import {
 	type JudgeLanguage,
@@ -8,11 +8,8 @@ import {
 	type RunResult,
 	type TestCase
 } from "@domain/execution/result";
-import type {SampleBatch} from "./sample-batch";
+import {cannotRetry, RunnerQueue, SampleBatch} from "./sample-batch";
 import {RunnerFailures} from "./runner-failures";
-
-/** 続けて送っても直らず、待ち時間や相手の負荷が増える失敗。回数の制限と、通信の時間切れ。 */
-const NO_RETRY = /(?:HTTP|returned) 429|timed out|TimeoutError/i;
 
 /** 実行環境の表記の末尾にある `[AtCoder]` などの部分。言語の表記と比べるときは除く。 */
 const ENVIRONMENT_SUFFIX = /\s*\[[^\]]*\]$/;
@@ -58,6 +55,7 @@ type EndpointFactory = (target: Endpoint, language: JudgeLanguage) => Promise<Co
 
 /** 実行環境の候補を集め、優先順に並べて実行する。 */
 export class RunnerCatalogService {
+	private readonly queue = new RunnerQueue();
 	private readonly providers: () => readonly RunnerProvider[];
 	private readonly order: readonly Builtin[];
 	private readonly maxRetry: number;
@@ -180,7 +178,7 @@ export class RunnerCatalogService {
 		sourceCode: string,
 		testCase: TestCase,
 		options: RunOptions,
-		batch?: SampleBatch,
+		batch = new SampleBatch(),
 	): Promise<RunResult> {
 		const start = candidates.findIndex(({id}) => id === firstRunnerId);
 		const untried = start < 0 ? [] : [...candidates.slice(start), ...candidates.slice(0, start)];
@@ -196,16 +194,18 @@ export class RunnerCatalogService {
 			let label = runner.label;
 			try {
 				const loading = runner.resolve?.();
-				const actual = loading ? await (batch?.waitForRunner(loading) ?? loading) : runner;
-				if (batch?.isStopped) return {status: "CANCEL", input: testCase.input};
-				if (!actual || (runner.resolve && actual.supports?.(sourceCode) === false)) throw new Error("No compatible compiler");
+				const actual = loading ? await batch.waitForRunner(loading) : runner;
+				if (batch.isStopped) return {status: "CANCEL", input: testCase.input};
+				if (!actual) throw new Error("No compatible compiler");
 				if (options.cancelled?.()) return {status: "CANCEL", input: testCase.input};
 				label = actual.label;
-				result = batch ? await batch.run(actual, sourceCode, testCase.input, options, !single) : await actual.run(sourceCode, testCase.input, options);
+				result = await batch.run(this.queue, actual, sourceCode, testCase.input, options, !single);
 			} catch (error) {
 				result = {status: "IE", input: testCase.input, error: String(error)};
 			}
-			result = {...result, runnerLabel: label, switched: runner.id !== firstRunnerId};
+			const missingAcl = result.status === "CE" && aclSupport(runner.kind) === "unsupported"
+				&& /^\s*#\s*include\s*[<"]atcoder\//m.test(sourceCode);
+			result = {...result, runnerLabel: label, switched: runner.id !== firstRunnerId, ...(missingAcl && {aclUnsupported: true})};
 			if (options.cancelled?.()) return {status: "CANCEL", input: testCase.input};
 			if (result.status === "CANCEL") return result;
 			if (result.status !== "IE") {
@@ -214,7 +214,7 @@ export class RunnerCatalogService {
 			}
 			this.failures.add(failureKey(runner));
 			errors.push(`${runner.label}: ${result.error ?? "IE"}`);
-			if (single && result.error && NO_RETRY.test(result.error)) break;
+			if (single && cannotRetry(result.error)) break;
 		}
 		return !single && errors.length > 0 ? {...result, error: errors.join("\n")} : result;
 	}

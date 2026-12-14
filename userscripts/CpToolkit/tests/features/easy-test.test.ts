@@ -1,3 +1,4 @@
+import {PaizaRunnerProvider} from "@adapters/runners/simple-runners";
 import {environmentColumns} from "@features/easy-test/environment";
 import {describe, expect, mock, test} from "bun:test";
 import {LocalRunnerClient} from "@application/execution/local-runner";
@@ -81,6 +82,48 @@ describe("easyTest", () => {
 
 	const button = (label: string) => [...document.querySelectorAll("button")].find(({textContent}) => textContent === label);
 	const dock = () => shadowRoots().find((root) => root.querySelector(".dock"));
+	test("ACL 非対応でも実行でき、コンパイラの診断を残す", async () => {
+		const site = createSite({language: () => ({id: "1", family: "cpp", label: "C++23"}), sourceCode: () => "#include <atcoder/all>"});
+		const http = new FakeHttpClient(({url}) => ({status: 200, text: JSON.stringify(url.includes("create")
+			? {id: "x", status: "completed"} : {build_result: "failure", build_stderr: "line 1: atcoder/all missing"})}));
+		const runners = new RunnerCatalogService(() => [new PaizaRunnerProvider(http)], ["paiza"], 1);
+		await start(site, echo, {runners});
+		expect(dock()?.querySelector("select")?.textContent).toContain("ACL");
+		button("Test & Submit")!.click();
+		await wait();
+		expect(http.requests.length).toBeGreaterThan(0);
+		expect([...dock()!.querySelectorAll("textarea")].some(item => item.value.includes("ACL") && item.value.includes("line 1: atcoder/all missing"))).toBe(true);
+		expect(site.submit).not.toHaveBeenCalled();
+	});
+
+	test("PaizaIO の未知の結果や矛盾した成功応答で提出しない", async () => {
+		const site = createSite({language: () => ({id: "r", family: "rust", label: "Rust"})});
+		let n = 0;
+		const http = new FakeHttpClient(({url}) => ({status: 200, text: JSON.stringify(url.includes("create")
+			? {id: "x", status: "completed"} : {result: ++n === 1 ? "unknown" : "success", exit_code: 1, stdout: String(n)})}));
+		const runners = new RunnerCatalogService(() => [new PaizaRunnerProvider(http)], ["paiza"], 1);
+		await start(site, echo, {runners});
+		button("Test & Submit")!.click();
+		await wait();
+		expect(site.submit).not.toHaveBeenCalled();
+		expect(document.querySelectorAll(".cp-et-label").length).toBeGreaterThan(0);
+		expect(document.querySelector(".cp-et-row")?.textContent).toContain("IE");
+	});
+
+	test("Wandbox の一覧を読み込むだけでは他の実行先の失敗を忘れない", async () => {
+		const runners = createRunners(echo);
+		const recover = mock(() => {});
+		runners.recover = recover;
+		await start(createSite(), echo, {runners});
+		const select = dock()!.querySelector("select")!;
+		for (const value of ["load-wandbox", "refresh"]) {
+			select.value = value;
+			select.dispatchEvent(new Event("change"));
+			await wait();
+			expect(recover).toHaveBeenCalledTimes(value === "refresh" ? 1 : 0);
+		}
+	});
+
 	const dockOpen = () => dock()?.querySelector<HTMLElement>(".dock")?.dataset.open;
 	const tabs = () => [...(dock()?.querySelectorAll<HTMLElement>(".dock-tab") ?? [])];
 	const tabLabels = () => tabs().map(({firstChild}) => firstChild?.textContent);
