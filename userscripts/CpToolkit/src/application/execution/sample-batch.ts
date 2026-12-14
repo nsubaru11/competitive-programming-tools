@@ -78,7 +78,7 @@ export class SampleBatch {
 			} catch (error) {
 				result = {status: "IE", input, error: String(error)};
 			}
-			if (result.status === "CE" || (result.status === "IE" && (shareInternalError || cannotRetry(result.error)))) {
+			if ((result.status === "CE" && !runner.guessesCompileError) || (result.status === "IE" && (shareInternalError || cannotRetry(result.error)))) {
 				this.failures.set(runner.id, result);
 			}
 			return result;

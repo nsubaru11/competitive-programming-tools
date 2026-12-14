@@ -8357,7 +8357,7 @@ ${reason}`
 					result = {status: "IE", input, error: String(error)};
 				}
 				if (
-					result.status === "CE" ||
+					(result.status === "CE" && !runner.guessesCompileError) ||
 					(result.status === "IE" && (shareInternalError || cannotRetry(result.error)))
 				) {
 					this.failures.set(runner.id, result);
@@ -12809,6 +12809,7 @@ self.onmessage = async ({data}) => {
 		id;
 		label;
 		preference;
+		guessesCompileError = true;
 		optimization;
 		http;
 		compiler;
@@ -12875,8 +12876,9 @@ self.onmessage = async ({data}) => {
 			const error = body.program_error ?? "";
 			if (String(body.status) === "0" && !body.signal)
 				return {status: "OK", exitCode: "0", execTime, input, output, error};
+			const compileFailed = !body.signal && !output && !error && !!(body.compiler_output || body.compiler_error);
 			return {
-				status: !body.signal && (body.compiler_output || body.compiler_error) ? "CE" : "RE",
+				status: compileFailed ? "CE" : "RE",
 				exitCode: `${body.status ?? ""}${body.signal ? ` (${body.signal})` : ""}`,
 				execTime,
 				input,
@@ -14752,6 +14754,7 @@ ${inner}
 		selection;
 		listener;
 		pendingSubmit = null;
+		testRuns = new Set();
 		count = 0;
 		active = 0;
 		groups = new Map();
@@ -14772,6 +14775,10 @@ ${inner}
 
 		get submitPending() {
 			return this.pendingSubmit !== null;
+		}
+
+		get testPending() {
+			return this.testRuns.size > 0;
 		}
 
 		nextNumber() {
@@ -14822,28 +14829,46 @@ ${inner}
 				});
 		}
 
+		async testAll(runSamples) {
+			const run = new SampleBatch();
+			this.testRuns.add(run);
+			this.listener.onPendingChange();
+			try {
+				await runSamples(run);
+			} finally {
+				if (this.testRuns.delete(run)) this.listener.onPendingChange();
+			}
+		}
+
+		cancelTests() {
+			for (const run of this.testRuns) run.stop();
+			this.testRuns.clear();
+			this.listener.onPendingChange();
+		}
+
 		cancelSubmit() {
+			this.pendingSubmit?.stop();
 			this.setPendingSubmit(null);
 		}
 
 		async testAndSubmit(runSamples, submit) {
 			if (this.pendingSubmit) return;
-			const pending = {};
-			const cancel = () => {
+			const pending = new SampleBatch();
+			const withdraw = () => {
 				if (this.pendingSubmit === pending) this.setPendingSubmit(null);
 			};
 			this.setPendingSubmit(pending);
 			try {
-				const passed = await runSamples(cancel);
+				const passed = await runSamples(pending, withdraw);
 				if (passed && this.pendingSubmit === pending) submit();
 			} finally {
-				cancel();
+				withdraw();
 			}
 		}
 
 		setPendingSubmit(pending) {
 			this.pendingSubmit = pending;
-			this.listener.onSubmitChange();
+			this.listener.onPendingChange();
 		}
 	}
 
@@ -15514,15 +15539,6 @@ summary {
 .cp-et-label[data-tone="danger"] {
 	background: #d9534f;
 }
-
-.cp-et-stop {
-	float: right;
-	margin-right: 12px;
-	background: white;
-	border: 1px solid currentColor;
-	border-radius: 4px;
-	font: inherit;
-}
 `;
 
 	// CpToolkit/src/features/easy-test/environment.ts
@@ -15731,6 +15747,7 @@ ${tooltip_default}`,
 		placed = [];
 		runButtons = [];
 		submitButton;
+		testAllButton;
 		generation = 0;
 		runnable = false;
 
@@ -15742,6 +15759,7 @@ ${tooltip_default}`,
 			for (const element of this.placed.splice(0)) element.remove();
 			this.runButtons.length = 0;
 			this.submitButton = undefined;
+			this.testAllButton = undefined;
 			this.placeTestButtons();
 			this.placeRestoreButton();
 		}
@@ -15749,15 +15767,25 @@ ${tooltip_default}`,
 		setRunnable(runnable) {
 			this.runnable = runnable;
 			for (const button of this.runButtons) button.classList.toggle("disabled", !runnable);
-			this.showSubmitState();
+			this.showPendingState();
 		}
 
-		showSubmitState() {
-			const button = this.submitButton;
+		showPendingState() {
+			const {submitPending, testPending} = this.options;
+			this.showState(
+				this.submitButton,
+				submitPending(),
+				"easyTest.testAndSubmit",
+				"easyTest.cancelSubmit",
+				"btn-info",
+			);
+			this.showState(this.testAllButton, testPending(), "easyTest.testAll", "easyTest.stop", "btn-default");
+		}
+
+		showState(button, pending, label, cancelLabel, className) {
 			if (!button) return;
-			const pending = this.options.submitPending();
-			button.textContent = this.options.translate(pending ? "easyTest.cancelSubmit" : "easyTest.testAndSubmit");
-			button.classList.toggle("btn-info", !pending);
+			button.textContent = this.options.translate(pending ? cancelLabel : label);
+			button.classList.toggle(className, !pending);
 			button.classList.toggle("btn-warning", pending);
 			button.classList.toggle("disabled", !pending && !this.runnable);
 		}
@@ -15781,7 +15809,7 @@ ${tooltip_default}`,
 		}
 
 		placeTestButtons() {
-			const {site, actions, shortcuts, submitPending} = this.options;
+			const {site, actions, shortcuts, submitPending, testPending} = this.options;
 			const {testButtons} = site.mounts;
 			if (!(testButtons instanceof Element)) return;
 			const submitKey = () => (submitPending() ? null : shortcuts.keyOf(SHORTCUT_ACTIONS.testAndSubmit));
@@ -15789,15 +15817,14 @@ ${tooltip_default}`,
 				if (submitPending()) actions.cancelSubmit();
 				else actions.testAndSubmit();
 			});
-			const testAllButton = this.createTestButton(
-				"easyTest.testAll",
-				"btn-default",
-				() => shortcuts.keyOf(SHORTCUT_ACTIONS.testAll),
-				() => actions.testAll(),
-			);
-			testButtons.append(this.submitButton, testAllButton);
-			this.placed.push(this.submitButton, testAllButton);
-			this.showSubmitState();
+			const testKey = () => (testPending() ? null : shortcuts.keyOf(SHORTCUT_ACTIONS.testAll));
+			this.testAllButton = this.createTestButton("easyTest.testAll", "btn-default", testKey, () => {
+				if (testPending()) actions.cancelTests();
+				else actions.testAll();
+			});
+			testButtons.append(this.submitButton, this.testAllButton);
+			this.placed.push(this.submitButton, this.testAllButton);
+			this.showPendingState();
 		}
 
 		placeRestoreButton() {
@@ -16120,7 +16147,7 @@ ${tooltip_default}`,
 			});
 			this.session = new TestSession(runners, this.selection, {
 				onBusyChange: () => this.updateRunnable(),
-				onSubmitChange: () => this.siteButtons.showSubmitState(),
+				onPendingChange: () => this.siteButtons.showPendingState(),
 			});
 			this.siteButtons = new SiteButtons({
 				site,
@@ -16128,11 +16155,13 @@ ${tooltip_default}`,
 				shortcuts: context.shortcuts,
 				target: context.judge?.submission,
 				submitPending: () => this.session.submitPending,
+				testPending: () => this.session.testPending,
 				samples: () => this.readSamples(),
 				actions: {
 					testAndSubmit: () => void this.testAndSubmit(),
 					cancelSubmit: () => this.session.cancelSubmit(),
 					testAll: () => void this.testAll(),
+					cancelTests: () => this.session.cancelTests(),
 					restore: () => this.restore(),
 					runSample: (sample) => void this.runSample(sample),
 				},
@@ -16428,8 +16457,9 @@ ${tooltip_default}`,
 			return this.site.samples().catch(() => []);
 		}
 
-		async runSamples(snapshot, startedAt, onClose) {
+		async runSamples(snapshot, startedAt, batch, onClose) {
 			const samples = await this.readSamples();
+			if (batch.isStopped) return false;
 			if (samples.length === 0) {
 				this.warn("easyTest.noSamples");
 				return false;
@@ -16441,27 +16471,17 @@ ${tooltip_default}`,
 			this.savedCodes.save(snapshot.task, snapshot.source);
 			const runGroupId = crypto.randomUUID();
 			const executions = samples.map((sample) => this.execute(sample, {runGroupId}, snapshot));
+			batch.onStop(() => this.session.stop(runGroupId));
 			executions[0]?.tab.select();
 			const row = createResultRow(samples.length, this.context.translate("settings.close"), () => {
 				this.session.stop(runGroupId);
 				for (const {tab} of executions) tab.close();
 				onClose?.();
 			});
-			const stop = h("button", {
-				type: "button",
-				className: "cp-et-stop",
-				textContent: this.context.translate("easyTest.stop"),
-				onclick: () => {
-					this.session.stop(runGroupId);
-					onClose?.();
-				},
-			});
-			row.element.append(stop);
 			this.resultList.prepend(row.element);
 			row.element.getBoundingClientRect();
 			for (const {result, tab} of executions) row.track(result, () => tab.show());
 			const results = await Promise.all(executions.map(({result}) => result));
-			stop.remove();
 			row.showElapsed(performance.now() - startedAt);
 			if (onClose && results.some((result) => result.switched)) {
 				this.warn("easyTest.switched");
@@ -16471,17 +16491,20 @@ ${tooltip_default}`,
 		}
 
 		testAll() {
-			return this.withPreparedRun((snapshot, startedAt) => this.runSamples(snapshot, startedAt));
+			return this.session.testAll((batch) =>
+				this.withPreparedRun((snapshot, startedAt) => this.runSamples(snapshot, startedAt, batch)),
+			);
 		}
 
 		async testAndSubmit() {
 			let tested = null;
 			await this.session.testAndSubmit(
-				(cancel) =>
+				(batch, withdraw) =>
 					this.withPreparedRun(async (snapshot, startedAt) => {
 						tested = snapshot;
 						return (
-							(await this.runSamples(snapshot, startedAt, cancel)) && (await this.context.paste.settled())
+							(await this.runSamples(snapshot, startedAt, batch, withdraw)) &&
+							(await this.context.paste.settled())
 						);
 					}),
 				() => {

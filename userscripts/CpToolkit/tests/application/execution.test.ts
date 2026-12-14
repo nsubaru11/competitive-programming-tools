@@ -4,6 +4,7 @@ import {LocalRunnerClient} from "@application/execution/local-runner";
 import {type CodeRunner, RunnerCatalogService} from "@application/execution/runner-catalog";
 import {RETRY_AFTER_MS, RunnerFailures} from "@application/execution/runner-failures";
 import {type EnvironmentView, RunnerSelection} from "@application/execution/runner-selection";
+import {SampleBatch} from "@application/execution/sample-batch";
 import {TestSession} from "@application/execution/test-session";
 import type {JudgeLanguage, RunResult} from "@domain/execution/result";
 import {FakeHttpClient, MemoryStore} from "../support/fakes";
@@ -246,7 +247,7 @@ describe("RunnerSelection", () => {
 		const selection = new RunnerSelection(() => ({id: "1", label: "Java", family: "java"}), service, new MemoryStore());
 		await selection.refresh({show() {}});
 		expect(deferred).not.toHaveBeenCalled();
-		const session = new TestSession(service, selection, {onBusyChange() {}, onSubmitChange() {}});
+		const session = new TestSession(service, selection, {onBusyChange() {}, onPendingChange() {}});
 		const result = await session.start({title: "1", input: "", output: "1"}, "", "j", undefined, {});
 		expect(result).toMatchObject({status: "AC", switched: true});
 		expect(deferred).toHaveBeenCalledTimes(1);
@@ -336,7 +337,7 @@ describe("RunnerSelection", () => {
 		]}], ["local", "paiza", "wandbox"], 3);
 		const selection = new RunnerSelection(() => ({id: "1", label: "Java", family: "java"}), catalog, new MemoryStore(), {priority: () => ["local", "wandbox"]});
 		await selection.refresh({show() {}});
-		const session = new TestSession(catalog, selection, {onBusyChange() {}, onSubmitChange() {}});
+		const session = new TestSession(catalog, selection, {onBusyChange() {}, onPendingChange() {}});
 		await session.start({title: "1", input: "", output: "1"}, "code", "l", undefined, {});
 		expect(run).toHaveBeenCalledTimes(1);
 		expect(unused).not.toHaveBeenCalled();
@@ -350,7 +351,7 @@ describe("RunnerSelection", () => {
 		const view = {show: mock(() => undefined)};
 		await selection.refresh(view);
 		expect(selection.automatic?.id).toBe("j");
-		const session = new TestSession(catalog, selection, {onBusyChange() {}, onSubmitChange() {}});
+		const session = new TestSession(catalog, selection, {onBusyChange() {}, onPendingChange() {}});
 		await session.start({title: "1", input: "", output: "1"}, "", "j", undefined, {});
 		expect(local.run).not.toHaveBeenCalled();
 		selection.remember("l");
@@ -484,7 +485,7 @@ describe("TestSession", () => {
 		]}], ["paiza", "judge0"], 1);
 		const selection = new RunnerSelection(() => ({id: "1", family: "java", label: "Java"}), service, new MemoryStore(), {external: () => external});
 		await selection.refresh({show() {}});
-		const session = new TestSession(service, selection, {onBusyChange() {}, onSubmitChange() {}});
+		const session = new TestSession(service, selection, {onBusyChange() {}, onPendingChange() {}});
 		const results = [1, 2, 3].map(() => session.start(testCase, "", "p", undefined, {runGroupId: "a"}));
 		external = false;
 		gate.resolve({status: "IE", input: ""});
@@ -497,7 +498,7 @@ describe("TestSession", () => {
 		const run = mock(async () => { throw new Error("HTTP 429"); });
 		const {catalog, selection, view} = setup([{...runner("p", "paiza"), run}]);
 		await selection.refresh(view);
-		const session = new TestSession(catalog, selection, {onBusyChange() {}, onSubmitChange() {}});
+		const session = new TestSession(catalog, selection, {onBusyChange() {}, onPendingChange() {}});
 		const results = await Promise.all(["1", "2", "3", "4"].map(input =>
 			session.start({...testCase, input}, "", "p", undefined, {runGroupId: "g"})));
 		expect(results.map(item => item.status)).toEqual(["IE", "IE", "IE", "IE"]);
@@ -514,7 +515,7 @@ describe("TestSession", () => {
 		};
 		const {catalog, selection, view} = setup([{...runner("p", "paiza"), run}]);
 		await selection.refresh(view);
-		const session = new TestSession(catalog, selection, {onBusyChange() {}, onSubmitChange() {}});
+		const session = new TestSession(catalog, selection, {onBusyChange() {}, onPendingChange() {}});
 		const start = (input: string, id?: string) => session.start({...testCase, input}, "", "p", undefined, id ? {runGroupId: id} : {});
 		const first = [start("1", "a"), start("2", "a"), start("3", "a")];
 		const next = [start("4", "b"), start("5", "b"), start("6")];
@@ -526,11 +527,24 @@ describe("TestSession", () => {
 		expect(started).toEqual(["1", "2"]);
 		expect(calls).toEqual(["1", "2", "4", "5", "6"]);
 	});
+	test("推し量った CE は、ほかのサンプルに使い回さない", async () => {
+		const inputs: string[] = [];
+		const run: CodeRunner["run"] = async (_code, input) => {
+			inputs.push(input);
+			return {status: "CE", input};
+		};
+		const runner: CodeRunner = {id: "w", kind: "wandbox", label: "w", guessesCompileError: true, run};
+		const catalog = new RunnerCatalogService(() => [], ["wandbox"], 1);
+		const batch = new SampleBatch();
+		for (const input of ["a", "b"]) await catalog.test([runner], "w", "", {...testCase, input}, {}, batch);
+		expect(inputs).toEqual(["a", "b"]);
+	});
+
 	test("全サンプルで CE は共有し、単一の実行先の IE は再試行する", async () => {
 		const run = mock(async (): Promise<RunResult> => ({status: run.mock.calls.length === 1 ? "IE" : "CE", input: ""}));
 		const {catalog, selection, view} = setup([{...runner("j", "judge"), run}]);
 		await selection.refresh(view);
-		const session = new TestSession(catalog, selection, {onBusyChange() {}, onSubmitChange() {}});
+		const session = new TestSession(catalog, selection, {onBusyChange() {}, onPendingChange() {}});
 		const results = await Promise.all(["a", "b", "c"].map(input => session.start({...testCase, input}, "", "j", undefined, {runGroupId: "g"})));
 		expect(results.map(result => result.status)).toEqual(["CE", "CE", "CE"]);
 		expect(run).toHaveBeenCalledTimes(2);
@@ -540,7 +554,7 @@ describe("TestSession", () => {
 		const run = mock(() => new Promise<RunResult>(() => {}));
 		const {catalog, selection, view} = setup([{...runner("j", "judge"), run}]);
 		await selection.refresh(view);
-		const session = new TestSession(catalog, selection, {onBusyChange() {}, onSubmitChange() {}});
+		const session = new TestSession(catalog, selection, {onBusyChange() {}, onPendingChange() {}});
 		const results = ["a", "b"].map(input => session.start({...testCase, input}, "", "j", undefined, {runGroupId: "g"}));
 		session.stop("g");
 		expect((await Promise.all(results)).map(result => result.status)).toEqual(["CANCEL", "CANCEL"]);
@@ -552,7 +566,7 @@ describe("TestSession", () => {
 		const events: string[] = [];
 		const session = new TestSession(catalog, selection, {
 			onBusyChange: () => void events.push("busy"),
-			onSubmitChange: () => void events.push("submit"),
+			onPendingChange: () => void events.push("submit"),
 		});
 		return {session, selection, view, events};
 	};
@@ -570,7 +584,7 @@ describe("TestSession", () => {
 		const {catalog, selection, view, shown} = setup([local, manual]);
 		selection.remember("atcoder:1");
 		await selection.refresh(view);
-		const session = new TestSession(catalog, selection, {onBusyChange() {}, onSubmitChange() {}});
+		const session = new TestSession(catalog, selection, {onBusyChange() {}, onPendingChange() {}});
 		expect(await session.start(testCase, "code", "atcoder:1", undefined, {})).toMatchObject({status: "IE", switched: false});
 		expect(calls).toEqual(["manual", "manual", "manual"]);
 		selection.select(view);
@@ -589,7 +603,7 @@ describe("TestSession", () => {
 		const without: CodeRunner = {...runner("local:a", "local"), supports: source => !source.includes("boost")};
 		const {catalog, selection, view} = setup([without, runner("atcoder:1", "judge")]);
 		await selection.refresh(view);
-		const session = new TestSession(catalog, selection, {onBusyChange() {}, onSubmitChange() {}});
+		const session = new TestSession(catalog, selection, {onBusyChange() {}, onPendingChange() {}});
 		const used = async (code: string) => session.start(testCase, code, "local:a", undefined, {});
 		expect(await used("boost")).toMatchObject({runnerLabel: "atcoder:1", switched: false});
 		expect(await used("plain")).toMatchObject({runnerLabel: "local:a", switched: false});

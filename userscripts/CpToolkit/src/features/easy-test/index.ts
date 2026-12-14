@@ -5,6 +5,7 @@ import {option} from "@domain/settings/option";
 import {featureToastPlaceOption} from "@domain/settings/toast-place";
 import type {CodeRunner} from "@application/execution/runner-catalog";
 import {type EnvironmentState, type EnvironmentView, RunnerSelection} from "@application/execution/runner-selection";
+import type {SampleBatch} from "@application/execution/sample-batch";
 import {TestSession} from "@application/execution/test-session";
 import {defineFeature, type FeatureContext} from "@application/feature/definition";
 import type {JudgeSite, SampleCase} from "@application/ports/judge-site";
@@ -77,7 +78,7 @@ class EasyTest {
 		});
 		this.session = new TestSession(runners, this.selection, {
 			onBusyChange: () => this.updateRunnable(),
-			onSubmitChange: () => this.siteButtons.showSubmitState(),
+			onPendingChange: () => this.siteButtons.showPendingState(),
 		});
 		this.siteButtons = new SiteButtons({
 			site,
@@ -85,11 +86,13 @@ class EasyTest {
 			shortcuts: context.shortcuts,
 			target: context.judge?.submission,
 			submitPending: () => this.session.submitPending,
+			testPending: () => this.session.testPending,
 			samples: () => this.readSamples(),
 			actions: {
 				testAndSubmit: () => void this.testAndSubmit(),
 				cancelSubmit: () => this.session.cancelSubmit(),
 				testAll: () => void this.testAll(),
+				cancelTests: () => this.session.cancelTests(),
 				restore: () => this.restore(),
 				runSample: (sample) => void this.runSample(sample),
 			},
@@ -319,8 +322,10 @@ class EasyTest {
 	}
 
 	/** サンプルをすべて実行し、全問正解かを返す。ソースが空か、サンプルを読めなければ何も実行しない。 */
-	private async runSamples(snapshot: RunSnapshot, startedAt: number, onClose?: () => void): Promise<boolean> {
+	private async runSamples(snapshot: RunSnapshot, startedAt: number, batch: SampleBatch, onClose?: () => void): Promise<boolean> {
 		const samples = await this.readSamples();
+		// 準備の間に中止されたら、何も始めない
+		if (batch.isStopped) return false;
 		if (samples.length === 0) {
 			this.warn("easyTest.noSamples");
 			return false;
@@ -329,6 +334,7 @@ class EasyTest {
 		this.savedCodes.save(snapshot.task, snapshot.source);
 		const runGroupId = crypto.randomUUID();
 		const executions = samples.map((sample) => this.execute(sample, {runGroupId}, snapshot));
+		batch.onStop(() => this.session.stop(runGroupId));
 		// 次に開いたときは、このテストの先頭の結果から見られるようにする
 		executions[0]?.tab.select();
 		const row = createResultRow(samples.length, this.context.translate("settings.close"), () => {
@@ -336,17 +342,11 @@ class EasyTest {
 			for (const {tab} of executions) tab.close();
 			onClose?.();
 		});
-		const stop = h("button", {type: "button", className: "cp-et-stop", textContent: this.context.translate("easyTest.stop"), onclick: () => {
-			this.session.stop(runGroupId);
-			onClose?.();
-		}});
-		row.element.append(stop);
 		this.resultList.prepend(row.element);
 		// 開始の状態を一度確定させる。描画の前に結果がそろうと、進捗のバーが伸びる動きが出ない
 		row.element.getBoundingClientRect();
 		for (const {result, tab} of executions) row.track(result, () => tab.show());
 		const results = await Promise.all(executions.map(({result}) => result));
-		stop.remove();
 		row.showElapsed(performance.now() - startedAt);
 		if (onClose && results.some(result => result.switched)) {
 			this.warn("easyTest.switched");
@@ -356,14 +356,14 @@ class EasyTest {
 	}
 
 	private testAll() {
-		return this.withPreparedRun((snapshot, startedAt) => this.runSamples(snapshot, startedAt));
+		return this.session.testAll((batch) => this.withPreparedRun((snapshot, startedAt) => this.runSamples(snapshot, startedAt, batch)));
 	}
 
 	private async testAndSubmit(): Promise<void> {
 		let tested: RunSnapshot | null = null;
-		await this.session.testAndSubmit((cancel) => this.withPreparedRun(async (snapshot, startedAt) => {
+		await this.session.testAndSubmit((batch, withdraw) => this.withPreparedRun(async (snapshot, startedAt) => {
 			tested = snapshot;
-			return await this.runSamples(snapshot, startedAt, cancel) && await this.context.paste.settled();
+			return await this.runSamples(snapshot, startedAt, batch, withdraw) && await this.context.paste.settled();
 		}), () => {
 			if (tested && this.matches(tested)) this.site.submit();
 			else this.changed();

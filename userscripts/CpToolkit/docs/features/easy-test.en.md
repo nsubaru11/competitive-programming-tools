@@ -19,7 +19,7 @@ Easy Test+ is based on [AtCoder Easy Test v2](https://greasyfork.org/scripts/433
 | Test & Submit    | Runs all samples and submits the code if they pass |
 
 - The bottom panel runs your own input.
-- Cancel the pending submission while the tests are running to stop the automatic submission.
+- While tests run, the button you pressed becomes a stop button: “Stop tests” for “Test All Samples”, or “Cancel Submission” for “Test & Submit”. Both stop the tests, and “Cancel Submission” also cancels the automatic submission.
 - If the code, task, language or environment differs between the start of the tests and the submission, the submission is canceled and the results are kept.
 - If no samples are found, nothing is tested or submitted.
 - <kbd>Ctrl</kbd>+<kbd>Enter</kbd> tests and submits, and <kbd>Alt</kbd>+<kbd>Enter</kbd> tests all samples. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>D</kbd> toggles the bottom panel. You can change the keys in the detailed settings of [Keyboard shortcuts](keyboard-shortcuts.en.md).
@@ -49,7 +49,7 @@ Depending on the site and language, you can choose the linked server, AtCoder cu
 - Tests reuse the list. It refreshes when you change languages or return to the window in automatic mode. Choose “Refresh runners” to check again after starting the linked server.
 - To use Wandbox manually, choose “Load Wandbox compilers” and then select a compiler. When a higher-priority runner is available, “Automatic” waits to load the list until it needs Wandbox, including during retries.
 - The list separates language, compiler version and runner into columns and shows how long failed runners will stay at lower priority.
-- “Stop tests” cancels pending samples and any planned submission. Work already sent may continue on the runner. Tests using the same browser runtime run in sequence. After cancellation, the runtime may need to reload.
+- After “Stop tests” or “Cancel Submission”, samples without a result show `CANCEL`. Work already sent may continue on the runner. Tests using the same browser runtime run in sequence. After cancellation, the runtime may need to reload.
 - A manual choice is saved per site and language. It alone is used, whatever the result. If it is not available, for example because it cannot be reached, nothing runs and you are told. Removing an added URL from the priority list clears that choice and returns to “Automatic”.
 - With “Automatic”, when a runner returns an internal error (such as a failed connection), the run is retried on the other runners on that language’s list until one works. If a different runner supplies the result, “Test & Submit” cancels submission.
 - With “Automatic”, for 10 minutes after an internal error, that runner is tried only when every other one fails. Choose “Refresh runners” to restore the order right away.
@@ -134,10 +134,10 @@ The default order puts runners with the same or a newer version than the judge f
 3. Compiler Explorer, Judge0, PaizaIO and Wandbox are already in the list for supported languages. Their public server URLs and compilers are configured.
 4. To use your own server, enter a URL such as `localhost:8081` under “Add your own execution server” and choose “Add”.
 5. “Remove” disables a runner and keeps its URL. Use “Enable for automatic runs” to put it back at the end. You can edit or delete URLs. Keep at least one runner. “Use defaults” also deletes this language’s registered URLs.
-6. For servers using the linked server protocol, “Check connection” looks up matching compilers without sending code or input. Use “+” to reuse a URL from another language.
+6. With “Automatic” selected as the runner, the next run uses the new order.
+7. For servers using the linked server protocol, “Check connection” looks up matching compilers without sending code or input. Use “+” to reuse a URL from another language.
 
 Turn off “Try another automatic runner after an internal error” to limit retries to the same runner. After a rate limit or network timeout, pending samples in the same group skip that runner. Each public service handles up to two concurrent runs per page, including overlapping tests.
-6. With “Automatic” selected as the runner, the next run uses the new order.
 
 Runners in the priority list receive code and input during execution and retries after internal errors. Add only servers you trust. Tampermonkey may request permission on first use. Problem pages and APIs requiring authentication are unsupported.
 

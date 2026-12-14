@@ -642,3 +642,15 @@ test("Wandbox の終了シグナルを成功として扱わない", async () => 
 	const [runner] = await new WandboxRunnerProvider(http, new MemoryStore()).runnersFor(java);
 	expect(await runner!.run("", "", {})).toMatchObject({status: "RE"});
 });
+
+test("Wandbox は警告のあるコードの実行時エラーを CE にせず、CE は推し量った結果として扱う", async () => {
+	let response = '{"status":"101","compiler_error":"warning: unused","program_error":"panicked"}';
+	const http = new FakeHttpClient(({method}) => method === "POST"
+		? {status: 200, text: response}
+		: {status: 200, text: '[{"name":"jdk","language":"Java","version":"24","switches":[]}]'});
+	const [runner] = await new WandboxRunnerProvider(http, new MemoryStore()).runnersFor(java);
+	expect(await runner!.run("", "", {})).toMatchObject({status: "RE"});
+	response = '{"status":"1","compiler_error":"error: expected"}';
+	expect(await runner!.run("", "", {})).toMatchObject({status: "CE"});
+	expect(runner!.guessesCompileError).toBe(true);
+});

@@ -51,6 +51,7 @@ class WandboxRunner implements CodeRunner {
 	readonly id: string;
 	readonly label: string;
 	readonly preference: number;
+	readonly guessesCompileError = true;
 	private readonly optimization: string | undefined;
 	private readonly http: HttpClient;
 	private readonly compiler: WandboxCompiler;
@@ -105,8 +106,10 @@ class WandboxRunner implements CodeRunner {
 		const output = body.program_output ?? "";
 		const error = body.program_error ?? "";
 		if (String(body.status) === "0" && !body.signal) return {status: "OK", exitCode: "0", execTime, input, output, error};
+		// 警告もコンパイラの出力に入るので、プログラムが何か出力していれば実行時エラーにする
+		const compileFailed = !body.signal && !output && !error && !!(body.compiler_output || body.compiler_error);
 		return {
-			status: !body.signal && (body.compiler_output || body.compiler_error) ? "CE" : "RE",
+			status: compileFailed ? "CE" : "RE",
 			exitCode: `${body.status ?? ""}${body.signal ? ` (${body.signal})` : ""}`,
 			execTime,
 			input,

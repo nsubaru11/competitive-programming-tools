@@ -7,17 +7,19 @@ export interface TestSessionListener {
 	/** 実行を始めたとき、と、実行中の件数が 0 になったときに呼ぶ。 */
 	onBusyChange(): void;
 
-	/** 提出の予定ができる、または無くなったときに呼ぶ。 */
-	onSubmitChange(): void;
+	/** 中止できるテストや提出の予定ができる、または無くなったときに呼ぶ。 */
+	onPendingChange(): void;
 }
 
-/** 実行の件数と、テスト後に提出する予定を管理する。 */
+/** 実行の件数と、中止できる全サンプル実行、テスト後に提出する予定を管理する。 */
 export class TestSession {
 	private readonly runners: RunnerCatalogService;
 	private readonly selection: RunnerSelection;
 	private readonly listener: TestSessionListener;
 	/** テスト後に提出する予定。中止したら別の予定と区別できるよう、実行ごとに作る。 */
-	private pendingSubmit: object | null = null;
+	private pendingSubmit: SampleBatch | null = null;
+	/** 提出しない全サンプル実行。 */
+	private readonly testRuns = new Set<SampleBatch>();
 	private count = 0;
 	private active = 0;
 	private readonly groups = new Map<string, {batch: SampleBatch; changed: () => boolean; candidates: readonly CodeRunner[]; firstId: string; pending: number}>();
@@ -38,6 +40,10 @@ export class TestSession {
 
 	get submitPending(): boolean {
 		return this.pendingSubmit !== null;
+	}
+
+	get testPending(): boolean {
+		return this.testRuns.size > 0;
 	}
 
 	/** これから始める実行の番号を返す。 */
@@ -80,31 +86,52 @@ export class TestSession {
 		});
 	}
 
+	/** 提出しない全サンプル実行を始める。`runSamples` には、この実行の中止を知らせる組を渡す。 */
+	async testAll(runSamples: (batch: SampleBatch) => Promise<unknown>): Promise<void> {
+		const run = new SampleBatch();
+		this.testRuns.add(run);
+		this.listener.onPendingChange();
+		try {
+			await runSamples(run);
+		} finally {
+			if (this.testRuns.delete(run)) this.listener.onPendingChange();
+		}
+	}
+
+	/** ショートカットで重ねて始めた分も、まとめて中止する。 */
+	cancelTests(): void {
+		for (const run of this.testRuns) run.stop();
+		this.testRuns.clear();
+		this.listener.onPendingChange();
+	}
+
+	/** 提出の予定と、そのためのテストを中止する。 */
 	cancelSubmit(): void {
+		this.pendingSubmit?.stop();
 		this.setPendingSubmit(null);
 	}
 
 	/**
 	 * 全問正解なら提出する。提出の予定があれば何もしない。ショートカットの連打で二重に提出しないようにする。
-	 * `runSamples` には、予定を取り消す関数を渡す。
+	 * `runSamples` には、中止を知らせる組と、テストは続けたまま予定だけを取り消す関数を渡す。
 	 */
-	async testAndSubmit(runSamples: (cancel: () => void) => Promise<boolean>, submit: () => void): Promise<void> {
+	async testAndSubmit(runSamples: (batch: SampleBatch, withdraw: () => void) => Promise<boolean>, submit: () => void): Promise<void> {
 		if (this.pendingSubmit) return;
-		const pending = {};
-		const cancel = (): void => {
+		const pending = new SampleBatch();
+		const withdraw = (): void => {
 			if (this.pendingSubmit === pending) this.setPendingSubmit(null);
 		};
 		this.setPendingSubmit(pending);
 		try {
-			const passed = await runSamples(cancel);
+			const passed = await runSamples(pending, withdraw);
 			if (passed && this.pendingSubmit === pending) submit();
 		} finally {
-			cancel();
+			withdraw();
 		}
 	}
 
-	private setPendingSubmit(pending: object | null): void {
+	private setPendingSubmit(pending: SampleBatch | null): void {
 		this.pendingSubmit = pending;
-		this.listener.onSubmitChange();
+		this.listener.onPendingChange();
 	}
 }

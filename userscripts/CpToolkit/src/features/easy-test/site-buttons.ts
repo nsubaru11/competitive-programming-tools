@@ -12,6 +12,7 @@ type Actions = {
 	testAndSubmit(): void;
 	cancelSubmit(): void;
 	testAll(): void;
+	cancelTests(): void;
 	restore(): void;
 	runSample(sample: SampleCase): void;
 };
@@ -24,6 +25,8 @@ type Options = {
 	readonly target: SubmissionTarget | undefined;
 	/** 提出の予定があるか。あれば、Test & Submit のボタンを中止のボタンにする。 */
 	readonly submitPending: () => boolean;
+	/** 中止できる全サンプル実行があるか。あれば、Test All Samples のボタンを中止のボタンにする。 */
+	readonly testPending: () => boolean;
 	readonly samples: () => Promise<readonly SampleCase[]>;
 };
 
@@ -35,6 +38,7 @@ export class SiteButtons {
 	/** 実行できないときに、見た目を変えるボタン。 */
 	private readonly runButtons: HTMLElement[] = [];
 	private submitButton: HTMLButtonElement | undefined;
+	private testAllButton: HTMLButtonElement | undefined;
 	/** 置き直した回数。前の画面のサンプルを読み終えても、ボタンは置かない。 */
 	private generation = 0;
 	private runnable = false;
@@ -48,6 +52,7 @@ export class SiteButtons {
 		for (const element of this.placed.splice(0)) element.remove();
 		this.runButtons.length = 0;
 		this.submitButton = undefined;
+		this.testAllButton = undefined;
 		this.placeTestButtons();
 		this.placeRestoreButton();
 	}
@@ -55,15 +60,20 @@ export class SiteButtons {
 	setRunnable(runnable: boolean): void {
 		this.runnable = runnable;
 		for (const button of this.runButtons) button.classList.toggle("disabled", !runnable);
-		this.showSubmitState();
+		this.showPendingState();
 	}
 
-	showSubmitState(): void {
-		const button = this.submitButton;
+	/** 中止できるものがあるボタンを、中止のボタンに切り替える。 */
+	showPendingState(): void {
+		const {submitPending, testPending} = this.options;
+		this.showState(this.submitButton, submitPending(), "easyTest.testAndSubmit", "easyTest.cancelSubmit", "btn-info");
+		this.showState(this.testAllButton, testPending(), "easyTest.testAll", "easyTest.stop", "btn-default");
+	}
+
+	private showState(button: HTMLButtonElement | undefined, pending: boolean, label: MessageKey, cancelLabel: MessageKey, className: string): void {
 		if (!button) return;
-		const pending = this.options.submitPending();
-		button.textContent = this.options.translate(pending ? "easyTest.cancelSubmit" : "easyTest.testAndSubmit");
-		button.classList.toggle("btn-info", !pending);
+		button.textContent = this.options.translate(pending ? cancelLabel : label);
+		button.classList.toggle(className, !pending);
 		button.classList.toggle("btn-warning", pending);
 		button.classList.toggle("disabled", !pending && !this.runnable);
 	}
@@ -88,7 +98,7 @@ export class SiteButtons {
 	}
 
 	private placeTestButtons(): void {
-		const {site, actions, shortcuts, submitPending} = this.options;
+		const {site, actions, shortcuts, submitPending, testPending} = this.options;
 		const {testButtons} = site.mounts;
 		if (!(testButtons instanceof Element)) return;
 		// 中止のボタンの間は、ショートカットでは中止できない
@@ -97,10 +107,14 @@ export class SiteButtons {
 			if (submitPending()) actions.cancelSubmit();
 			else actions.testAndSubmit();
 		});
-		const testAllButton = this.createTestButton("easyTest.testAll", "btn-default", () => shortcuts.keyOf(SHORTCUT_ACTIONS.testAll), () => actions.testAll());
-		testButtons.append(this.submitButton, testAllButton);
-		this.placed.push(this.submitButton, testAllButton);
-		this.showSubmitState();
+		const testKey = (): string | null => testPending() ? null : shortcuts.keyOf(SHORTCUT_ACTIONS.testAll);
+		this.testAllButton = this.createTestButton("easyTest.testAll", "btn-default", testKey, () => {
+			if (testPending()) actions.cancelTests();
+			else actions.testAll();
+		});
+		testButtons.append(this.submitButton, this.testAllButton);
+		this.placed.push(this.submitButton, this.testAllButton);
+		this.showPendingState();
 	}
 
 	/** コードを書き換えるボタンは、テストと提出のボタンとは分けて、エディタの側に置く。 */

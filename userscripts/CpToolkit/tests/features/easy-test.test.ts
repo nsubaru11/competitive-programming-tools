@@ -257,7 +257,9 @@ describe("easyTest", () => {
 			return {run, open: () => open()};
 		}
 
-		test("テスト中はボタンが中止に変わり、押すと提出だけを取り消す", async () => {
+		const labels = () => [...document.querySelectorAll(".cp-et-label")].map(item => item.textContent);
+
+		test("テスト中はボタンが中止に変わり、押すとテストも提出も取り消す", async () => {
 			const site = createSite();
 			const {run, open} = createGate();
 			await start(site, run);
@@ -265,13 +267,51 @@ describe("easyTest", () => {
 			await wait();
 			expect(button(CANCEL)?.classList.contains("btn-warning")).toBe(true);
 			expect(button(CANCEL)?.classList.contains("disabled")).toBe(false);
+			// 中止できるのは押した側のボタンだけ
+			expect(button("テストを中止")).toBeUndefined();
 			button(CANCEL)?.click();
 			expect(button(CANCEL)).toBeUndefined();
+			await wait();
+			expect(labels()).toEqual(["CANCEL", "CANCEL"]);
 			open();
 			await wait(30);
 			expect(site.submit).not.toHaveBeenCalled();
-			expect(row()?.dataset.tone).toBe("success");
+			expect(labels()).toEqual(["CANCEL", "CANCEL"]);
 			expect(button("Test & Submit")?.classList.contains("btn-info")).toBe(true);
+		});
+
+		test("Test All Samples も中止のボタンに変わり、押すとテストを取り消す", async () => {
+			const site = createSite();
+			const {run, open} = createGate();
+			await start(site, run);
+			button("Test All Samples")?.click();
+			await wait();
+			const stop = button("テストを中止")!;
+			expect(stop.classList.contains("btn-warning")).toBe(true);
+			expect(stop.classList.contains("disabled")).toBe(false);
+			expect(button("Test & Submit")).toBeDefined();
+			stop.click();
+			expect(button("テストを中止")).toBeUndefined();
+			await wait();
+			expect(labels()).toEqual(["CANCEL", "CANCEL"]);
+			expect(button("Test All Samples")?.classList.contains("btn-default")).toBe(true);
+			expect(button("Test All Samples")?.classList.contains("disabled")).toBe(false);
+			open();
+		});
+
+		test("サンプルの準備中に中止したら、何も実行しない", async () => {
+			const site = createSite();
+			let runs = 0;
+			await start(site, async (_code, input) => {
+				runs++;
+				return {status: "OK", input, output: input};
+			});
+			button("Test All Samples")?.click();
+			button("テストを中止")?.click();
+			await wait(30);
+			expect(runs).toBe(0);
+			expect(row()).toBeNull();
+			expect(site.submit).not.toHaveBeenCalled();
 		});
 
 		test("結果の行を閉じても提出しない", async () => {
@@ -539,8 +579,9 @@ describe("easyTest", () => {
 		await start(createSite(), () => new Promise(() => undefined));
 		button("Test All Samples")?.click();
 		await wait();
-		expect(button("Test All Samples")?.classList.contains("disabled")).toBe(true);
-		button("Test All Samples")?.click();
+		// 中止のボタンになっていない側は、実行中の見た目で次の実行を受け付ける
+		expect(button("Test & Submit")?.classList.contains("disabled")).toBe(true);
+		button("Test & Submit")?.click();
 		await wait();
 		expect(tabLabels()).toHaveLength(5);
 	});

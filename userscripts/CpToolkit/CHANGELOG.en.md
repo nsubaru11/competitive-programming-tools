@@ -19,8 +19,6 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 - Before you update
     - **⚠️ Easy Test+ sends your code and input to external services (Compiler Explorer, Judge0, PaizaIO and Wandbox) without any extra setup.** You can block public services and added URLs per site in Easy Test+ settings.
-    - The runner list aligns language, compiler version and runner in columns. You can edit, disable and reuse server URLs.
-    - You can stop sample tests. TypeScript reuses the transformation of unchanged code. Wandbox rate limits no longer count as runtime errors.
     - “Local Runner integration” is now “Linked server”. The server URL is carried over.
     - A PaizaIO or Wandbox runner you chose manually in Easy Test+ is not carried over; choose it again if you need it. Manual choices are now saved per site and language.
     - “Code header and footer” is now “Templates, header and footer”, and the “Header and footer” button is now “Template”. Entries saved under a name, the last content and per-task content are carried over.
@@ -52,6 +50,10 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
     - C++ runner lists and priority settings show ACL support. You can still try a runner without ACL and choose another after a compile error.
     - Fixed incorrect acceptance of inconsistent results. Overlapping tests share a concurrency limit per public service, and rate limits stop pending requests in the same group. Loading Wandbox compilers preserves other runners’ failure history.
     - Open Easy Test+ settings from the bottom panel or feature options. Select a language to add, remove or reorder runners, and the list for supported languages also includes Compiler Explorer, Judge0, PaizaIO and Wandbox. Add your own server by URL.
+    - The runner list shows the language, compiler and runner in columns. Added URLs can be edited, disabled for a while and reused for other languages.
+    - Sample tests can now be stopped. While they run, “Test All Samples” becomes “Stop tests”. “Cancel Submission” also stops the tests, not just the submission.
+    - Testing all samples in TypeScript now transforms the code only once.
+    - Fixed Wandbox treating rate limits as runtime errors, and showing `CE` for runtime errors in code that has compiler warnings.
     - Languages you have not set now pick runners automatically: those with versions close to the judge site’s come first and older ones later (see [judge versions](docs/features/easy-test.en.md#judge-versions-and-default-order)).
     - Compiler Explorer, Judge0, PaizaIO and browser Python entries in the runner list show the language version, such as `Java 24 [Compiler Explorer]`.
     - With “Automatic”, when a runner returns an internal error, the run is retried on other runners until one works, and the failed runner is tried last for 10 minutes.

@@ -37,6 +37,8 @@ export interface CodeRunner {
 	 * 実行環境の側が順番を決めているときに付け、表記の近さより優先する。
 	 */
 	readonly preference?: number;
+	/** コンパイルエラーかどうかを応答から推し量る。その結果は、ほかのサンプルに使い回さない。 */
+	readonly guessesCompileError?: boolean;
 	readonly backgroundList?: Promise<readonly CodeRunner[]>;
 	readonly resolve?: () => Promise<CodeRunner | undefined>;
 

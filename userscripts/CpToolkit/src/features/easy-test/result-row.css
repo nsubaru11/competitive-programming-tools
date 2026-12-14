@@ -90,12 +90,3 @@
 .cp-et-label[data-tone="danger"] {
 	background: #d9534f;
 }
-
-.cp-et-stop {
-	float: right;
-	margin-right: 12px;
-	background: white;
-	border: 1px solid currentColor;
-	border-radius: 4px;
-	font: inherit;
-}
