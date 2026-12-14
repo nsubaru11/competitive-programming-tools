@@ -57,7 +57,7 @@ test("個別スクリプトとの比較は3条件で公開ページと操作を�
 	assert.equal(plan.at(-1).idleMs, 65000);
 	assert.deepEqual(makePlan("equivalent", ["top"], 2).map(({mode}) => mode), ["cpu", "memory"]);
 	const {suite} = readSuite(standardSuite);
-	assert.equal(Object.values(suite.features).filter(({status}) => status !== "internal").length, 32);
+	assert.equal(Object.values(suite.features).filter(({status}) => status !== "internal").length, 33);
 	assert.throws(() => validateCoverage(suite, ["future-feature"]), /future-feature/);
 });
 

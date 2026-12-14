@@ -13,18 +13,22 @@ const bundle = "CpToolkit.user.js";
 if (flags.includes("--analysis")) {
 	const build = readFileSync(join(userscripts, "build.ts"), "utf8");
 	const minify = /(^\s*minify: false,)/m;
-	const format = /^\s*await formatUserscriptOutput\(outfile, banner, await loadNotices\(name\)\);/m;
+	const result = /^\s*return output\.text\(\);/m;
+	const write = /await formatUserscriptOutput\(name, raw, banner, await loadNotices\(name\)\)/;
 	const dist = /join\(root, "dist"(?=,|\))/g;
-	if (!minify.test(build) || !format.test(build) || [...build.matchAll(dist)].length !== 2) {
+	if (!minify.test(build) || !result.test(build) || !write.test(build) || [...build.matchAll(dist)].length !== 2) {
 		throw new Error("解析用ビルドの出力先を特定できません。userscripts/build.ts を確認してください");
 	}
 	// 元のビルドと同じディレクトリに入口だけを置き、出力先は計測ディレクトリにする。
 	const scratch = mkdtempSync(join(out, "analysis-"));
 	const temporary = join(userscripts, "build-bench-" + scratch.split(/[\\/]/).at(-1) + ".ts");
 	try {
+		// 整形前の結果を書き、同じ結果に対応するソースマップも残す。
+		const map = JSON.stringify(join(scratch, bundle + ".map"));
 		writeFileSync(temporary, build
 			.replace(minify, '$1\n\t\tsourcemap: "external",')
-			.replace(format, "")
+			.replace(result, () => '\tfor (const item of result.outputs) if (item.kind === "sourcemap") await Bun.write(' + map + ', item);\n\treturn output.text();')
+			.replace(write, "raw")
 			.replace(dist, () => 'join(' + JSON.stringify(scratch)));
 		run("bun", ["install", "--frozen-lockfile"], src);
 		run("bun", ["run", "data:types"], userscripts);
