@@ -139,8 +139,8 @@ lr update
 | `lr localtest <sourceFile> [testDir]`                             | `.in` と `.out` を自動で探し、オフラインで実行して判定します。                                           |
 | `lr run <sourceFile> [inputFile]`                                 | 1回だけ実行して出力を表示します。`inputFile` を省くと標準入力は空になります。                            |
 | `lr crosscheck <actualSourceFile> <expectedSourceFile> [testDir]` | `.in` を入力に2つのコードを実行し、標準出力を比べます。`.out` は不要です。                               |
-| `lr crosscheck --random <actualSourceFile> <expectedSourceFile>`  | [乱数の入力](#乱数テスト)で、出力が食い違う入力を探します。                                             |
-| `lr gen [<url\|taskScreenName>] <sourceFile>`                     | 問題の制約を読み取り、乱数テストの入力の作り方を `gen.json` に書きます。                                 |
+| `lr crosscheck --random <actualSourceFile> <expectedSourceFile>`  | [ランダムテスト](#ランダムテスト)で、出力が食い違う入力を探します。                                             |
+| `lr gen [<url\|taskScreenName>] <sourceFile>`                     | 問題の制約を読み取り、ランダムテスト用の入力の作り方を `gen.json` に書きます。                                 |
 | `lr tomain <sourceFile> [outFile]`                                | 提出用のソースを `Main.java` など言語ごとの名前で書き出します。`-f` で上書きします。                     |
 | `lr toclip <sourceFile>`                                          | 提出用のソースをクリップボードへコピーします。拡張子は省略できます。                                     |
 | `lr serve`                                                        | サーバーを起動し、準備が終わるまで待ちます。                                                             |
@@ -220,7 +220,7 @@ lr test --lang=pypy abc448_d D.py
 
 `lr test`、`lr localtest`、`lr submit` のサンプル判定と `lr crosscheck` は、C++ や Python などのケースを並列に実行し、結果をケース番号順に表示します。既定では利用可能な論理 CPU 数と8の小さい方まで同時に実行します。Java の CLI 実行は解答ごとに1件ずつです。`Summary` の `total` は表示したケースの実行時間の合計、`wall` は準備が終わってから全ケースの判定・表示を終えるまでの実時間です。並列数は [実行設定](docs/SETTINGS.md#run) で変更できます。
 
-## 乱数テスト
+## ランダムテスト
 
 愚直解と出力を比べて、解答が間違える入力を探します。使う順番は次のとおりです。
 

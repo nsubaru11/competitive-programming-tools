@@ -19,7 +19,7 @@ local-runner/
 │   │                  # programCache.ts(コンパイルしたプログラムの記憶)、headerUnit.ts(C++ の header unit)、
 │   │                  # compilerSetup.ts(言語ごとの準備)、dotnetProject.ts(C# のプロジェクト)、
 │   │                  # kotlinRuntime.ts(Kotlin の実行の引数)、gccEnvironment.ts(WSL の GCC の PATH)
-│   ├── generator/     # 問題文からの入力形式と制約の読み取り、乱数の入力の生成と反例の縮小(gen)
+│   ├── generator/     # 問題文からの入力形式と制約の読み取り、ランダムな入力の生成と反例の縮小(gen)
 │   ├── settings/      # 設定ファイルの読み込みと検査(settings.ts)、パスの読み替え(settingPath.ts)、既定値(defaults.json)
 │   ├── javaLibrary/   # Java のライブラリのフォルダの検査(folder.ts)と、作業フォルダへの用意(prepare.ts)
 │   ├── migration/     # 以前のバージョンからの後始末: 古い環境変数、設定ファイルの形式、ファイル
@@ -268,7 +268,7 @@ bun run test:runner
 bun run --cwd local-runner test:unit
 ```
 
-### 乱数テストの読み取りを変更したとき
+### ランダムテストの入力形式や制約の読み取りを変更したとき
 
 1. 比較する問題の URL を固定し、問題文と入力例の取得結果を保存します。修正前後で同じ取得結果を使い、サイト側の変更と区別します。
 2. `src/generator/analyze.ts` の `analyze` で、入力例とシード 1 から 20 までの生成を検査します。取得した問題には `fetched: true` を付け、入力例がない問題も要確認に含めます。
