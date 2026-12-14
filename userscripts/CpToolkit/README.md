@@ -31,7 +31,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 
 現在のサイトのタブでは、スイッチの横に機能の状態が表示されます。「このページは対象外」は別のページで使える機能、「待機中」はページの読み込み待ち、「起動に失敗」は機能を開始できなかったことを示します。「再読み込みで反映」と表示されたら、下部の「ページを再読み込み」を押してください。
 
-<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/images/settings.png" alt="CP Toolkit の設定画面" width="640"><br><sub>AtCoder の問題ページで開いた設定画面。</sub></p>
+<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/settings-panel/settings.png" alt="CP Toolkit の設定画面" width="640"><br><sub>AtCoder の問題ページで開いた設定画面。</sub></p>
 
 ### 2.2 通知
 
@@ -46,7 +46,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 - 設定画面下部の「変更履歴を開く」で、使用中の版の変更点を確かめられます。
 - 「更新を確認」は、結果をボタンの上に表示します。新版がある場合は、「更新する」から Tampermonkey の更新画面を開けます。
 
-<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/images/settings-backup.png" alt="通知とバックアップの設定" width="640"><br><sub>通知の位置・サイズ・音と、設定のバックアップ。</sub></p>
+<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/settings-panel/settings-backup.png" alt="通知とバックアップの設定" width="640"><br><sub>通知の位置・サイズ・音と、設定のバックアップ。</sub></p>
 
 ## 3. 対象サイト
 
@@ -93,11 +93,11 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/wide-layout.md"><strong>ページ幅の拡張</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/wide-layout/README.md"><strong>ページ幅の拡張</strong></a>&emsp;</td>
 <td>ページ本文の表示幅を指定できます。</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/hover-menu.md"><strong>ドロップダウンをホバーで開く</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/hover-menu/README.md"><strong>ドロップダウンをホバーで開く</strong></a>&emsp;</td>
 <td>ユーザー名や表示言語、「提出結果」にマウスカーソルを重ねると、選択肢が開きます。</td>
 </tr>
 </tbody></table>
@@ -112,27 +112,27 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/efficient-layout.md"><strong>サンプルの横並び</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/efficient-layout/README.md"><strong>サンプルの横並び</strong></a>&emsp;</td>
 <td>入出力例を横に並べ、幅は内容に合わせて自動で決めます。</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/statement-highlight.md"><strong>問題文の強調表示</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/statement-highlight/README.md"><strong>問題文の強調表示</strong></a>&emsp;</td>
 <td>問題文の数値や変数、実行時間制限とメモリ制限を強調します。</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/variable-hover.md"><strong>ホバーした変数と数値の強調</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/variable-hover/README.md"><strong>ホバーした変数と数値の強調</strong></a>&emsp;</td>
 <td>数式の変数や数値にマウスカーソルを重ねると、同じ問題内の同じ変数・数値を強調します。</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/statement-copy.md"><strong>問題文のコピー</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/statement-copy/README.md"><strong>問題文のコピー</strong></a>&emsp;</td>
 <td>問題文や制約などを項目ごとに、またはまとめてコピーできます。</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/string-copy.md"><strong>文字列・数値・変数のコピー</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/string-copy/README.md"><strong>文字列・数値・変数のコピー</strong></a>&emsp;</td>
 <td>問題文のインラインコードを囲んで表示し、コードや数式の数値・変数をクリックでコピーできます。</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/sample-copy.md"><strong>入出力例のコピー</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/sample-copy/README.md"><strong>入出力例のコピー</strong></a>&emsp;</td>
 <td>AOJ、Library Checker、Codeforces の入出力例と、yukicoder の入力例に、コピーのボタンを置きます。</td>
 </tr>
 </tbody></table>
@@ -147,35 +147,35 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/result-notifier.md"><strong>提出結果の通知</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/result-notifier/README.md"><strong>提出結果の通知</strong></a>&emsp;</td>
 <td>判定が終わると、提出結果を通知します。AtCoder 以外では既定で OFF です。</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/notification-design.md"><strong>提出結果の通知デザイン</strong></a> <sub>既定で OFF</sub>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/notification-design/README.md"><strong>提出結果の通知デザイン</strong></a> <sub>既定で OFF</sub>&emsp;</td>
 <td>Codeforces と yukicoder がもともと出す判定の通知を、CP Toolkit のデザインに置き換えます。</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/language-buttons.md"><strong>言語の切り替えボタン</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/language-buttons/README.md"><strong>言語の切り替えボタン</strong></a>&emsp;</td>
 <td>よく使う提出言語を登録し、ボタンひとつで切り替えられます。</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/source-comments.md"><strong>テンプレートとヘッダー・フッター</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/source-comments/README.md"><strong>テンプレートとヘッダー・フッター</strong></a>&emsp;</td>
 <td>登録したテンプレートを挿入し、貼り付けたコードの先頭と末尾に登録した文を追加します。</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/submission-shortcuts.md"><strong>AC 提出へのボタン</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/submission-shortcuts/README.md"><strong>AC 提出へのボタン</strong></a>&emsp;</td>
 <td>問題ページから、実行時間順やコード長順などで AC 提出の一覧を開けます。</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/submission-query.md"><strong>提出一覧の検索条件の保持</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/submission-query/README.md"><strong>提出一覧の検索条件の保持</strong></a>&emsp;</td>
 <td>「すべての提出」と「自分の提出」を切り替えても、検索条件を引き継ぎます。</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/average-result.md"><strong>テストケースの平均</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/average-result/README.md"><strong>テストケースの平均</strong></a>&emsp;</td>
 <td>提出の詳細に、テストケースの平均実行時間と平均メモリ使用量を表示します。</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/submission-timer.md"><strong>提出の予約</strong></a> <sub>既定で OFF</sub>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/submission-timer/README.md"><strong>提出の予約</strong></a> <sub>既定で OFF</sub>&emsp;</td>
 <td>指定した時間後に、エディタにあるコードを提出します。</td>
 </tr>
 </tbody></table>
@@ -190,55 +190,55 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/task-dropdown.md"><strong>問題のドロップダウン</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/task-dropdown/README.md"><strong>問題のドロップダウン</strong></a>&emsp;</td>
 <td>「問題」タブから各問題へ移動したり、複数の問題をまとめて開いたりできます。</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/task-status.md"><strong>提出結果による問題の色分け</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/task-status/README.md"><strong>提出結果による問題の色分け</strong></a>&emsp;</td>
 <td>自分の提出結果に応じて、問題一覧と「問題」タブのドロップダウンを色分けします。</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/editorial-list.md"><strong>解説の一覧表示</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/editorial-list/README.md"><strong>解説の一覧表示</strong></a>&emsp;</td>
 <td>解説一覧で、各解説の本文をリンクの下に展開します。</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/editorial-dropdown.md"><strong>解説のドロップダウン</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/editorial-dropdown/README.md"><strong>解説のドロップダウン</strong></a>&emsp;</td>
 <td>「解説」タブから、解説のある問題の解説ページへ移動できます。</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/tessoku-difficulty.md"><strong>鉄則本の難易度表示</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/tessoku-difficulty/README.md"><strong>鉄則本の難易度表示</strong></a>&emsp;</td>
 <td>『競技プログラミングの鉄則』の問題一覧に、書籍の難易度を表示します。</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/virtual-timer.md"><strong>バーチャル参加のタイマー</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/virtual-timer/README.md"><strong>バーチャル参加のタイマー</strong></a>&emsp;</td>
 <td>バーチャル参加の開始までの時間と、競技中の残り時間を表示します。</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/first-task-button.md"><strong>最初の問題へのボタン</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/first-task-button/README.md"><strong>最初の問題へのボタン</strong></a>&emsp;</td>
 <td>コンテスト開始時のポップアップから、最初の問題を開けます。</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/task-title.md"><strong>タブのタイトルにコンテスト名</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/task-title/README.md"><strong>タブのタイトルにコンテスト名</strong></a>&emsp;</td>
 <td>問題ページのタイトルの先頭に、コンテスト名を追加します。</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/standings-lap.md"><strong>順位表のラップタイム</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/standings-lap/README.md"><strong>順位表のラップタイム</strong></a>&emsp;</td>
 <td>順位表の解いた時刻の横または下に、直前の AC からの時間を表示します。</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/clar-notifier.md"><strong>Clar の通知</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/clar-notifier/README.md"><strong>Clar の通知</strong></a>&emsp;</td>
 <td>コンテスト中に運営からの回答や訂正が届くと通知します。</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/contest-calendar.md"><strong>カレンダーへの登録</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/contest-calendar/README.md"><strong>カレンダーへの登録</strong></a>&emsp;</td>
 <td>コンテスト名と開催日時を入力した Google カレンダーの予定作成画面を開けます。</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/top-links.md"><strong>トップページのコンテスト一覧</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/top-links/README.md"><strong>トップページのコンテスト一覧</strong></a>&emsp;</td>
 <td>トップページから、ABC・ARC・AGC・AHC の過去のコンテスト一覧を開けます。</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/latest-contests.md"><strong>次のコンテスト</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/latest-contests/README.md"><strong>次のコンテスト</strong></a>&emsp;</td>
 <td>ヘッダーから今後のコンテストを確認できます。</td>
 </tr>
 </tbody></table>
@@ -253,7 +253,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/rating-graph.md"><strong>レーティンググラフにパフォーマンスを表示</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/rating-graph/README.md"><strong>レーティンググラフにパフォーマンスを表示</strong></a>&emsp;</td>
 <td>ユーザーページのレーティンググラフに、Rated 参加時のパフォーマンスを重ねて表示します。</td>
 </tr>
 </tbody></table>
@@ -271,19 +271,19 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/easy-test.md"><strong>Easy Test+</strong></a> <sub>既定で OFF</sub>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/easy-test/README.md"><strong>Easy Test+</strong></a> <sub>既定で OFF</sub>&emsp;</td>
 <td>言語ごとに自動選択する実行環境と優先順を設定できます。問題ページでサンプルを実行し、すべて通ったらそのまま提出できます。</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/submission-helper.md"><strong>提出補助</strong></a> <sub>既定で OFF</sub>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/submission-helper/README.md"><strong>提出補助</strong></a> <sub>既定で OFF</sub>&emsp;</td>
 <td>貼り付けたコードを提出用に変換します。</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/keyboard-shortcuts.md"><strong>ショートカットキー</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/keyboard-shortcuts/README.md"><strong>ショートカットキー</strong></a>&emsp;</td>
 <td>提出、入出力例のコピー、問題の切り替え、ページを開く操作などを、好きなキーで行えます。</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/paiza-language.md"><strong>paiza の言語選択</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/paiza-language/README.md"><strong>paiza の言語選択</strong></a>&emsp;</td>
 <td>paiza の提出ページで、あらかじめ指定した言語を自動選択します。</td>
 </tr>
 </tbody></table>

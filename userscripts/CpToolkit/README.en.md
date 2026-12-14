@@ -31,7 +31,7 @@ Open it from “Open settings” in Tampermonkey or “CP Toolkit” in the AtCo
 
 On the current site’s tab, each switch shows the feature’s status. “Not on this page” means the feature works on other pages. “Waiting” means the page is still loading. “Failed to start” means the feature could not start. If you see “Reload to apply”, choose “Reload page” at the bottom.
 
-<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/images/settings.png" alt="CP Toolkit settings" width="640"><br><sub>The settings opened on an AtCoder task page.</sub></p>
+<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/settings-panel/settings.png" alt="CP Toolkit settings" width="640"><br><sub>The settings opened on an AtCoder task page.</sub></p>
 
 ### 2.2 Notifications
 
@@ -46,7 +46,7 @@ Sounds for on-page success and error notifications can be enabled separately. Bo
 - “Open the changelog” at the bottom of settings shows the changes in your installed version.
 - The result of “Check for updates” appears above the buttons. If a new version is available, “Update to” there opens the Tampermonkey update screen.
 
-<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/images/settings-backup.png" alt="Notification and backup settings" width="640"><br><sub>Notification position, size and sounds, and settings backup.</sub></p>
+<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/settings-panel/settings-backup.png" alt="Notification and backup settings" width="640"><br><sub>Notification position, size and sounds, and settings backup.</sub></p>
 
 ## 3. Supported sites
 
@@ -93,11 +93,11 @@ All features are enabled from the start, except those marked <sub>off by default
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/wide-layout.en.md"><strong>Wider page</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/wide-layout/README.en.md"><strong>Wider page</strong></a>&emsp;</td>
 <td>Set the width of the main content column.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/hover-menu.en.md"><strong>Open dropdowns on hover</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/hover-menu/README.en.md"><strong>Open dropdowns on hover</strong></a>&emsp;</td>
 <td>Hover over your username, the language selector or the Results tab to open its dropdown.</td>
 </tr>
 </tbody></table>
@@ -112,27 +112,27 @@ All features are enabled from the start, except those marked <sub>off by default
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/efficient-layout.en.md"><strong>Side-by-side samples</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/efficient-layout/README.en.md"><strong>Side-by-side samples</strong></a>&emsp;</td>
 <td>Show samples side by side, with each pair's width fitted to its contents automatically.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/statement-highlight.en.md"><strong>Statement highlighting</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/statement-highlight/README.en.md"><strong>Statement highlighting</strong></a>&emsp;</td>
 <td>Highlight numbers, variables, and the time and memory limits in a task statement.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/variable-hover.en.md"><strong>Highlight hovered variables and numbers</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/variable-hover/README.en.md"><strong>Highlight hovered variables and numbers</strong></a>&emsp;</td>
 <td>Hover over a variable or number in a formula to highlight matching occurrences in the same task.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/statement-copy.en.md"><strong>Copy statement</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/statement-copy/README.en.md"><strong>Copy statement</strong></a>&emsp;</td>
 <td>Copy sections such as the statement and constraints individually or together.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/string-copy.en.md"><strong>Copy strings, numbers, and variables</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/string-copy/README.en.md"><strong>Copy strings, numbers, and variables</strong></a>&emsp;</td>
 <td>Show inline code with quotes or other wrappers, and click code, numbers, or variables in formulas to copy them.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/sample-copy.en.md"><strong>Copy samples</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/sample-copy/README.en.md"><strong>Copy samples</strong></a>&emsp;</td>
 <td>Adds buttons that copy the sample inputs and outputs on AOJ, Library Checker, and Codeforces, and the sample inputs on yukicoder.</td>
 </tr>
 </tbody></table>
@@ -147,35 +147,35 @@ All features are enabled from the start, except those marked <sub>off by default
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/result-notifier.en.md"><strong>Submission notifications</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/result-notifier/README.en.md"><strong>Submission notifications</strong></a>&emsp;</td>
 <td>Receive a notification when judging finishes. Off by default except on AtCoder.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/notification-design.en.md"><strong>Submission notification design</strong></a> <sub>off by default</sub>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/notification-design/README.en.md"><strong>Submission notification design</strong></a> <sub>off by default</sub>&emsp;</td>
 <td>Replace the verdict notification Codeforces and yukicoder show themselves with the CP Toolkit design.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/language-buttons.en.md"><strong>Language switch buttons</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/language-buttons/README.en.md"><strong>Language switch buttons</strong></a>&emsp;</td>
 <td>Pin frequently used submission languages and switch between them with one click.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/source-comments.en.md"><strong>Templates, header and footer</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/source-comments/README.en.md"><strong>Templates, header and footer</strong></a>&emsp;</td>
 <td>Insert your saved templates, and add your saved header and footer when you paste a complete solution.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/submission-shortcuts.en.md"><strong>AC submission buttons</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/submission-shortcuts/README.en.md"><strong>AC submission buttons</strong></a>&emsp;</td>
 <td>Open accepted submissions for a task sorted by runtime, code size, submission time or memory.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/submission-query.en.md"><strong>Keep submission filters</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/submission-query/README.en.md"><strong>Keep submission filters</strong></a>&emsp;</td>
 <td>Keep search filters when switching between All Submissions and My Submissions.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/average-result.en.md"><strong>Test case averages</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/average-result/README.en.md"><strong>Test case averages</strong></a>&emsp;</td>
 <td>Show average runtime and memory usage across test cases on the submission details page.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/submission-timer.en.md"><strong>Delayed submission</strong></a> <sub>off by default</sub>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/submission-timer/README.en.md"><strong>Delayed submission</strong></a> <sub>off by default</sub>&emsp;</td>
 <td>Submit the code in the editor after a delay you specify.</td>
 </tr>
 </tbody></table>
@@ -190,55 +190,55 @@ All features are enabled from the start, except those marked <sub>off by default
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/task-dropdown.en.md"><strong>Tasks dropdown</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/task-dropdown/README.en.md"><strong>Tasks dropdown</strong></a>&emsp;</td>
 <td>Open a task from the Tasks tab, or open several tasks at once.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/task-status.en.md"><strong>Task status colors</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/task-status/README.en.md"><strong>Task status colors</strong></a>&emsp;</td>
 <td>Color tasks in the task list and the Tasks dropdown according to your submission results.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/editorial-list.en.md"><strong>All editorials</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/editorial-list/README.en.md"><strong>All editorials</strong></a>&emsp;</td>
 <td>Read editorials directly below their links on the editorials page.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/editorial-dropdown.en.md"><strong>Editorial dropdown</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/editorial-dropdown/README.en.md"><strong>Editorial dropdown</strong></a>&emsp;</td>
 <td>Open the editorial page of a task that has editorials from the Editorial tab.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/tessoku-difficulty.en.md"><strong>Tessoku difficulty</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/tessoku-difficulty/README.en.md"><strong>Tessoku difficulty</strong></a>&emsp;</td>
 <td>Show the difficulty ratings from the book on the Tessoku task list.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/virtual-timer.en.md"><strong>Virtual contest timer</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/virtual-timer/README.en.md"><strong>Virtual contest timer</strong></a>&emsp;</td>
 <td>See the time until your virtual contest starts and the time remaining once it begins.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/first-task-button.en.md"><strong>First task button</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/first-task-button/README.en.md"><strong>First task button</strong></a>&emsp;</td>
 <td>Open the first task from the popup shown when a contest starts.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/task-title.en.md"><strong>Contest name in the tab title</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/task-title/README.en.md"><strong>Contest name in the tab title</strong></a>&emsp;</td>
 <td>Prefix task page titles with the contest name.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/standings-lap.en.md"><strong>Lap times in standings</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/standings-lap/README.en.md"><strong>Lap times in standings</strong></a>&emsp;</td>
 <td>Show the time since the previous AC beside or below each solve time in the standings.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/clar-notifier.en.md"><strong>Clarification notifications</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/clar-notifier/README.en.md"><strong>Clarification notifications</strong></a>&emsp;</td>
 <td>Receive a notification when the organizers post a clarification during a contest.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/contest-calendar.en.md"><strong>Add to calendar</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/contest-calendar/README.en.md"><strong>Add to calendar</strong></a>&emsp;</td>
 <td>Open a Google Calendar event form with the contest name and times filled in.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/top-links.en.md"><strong>Contest links on the top page</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/top-links/README.en.md"><strong>Contest links on the top page</strong></a>&emsp;</td>
 <td>Open the ABC, ARC, AGC and AHC contest archives from the home page.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/latest-contests.en.md"><strong>Next contests</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/latest-contests/README.en.md"><strong>Next contests</strong></a>&emsp;</td>
 <td>View upcoming contests from the header.</td>
 </tr>
 </tbody></table>
@@ -253,7 +253,7 @@ All features are enabled from the start, except those marked <sub>off by default
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/rating-graph.en.md"><strong>Performance on the rating graph</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/rating-graph/README.en.md"><strong>Performance on the rating graph</strong></a>&emsp;</td>
 <td>Overlay performance from rated contests on a user's rating graph.</td>
 </tr>
 </tbody></table>
@@ -271,19 +271,19 @@ All features are enabled from the start, except those marked <sub>off by default
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/easy-test.en.md"><strong>Easy Test+</strong></a> <sub>off by default</sub>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/easy-test/README.en.md"><strong>Easy Test+</strong></a> <sub>off by default</sub>&emsp;</td>
 <td>Choose and rank automatic runners per language, run samples on the task page and submit when they all pass.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/submission-helper.en.md"><strong>Submission helper</strong></a> <sub>off by default</sub>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/submission-helper/README.en.md"><strong>Submission helper</strong></a> <sub>off by default</sub>&emsp;</td>
 <td>Prepare pasted code for submission.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/keyboard-shortcuts.en.md"><strong>Keyboard shortcuts</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/keyboard-shortcuts/README.en.md"><strong>Keyboard shortcuts</strong></a>&emsp;</td>
 <td>Submit, copy samples, switch tasks, open pages and more with keys you choose.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/features/paiza-language.en.md"><strong>paiza language selection</strong></a>&emsp;</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/paiza-language/README.en.md"><strong>paiza language selection</strong></a>&emsp;</td>
 <td>Automatically select your preferred language on paiza submission pages.</td>
 </tr>
 </tbody></table>

@@ -20,7 +20,7 @@ competitive-programming-tools/
 | Local Runner | [local-runner/docs/DEVELOPMENT.md](../local-runner/docs/DEVELOPMENT.md)、[local-runner/java/README.md](../local-runner/java/README.md) |
 | 共通コード   | [shared/README.md](../shared/README.md)                                                                                                |
 
-Easy Test+ 3.6.0 の実行先設定と速度検証を再開する場合は、[開発引き継ぎ](CP_TOOLKIT_EASY_TEST_HANDOFF.md) に確認済みの挙動、未検証の項目、再現手順があります。
+Easy Test+ 3.6.0 の実行先設定と速度検証を再開する場合は、[開発引き継ぎ](../userscripts/CpToolkit/docs/development/easy-test-handoff.md) に確認済みの挙動、未検証の項目、再現手順があります。
 
 ## 方針
 

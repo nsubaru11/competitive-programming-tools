@@ -1,0 +1,15 @@
+# All editorials
+
+[Back to the feature list](../../README.en.md#4-feature-list) ・ [日本語](README.md)
+
+> Read editorials directly below their links on the editorials page.
+
+<p><img src="editorial-list.png" alt="Editorial list with expanded entries"></p>
+
+## How it works
+
+As you scroll, editorials that come into view are fetched one by one at half-second intervals. External links and editorials marked as spoilers stay collapsed.
+
+## Pages
+
+- AtCoder editorial pages

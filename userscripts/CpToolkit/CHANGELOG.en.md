@@ -26,7 +26,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
     - The “Default comment style” setting has been removed, because you now choose the style for each entry. The choice saved with your entries is kept, even if you had set it to multi-line.
     - Templates, header and footer are no longer offered on paiza, because their buttons cannot be shown there. While the linked server (such as Local Runner) is reachable, the submission helper still adds its header when you paste.
 - Templates, header and footer
-    - The management screen is new. You can save any number of templates, headers and footers, each with a name and a language ([Templates, header and footer](docs/features/source-comments.en.md)).
+    - The management screen is new. You can save any number of templates, headers and footers, each with a name and a language ([Templates, header and footer](docs/source-comments/README.en.md)).
     - Added templates. Insert one with “Insert into the editor” or Ctrl+Enter. Automatic insertion into an empty editor can be turned on per site on the management screen (off by default).
     - Each entry can be used on all sites or on one site. The site tabs on the management screen also show the entries of other sites.
     - Choose how each header and footer entry is commented: each line, one block, or no comment.
@@ -43,8 +43,8 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 - Submission notifications
     - A new design shows the verdict at a glance: AC is green, wrong verdicts such as WA and TLE are orange, and others such as partial scores or internal errors are gray. Under “Notification design” in the advanced settings, choose Badge (default), Tile, or Band.
     - Under “Notification size” in the advanced settings, they can have a size of their own.
-    - They now work on AOJ and Library Checker as well as AtCoder, off by default on these two sites. What starts tracking depends on the site (see [Supported sites](docs/features/result-notifier.en.md#supported-sites)).
-    - Added “Submission notification design”, which replaces the verdict notifications Codeforces and yukicoder show themselves with CP Toolkit’s design. It is off by default (see [Submission notification design](docs/features/notification-design.en.md)).
+    - They now work on AOJ and Library Checker as well as AtCoder, off by default on these two sites. What starts tracking depends on the site (see [Supported sites](docs/result-notifier/README.en.md#supported-sites)).
+    - Added “Submission notification design”, which replaces the verdict notifications Codeforces and yukicoder show themselves with CP Toolkit’s design. It is off by default (see [Submission notification design](docs/notification-design/README.en.md)).
     - Reduced work when no submissions are pending, and fixed a memory leak when the timer that checks results fails to start.
 - Easy Test+
     - C++ runner lists and priority settings show ACL support. You can still try a runner without ACL and choose another after a compile error.
@@ -54,19 +54,19 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
     - Sample tests can now be stopped. While they run, “Test All Samples” becomes “Stop tests”. “Cancel Submission” also stops the tests, not just the submission.
     - Testing all samples in TypeScript now transforms the code only once.
     - Fixed Wandbox treating rate limits as runtime errors, and showing `CE` for runtime errors in code that has compiler warnings.
-    - Languages you have not set now pick runners automatically: those with versions close to the judge site’s come first and older ones later (see [judge versions](docs/features/easy-test.en.md#judge-versions-and-default-order)).
+    - Languages you have not set now pick runners automatically: those with versions close to the judge site’s come first and older ones later (see [judge versions](docs/easy-test/README.en.md#judge-versions-and-default-order)).
     - Compiler Explorer, Judge0, PaizaIO and browser Python entries in the runner list show the language version, such as `Java 24 [Compiler Explorer]`.
     - With “Automatic”, when a runner returns an internal error, the run is retried on other runners until one works, and the failed runner is tried last for 10 minutes.
     - Edited code is precompiled only while the linked server is the selected runner.
-    - Added runners for JavaScript, TypeScript and Ruby inside the browser. Code is not sent anywhere. “Automatic” tries them last (see [limits](docs/features/easy-test.en.md#limits)).
+    - Added runners for JavaScript, TypeScript and Ruby inside the browser. Code is not sent anywhere. “Automatic” tries them last (see [limits](docs/easy-test/README.en.md#limits)).
     - Python in the browser now runs in a separate thread and is stopped after 10 seconds, so an infinite loop no longer freezes the page.
     - Fixed Python in the browser failing to read input through `open(0)`, `os.read(0)` or `/dev/stdin`, and reporting success when `sys.exit` was given a string.
     - C++ that uses AtCoder Library now also runs on Compiler Explorer. “Automatic” skips runners without a required library, such as Boost.
-    - The settings screen also shows language versions for Compiler Explorer, Judge0, PaizaIO and browser Python. See [Easy Test+](docs/features/easy-test.en.md#services) for the services and typical run times.
+    - The settings screen also shows language versions for Compiler Explorer, Judge0, PaizaIO and browser Python. See [Easy Test+](docs/easy-test/README.en.md#services) for the services and typical run times.
     - Automatic submission stops if a retry uses a different runner, even if all samples pass.
     - Tests reuse the runner list. Browser Python starts loading when selected. The results for all samples now show the total time to finish judging.
     - The sample progress bar now animates even when results arrive at once, as with browser Python.
-    - Now works on AOJ and Library Checker. It is off by default; open the settings screen from the Tampermonkey menu to turn it on (see [Easy Test+](docs/features/easy-test.en.md#aoj-and-library-checker)).
+    - Now works on AOJ and Library Checker. It is off by default; open the settings screen from the Tampermonkey menu to turn it on (see [Easy Test+](docs/easy-test/README.en.md#aoj-and-library-checker)).
     - The panel at the bottom of the page slides open and closed.
     - Unselected tabs of the panel are easier to read, and the result table starts with the verdict, such as `AC` or `WA`.
     - Added space at the end of the page so that the button that opens the panel no longer covers buttons there.
@@ -77,10 +77,10 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
     - The “Copy” button at the top right of AtCoder samples is hidden, because it does the same as the one next to the heading.
     - On AtCoder, buttons show a focus ring when you move to them with the keyboard.
 - Language switch buttons
-    - Now work on Codeforces, yukicoder, AOJ and Library Checker as well as AtCoder ([Language switch buttons](docs/features/language-buttons.en.md)).
+    - Now work on Codeforces, yukicoder, AOJ and Library Checker as well as AtCoder ([Language switch buttons](docs/language-buttons/README.en.md)).
     - Choose the languages from the gear button below the language selector. The gear now matches the one in the CP Toolkit menu entry.
 - Copy samples (new)
-    - Puts buttons that copy each sample input and output on AOJ, Library Checker and Codeforces, and each sample input on yukicoder, next to the headings ([Copy samples](docs/features/sample-copy.en.md)).
+    - Puts buttons that copy each sample input and output on AOJ, Library Checker and Codeforces, and each sample input on yukicoder, next to the headings ([Copy samples](docs/sample-copy/README.en.md)).
     - On yukicoder and Codeforces it replaces the site’s copy button.
 - Performance on the rating graph
     - The performance button and “all” / “recent” now sit on the same row as the “Rating” tabs.

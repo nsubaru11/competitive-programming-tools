@@ -1,6 +1,6 @@
 # CP Toolkit の性能計測
 
-[運用手順](../../../docs/CP_TOOLKIT_PERFORMANCE.md) に、変更に応じた計測の選び方があります。[PERFORMANCE.md](../PERFORMANCE.md) には最新の版の要約と、版ごとの報告への案内があります。
+[運用手順](../docs/development/performance.md) に、変更に応じた計測の選び方があります。[PERFORMANCE.md](../PERFORMANCE.md) には最新の版の要約と、版ごとの報告への案内があります。
 
 ## 準備
 
