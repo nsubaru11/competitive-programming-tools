@@ -306,6 +306,8 @@ class EasyTest {
 			onClose?.();
 		});
 		this.resultList.prepend(row.element);
+		// 開始の状態を一度確定させる。描画の前に結果がそろうと、進捗のバーが伸びる動きが出ない
+		row.element.getBoundingClientRect();
 		for (const {result, tab} of executions) row.track(result, () => tab.show());
 		const results = await Promise.all(executions.map(({result}) => result));
 		row.showElapsed(performance.now() - startedAt);

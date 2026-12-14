@@ -14862,6 +14862,7 @@ ${tooltip_default}`,
 				onClose?.();
 			});
 			this.resultList.prepend(row.element);
+			row.element.getBoundingClientRect();
 			for (const {result, tab} of executions) row.track(result, () => tab.show());
 			const results = await Promise.all(executions.map(({result}) => result));
 			row.showElapsed(performance.now() - startedAt);

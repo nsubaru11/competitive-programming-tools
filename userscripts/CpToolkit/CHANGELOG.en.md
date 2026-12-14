@@ -53,6 +53,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
     - Edited code is precompiled only while the linked server is the selected runner.
     - Automatic submission stops if a retry uses a different runner, even if all samples pass.
     - Tests reuse the runner list. Browser Python starts loading when selected. The results for all samples now show the total time to finish judging.
+    - The sample progress bar now animates even when results arrive at once, as with browser Python.
     - Now works on AOJ and Library Checker. It is off by default; open the settings screen from the Tampermonkey menu to turn it on (see [Easy Test+](docs/features/easy-test.en.md#aoj-and-library-checker)).
     - The panel at the bottom of the page slides open and closed.
     - Unselected tabs of the panel are easier to read, and the result table starts with the verdict, such as `AC` or `WA`.
