@@ -1,5 +1,5 @@
 import type {RunOptions, RunResult, TestCase} from "@domain/execution/result";
-import type {RunnerCatalogService} from "./runner-catalog";
+import type {CodeRunner, RunnerCatalogService} from "./runner-catalog";
 import type {RunnerSelection} from "./runner-selection";
 
 export interface TestSessionListener {
@@ -54,13 +54,18 @@ export class TestSession {
 			...(allowableError === undefined ? {} : {allowableError}),
 			...extra,
 		};
-		// 指定した実行環境を先頭にし、内部エラーになったら自動選択の候補で実行し直す
-		const requested = this.selection.candidates.filter(({id}) => id === runnerId);
-		const all = [...requested, ...this.selection.automaticCandidates.filter(({id}) => id !== runnerId)];
-		// 使っているライブラリが無い実行先は除く。どれにも無ければ、そのまま試す
-		const supported = all.filter(runner => runner.supports?.(code) !== false);
-		const candidates = supported.length > 0 ? supported : all;
-		const firstId = candidates.some(({id}) => id === runnerId) ? runnerId : candidates[0]?.id ?? runnerId;
+		let candidates: readonly CodeRunner[];
+		let firstId = runnerId;
+		if (this.selection.explicit) {
+			// 手動で指定した実行環境は、結果にかかわらず、その環境だけで実行する
+			candidates = this.selection.candidates.filter(({id}) => id === runnerId);
+		} else {
+			// 自動選択では、使っているライブラリが無い実行先を除く。どれにも無ければ、そのまま試す
+			const all = this.selection.automaticCandidates;
+			const supported = all.filter(runner => runner.supports?.(code) !== false);
+			candidates = supported.length > 0 ? supported : all;
+			if (!candidates.some(({id}) => id === runnerId)) firstId = candidates[0]?.id ?? runnerId;
+		}
 		return this.runners.test(candidates, firstId, code, testCase, options).finally(() => {
 			if (--this.active === 0) this.listener.onBusyChange();
 		});

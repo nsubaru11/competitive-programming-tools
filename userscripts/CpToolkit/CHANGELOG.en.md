@@ -50,10 +50,10 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
     - Open Easy Test+ settings from the bottom panel or feature options. Select a language to add, remove or reorder runners, and the list for supported languages also includes Compiler Explorer, Judge0, PaizaIO and Wandbox. Add your own server by URL.
     - Languages you have not set now pick runners automatically: those with versions close to AtCoder’s come first, fastest among them. Runners with old versions, such as Java 17 on Judge0, come later.
     - Compiler Explorer, Judge0, PaizaIO and browser Python entries in the runner list show the language version, such as `Java 24 [Compiler Explorer]`.
-    - When a runner returns an internal error, the run is retried on other runners until one works, even if you chose it manually. A failed runner is tried last for 10 minutes.
+    - With “Automatic”, when a runner returns an internal error, the run is retried on other runners until one works, and the failed runner is tried last for 10 minutes.
     - Edited code is precompiled only while the linked server is the selected runner.
     - Python in the browser now runs in a separate thread and is stopped after 10 seconds, so an infinite loop no longer freezes the page.
-    - C++ that uses AtCoder Library now also runs on Compiler Explorer. Runners without a required library, such as Boost, are skipped.
+    - C++ that uses AtCoder Library now also runs on Compiler Explorer. “Automatic” skips runners without a required library, such as Boost.
     - The settings screen also shows language versions for Compiler Explorer, Judge0, PaizaIO and browser Python. See [Easy Test+](docs/features/easy-test.en.md#services) for the services and typical run times.
     - Automatic submission stops if a retry uses a different runner, even if all samples pass.
     - Tests reuse the runner list. Browser Python starts loading when selected. The results for all samples now show the total time to finish judging.

@@ -48,9 +48,9 @@ Depending on the site and language, you can choose the linked server, AtCoder cu
 - “Automatic” picks the first available runner in priority order. Browser Python starts loading Pyodide as soon as it is selected.
 - Tests reuse the list. It refreshes when you change languages or return to the window in automatic mode. Choose “Refresh runners” to check again after starting the linked server.
 - To use Wandbox manually, choose “Load Wandbox compilers” and then select a compiler.
-- A manual choice is saved per site and language. If it is not available, for example because it cannot be reached, the automatic choice is used.
-- When a runner returns an internal error (such as a failed connection), the run is retried on the other runners on that language’s list until one works, including when you chose the runner manually. If a different runner supplies the result, “Test & Submit” cancels submission.
-- For 10 minutes, a runner that returned an internal error is tried only when every other one fails, and a manual choice of it is set aside. Choose it again or choose “Refresh runners” to use it right away.
+- A manual choice is saved per site and language. It alone is used, whatever the result. If it is not available, for example because it cannot be reached, nothing runs and you are told. Removing an added URL from the priority list clears that choice and returns to “Automatic”.
+- With “Automatic”, when a runner returns an internal error (such as a failed connection), the run is retried on the other runners on that language’s list until one works. If a different runner supplies the result, “Test & Submit” cancels submission.
+- With “Automatic”, for 10 minutes after an internal error, that runner is tried only when every other one fails. Choose “Refresh runners” to restore the order right away.
 - AtCoder custom tests run one at a time. In browsers with Web Locks, tests started in other tabs also wait their turn.
 
 ### Services
@@ -91,9 +91,9 @@ Times are for one run of a program that reads and prints one integer (December 1
 ### Limits
 
 - Python in the browser is stopped after 10 seconds with `TLE`.
-- For C++ that uses AtCoder Library, the headers are sent along to Compiler Explorer and Wandbox; Judge0 and PaizaIO are not used.
-- C++ that uses Boost runs on the AtCoder custom test or the linked server. On sites where neither is available, it may fail to compile.
-- The same applies when a runner you chose manually lacks a library; “Test & Submit” is not canceled in that case. Servers you added are used as they are.
+- For C++ that uses AtCoder Library, the headers are sent along to Compiler Explorer and Wandbox. “Automatic” does not use Judge0 or PaizaIO.
+- With “Automatic”, C++ that uses Boost runs on the AtCoder custom test or the linked server. On sites where neither is available, it may fail to compile.
+- A runner you chose manually is not replaced when it lacks a library; the compile error is shown. Servers you added are assumed to have the libraries.
 
 ### Automatic runner priority
 

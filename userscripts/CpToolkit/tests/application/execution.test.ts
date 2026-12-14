@@ -424,7 +424,7 @@ describe("TestSession", () => {
 		return {session, selection, view, events};
 	};
 
-	test("手動で選んだ実行先が内部エラーになると自動選択の候補で実行し、記録がある間はその指定を使わない", async () => {
+	test("手動で選んだ実行先は、内部エラーでも他の実行先に送らず、指定を保つ", async () => {
 		const calls: string[] = [];
 		const manual: CodeRunner = {...runner("atcoder:1", "judge"), async run() {
 			calls.push("manual");
@@ -438,21 +438,18 @@ describe("TestSession", () => {
 		selection.remember("atcoder:1");
 		await selection.refresh(view);
 		const session = new TestSession(catalog, selection, {onBusyChange() {}, onSubmitChange() {}});
-		expect(await session.start(testCase, "code", "atcoder:1", undefined, {})).toMatchObject({status: "AC", switched: true});
-		expect(calls).toEqual(["manual", "local"]);
+		expect(await session.start(testCase, "code", "atcoder:1", undefined, {})).toMatchObject({status: "IE", switched: false});
+		expect(calls).toEqual(["manual", "manual", "manual"]);
 		selection.select(view);
-		expect(selection.explicit).toBeUndefined();
-		expect(shown.at(-1)).toBe("local:java");
-		selection.remember("atcoder:1");
 		expect(selection.explicit).toBe("atcoder:1");
+		expect(shown.at(-1)).toBe("atcoder:1");
 	});
 
-	test("手動で指定した実行環境が候補に無ければ、自動選択の実行環境を選ぶ", async () => {
+	test("手動で指定した実行環境が候補に無くても、別の実行環境に替えない", async () => {
 		const {selection, view, shown} = setup([runner("local:java", "local")]);
 		selection.remember("atcoder:gone");
 		await selection.refresh(view);
-		expect(selection.explicit).toBe("atcoder:gone");
-		expect(shown.at(-1)).toBe("local:java");
+		expect(shown.at(-1)).toBe("atcoder:gone");
 	});
 
 	test("使っているライブラリが無い実行先は飛ばし、切り替えの扱いにしない", async () => {
@@ -463,6 +460,8 @@ describe("TestSession", () => {
 		const used = async (code: string) => session.start(testCase, code, "local:a", undefined, {});
 		expect(await used("boost")).toMatchObject({runnerLabel: "atcoder:1", switched: false});
 		expect(await used("plain")).toMatchObject({runnerLabel: "local:a", switched: false});
+		selection.remember("local:a");
+		expect(await used("boost")).toMatchObject({runnerLabel: "local:a", switched: false});
 	});
 
 	test("内部エラーなら、上限の回数より多くても動く実行先が見つかるまで試す", async () => {
@@ -487,7 +486,6 @@ describe("TestSession", () => {
 		const runners = [runner("judge0", "judge0"), runner("paiza:java", "paiza")];
 		new RunnerFailures(state, () => now).add("judge0");
 		expect(open().automatic(runners, ["judge0", "paiza"]).map(({id}) => id)).toEqual(["paiza:java", "judge0"]);
-		expect(open().hasFailed("judge0")).toBe(true);
 		now = RETRY_AFTER_MS;
 		expect(open().automatic(runners, ["judge0", "paiza"]).map(({id}) => id)).toEqual(["judge0", "paiza:java"]);
 	});

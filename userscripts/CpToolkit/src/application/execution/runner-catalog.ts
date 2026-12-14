@@ -8,7 +8,7 @@ import {
 	type RunResult,
 	type TestCase
 } from "@domain/execution/result";
-import {RunnerFailures, runnerKindOf} from "./runner-failures";
+import {RunnerFailures} from "./runner-failures";
 
 /** 続けて送っても直らず、待ち時間や相手の負荷が増える失敗。回数の制限と、通信の時間切れ。 */
 const NO_RETRY = /(?:HTTP|returned) 429|timed out/i;
@@ -78,15 +78,9 @@ export class RunnerCatalogService {
 		return this.defaults(family);
 	}
 
-	/** 内部エラーの記録を消し、元の優先順に戻す。実行環境を指定すると、その実行先の記録だけを消す。 */
-	recover(runnerId?: string): void {
-		if (runnerId === undefined) this.failures.clear();
-		else this.failures.delete(runnerKindOf(runnerId));
-	}
-
-	/** 内部エラーになった記録が残っているか。 */
-	hasFailed(runnerId: string): boolean {
-		return this.failures.has(runnerKindOf(runnerId));
+	/** 内部エラーの記録を消し、元の優先順に戻す。 */
+	recover(): void {
+		this.failures.clear();
 	}
 
 	/** 優先順にある実行先を、種類ごとに1つずつ並べる。同じ実行先の別バージョンより、次の実行先を先に試す。 */
@@ -125,7 +119,7 @@ export class RunnerCatalogService {
 			.map(({runner}) => runner);
 	}
 
-	/** 手動指定と、言語別の優先順で選ばれた候補を受け取る。内部エラーなら、動くまで残りの候補を1回ずつ試す。 */
+	/** 手動指定の実行環境1つか、自動選択の候補を受け取る。候補が複数なら、内部エラーで次を1回ずつ試す。 */
 	async test(
 		candidates: readonly CodeRunner[],
 		firstRunnerId: string,

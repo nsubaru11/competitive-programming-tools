@@ -17,8 +17,8 @@
 2. 「外す」で除いた実行先には、手動で指定しない限り送りません。自分で追加した URL は、優先順にある言語だけで使います。
 3. 手動の指定は、サイトと言語の組で保存します。サイトを分ける前の指定は、`local:`・`atcoder:`・`browser:` で始まるものだけを引き継ぎます。
 4. 優先順と連携サーバーの URL の変更は、次の実行の前に反映します。`liveOptions` に入れた項目は、「再読み込みで反映」を出しません。
-5. 内部エラーになったら、手動指定でも、別の実行先を1回ずつ、動くまで試します。実行先が1つしかなければ `maxRetry` 回まで試します。失敗は [記録](../userscripts/CpToolkit/src/application/execution/runner-failures.ts) して10分の間は後回しにします。手動で選び直すか「実行環境を再取得」で記録を消します。手動指定が候補に無いときは、自動選択の実行先を使います。
-6. 使っているライブラリが無い実行先は、[CodeRunner の supports](../userscripts/CpToolkit/src/application/execution/runner-catalog.ts) で飛ばします。ブラウザ内の Python は [別スレッド](../userscripts/CpToolkit/src/adapters/runners/pyodide-worker.ts) で動かします。
+5. 手動指定は、結果にかかわらず、その実行先だけで実行します。「自動」で内部エラーになったら、別の実行先を1回ずつ、動くまで試します。実行先が1つしかなければ（手動指定を含む）、同じ先で `maxRetry` 回まで試します。失敗は [記録](../userscripts/CpToolkit/src/application/execution/runner-failures.ts) して10分の間は後回しにし、「実行環境を再取得」で記録を消します。
+6. 「自動」では、使っているライブラリが無い実行先を、[CodeRunner の supports](../userscripts/CpToolkit/src/application/execution/runner-catalog.ts) で飛ばします。ブラウザ内の Python は [別スレッド](../userscripts/CpToolkit/src/adapters/runners/pyodide-worker.ts) で動かします。
 7. 事前コンパイルは、連携サーバーが実行先に選ばれているときだけ送ります。
 8. 追加した URL は、通常は [Local Runner 互換の通信方式](../userscripts/CpToolkit/docs/features/local-runner.md) の `list` で処理系を選び、`run` で実行します。自前の Judge0 と Compiler Explorer は、処理系を含む専用の URL も受け付けます。
 

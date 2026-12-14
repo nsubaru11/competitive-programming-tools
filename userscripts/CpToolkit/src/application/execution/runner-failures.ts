@@ -8,14 +8,6 @@ export const RETRY_AFTER_MS = 10 * 60_000;
 
 type Store = Pick<KeyValueStore, "get" | "set">;
 
-/** 実行環境の識別子から、失敗を記録する単位（実行先の種類）を求める。 */
-export function runnerKindOf(runnerId: string): RunnerKind {
-	if (runnerId.startsWith("url:")) return runnerId as RunnerKind;
-	const prefix = runnerId.split(":", 1)[0]!;
-	// AtCoder のコードテストの識別子だけは、種類の名前と違う
-	return (prefix === "atcoder" ? "judge" : prefix) as RunnerKind;
-}
-
 function memoryStore(): Store {
 	const values = new Map<string, unknown>();
 	return {get: key => values.get(key), set: (key, value) => void values.set(key, value)};

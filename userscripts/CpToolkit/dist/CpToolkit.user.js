@@ -7125,7 +7125,7 @@ ${page_button_places_default}`;
 		"easyTest.noSamples": "No samples were found. Nothing was tested or submitted.",
 		"easyTest.noSource": "The source code is empty, so nothing was run.",
 		"easyTest.internalError":
-			"The code could not be run because every available environment failed. Wait a moment, or choose “Refresh runners”, and try again.",
+			"The code could not be run because the environment failed. Wait a moment and try again, or choose another environment.",
 		"easyTest.lineOffset": "Source transformation on the server shifted error line numbers by {lines} lines.",
 		"easyTest.restoreConfirm": "Your current code will be replaced. Continue?",
 		"paizaLanguage.title": "paiza language selection",
@@ -7550,7 +7550,7 @@ ${page_button_places_default}`;
 		"easyTest.noSamples": "サンプルが見つかりませんでした。テストと提出は行っていません。",
 		"easyTest.noSource": "ソースコードが空なので、実行していません。",
 		"easyTest.internalError":
-			"使える実行環境がすべてエラーになり、コードを実行できませんでした。少し待つか、「実行環境を再取得」を選んでからやり直してください。",
+			"実行環境でエラーが起きたので、コードを実行できませんでした。少し待ってやり直すか、実行環境を選び直してください。",
 		"easyTest.lineOffset": "実行先でコードを変換したため、エラーの行番号はエディタより {lines} 行ずれています。",
 		"easyTest.restoreConfirm": "現在のコードを置き換えます。よろしいですか?",
 		"paizaLanguage.title": "paiza の言語選択",
@@ -7964,12 +7964,6 @@ ${reason}`
 	var FAILURES_KEY = "easy-test:failed-runners";
 	var RETRY_AFTER_MS = 10 * 60000;
 
-	function runnerKindOf(runnerId) {
-		if (runnerId.startsWith("url:")) return runnerId;
-		const prefix = runnerId.split(":", 1)[0];
-		return prefix === "atcoder" ? "judge" : prefix;
-	}
-
 	function memoryStore() {
 		const values = new Map();
 		return {get: (key) => values.get(key), set: (key, value) => void values.set(key, value)};
@@ -8041,13 +8035,8 @@ ${reason}`
 			return this.defaults(family);
 		}
 
-		recover(runnerId) {
-			if (runnerId === undefined) this.failures.clear();
-			else this.failures.delete(runnerKindOf(runnerId));
-		}
-
-		hasFailed(runnerId) {
-			return this.failures.has(runnerKindOf(runnerId));
+		recover() {
+			this.failures.clear();
 		}
 
 		automatic(candidates, priority) {
@@ -13466,7 +13455,7 @@ ${inner}
 				selections[this.key(language)] ?? (legacy && PORTABLE_SELECTION.test(legacy) ? legacy : undefined);
 			if (saved?.startsWith("url:") && !this.order(language).some((target) => targetKey(target) === saved))
 				return;
-			return saved && this.runners.hasFailed(saved) ? undefined : saved;
+			return saved;
 		}
 
 		get automaticCandidates() {
@@ -13524,9 +13513,7 @@ ${inner}
 		}
 
 		select(view) {
-			const explicit = this.explicit;
-			const selected =
-				explicit && this.current.some((candidate) => candidate.id === explicit) ? explicit : this.automatic?.id;
+			const selected = this.explicit ?? this.automatic?.id;
 			view.show(this.current, selected);
 			const runner = this.current.find((candidate) => candidate.id === selected);
 			runner?.preload?.().catch(() => {
@@ -13539,7 +13526,6 @@ ${inner}
 			if (!language) return;
 			const next = {...this.selections()};
 			delete next[language.id];
-			if (runnerId) this.runners.recover(runnerId);
 			if (runnerId) next[this.key(language)] = runnerId;
 			else delete next[this.key(language)];
 			this.state.set(RUNNER_SELECTION_KEY, next);
@@ -13617,11 +13603,16 @@ ${inner}
 				...(allowableError === undefined ? {} : {allowableError}),
 				...extra,
 			};
-			const requested = this.selection.candidates.filter(({id}) => id === runnerId);
-			const all = [...requested, ...this.selection.automaticCandidates.filter(({id}) => id !== runnerId)];
-			const supported = all.filter((runner) => runner.supports?.(code) !== false);
-			const candidates = supported.length > 0 ? supported : all;
-			const firstId = candidates.some(({id}) => id === runnerId) ? runnerId : (candidates[0]?.id ?? runnerId);
+			let candidates;
+			let firstId = runnerId;
+			if (this.selection.explicit) {
+				candidates = this.selection.candidates.filter(({id}) => id === runnerId);
+			} else {
+				const all = this.selection.automaticCandidates;
+				const supported = all.filter((runner) => runner.supports?.(code) !== false);
+				candidates = supported.length > 0 ? supported : all;
+				if (!candidates.some(({id}) => id === runnerId)) firstId = candidates[0]?.id ?? runnerId;
+			}
 			return this.runners.test(candidates, firstId, code, testCase, options).finally(() => {
 				if (--this.active === 0) this.listener.onBusyChange();
 			});
