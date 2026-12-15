@@ -61,6 +61,16 @@ bash run.sh --profile equivalent --pages offline-active,offline-standings,offlin
 
 途中から再開する場合は、前と同じコマンドに `--resume` を足して同じ `--id` を指定します。録画、対象バンドル、依存、環境、計測条件が一致した場合に、有効な試行を再利用します。録画完了前に止まった場合は、別の ID で準備から実行します。`full` の DOM 計測が途中で止まった場合は DOM 計測だけをやり直します。同じ ID の同時実行は拒否します。強制終了で `.work/locks/<ID>.lock` が残る場合は、記録されたプロセスの終了を確認してから、そのロックファイルを取り除きます。
 
+### GitHub Actions での比較
+
+版のブランチ(`cp-toolkit/<版>`)で配布物か計測のコードが変わると、[cptoolkit-bench](../../../.github/workflows/cptoolkit-bench.yml) が、公開中の版(`main`)との `regression` の比較を GitHub のサーバーで実行します。手元の PC は使いません。結果は実行の画面の Summary で読めます。成果物には集計だけを保存し、録画は残しません。割り当てられる CPU は実行ごとに違うので、別の実行どうしの値は比べません。
+
+別の版と比べるときは、比べる前のコミットを指定して実行します。
+
+```bash
+gh workflow run cptoolkit-bench.yml --ref cp-toolkit/<版> -f before=<コミット>
+```
+
 ## 版ごとの報告
 
 版を公開するときの詳細は、`reports/<版>.md` と、集計データの `reports/<版>/` に置きます。公開する `run.json` からは、手元のパスを含む `identity.out` を除きます。報告には、次の版で録画を再生できるように、計測の ID を書きます。

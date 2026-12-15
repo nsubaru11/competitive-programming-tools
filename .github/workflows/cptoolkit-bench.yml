@@ -1,0 +1,65 @@
+name: cptoolkit-bench
+
+# 版のブランチで配布物か計測のコードが変わったら、公開中の版(main)と同じ実行の中で比べる。
+# 割り当てられる機械は実行ごとに違うので、別の実行どうしの値は比べない。
+on:
+  push:
+    branches: ["cp-toolkit/**"]
+    paths:
+      - "userscripts/CpToolkit/dist/**"
+      - "userscripts/CpToolkit/bench/**"
+      - "!userscripts/CpToolkit/bench/reports/**"
+      - ".github/workflows/cptoolkit-bench.yml"
+  workflow_dispatch:
+    inputs:
+      before:
+        description: 比べる前の版のコミット
+        default: origin/main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cptoolkit-bench-${{ github.ref }}-${{ inputs.before || 'origin/main' }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      BEFORE: ${{ inputs.before || 'origin/main' }}
+    defaults:
+      run:
+        working-directory: userscripts/CpToolkit/bench
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Bun のバージョンは、package.json の packageManager から読まれる。
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
+      - run: echo "BENCH_WORK=$RUNNER_TEMP/bench" >> "$GITHUB_ENV"
+
+      - run: bash setup.sh --core-only
+
+      - run: npx playwright install-deps chromium
+
+      - run: bash run.sh --profile regression --before "$BEFORE" --pages top,contests,task,tessoku --repeats 20 --id ci
+
+      - name: Show the summary
+        run: |
+          cat "$BENCH_WORK/results/ci/SUMMARY.md"
+          cat "$BENCH_WORK/results/ci/SUMMARY.md" >> "$GITHUB_STEP_SUMMARY"
+
+      # 録画(公開ページの写し)とプロファイルは残さず、集計だけを保存する。
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cptoolkit-bench
+          path: |
+            ${{ runner.temp }}/bench/results/ci/SUMMARY.md
+            ${{ runner.temp }}/bench/results/ci/summary.json
+            ${{ runner.temp }}/bench/results/ci/env.json
+            ${{ runner.temp }}/bench/results/ci/run.json

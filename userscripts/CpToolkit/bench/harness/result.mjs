@@ -126,7 +126,8 @@ function totals(group, mode, valueOf) {
 	const {step, rows} = group;
 	if (step.n < 2) return null;
 	// 前の版の条件がない回の再集計では、その差を省く
-	const pairs = [["B_independent", "A"], ["C_all", "A"], ["C_all", "B_independent"], ["C_all", "C_before"]]
+	const pairs = [["B_independent", "A"], ["C_all", "A"], ["C_all", "B_independent"], ["C_all", "C_before"],
+		["C_default", "C_before"]]
 		.filter((pair) => pair.every((cond) => step.conds.includes(cond)));
 	const values = step.pages.map((page) => step.conds.map((cond) => rows
 		.filter((row) => row.page === page && row.cond === cond)
@@ -260,5 +261,11 @@ export function writeSummary(root, identity, conditions, groups) {
 		...summary.map((row) => "| " + [row.page, row.mode, conditions[row.cond].label, format(row.median),
 			row.min === null ? "—" : format(row.min) + "〜" + format(row.max), format(row.overhead), row.runs].join(" | ") + " |"),
 	];
+	const changes = groups.flatMap((group) => (totals(group, group.step.mode, valueOf) ?? [])
+		.filter(({compared, reference}) => compared === "C_default" && reference === "C_before")
+		.map(({value, low, high}) => "| " + [group.step.mode, format(value), format(low) + "〜" + format(high)].join(" | ") + " |"));
+	if (changes.length) lines.push("", "## 変更後 − 変更前", "",
+		"ページごとの中央値の差を合計した値です。区間が 0 をまたぐ指標は、差があるとは言えません。", "",
+		"| 指標 | 差の合計 | 95%区間 |", "|---|---:|---:|", ...changes);
 	writeFileSync(join(root, "SUMMARY.md"), lines.join("\n") + "\n");
 }
