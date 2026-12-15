@@ -15,7 +15,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 ### 3.6.0
 
-2026-12-14
+2026-12-15
 
 - Before you update
     - **⚠️ Easy Test+ sends your code and input to external services (Compiler Explorer, Judge0, PaizaIO and Wandbox) without any extra setup.** You can block public services and added URLs per site in Easy Test+ settings.
