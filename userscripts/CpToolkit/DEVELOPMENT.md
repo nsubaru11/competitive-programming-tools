@@ -38,11 +38,12 @@ README、詳細ページ、変更履歴には、機能の説明と利用上の�
 
 ## 公開の手順
 
-1. `meta.json` の `version` を、下の「版の付け方」に従って上げます。
+1. `main` から `cp-toolkit/<版>` のブランチを作り、`meta.json` の `version` を、下の「版の付け方」に従って上げます。
 2. [変更履歴の書き方](#変更履歴の書き方)に従い、日英の変更履歴に今回の版を追加します。
 3. `bun run --cwd userscripts build` で配布物を作り、版番号・変更履歴・配布物を同じコミットに含めます。
 4. 画面や動きを変えた場合は、[開発用のビルド](../README.md#ブラウザでの確認)で実際のページを確かめます。
-5. `main` へ push します。Greasy Fork は `dist/CpToolkit.user.js` の raw URL から同期します。反映には時間がかかるので、push の直後に確かめる必要はありません。
+5. ブランチを push すると、CI の検査と、性能の計測(公開中の版との比較)が動きます。結果を確かめます。
+6. `main` をブランチの先端まで fast-forward して push します。Greasy Fork は `main` の `dist/CpToolkit.user.js` の raw URL から同期します。反映には時間がかかるので、push の直後に確かめる必要はありません。
 
 説明文は配布物とは別に同期します。Greasy Fork の設定に README の raw URL を指定するか、README の変更を貼り付けます。
 

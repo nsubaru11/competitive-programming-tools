@@ -236,8 +236,9 @@ Release の zip は、`scripts/package.ts` が作る配布用のフォルダを�
 - 常駐 JVM の jar(`javac --release 24`)、静的リンクした起動プログラム、`WarmUp.java` を実行ファイルに埋め込みます。サーバーは起動時にこれらを作業フォルダへ書き出して使い、埋め込みが無ければ(ソースから動かすとき)ソースからコンパイルします(`daemon/embedded.ts`)。
 - 配布物には、実行ファイル、`bin` のスクリプト、`settings.schema.json`、`release/README.md`、ライセンスを入れます。配布物とリポジトリは、どちらも `local-runner/settings.schema.json` を持つことで見分けます(`config.ts` の `resolveProjectRoot`)。
 - `server.backend` が `native` のときは、Windows の実行ファイルが自分を `daemon` で起動します。
-- `package.json` の `version` を上げてコミットし、`local-runner-v<版>` のタグを push すると、`.github/workflows/local-runner-release.yml` が検査のあとで zip を作り、Release の下書きに載せます。タグと `version` が違えば失敗します。
+- `local-runner/<版>` のブランチで `package.json` の `version` を上げてコミットし、`local-runner-v<版>` のタグを push すると、`.github/workflows/local-runner-release.yml` が検査のあとで zip を作り、Release の下書きに載せます。タグと `version` が違えば失敗します。
 - 下書きは利用者に見えません。zip で[リリース前の確認](#リリース前の確認)を済ませてから、GitHub の Release の画面で公開します。
+- 公開したら、`main` をブランチの先端まで fast-forward して push します。
 
 ### ほかの変更を公開せずに配布するとき
 

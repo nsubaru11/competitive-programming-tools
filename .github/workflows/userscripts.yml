@@ -2,7 +2,7 @@ name: userscripts
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
 
 permissions:

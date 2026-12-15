@@ -2,7 +2,7 @@ name: local-runner
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
 
 permissions:
