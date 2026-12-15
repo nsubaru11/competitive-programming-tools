@@ -83,6 +83,17 @@ gh workflow run cptoolkit-bench.yml --ref cp-toolkit/<版> -f before=<コミッ�
 
 ## 指標と出力
 
+`regression` は CPU とメモリに加え、同じ CPU 計測の記録から次の時間をミリ秒で集計します。
+
+| 指標 | 内容 |
+|---|---|
+| `v8-compile` | ページ全体の V8 のコンパイル時間（`V8CompileDuration`） |
+| `manager-cpu` | CPU プロファイルで Tampermonkey に割り当てた時間 |
+| `toolkit-cpu` | CPU プロファイルで CP Toolkit に割り当てた時間 |
+| `layout` | ページ全体の配置とスタイルの再計算に使った時間（`LayoutDuration` と `RecalcStyleDuration` の合計） |
+
+コンパイルや配置の時間と CPU プロファイルの時間は重なるので、足し合わせません。`summary.json` にページごとの値と有効な試行数を、`totals.json` に変更後と変更前の中央値の差をページごとに合計した値と95%区間を保存します。各ページで同じ巡の条件をまとめて復元抽出します。2回以上測り、全ページと全条件で値がそろった指標だけを合計します。GitHub Actions でも両方のファイルを取得できます。
+
 `quick`、`regression`、`equivalent`、`publication` は `SUMMARY.md` と `summary.json` を生成します。`equivalent` の表は条件名をそのまま表示し、ページが処理に使った時間、JavaScript が読み込み後も使っているメモリ、読み込み完了までの経過時間、スクリプトと Tampermonkey の処理時間、画面の配置とスタイルの計算時間を指標ごとに示します。メニューの展開、架空ページでの Java の変換、放置中のページの処理と通信も、対象の試行があれば集計します。
 
 `full` は `report/` にソースマップで割り振った内訳も出力します。解析用ビルドは配布物から分離します。ブラウザのプロセス統計が取れず欠測になった試行と実測の0は区別します。`[19/20回]` はその指標の有効値が20試行中19回だったことを示します。

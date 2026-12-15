@@ -62,6 +62,7 @@ const median = (data) => {
 	return (data[Math.floor(m)] + data[Math.ceil(m)]) / 2;
 };
 const startupMetrics = ["cpu", "userscript-cpu", "load", "layout"];
+const regressionCpuMetrics = ["cpu", "v8-compile", "manager-cpu", "toolkit-cpu", "layout"];
 const detailedPerf = ["page-task", "script-task", "perf-layout", "long-tasks"];
 const metricLabels = {
 	"browser-private-memory": "ブラウザ全体の専有メモリ（MiB）",
@@ -113,8 +114,13 @@ function metricValue(row, mode) {
 	if (mode === "script-task") return row.metrics?.ScriptDuration * 1000;
 	if (mode === "long-tasks") return row.page_?.longtasks?.total ?? null;
 	if (mode === "manager-cpu") return row.byBucket.tampermonkey ?? 0;
+	if (mode === "toolkit-cpu") return row.byBucket["us:CpToolkit"] ?? 0;
+	if (mode === "v8-compile") return Number.isFinite(row.metrics?.V8CompileDuration) ? row.metrics.V8CompileDuration * 1000 : null;
 	if (mode === "load") return row.page_?.load > 0 ? row.page_.load : null;
-	if (mode === "layout" || mode === "perf-layout") return (row.metrics?.LayoutDuration + row.metrics?.RecalcStyleDuration) * 1000;
+	if (mode === "layout" || mode === "perf-layout") {
+		const {LayoutDuration, RecalcStyleDuration} = row.metrics ?? {};
+		return Number.isFinite(LayoutDuration) && Number.isFinite(RecalcStyleDuration) ? (LayoutDuration + RecalcStyleDuration) * 1000 : null;
+	}
 	if (mode === "userscript-cpu") return Object.entries(row.byBucket)
 		.filter(([key]) => key === "tampermonkey" || key.startsWith("us:"))
 		.reduce((sum, [, value]) => sum + value, 0);
@@ -162,7 +168,9 @@ function totals(group, mode, valueOf) {
 export function writeSummary(root, identity, conditions, groups) {
 	const equivalent = isEquivalent(identity.profile);
 	const detail = identity.profile === "equivalent-full";
+	const regression = identity.profile === "regression";
 	const metrics = (step, page) => {
+		if (regression && step.mode === "cpu") return regressionCpuMetrics;
 		if (step.mode === "idle") return ["idle", "idle-requests", ...(detail ? ["idle-script", "idle-browser-cpu", "idle-extension-cpu"] : []),
 			...(page === "offline-active" ? ["idle-clar-responses"] : [])];
 		if (detail && step.mode === "perf") return [...detailedPerf, ...(step.throttle === 1
@@ -180,7 +188,7 @@ export function writeSummary(root, identity, conditions, groups) {
 			const scripts = [...new Set(trials.flatMap((row) => row.ran ?? []))].sort();
 			const checks = Object.keys(trials[0]?.offline ?? {});
 			return {cond, median: data.length ? median(data) : null, min: data[0] ?? null, max: data.at(-1) ?? null,
-				runs: trials.length, ...(equivalent && {observations: data.length, scripts}),
+				runs: trials.length, ...((equivalent || regression) && {observations: data.length}), ...(equivalent && {scripts}),
 				...(checks.length && {checks: Object.fromEntries(checks.map((name) => [name, trials.filter((row) => row.offline[name]).length]))})};
 		});
 		const baseline = stats.find((row) => row.cond === "A").median;
@@ -254,16 +262,32 @@ export function writeSummary(root, identity, conditions, groups) {
 		"- 試行数: " + identity.trials,
 		"",
 		"CPU はページのプロファイルからアイドルを除いた時間（ms）、メモリは GC 後の JS ヒープ（MiB）です。",
+		...(regression ? [
+			"manager-cpu は Tampermonkey、toolkit-cpu は CP Toolkit に割り当てた時間です。",
+			"v8-compile は V8 のコンパイル、layout は配置とスタイルの再計算にかかった時間です。どちらもページ全体の値で、CPU の内訳と重なるため足し合わせません。",
+			"時間の単位は ms です。欠測がある場合、回数は有効な試行数を分子、全試行数を分母にして示し、その指標の差の合計は省きます。",
+		] : []),
 		"増分は同じページのスクリプトなしとの差です。範囲は観測した最小値と最大値です。",
 		"",
 		"| ページ | 指標 | 条件 | 中央値 | 最小〜最大 | 増分 | 回数 |",
 		"|---|---|---|---:|---:|---:|---:|",
 		...summary.map((row) => "| " + [row.page, row.mode, conditions[row.cond].label, format(row.median),
-			row.min === null ? "—" : format(row.min) + "〜" + format(row.max), format(row.overhead), row.runs].join(" | ") + " |"),
+			row.min === null ? "—" : format(row.min) + "〜" + format(row.max), format(row.overhead),
+			regression && row.observations !== row.runs ? row.observations + "/" + row.runs : row.runs].join(" | ") + " |"),
 	];
-	const changes = groups.flatMap((group) => (totals(group, group.step.mode, valueOf) ?? [])
-		.filter(({compared, reference}) => compared === "C_default" && reference === "C_before")
-		.map(({value, low, high}) => "| " + [group.step.mode, format(value), format(low) + "〜" + format(high)].join(" | ") + " |"));
+	const aggregate = [];
+	if (regression) {
+		for (const group of groups) {
+			const {step} = group;
+			for (const mode of metrics(step, step.pages[0])) {
+				const differences = totals(group, mode, valueOf);
+				if (differences) aggregate.push({mode, throttle: step.throttle, pages: step.pages, differences});
+			}
+		}
+		writeFileSync(join(root, "totals.json"), JSON.stringify(aggregate, null, "\t") + "\n");
+	}
+	const changes = aggregate.flatMap(({mode, differences}) => differences.map(({value, low, high}) =>
+		"| " + [mode, format(value), format(low) + "〜" + format(high)].join(" | ") + " |"));
 	if (changes.length) lines.push("", "## 変更後 − 変更前", "",
 		"ページごとの中央値の差を合計した値です。区間が 0 をまたぐ指標は、差があるとは言えません。", "",
 		"| 指標 | 差の合計 | 95%区間 |", "|---|---:|---:|", ...changes);

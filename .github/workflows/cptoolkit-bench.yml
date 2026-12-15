@@ -61,5 +61,6 @@ jobs:
           path: |
             ${{ runner.temp }}/bench/results/ci/SUMMARY.md
             ${{ runner.temp }}/bench/results/ci/summary.json
+            ${{ runner.temp }}/bench/results/ci/totals.json
             ${{ runner.temp }}/bench/results/ci/env.json
             ${{ runner.temp }}/bench/results/ci/run.json

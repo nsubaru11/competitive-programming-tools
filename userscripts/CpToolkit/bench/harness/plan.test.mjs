@@ -21,6 +21,49 @@ test("短い確認と前後比較の条件を絞る", () => {
 	assert.throws(() => makePlan("quick", ["invalid"]), /ページ/);
 });
 
+test("前後比較は同じ巡の CPU 記録から指標別に差と区間を求め、欠測のある指標だけを合計から外す", () => {
+	const root = mkdtempSync(join(tmpdir(), "cpt-bench-regression-"));
+	try {
+		const steps = makePlan("regression", ["top", "task"], 2);
+		const conditions = Object.fromEntries(steps[0].conds.map((cond) => [cond, {label: cond}]));
+		const groups = steps.map((step) => ({step, rows: step.pages.flatMap((page, index) =>
+			step.conds.flatMap((cond, version) => [0, 1].map((iteration) => {
+				const delta = version * (index + 1);
+				const base = 10 * iteration;
+				return {page, cond, iteration,
+					byBucket: {page: base, "(idle)": 50, tampermonkey: base + delta,
+						...(cond !== "A" && {"us:CpToolkit": 2 * delta})},
+					metrics: {V8CompileDuration: (base + 3 * delta) / 1000, LayoutDuration: delta / 1000, RecalcStyleDuration: 0.002},
+					afterGc: {JSHeapUsedSize: delta * 1048576},
+				};
+			}))),
+		}));
+		const summarize = () => {
+			writeSummary(root, {profile: "regression", ref: "new", before: "old", trials: 24}, conditions, groups);
+			return JSON.parse(readFileSync(join(root, "totals.json"), "utf8"));
+		};
+		const expected = {cpu: 9, "v8-compile": 9, "manager-cpu": 3, "toolkit-cpu": 6, layout: 3, memory: 3};
+		const totals = summarize();
+		assert.deepEqual(totals.map(({mode}) => mode), Object.keys(expected));
+		for (const {mode, differences} of totals) {
+			const value = expected[mode];
+			assert.deepEqual(differences, [{compared: "C_default", reference: "C_before", value, low: value, high: value}]);
+		}
+		const markdown = readFileSync(join(root, "SUMMARY.md"), "utf8");
+		assert.ok(markdown.includes("| toolkit-cpu | 6.00 | 6.00〜6.00 |"));
+		assert.ok(markdown.includes("| top | toolkit-cpu | A | 0.00 |"));
+
+		groups[0].rows[0].metrics.V8CompileDuration = null;
+		delete groups[0].rows[1].metrics.LayoutDuration;
+		assert.deepEqual(summarize().map(({mode}) => mode), ["cpu", "manager-cpu", "toolkit-cpu", "memory"]);
+		const summary = JSON.parse(readFileSync(join(root, "summary.json"), "utf8"));
+		assert.deepEqual(summary.filter(({observations}) => observations < 2).map(({mode, median}) => [mode, median]),
+			[["v8-compile", 10], ["layout", 2]]);
+	} finally {
+		rmSync(root, {recursive: true, force: true});
+	}
+});
+
 test("個別構成の集計は処理時間を分け、未完了の読み込みを欠測にする", () => {
 	const root = mkdtempSync(join(tmpdir(), "cpt-bench-summary-"));
 	try {
