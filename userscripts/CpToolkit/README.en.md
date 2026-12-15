@@ -7,15 +7,15 @@
 <p><a href="https://greasyfork.org/scripts/603262-cp-toolkit"><strong>Install</strong></a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/CHANGELOG.en.md">Changelog</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/COMPATIBILITY.md">Using other scripts</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/issues">Bugs and requests</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/README.md">日本語</a></p>
 </div>
 
-**Performance benchmark (3.4.2)**
+**Performance benchmark (3.6.0)**
 
 We compared 26 separate public userscripts with CP Toolkit with its public features turned on, using medians of 20 runs on nine public AtCoder pages. The two setups do not offer exactly the same features.
 
-- **Private memory of the whole browser** was lower on all nine pages, by about 36 to 84 MiB per page.
-- **Startup time spent by Tampermonkey and the userscripts** was about 200 ms shorter in total over the nine pages.
-- Startup processing time of the whole page, totaled over the nine pages, showed no difference beyond run-to-run variation.
+- **Private memory of the whole browser** was lower on all nine pages, by about 32 to 83 MiB per page.
+- **Startup time spent by Tampermonkey and the userscripts** was about 180 ms shorter in total over the nine pages.
+- Startup processing time of the whole page, totaled over the nine pages, was about 200 ms longer.
 
-[Setup and per-page results (Japanese)](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/bench/reports/3.4.2.md)
+[Setup and per-page results (Japanese)](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/bench/reports/3.6.0.md)
 
 ## 1. Installation
 

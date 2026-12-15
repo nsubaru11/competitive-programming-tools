@@ -7,15 +7,15 @@
 <p><a href="https://greasyfork.org/scripts/603262-cp-toolkit"><strong>インストール</strong></a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/CHANGELOG.md">変更履歴</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/COMPATIBILITY.md">他のスクリプトとの併用</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/issues">不具合と要望</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/README.en.md">English</a></p>
 </div>
 
-**性能計測（3.4.2）**
+**性能計測（3.6.0）**
 
 公開スクリプト26本を入れた場合と、公開機能を有効にした CP Toolkit を、AtCoder の公開ページ9つで各20回測って中央値を比べました。使える機能の範囲は、両者で一部異なります。
 
-- **ブラウザ全体の専有メモリ**は9ページすべてで少なく、ページごとの差は約36〜84 MiBでした。
-- **起動時に Tampermonkey とスクリプトが処理に使った時間**は、9ページの合計で約200 ms短くなりました。
-- 起動時にページ全体が処理に使った時間の合計は、ばらつきの範囲で差があるとは言えませんでした。
+- **ブラウザ全体の専有メモリ**は9ページすべてで少なく、ページごとの差は約32〜83 MiBでした。
+- **起動時に Tampermonkey とスクリプトが処理に使った時間**は、9ページの合計で約180 ms短くなりました。
+- 起動時にページ全体が処理に使った時間の合計は、約200 ms長くなりました。
 
-[比較条件とページごとの結果](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/bench/reports/3.4.2.md)
+[比較条件とページごとの結果](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/bench/reports/3.6.0.md)
 
 ## 1. インストール
 

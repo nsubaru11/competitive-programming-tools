@@ -1,0 +1,131 @@
+{
+	"identity": {
+		"profile": "equivalent-full",
+		"ref": "6b7e6f1b5b1b0a17ccf4c0b808326d82ac79dbd3",
+		"before": null,
+		"steps": [
+			{
+				"mode": "cpu",
+				"n": 20,
+				"throttle": 1,
+				"pages": [
+					"top",
+					"contests-exact",
+					"contest",
+					"tasks-exact",
+					"task",
+					"editorial",
+					"user",
+					"history",
+					"tessoku-exact"
+				],
+				"conds": [
+					"A",
+					"B_independent",
+					"C_all"
+				]
+			},
+			{
+				"mode": "memory",
+				"n": 20,
+				"throttle": 1,
+				"pages": [
+					"top",
+					"contests-exact",
+					"contest",
+					"tasks-exact",
+					"task",
+					"editorial",
+					"user",
+					"history",
+					"tessoku-exact"
+				],
+				"conds": [
+					"A",
+					"B_independent",
+					"C_all"
+				]
+			},
+			{
+				"mode": "perf",
+				"n": 20,
+				"throttle": 1,
+				"pages": [
+					"top",
+					"contests-exact",
+					"contest",
+					"tasks-exact",
+					"task",
+					"editorial",
+					"user",
+					"history",
+					"tessoku-exact"
+				],
+				"conds": [
+					"A",
+					"B_independent",
+					"C_all"
+				]
+			},
+			{
+				"mode": "perf",
+				"n": 20,
+				"throttle": 4,
+				"pages": [
+					"top",
+					"contests-exact",
+					"contest",
+					"tasks-exact",
+					"task",
+					"editorial",
+					"user",
+					"history",
+					"tessoku-exact"
+				],
+				"conds": [
+					"A",
+					"B_independent",
+					"C_all"
+				]
+			},
+			{
+				"mode": "idle",
+				"n": 20,
+				"throttle": 1,
+				"pages": [
+					"top",
+					"contest",
+					"task",
+					"user"
+				],
+				"conds": [
+					"A",
+					"B_independent",
+					"C_all"
+				]
+			}
+		],
+		"seed": 1,
+		"trials": 2400,
+		"samplingSeconds": 12420,
+		"recording": "cpt-3-4-2-20261206",
+		"suiteHash": "f63237c3321a6a129a35cee7a8a25245cda2e054c0e1c530618c3a262679639b",
+		"traceTrials": 27,
+		"bun": "1.4.4",
+		"playwright": "1.63.0",
+		"node": "v24.22.3",
+		"os": "linux 6.18.58.1-microsoft-standard-WSL2",
+		"cpu": "13th Gen Intel(R) Core(TM) i7-1360P",
+		"cores": 16,
+		"chromium": "8c599d43aec53f2460a31ae2f4af6bd863f8258b34ff519564bc5d4726bfaa1e",
+		"tampermonkey": "5.5.1",
+		"extensionHash": "09556225e9b1c3ed7bdd3aa440115ace52603c9826266bef065aaabdcc91ce8d",
+		"harness": "af8c56c75e168638f42235c22fe76b8657bff315d33768fd6ca76c9666a49076",
+		"legacy": null,
+		"trace": true
+	},
+	"fixtureHash": "47d5e64b283304b4aa6cbe1f8ae4b6503f3aeac6d5f6b11d7e515e4e16453bbc",
+	"toolkitHash": "716e68ff88bbd354016b9c9259a5210ed618d847d9dda80b0e8364b2c9f7bd71",
+	"beforeHash": null,
+	"independentHash": "551945571e37f3109e591753d3d5c0766dab43bae98db8bc5dbbe9faf14b2290"
+}
