@@ -93,6 +93,8 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
     - Other on-page notifications show their kind with a round icon instead of a colored left edge: red for failures, green for completed actions, and blue for clarification and update notices.
     - The input box added below Codeforces problem pages now says what it is for.
     - Reduced the work needed to color the Tasks dropdown, prepare “Open multiple tasks”, and display settings.
+    - Reduced startup work on AtCoder’s home page and contest list, and on task pages when signed out.
+    - Reduced the work needed to prepare the Editorial dropdown on AtCoder’s task list.
     - Reduced processing when hovering over numbers and variables, and when the statement or standings change.
     - Fixed CP Toolkit’s buttons not appearing on Library Checker after moving to a problem from the top page or another page. Buttons and paste handling keep working after you move to another problem on AOJ and Library Checker.
     - Fixed a bug that reused expired task lists on AtCoder, and made opening the tasks page send fewer redundant requests.

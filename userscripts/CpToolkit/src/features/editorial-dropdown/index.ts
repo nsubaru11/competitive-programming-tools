@@ -32,9 +32,9 @@ export const editorialDropdown = defineFeature({
 	start({site, translate}) {
 		const contestId = contestIdOf(location.pathname);
 		const editorialPath = `/contests/${contestId}/editorial`;
-		// 「解説」のタブは、コンテストが終わるまで無い。
-		// 解説のページでは href="#" のタブも同じパスになるので、属性に書かれた URL で探す
-		const tab = [...document.querySelectorAll<HTMLAnchorElement>("#contest-nav-tabs a")]
+		// 問題メニューには全問題のリンクが並ぶので、タブ直下のリンクだけを見る。
+		// 解説のページでは href="#" のタブも同じパスになるので、属性に書かれた URL で探す。
+		const tab = [...document.querySelectorAll<HTMLAnchorElement>("#contest-nav-tabs > li > a, #contest-nav-tabs > ul > li > a")]
 			.find((link) => link.getAttribute("href")?.split("?")[0]?.endsWith(editorialPath));
 		if (!contestId || !tab) return;
 

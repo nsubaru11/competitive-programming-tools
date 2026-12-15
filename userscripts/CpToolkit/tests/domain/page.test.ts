@@ -50,7 +50,8 @@ describe("AtCoder のルート", () => {
 	});
 
 	test("コンテスト一覧と過去問一覧はコンテストのページではない", () => {
-		expect(routesOf("https://atcoder.jp/contests/")).toEqual(["atcoder:page"]);
+		expect(routesOf("https://atcoder.jp/contests/")).toEqual(["atcoder:page", "atcoder:contests"]);
+		expect(routesOf("https://atcoder.jp/contests?lang=en")).toEqual(["atcoder:page", "atcoder:contests"]);
 		expect(routesOf("https://atcoder.jp/contests/archive?ratedType=1")).toEqual(["atcoder:page"]);
 	});
 

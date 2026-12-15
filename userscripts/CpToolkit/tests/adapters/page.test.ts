@@ -55,6 +55,28 @@ describe("PageCodeEditorLocator", () => {
 		expect(await first).toBeNull();
 	});
 
+	test("AtCoder で未ログインなら提出欄を待つ監視を始めない", async () => {
+		globals.unsafeWindow = {userScreenName: ""};
+		const observe = spyOn(MutationObserver.prototype, "observe");
+		try {
+			expect(await new PageCodeEditorLocator("atcoder").locate(target, {timeoutMs: 10})).toBeNull();
+			expect(observe).not.toHaveBeenCalled();
+		} finally {
+			observe.mockRestore();
+		}
+	});
+
+	test.each([
+		["ログイン中の AtCoder", "atcoder", "tester"],
+		["ログイン情報がまだない AtCoder", "atcoder", undefined],
+		["Codeforces", "codeforces", ""],
+	])("%s では後から作られるエディタを待つ", async (_, judgeId, userScreenName) => {
+		globals.unsafeWindow = {userScreenName, ace: {edit: () => ({})}};
+		const found = new PageCodeEditorLocator(judgeId).locate(target, {timeoutMs: 100});
+		document.body.innerHTML = '<div id="editor"></div>';
+		expect(await found).not.toBeNull();
+	});
+
 	test("見つからなかった結果は残さず、あとから探し直せる", async () => {
 		const editor = {getSession: () => ({})};
 		const locator = new PageCodeEditorLocator();

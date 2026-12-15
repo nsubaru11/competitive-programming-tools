@@ -9,6 +9,7 @@ matches:
 routes:
   page: '^/[^?]'  # トップページ以外
   home: '^/(\?|$)'
+  contests: '^/contests/?(\?|$)'
   contest: '^/contests/(?!archive)[^/?#]+'
   tasks: '^/contests/[^/]+/tasks/?(\?|$)'
   task: '^/contests/[^/]+/tasks/[^/?#]+'

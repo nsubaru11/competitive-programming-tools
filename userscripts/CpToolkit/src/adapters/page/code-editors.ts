@@ -274,15 +274,22 @@ function findEditor(target: SubmissionTarget, signal: AbortSignal): CodeEditor |
 }
 
 export class PageCodeEditorLocator implements CodeEditorLocator {
+	private readonly judgeId: string | undefined;
 	/** 同じ条件の探索は1本にまとめ、ページ全体の監視を重ねない。見つからなかった結果は残さない。 */
 	private readonly lookups = new Map<string, Promise<CodeEditor | null>>();
 	/** 探索と、作り直されるエディタを追うためのページの監視を止める。 */
 	private readonly disposal = new AbortController();
 
+	constructor(judgeId?: string) {
+		this.judgeId = judgeId;
+	}
+
 	locate(target: SubmissionTarget, {
 		timeoutMs = DEFAULT_TIMEOUT_MS,
 		delayMs = 0
 	}: EditorLookup = {}): Promise<CodeEditor | null> {
+		// AtCoder は未ログインなら提出欄がない。ログイン情報がまだ読めないときは通常どおり待つ。
+		if (this.judgeId === "atcoder" && pageGlobals().userScreenName === "") return Promise.resolve(null);
 		const key = JSON.stringify([target, timeoutMs, delayMs]);
 		const shared = this.lookups.get(key);
 		if (shared) return shared;

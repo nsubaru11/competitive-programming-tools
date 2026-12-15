@@ -6771,6 +6771,7 @@ ${page_button_places_default}`;
 		routes: {
 			page: "^/[^?]",
 			home: "^/(\\?|$)",
+			contests: "^/contests/?(\\?|$)",
 			contest: "^/contests/(?!archive)[^/?#]+",
 			tasks: "^/contests/[^/]+/tasks/?(\\?|$)",
 			task: "^/contests/[^/]+/tasks/[^/?#]+",
@@ -10852,10 +10853,16 @@ ${reason}`
 	}
 
 	class PageCodeEditorLocator {
+		judgeId;
 		lookups = new Map();
 		disposal = new AbortController();
 
+		constructor(judgeId) {
+			this.judgeId = judgeId;
+		}
+
 		locate(target, {timeoutMs = DEFAULT_TIMEOUT_MS, delayMs = 0} = {}) {
+			if (this.judgeId === "atcoder" && pageGlobals().userScreenName === "") return Promise.resolve(null);
 			const key = JSON.stringify([target, timeoutMs, delayMs]);
 			const shared = this.lookups.get(key);
 			if (shared) return shared;
@@ -14245,7 +14252,7 @@ ${inner}
 		const site = new SameOriginHttpClient();
 		const scripts = new ElementScriptLoader();
 		const bridge = new UnsafeWindowPageBridge();
-		const editors = new PageCodeEditorLocator();
+		const editors = new PageCodeEditorLocator(page?.judge.id);
 		const localRunnerEndpoint = () => {
 			const {id, defaultEnabled, options} = localRunner;
 			if (!settings.isEnabled(id, defaultEnabled)) return null;
@@ -16655,9 +16662,9 @@ ${tooltip_default}`,
 		start({site, translate}) {
 			const contestId = contestIdOf(location.pathname);
 			const editorialPath = `/contests/${contestId}/editorial`;
-			const tab = [...document.querySelectorAll("#contest-nav-tabs a")].find((link) =>
-				link.getAttribute("href")?.split("?")[0]?.endsWith(editorialPath),
-			);
+			const tab = [
+				...document.querySelectorAll("#contest-nav-tabs > li > a, #contest-nav-tabs > ul > li > a"),
+			].find((link) => link.getAttribute("href")?.split("?")[0]?.endsWith(editorialPath));
 			if (!contestId || !tab) return;
 			const query = languageQuery();
 			const menu = attachTabMenu(tab, "cp-editorial-menu");
@@ -21715,8 +21722,11 @@ ${wide_layout_default}`);
 		});
 		lifecycle.reach("ready").then(() => {
 			host.registerCommand(translate("settings.open"), () => panel?.open());
-			if (page) installPageButtonStyle();
-			if (page) addNavigationEntry(page.judge.navigationLists, host.name, () => panel?.open());
+			if (page) {
+				if (!services.isOnRoute("atcoder:home") && !services.isOnRoute("atcoder:contests"))
+					installPageButtonStyle();
+				addNavigationEntry(page.judge.navigationLists, host.name, () => panel?.open());
+			}
 			updates.check(Date.now()).then((status) => {
 				if (updates.claimNotification()) notifyUpdate(host.name, status, translate);
 			});

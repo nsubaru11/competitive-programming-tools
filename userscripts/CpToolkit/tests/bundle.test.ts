@@ -113,7 +113,16 @@ describe("配布物", () => {
 
 		expect(document.documentElement.dataset.cpToolkit).toBe("9.9.9");
 		expect(injectedCss()).toContain("--cp-main-width: 50%;");
+		expect(injectedCss()).toContain("#task-statement .btn-copy.btn");
 		expect([...commands.keys()]).toHaveLength(1);
+	});
+
+	test.each(["/?lang=ja", "/contests/?lang=en", "/contests"])("%s ではページ用ボタンの CSS を追加しない", async (path) => {
+		history.replaceState(null, "", path);
+		run(createGmApi());
+		await nextTask();
+		expect([...commands.keys()]).toHaveLength(1);
+		expect(injectedCss()).not.toContain(".cp-button.cp-button");
 	});
 
 	test("無効にした機能は動かさない", async () => {

@@ -53,7 +53,7 @@ export function createServices(
 	const site = new SameOriginHttpClient();
 	const scripts = new ElementScriptLoader();
 	const bridge = new UnsafeWindowPageBridge();
-	const editors = new PageCodeEditorLocator();
+	const editors = new PageCodeEditorLocator(page?.judge.id);
 
 	const localRunnerEndpoint = (): string | null => {
 		const {id, defaultEnabled, options} = localRunnerFeature;

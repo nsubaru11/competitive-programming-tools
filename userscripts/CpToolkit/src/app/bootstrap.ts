@@ -64,8 +64,10 @@ export function bootstrap(): void {
 	// ページの言語は DOM の構築後に確定するので、それを待ってから文言を決める
 	void lifecycle.reach("ready").then(() => {
 		host.registerCommand(translate("settings.open"), () => panel?.open());
-		if (page) installPageButtonStyle();
-		if (page) addNavigationEntry(page.judge.navigationLists, host.name, () => panel?.open());
+		if (page) {
+			if (!services.isOnRoute("atcoder:home") && !services.isOnRoute("atcoder:contests")) installPageButtonStyle();
+			addNavigationEntry(page.judge.navigationLists, host.name, () => panel?.open());
+		}
 		// 新しいバージョンは、バージョンごとに1回だけ知らせる。設定画面にはいつでも表示する
 		void updates.check(Date.now()).then((status) => {
 			if (updates.claimNotification()) notifyUpdate(host.name, status, translate);

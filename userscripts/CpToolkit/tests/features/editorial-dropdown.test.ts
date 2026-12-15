@@ -1,4 +1,4 @@
-import {describe, expect, test} from "bun:test";
+import {describe, expect, spyOn, test} from "bun:test";
 import {editorialDropdown} from "@features/editorial-dropdown/index";
 import {wait} from "../support/dom";
 import {createFakeServices, FakeHttpClient} from "../support/fakes";
@@ -61,6 +61,23 @@ describe("editorialDropdown", () => {
 			"/contests/abc1/editorial?lang=en",
 			"/contests/abc1/tasks/abc1_a/editorial?lang=en",
 		]);
+	});
+
+	test("問題メニューのリンクを読まず、タブ直下の解説リンクにだけメニューを付ける", async () => {
+		history.replaceState(null, "", "/contests/abc1/tasks");
+		document.body.innerHTML = `<div id="contest-nav-tabs"><ul class="nav nav-tabs">
+			<li><a href="#">問題</a><ul class="cp-task-menu"><li><a href="/contests/abc1/tasks/abc1_a">A</a></li></ul></li>
+			<li id="editorial"><a href="/contests/abc1/editorial?lang=en">解説</a></li>
+		</ul></div>`;
+		const task = document.querySelector(".cp-task-menu a")!;
+		const read = spyOn(task, "getAttribute");
+		try {
+			await run();
+			expect(read).not.toHaveBeenCalledWith("href");
+			expect(document.querySelector("#editorial > .cp-editorial-menu")).not.toBeNull();
+		} finally {
+			read.mockRestore();
+		}
 	});
 
 	test("取得に失敗したら知らせ、次に開いたときに取り直す", async () => {
