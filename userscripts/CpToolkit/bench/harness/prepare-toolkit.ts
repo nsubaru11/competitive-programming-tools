@@ -5,7 +5,10 @@ import {join} from "node:path";
 const [src, commit, out, ...flags] = process.argv.slice(2);
 const userscripts = join(src, "userscripts");
 const cpt = join(userscripts, "CpToolkit");
-const version = JSON.parse(readFileSync(join(cpt, "meta.json"), "utf8")).version;
+// 作業フォルダの内容にかかわらず、版情報と配布物を同じコミットから読む。
+const committed = (file: string) => execFileSync("git", ["-C", src, "show", commit + ":userscripts/CpToolkit/" + file],
+	{maxBuffer: 10 * 1024 * 1024});
+const version = JSON.parse(committed("meta.json").toString("utf8")).version;
 mkdirSync(out, {recursive: true});
 
 const run = (cmd: string, args: string[], cwd: string) => execFileSync(cmd, args, {cwd, stdio: "inherit"});
@@ -40,8 +43,7 @@ if (flags.includes("--analysis")) {
 		rmSync(scratch, {recursive: true, force: true});
 	}
 }
-const committed = execFileSync("git", ["-C", src, "show", commit + ":userscripts/CpToolkit/dist/" + bundle], {maxBuffer: 10 * 1024 * 1024});
-writeFileSync(join(out, bundle), committed);
+writeFileSync(join(out, bundle), committed("dist/" + bundle));
 
 if (flags.includes("--legacy") || flags.includes("--features")) {
 	const registry = readFileSync(join(cpt, "src", "app", "registry.ts"), "utf8");

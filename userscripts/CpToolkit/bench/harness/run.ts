@@ -105,7 +105,8 @@ const pinnedBun = (commit: string) => {
 	if (pin && pin !== "bun@" + bun) throw new Error(commit + " のビルドには " + pin + " が必要です。現在: bun@" + bun);
 };
 pinnedBun(ref);
-if (before) pinnedBun(before);
+// regression は比較元の配布物をそのまま読む。解析用に再ビルドする場合だけ同じ Bun が必要。
+if (before && trace) pinnedBun(before);
 const identity = {
 	...description, bun, playwright, os: process.platform + " " + release(), cpu: cpus()[0]?.model, cores: cpus().length,
 	chromium: createHash("sha256").update(readFileSync(executable)).digest("hex"),
@@ -133,8 +134,9 @@ const env = {
 };
 const run = (entry: string, ...params: string[]) => execFileSync(process.execPath, [join(BENCH, "harness", entry), ...params], {env, stdio: "inherit"});
 function prepare(commit: string, output: string): void {
-	const src = join(WORK, "src", commit);
-	if (!existsSync(src)) {
+	const needsSource = legacy || comparison !== null || trace;
+	const src = needsSource ? join(WORK, "src", commit) : BENCH;
+	if (needsSource && !existsSync(src)) {
 		mkdirSync(join(WORK, "src"), {recursive: true});
 		git("worktree", "add", "--detach", src, commit);
 	}

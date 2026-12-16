@@ -45,6 +45,18 @@ bun run check:docs
 
 判断済みの事項は [DECISIONS.md](DECISIONS.md) にあります。
 
+## GitHub Actions
+
+| ワークフロー | 役割 |
+|---|---|
+| [CI](../.github/workflows/ci.yml) | ブランチへの push と PR で文書と Bun の設定を検査し、変更に関係するツールを検証します。手動実行では両方を検証します。 |
+| [cptoolkit-bench](../.github/workflows/cptoolkit-bench.yml) | 配布物、計測コード、関連設定の変更時に、計測コードを型検査してテストします。`cp-toolkit/**` への push と手動実行では[変更前後の比較](../userscripts/CpToolkit/bench/README.md#github-actions-での比較)も行います。 |
+| [local-runner-release](../.github/workflows/local-runner-release.yml) | タグを検査し、[配布用の zip と Release の下書き](../local-runner/docs/DEVELOPMENT.md#配布)を作ります。 |
+
+[検査対象の判定](../.github/scripts/select-checks.sh)では、作業ブランチは既定ブランチとの分岐点、PR はマージ先、既定ブランチは push 直前の状態と比べます。共通コード、依存設定、言語一覧（`languages.yaml`）を変えると両方の検査が動きます。文書だけの変更ではツールのビルドを省きます。
+
+Local Runner は通常の CI と配布で[同じ検査](../.github/actions/check-local-runner/action.yml)を使います。UserScript はビルド後の `dist` に未追跡のファイル、変更、削除があると検査に失敗します。
+
 ## 品質の計測
 
 ```powershell

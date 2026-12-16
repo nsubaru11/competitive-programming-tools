@@ -1,0 +1,15 @@
+name: Check Local Runner
+description: Verify the shared workspace and Local Runner before testing or packaging.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: "24"
+    - shell: bash
+      run: |
+        bun install --frozen-lockfile
+        bun run typecheck:shared
+        bun run typecheck:runner
+        bun run test:runner

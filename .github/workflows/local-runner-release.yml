@@ -1,7 +1,5 @@
 name: local-runner-release
 
-# local-runner-v<版> のタグを push すると、検査のあとで zip を作り、Release の下書きに載せる。
-# 下書きは利用者に見えない。zip を確かめてから、Release の画面で公開する。
 on:
   push:
     tags: ["local-runner-v*"]
@@ -10,55 +8,68 @@ permissions:
   contents: read
 
 jobs:
-  release:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
+  build:
+    if: github.event.deleted != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      commit: ${{ steps.version.outputs.commit }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      # Bun のバージョンは、package.json の packageManager から読まれる。
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "24"
-
-      - run: bun install --frozen-lockfile
-
       - name: Check that the tag matches the version
-        env:
-          TAG: ${{ github.ref_name }}
+        id: version
         run: |
-          version="$(jq -r .version local-runner/package.json)"
-          if [ "$TAG" != "local-runner-v$version" ]; then
-            echo "The tag $TAG does not match local-runner/package.json ($version)." >&2
+          version="$(jq -er .version local-runner/package.json)"
+          if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+)*$ || "$GITHUB_REF_NAME" != "local-runner-v$version" ]]; then
+            echo "The tag $GITHUB_REF_NAME does not match local-runner/package.json ($version)." >&2
             exit 1
           fi
-          echo "VERSION=$version" >> "$GITHUB_ENV"
-
-      - run: bun run typecheck:shared
-
-      - run: bun run typecheck:runner
-
-      - run: bun run test:runner
-
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - uses: ./.github/actions/check-local-runner
       - run: bun run --cwd local-runner package
-
       - name: Create the zip
         working-directory: out/local-runner
-        run: zip -r -X "local-runner-$VERSION.zip" competitive-programming-tools
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: zip -r -X -T "local-runner-$VERSION.zip" competitive-programming-tools
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        with:
+          path: out/local-runner/local-runner-${{ steps.version.outputs.version }}.zip
+          if-no-files-found: error
+          archive: false
+          retention-days: 1
 
-      - name: Create the release
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          skip-decompress: true
+      - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.build.outputs.version }}
+          BUILD_COMMIT: ${{ needs.build.outputs.commit }}
         run: |
-          gh release create "$TAG" "out/local-runner/local-runner-$VERSION.zip" \
+          current="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF" --jq .sha)"
+          if [[ "$current" != "$BUILD_COMMIT" ]]; then
+            echo "The tag no longer points to the tested commit." >&2
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" "local-runner-$VERSION.zip" \
             --repo "$GITHUB_REPOSITORY" \
-            --draft \
+            --verify-tag --draft \
             --title "Local Runner $VERSION" \
-            --notes "導入と更新の手順は [README](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/local-runner/README.md#導入) にあります。"
+            --notes "導入と更新の手順は [README](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/local-runner/README.md#導入) にあります。"

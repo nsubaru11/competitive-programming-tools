@@ -16,7 +16,7 @@
 
 版の公開では、前の版を測り直さず、前回の版の報告の値と比べます。前回の録画を `--recording` で再生し、それぞれの回のスクリプトなしとの差どうしを並べます。中身が同じ個別スクリプトの条件が回ごとに動いた幅より小さい差は、版の違いと判断しません。測る内容を変える計測のコード、個別スクリプトの構成、ブラウザ、Tampermonkey、実行環境を変えて前回の値と比べられないときは、`--before` で前の版も同じ回で測ります。版ごとの報告は `userscripts/CpToolkit/bench/reports/<版>.md` の1つにまとめます。
 
-変更による回帰の確認は、版のブランチを push すると GitHub Actions が実行します([GitHub Actions での比較](../../bench/README.md#github-actions-での比較))。
+変更前後の回帰は [GitHub Actions の比較](../../bench/README.md#github-actions-での比較)で確認します。`cp-toolkit/<版>` で配布物や計測コードなどを変更すると2ページを自動計測します。4ページでの比較は手動実行です。どちらも `regression` を使います。個別スクリプトとの比較を公開するときは、上の表の `equivalent-full` を別に実行します。
 
 ## 計測のタイミング
 
