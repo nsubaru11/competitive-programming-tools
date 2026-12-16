@@ -1,6 +1,6 @@
 // 実際の Tampermonkey に UserScript を入れて計測する。シムでは測れない、
 // スクリプト1本ごとの注入や GM API の準備の負荷を含めた比較。
-//   BENCH_VERSION=<版> node harness/tm-measure.mjs --crx <Tampermonkey を展開したフォルダ>
+//   BENCH_VERSION=<版> bun harness/tm-measure.mjs --crx <Tampermonkey を展開したフォルダ>
 // mode:
 //   cpu    … CPU プロファイル。Tampermonkey 自身と、スクリプトごと(CP Toolkit は機能ごと)の時間
 //   memory … GC 後のヒープと、サンプリングヒーププロファイラによるスクリプトごとの生存メモリ

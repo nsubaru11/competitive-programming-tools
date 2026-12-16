@@ -45,7 +45,7 @@ jobs:
 
       - run: bash setup.sh --core-only
 
-      - run: npx playwright install-deps chromium
+      - run: bunx --bun playwright install-deps chromium
 
       - run: bash run.sh --profile regression --before "$BEFORE" --pages top,contests,task,tessoku --repeats 20 --id ci
 

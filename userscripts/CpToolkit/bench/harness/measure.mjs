@@ -1,5 +1,5 @@
 // 計測の本体。
-//   BENCH_VERSION=<版> node harness/measure.mjs --mode trace --n 1
+//   BENCH_VERSION=<版> bun harness/measure.mjs --mode trace --n 1
 // run.sh が使うのは record と trace。ほかのモードはシムでの参考計測。
 // mode:
 //   record  … 通信を録画する(全条件で1回ずつ開く)

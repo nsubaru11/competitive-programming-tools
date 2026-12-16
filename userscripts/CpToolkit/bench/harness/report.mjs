@@ -1,6 +1,6 @@
 // 生データから、版ごとの表(reports/<版>/*.json)と詳細レポート(reports/<版>.md)を作る。run.sh から呼ぶ。
-//   node harness/report.mjs <生データのフォルダ>           レポートを作る
-//   node harness/report.mjs --check <生データのフォルダ>   全回でスクリプトが動いたかだけを確かめる
+//   bun harness/report.mjs <生データのフォルダ>            レポートを作る
+//   bun harness/report.mjs --check <生データのフォルダ>    全回でスクリプトが動いたかだけを確かめる
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {loadConditions} from "./conditions.mjs";

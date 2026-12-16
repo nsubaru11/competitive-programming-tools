@@ -107,7 +107,7 @@ const pinnedBun = (commit) => {
 pinnedBun(ref);
 if (before) pinnedBun(before);
 const identity = {
-	...description, bun, playwright, node: process.version, os: process.platform + " " + release(), cpu: cpus()[0]?.model, cores: cpus().length,
+	...description, bun, playwright, os: process.platform + " " + release(), cpu: cpus()[0]?.model, cores: cpus().length,
 	chromium: createHash("sha256").update(readFileSync(executable)).digest("hex"),
 	tampermonkey: readJson(join(extension, "manifest.json")).version, extensionHash: hashDirectory(extension),
 	harness: hashDirectory(join(BENCH, "harness")),

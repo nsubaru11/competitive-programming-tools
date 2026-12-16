@@ -14,7 +14,7 @@ const env = {
 	cpu: cpus()[0]?.model ?? "unknown",
 	cores: cpus().length,
 	memoryGB: Math.round(totalmem() / 1024 ** 3),
-	node: process.version,
+	bun: Bun.version,
 	playwright: require("playwright/package.json").version,
 	chromium: browser.version(),
 	tampermonkey: JSON.parse(readFileSync(join(WORK, "tm-ext", "manifest.json"), "utf8")).version,
