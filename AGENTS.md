@@ -58,4 +58,5 @@ UserScript の実装・設定・文言など、開発版に反映される変更
 - コミットメッセージは日本語で `feat:`・`fix:`・`perf:`・`refactor:`・`docs:`・`chore:` を付ける。CP Toolkit や Local Runner のバージョンを上げたときは、「1.2.0 にする」のように書く。
 - push は頼まれたときだけ行う。force push はせず、push 済みの履歴は書き換えない。
 - `main` は公開中の状態だけを置き、直接コミットしない。作業は `cp-toolkit/<版>` か `local-runner/<版>` のブランチで行う。版を上げない文書や CI の修正は、`docs/<内容>` や `chore/<内容>` のブランチで行う。
-- 公開は、`main` をブランチの先端まで fast-forward して push する。squash と rebase はしない。公開後のブランチは残す。
+- 公開は、`main` をブランチの先端まで fast-forward して push する。squash と rebase はしない。
+- PR を `main` にマージした後は、`git fetch origin` で最新の状態を取得し、作業ブランチをリモートとローカルから削除する。版ごとのブランチも対象にする。各ブランチの先端が `origin/main` に含まれていない場合や、別の作業で使用中の場合は残す。
