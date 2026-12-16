@@ -236,9 +236,15 @@ Release の zip は、`scripts/package.ts` が作る配布用のフォルダを�
 - 常駐 JVM の jar(`javac --release 24`)、静的リンクした起動プログラム、`WarmUp.java` を実行ファイルに埋め込みます。サーバーは起動時にこれらを作業フォルダへ書き出して使い、埋め込みが無ければ(ソースから動かすとき)ソースからコンパイルします(`daemon/embedded.ts`)。
 - 配布物には、実行ファイル、`bin` のスクリプト、`settings.schema.json`、`release/README.md`、ライセンスを入れます。配布物とリポジトリは、どちらも `local-runner/settings.schema.json` を持つことで見分けます(`config.ts` の `resolveProjectRoot`)。
 - `server.backend` が `native` のときは、Windows の実行ファイルが自分を `daemon` で起動します。
-- `local-runner/<版>` のブランチで `package.json` の `version` を上げてコミットし、`local-runner-v<版>` のタグを push すると、`.github/workflows/local-runner-release.yml` が検査のあとで zip を作り、Release の下書きに載せます。タグと `version` が違えば失敗します。
-- 下書きは利用者に見えません。zip で[リリース前の確認](#リリース前の確認)を済ませてから、GitHub の Release の画面で公開します。
-- 公開したら、`main` をブランチの先端まで fast-forward して push します。
+
+### タグの作成から公開まで
+
+1. `local-runner/<版>` のブランチで `package.json` の `version` を上げてコミットし、`local-runner-v<版>` のタグを push します。
+2. [配布ワークフロー](../../.github/workflows/local-runner-release.yml) の結果を確認します。タグと `version` の一致を確認し、通常の CI と同じ検査を済ませてから zip を作ります。書き込み権限を持つ別のジョブが、タグの指すコミットが変わっていないことを確認して、zip を Release の下書きに添付します。
+3. 下書きに添付された zip で[リリース前の確認](#リリース前の確認)を済ませてから、GitHub の Release の画面で公開します。
+4. 公開したら、`main` をブランチの先端まで fast-forward して push します。
+
+Release が下書きの間も、ジョブ間で受け渡す zip は [Actions の成果物](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)として、GitHub にログインしてこのリポジトリを閲覧できる人が取得できます。成果物の保存期間は1日です。期限が切れた場合は、ワークフロー全体を再実行してください。
 
 ### ほかの変更を公開せずに配布するとき
 
