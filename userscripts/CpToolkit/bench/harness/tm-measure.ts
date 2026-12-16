@@ -1,6 +1,6 @@
 // 実際の Tampermonkey に UserScript を入れて計測する。シムでは測れない、
 // スクリプト1本ごとの注入や GM API の準備の負荷を含めた比較。
-//   BENCH_VERSION=<版> bun harness/tm-measure.mjs --crx <Tampermonkey を展開したフォルダ>
+//   BENCH_VERSION=<版> bun harness/tm-measure.ts --crx <Tampermonkey を展開したフォルダ>
 // mode:
 //   cpu    … CPU プロファイル。Tampermonkey 自身と、スクリプトごと(CP Toolkit は機能ごと)の時間
 //   memory … GC 後のヒープと、サンプリングヒーププロファイラによるスクリプトごとの生存メモリ
@@ -15,15 +15,15 @@ import http from "node:http";
 import {createRequire} from "node:module";
 import {dirname, join} from "node:path";
 import {parseArgs} from "node:util";
-import {loadConditions} from "./conditions.mjs";
-import {loadRequire} from "./userscript.mjs";
-import {childrenOf, diffSnapshots, kindOf, PROC_OK, snapshot} from "./proc.mjs";
-import {trialKey} from "./plan.mjs";
-import {isValidTrial} from "./result.mjs";
-import {FixtureStore} from "./fixtures.mjs";
-import {PAGES, PUBLIC_PAGES} from "./pages.mjs";
-import {resultsDir, toolkitDir, WORK} from "./paths.mjs";
-import {OFFLINE_CHECKS} from "./offline.mjs";
+import {loadConditions} from "./conditions.ts";
+import {loadRequire} from "./userscript.ts";
+import {childrenOf, diffSnapshots, kindOf, PROC_OK, snapshot} from "./proc.ts";
+import {trialKey} from "./plan.ts";
+import {isValidTrial} from "./result.ts";
+import {FixtureStore} from "./fixtures.ts";
+import {PAGES, PUBLIC_PAGES} from "./pages.ts";
+import {resultsDir, toolkitDir, WORK} from "./paths.ts";
+import {OFFLINE_CHECKS} from "./offline.ts";
 
 const {chromium} = createRequire(import.meta.url)("playwright");
 const {values: args} = parseArgs({
@@ -449,7 +449,7 @@ async function runOnce(env, cond, pageKey, iteration, mode, throttle, idleMs) {
 		// CP Toolkit の時間やメモリは、ソースマップとのずれが分からないと機能へ割り振れない。ずれ 0 と見なして進めると
 		// 誤った内訳になるので、ここで止める
 		if (analysisBuild && row.ran.includes("CpToolkit") && row.toolkitLineOffset === null && (mode === "cpu" || mode === "memory")) {
-			throw new FatalError(`${cond} ${pageKey}: CP Toolkit とソースマップの位置合わせに失敗しました(目印の行が見つかりません)。harness/tm-measure.mjs の toolkitAnchor を確かめてください`);
+			throw new FatalError(`${cond} ${pageKey}: CP Toolkit とソースマップの位置合わせに失敗しました(目印の行が見つかりません)。harness/tm-measure.ts の toolkitAnchor を確かめてください`);
 		}
 		if (row.heapProfile) {
 			Object.assign(row, aggregateHeap(row.heapProfile, env.extId, urlById));

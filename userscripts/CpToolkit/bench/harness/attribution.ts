@@ -1,7 +1,7 @@
-import {SourceMap} from "./sourcemap.mjs";
+import {SourceMap} from "./sourcemap.ts";
 import {appendFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
-import {PAGE_NAMES} from "./pages.mjs";
+import {PAGE_NAMES} from "./pages.ts";
 
 export function createOwnerLookup(path) {
 	const map = new SourceMap(path);

@@ -1,16 +1,16 @@
 // 生データから、版ごとの表(reports/<版>/*.json)と詳細レポート(reports/<版>.md)を作る。run.sh から呼ぶ。
-//   bun harness/report.mjs <生データのフォルダ>            レポートを作る
-//   bun harness/report.mjs --check <生データのフォルダ>    全回でスクリプトが動いたかだけを確かめる
+//   bun harness/report.ts <生データのフォルダ>            レポートを作る
+//   bun harness/report.ts --check <生データのフォルダ>    全回でスクリプトが動いたかだけを確かめる
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
-import {loadConditions} from "./conditions.mjs";
-import {PAGES as URLS} from "./pages.mjs";
-import {toolkitDir} from "./paths.mjs";
-import {SourceMap} from "./sourcemap.mjs";
-import {matchesUrl} from "./userscript.mjs";
-import {readValidatedRun, writeSummary} from "./result.mjs";
-import {isEquivalent} from "./plan.mjs";
-import {createOwnerLookup, writeAttribution} from "./attribution.mjs";
+import {loadConditions} from "./conditions.ts";
+import {PAGES as URLS} from "./pages.ts";
+import {toolkitDir} from "./paths.ts";
+import {SourceMap} from "./sourcemap.ts";
+import {matchesUrl} from "./userscript.ts";
+import {readValidatedRun, writeSummary} from "./result.ts";
+import {isEquivalent} from "./plan.ts";
+import {createOwnerLookup, writeAttribution} from "./attribution.ts";
 
 const args = process.argv.slice(2);
 const checkOnly = args[0] === "--check";

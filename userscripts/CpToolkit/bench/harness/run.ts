@@ -5,11 +5,11 @@ import {createRequire} from "node:module";
 import {cpus, release} from "node:os";
 import {join, resolve} from "node:path";
 import {parseArgs} from "node:util";
-import {BENCH, WORK} from "./paths.mjs";
-import {filename, isEquivalent, makePlan} from "./plan.mjs";
-import {hasCompleteTrace} from "./result.mjs";
-import {readSuite, stageSuite, standardSuite, validateCoverage} from "./equivalent.mjs";
-import {OFFLINE_PAGES, offlineLibrary} from "./offline.mjs";
+import {BENCH, WORK} from "./paths.ts";
+import {filename, isEquivalent, makePlan} from "./plan.ts";
+import {hasCompleteTrace} from "./result.ts";
+import {readSuite, stageSuite, standardSuite, validateCoverage} from "./equivalent.ts";
+import {OFFLINE_PAGES, offlineLibrary} from "./offline.ts";
 
 const {values: args, positionals} = parseArgs({
 	options: {
@@ -138,7 +138,7 @@ function prepare(commit, output) {
 		mkdirSync(join(WORK, "src"), {recursive: true});
 		git("worktree", "add", "--detach", src, commit);
 	}
-	run("prepare-toolkit.mjs", src, commit, output, ...(legacy || comparison ? ["--features"] : []), ...(trace ? ["--analysis"] : []));
+	run("prepare-toolkit.ts", src, commit, output, ...(legacy || comparison ? ["--features"] : []), ...(trace ? ["--analysis"] : []));
 }
 if (!args.resume) {
 	prepare(ref, target);
@@ -149,10 +149,10 @@ if (!args.resume) {
 		writeFileSync(join(independent, "suite.json"), comparison.raw);
 	}
 	cpSync(join(target, "source.json"), join(out, "source.json"));
-	run("env.mjs", out);
+	run("env.ts", out);
 	// 前の録画を写すと、録画の工程は足りない応答だけを取りに行く
 	if (recorded) cpSync(recorded, fixtures, {recursive: true});
-	run("measure.mjs", "--mode", "record", "--n", "1", "--pages", pages.join(","), "--conds", conds.join(","), "--out", join(out, "record.jsonl"));
+	run("measure.ts", "--mode", "record", "--n", "1", "--pages", pages.join(","), "--conds", conds.join(","), "--out", join(out, "record.jsonl"));
 	const provisional = stateFile + ".tmp";
 	writeFileSync(provisional, JSON.stringify({identity, fixtureHash: hashDirectory(fixtures),
 		toolkitHash: hashDirectory(target), beforeHash: before ? hashDirectory(beforePath) : null,
@@ -170,16 +170,16 @@ function runTrace() {
 	if (!hasCompleteTrace(trace, identity)) {
 		const pending = trace + ".tmp";
 		writeFileSync(pending, "");
-		run("measure.mjs", "--mode", "trace", "--n", "1", "--pages", pages.join(","), "--conds", conds.join(","), "--out", pending);
+		run("measure.ts", "--mode", "trace", "--n", "1", "--pages", pages.join(","), "--conds", conds.join(","), "--out", pending);
 		if (!hasCompleteTrace(pending, identity)) throw new Error("DOM 計測の結果がそろっていません");
 		renameSync(pending, trace);
 	}
 }
 // 詳細比較では DOM の前提を先に確認し、数時間の実測後に失敗するのを避ける。
 if (profile === "equivalent-full") runTrace();
-run("tm-measure.mjs", "--crx", extension, "--profiles", join(out, "profiles"), "--out", join(out, "tm"), "--seed", args.seed,
+run("tm-measure.ts", "--crx", extension, "--profiles", join(out, "profiles"), "--out", join(out, "tm"), "--seed", args.seed,
 	...(args.resume ? ["--resume"] : []));
 if (profile === "full") runTrace();
 for (const step of steps) if (!existsSync(join(out, filename(step)))) throw new Error("計測ファイルが作られませんでした: " + filename(step));
-run("report.mjs", out);
+run("report.ts", out);
 console.log("計測結果: " + out);

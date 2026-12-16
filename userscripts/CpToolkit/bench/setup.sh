@@ -16,7 +16,7 @@ bun install --frozen-lockfile
 bunx --bun playwright install chromium
 
 echo "== 旧スクリプトと Tampermonkey"
-bun harness/setup.mjs "$@"
+bun harness/setup.ts "$@"
 
 echo
 echo "準備ができました。計測は ./run.sh で始めます(README.md を参照)。"

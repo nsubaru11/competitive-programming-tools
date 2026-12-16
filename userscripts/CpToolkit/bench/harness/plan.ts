@@ -1,4 +1,4 @@
-import {EQUIVALENT_PUBLIC_PAGES, PAGES, PUBLIC_PAGES} from "./pages.mjs";
+import {EQUIVALENT_PUBLIC_PAGES, PAGES, PUBLIC_PAGES} from "./pages.ts";
 
 const modes = (count) => [{mode: "cpu", n: count, throttle: 1}, {mode: "memory", n: count, throttle: 1}];
 const publication = ["A", "B_all", "C_eq"];

@@ -1,9 +1,9 @@
 import {existsSync, readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
-import {filename, isEquivalent, missingTrials} from "./plan.mjs";
-import {matchesUrl} from "./userscript.mjs";
-import {PAGE_NAMES, PAGES} from "./pages.mjs";
-import {unconfirmedFeatures, unconfirmedNotes, validActionRow, validOfflineRow} from "./offline.mjs";
+import {filename, isEquivalent, missingTrials} from "./plan.ts";
+import {matchesUrl} from "./userscript.ts";
+import {PAGE_NAMES, PAGES} from "./pages.ts";
+import {unconfirmedFeatures, unconfirmedNotes, validActionRow, validOfflineRow} from "./offline.ts";
 
 const read = (path) => existsSync(path) ? readFileSync(path, "utf8").split("\n").filter((line) => line.trim()).map((line) => JSON.parse(line)) : [];
 export function missingTraceTrials(path, identity) {

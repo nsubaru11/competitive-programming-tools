@@ -10,7 +10,7 @@ Linux または macOS で、git、対象コミットと同じ版の Bun、unzip 
 bash setup.sh --core-only
 ```
 
-`--core-only` は Chromium と Tampermonkey を用意します。旧スクリプト群と比較する場合は `bash setup.sh` を実行します。依存の準備後に Tampermonkey だけを取得し直す場合は `bun harness/setup.mjs --core-only --refresh-tampermonkey` を実行します。旧スクリプトと `@require` は `legacy.lock.json` で照合し、実際の Tampermonkey にも確認済みのファイルを渡します。
+`--core-only` は Chromium と Tampermonkey を用意します。旧スクリプト群と比較する場合は `bash setup.sh` を実行します。依存の準備後に Tampermonkey だけを取得し直す場合は `bun harness/setup.ts --core-only --refresh-tampermonkey` を実行します。旧スクリプトと `@require` は `legacy.lock.json` で照合し、実際の Tampermonkey にも確認済みのファイルを渡します。
 
 ## 計測
 
@@ -102,4 +102,4 @@ gh workflow run cptoolkit-bench.yml --ref cp-toolkit/<版> -f before=<コミッ�
 
 Tampermonkey の Debugger では使うスクリプトの読み込みを確認します。CP Toolkit については初期化のマーカーも確認します。DOM の内訳はシムで取る参考値です。録画、ブラウザ、拡張、依存や設定を変更した場合は、比較する双方を同じ環境で測ります。ログと録画は必要に応じて非公開の場所へ保管し、公開する集計は計測条件と照合します。
 
-ブラウザを起動せずに計測計画と集計の検証をするときは `bun test harness/plan.test.mjs` を実行します。
+ブラウザを起動せずに計測計画と集計の検証をするときは `bun test harness/plan.test.ts` を実行します。

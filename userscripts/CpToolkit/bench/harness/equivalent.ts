@@ -1,7 +1,7 @@
 import {createHash} from "node:crypto";
 import {existsSync, mkdirSync, readFileSync, renameSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
-import {BENCH, WORK} from "./paths.mjs";
+import {BENCH, WORK} from "./paths.ts";
 
 export const standardSuite = join(BENCH, "suites", "equivalent.json");
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");

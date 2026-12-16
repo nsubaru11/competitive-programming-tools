@@ -2,8 +2,8 @@
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {basename, join} from "node:path";
-import {SCRIPTS} from "./paths.mjs";
-import {readSuite} from "./equivalent.mjs";
+import {SCRIPTS} from "./paths.ts";
+import {readSuite} from "./equivalent.ts";
 
 export function parseUserscript(path) {
 	const code = readFileSync(path, "utf8");

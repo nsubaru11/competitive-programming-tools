@@ -3,14 +3,14 @@ import {mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {test} from "node:test";
-import {makePlan, missingTrials} from "./plan.mjs";
-import {diffSnapshots} from "./proc.mjs";
-import {hasCompleteTrace, readValidatedRun, writeSummary} from "./result.mjs";
-import {readSuite, standardSuite, validateCoverage} from "./equivalent.mjs";
-import {FixtureStore, readOnlyRequest} from "./fixtures.mjs";
-import {isOfflineUrl, offlineResponse, OFFLINE_PAGES, validOfflineRow} from "./offline.mjs";
-import {matchesUrl} from "./userscript.mjs";
-import {summarizeDom} from "./attribution.mjs";
+import {makePlan, missingTrials} from "./plan.ts";
+import {diffSnapshots} from "./proc.ts";
+import {hasCompleteTrace, readValidatedRun, writeSummary} from "./result.ts";
+import {readSuite, standardSuite, validateCoverage} from "./equivalent.ts";
+import {FixtureStore, readOnlyRequest} from "./fixtures.ts";
+import {isOfflineUrl, offlineResponse, OFFLINE_PAGES, validOfflineRow} from "./offline.ts";
+import {matchesUrl} from "./userscript.ts";
+import {summarizeDom} from "./attribution.ts";
 
 test("短い確認と前後比較の条件を絞る", () => {
 	assert.deepEqual(makePlan("quick")[0].conds, ["A", "C_default"]);

@@ -1,4 +1,4 @@
-import {OFFLINE_PAGES} from "./offline.mjs";
+import {OFFLINE_PAGES} from "./offline.ts";
 
 // 公開サイトから録画するページ。
 export const PUBLIC_PAGES = {

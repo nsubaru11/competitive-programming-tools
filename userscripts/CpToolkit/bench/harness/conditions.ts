@@ -1,10 +1,10 @@
 // 比較する条件。各条件は「どのスクリプトを入れ、CP Toolkit の設定をどうするか」で決まる。
 import {existsSync, readdirSync, readFileSync} from "node:fs";
 import {join} from "node:path";
-import {SCRIPTS, toolkitDir} from "./paths.mjs";
-import {parseUserscript} from "./userscript.mjs";
-import {readSuite, validateCoverage} from "./equivalent.mjs";
-import {isEquivalent} from "./plan.mjs";
+import {SCRIPTS, toolkitDir} from "./paths.ts";
+import {parseUserscript} from "./userscript.ts";
+import {readSuite, validateCoverage} from "./equivalent.ts";
+import {isEquivalent} from "./plan.ts";
 
 const load = (dir) => readdirSync(join(SCRIPTS, dir))
 	.filter((f) => f.endsWith(".user.js"))
@@ -80,7 +80,7 @@ export function featuresOf(scripts, features) {
 	const excluded = [];
 	for (const s of scripts) {
 		const pick = LEGACY_TO_FEATURES[s.id]?.find((ids) => ids.every((id) => have.has(id)));
-		if (!pick) throw new Error(`旧スクリプト ${s.id} に対応する機能が、この版の CP Toolkit にありません。harness/conditions.mjs の LEGACY_TO_FEATURES を直してください`);
+		if (!pick) throw new Error(`旧スクリプト ${s.id} に対応する機能が、この版の CP Toolkit にありません。harness/conditions.ts の LEGACY_TO_FEATURES を直してください`);
 		if (pick.length === 0) excluded.push(s.id);
 		for (const id of pick) out.add(id);
 	}

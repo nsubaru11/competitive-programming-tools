@@ -1,7 +1,7 @@
 // 条件ごとに、ページへ先に注入するスクリプト(GM_* のシム + UserScript の起動)を組み立てる。
 // Tampermonkey の代わりに、どの条件にも同じシムを使う。
 import {readFileSync} from "node:fs";
-import {loadRequire, matchesUrl} from "./userscript.mjs";
+import {loadRequire, matchesUrl} from "./userscript.ts";
 
 const TRACE_JS = readFileSync(new URL("./page/dom-trace.js", import.meta.url), "utf8");
 const SHIM_JS = readFileSync(new URL("./page/gm-shim.js", import.meta.url), "utf8");

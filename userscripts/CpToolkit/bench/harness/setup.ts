@@ -2,7 +2,7 @@ import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
-import {BENCH, SCRIPTS, WORK} from "./paths.mjs";
+import {BENCH, SCRIPTS, WORK} from "./paths.ts";
 
 const lock = JSON.parse(readFileSync(join(BENCH, "legacy.lock.json"), "utf8"));
 const flags = new Set(process.argv.slice(2));

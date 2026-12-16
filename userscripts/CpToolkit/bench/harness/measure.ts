@@ -1,5 +1,5 @@
 // 計測の本体。
-//   BENCH_VERSION=<版> bun harness/measure.mjs --mode trace --n 1
+//   BENCH_VERSION=<版> bun harness/measure.ts --mode trace --n 1
 // run.sh が使うのは record と trace。ほかのモードはシムでの参考計測。
 // mode:
 //   record  … 通信を録画する(全条件で1回ずつ開く)
@@ -12,12 +12,12 @@ import {appendFileSync, mkdirSync} from "node:fs";
 import {dirname} from "node:path";
 import {parseArgs} from "node:util";
 import {createRequire} from "node:module";
-import {loadConditions} from "./conditions.mjs";
-import {FixtureStore} from "./fixtures.mjs";
-import {OFFLINE_PAGES} from "./offline.mjs";
-import {buildInitScript} from "./inject.mjs";
-import {PAGES, PUBLIC_PAGES} from "./pages.mjs";
-import {resultsDir} from "./paths.mjs";
+import {loadConditions} from "./conditions.ts";
+import {FixtureStore} from "./fixtures.ts";
+import {OFFLINE_PAGES} from "./offline.ts";
+import {buildInitScript} from "./inject.ts";
+import {PAGES, PUBLIC_PAGES} from "./pages.ts";
+import {resultsDir} from "./paths.ts";
 import {join} from "node:path";
 
 const {chromium} = createRequire(import.meta.url)("playwright");

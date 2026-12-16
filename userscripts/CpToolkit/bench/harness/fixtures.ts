@@ -2,9 +2,9 @@
 import {createHash} from "node:crypto";
 import {existsSync, mkdirSync, readFileSync, renameSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
-import {BLOCK} from "./pages.mjs";
-import {FIXTURES} from "./paths.mjs";
-import {isOfflineUrl, offlineResponse} from "./offline.mjs";
+import {BLOCK} from "./pages.ts";
+import {FIXTURES} from "./paths.ts";
+import {isOfflineUrl, offlineResponse} from "./offline.ts";
 
 const DIR = FIXTURES;
 const INDEX = join(DIR, "index.json");

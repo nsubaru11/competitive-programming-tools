@@ -3,7 +3,7 @@ import {cpus, release, platform, totalmem} from "node:os";
 import {readFileSync, writeFileSync} from "node:fs";
 import {createRequire} from "node:module";
 import {join} from "node:path";
-import {WORK} from "./paths.mjs";
+import {WORK} from "./paths.ts";
 
 const require = createRequire(import.meta.url);
 const {chromium} = require("playwright");
