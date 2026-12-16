@@ -42,7 +42,7 @@ README、詳細ページ、変更履歴には、機能の説明と利用上の�
 2. [変更履歴の書き方](#変更履歴の書き方)に従い、日英の変更履歴に今回の版を追加します。
 3. `bun run --cwd userscripts build` で配布物を作り、版番号・変更履歴・配布物を同じコミットに含めます。
 4. 画面や動きを変えた場合は、[開発用のビルド](../README.md#ブラウザでの確認)で実際のページを確かめます。
-5. ブランチを push すると、CI の検査と、性能の計測(公開中の版との比較)が動きます。結果を確かめます。
+5. ブランチを push して CI の結果を確認します。配布物を変更した場合は、[変更前後の比較](bench/README.md#github-actions-での比較)を確認します。個別スクリプトとの比較を公開するときは、[性能計測の運用手順](docs/development/performance.md#比較条件)に従います。
 6. `main` をブランチの先端まで fast-forward して push します。Greasy Fork は `main` の `dist/CpToolkit.user.js` の raw URL から同期します。反映には時間がかかるので、push の直後に確かめる必要はありません。
 
 説明文は配布物とは別に同期します。Greasy Fork の設定に README の raw URL を指定するか、README の変更を貼り付けます。

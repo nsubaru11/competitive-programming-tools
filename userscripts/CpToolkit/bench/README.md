@@ -63,13 +63,23 @@ bash run.sh --profile equivalent --pages offline-active,offline-standings,offlin
 
 ### GitHub Actions での比較
 
-版のブランチ(`cp-toolkit/<版>`)で配布物か計測のコードが変わると、[cptoolkit-bench](../../../.github/workflows/cptoolkit-bench.yml) が、公開中の版(`main`)との `regression` の比較を GitHub のサーバーで実行します。手元の PC は使いません。結果は実行の画面の Summary で読めます。成果物には集計だけを保存し、録画は残しません。割り当てられる CPU は実行ごとに違うので、別の実行どうしの値は比べません。
+[cptoolkit-bench](../../../.github/workflows/cptoolkit-bench.yml) は、配布物、計測コード、関連設定の変更時に型検査と集計のテストを実行します。PR と版のブランチ以外への push ではここまでです。性能を比べるときは、同じランナーでスクリプトなし・変更前・変更後の CPU とメモリを測ります。
 
-別の版と比べるときは、比べる前のコミットを指定して実行します。
+| 実行方法 | ページ | 各条件の回数 | 用途 |
+|---|---|---:|---|
+| `cp-toolkit/<版>` で対象ファイルを変更して push | top、task | 9 | 公開中の版との簡易比較 |
+| 手動実行 | top、contests、task、tessoku | 20 | 変更前後の詳細比較 |
+
+どちらも `regression` を使います。変更前後の配布物と版情報は Git から直接読みます。比較元の Bun の固定版が異なっても、配布物を再ビルドせずに比較できます。[個別スクリプトとの公開評価](../docs/development/performance.md#比較条件)は別に `equivalent-full` で実行します。
+
+比較元の既定値は `origin/main` です。公開中の版と比べるときは、`main` を更新する前に実行します。別の版と比べるときは2行目のように `before` にコミットを指定します。
 
 ```bash
+gh workflow run cptoolkit-bench.yml --ref cp-toolkit/<版>
 gh workflow run cptoolkit-bench.yml --ref cp-toolkit/<版> -f before=<コミット>
 ```
+
+録画が完了して `run.json` がある場合、失敗時に同じジョブで一度だけ `--resume` を試します。結果と再開の有無は Summary で確認できます。成果物には集計と計測条件だけを保存し、録画やプロファイルは残しません。割り当てられる CPU が異なるため、別の実行どうしの値は比べません。
 
 ## 版ごとの報告
 

@@ -187,10 +187,10 @@ tools で作者が決めた事項と、調べて分かった事実の記録で�
 
 ### B-01 Bun のバージョンは `package.json` の `packageManager` で固定する
 
-- 決定（2026-12-02）：`package.json` の `packageManager`（`bun@<バージョン>`）を、Bun のバージョンの正にする。CI の3つの workflow は `bun-version` を省き、`oven-sh/setup-bun` に `packageManager` を読ませる。`bun run check:docs` は、固定版と一致するリテラルだけを `bun-version` に許す。式や `bun-version-file` による上書き、固定版の欠落はエラーにする。
+- 決定（2026-12-02）：`package.json` の `packageManager`（`bun@<バージョン>`）を、Bun のバージョンの正にする。CI では `bun-version` を省き、`oven-sh/setup-bun` に `packageManager` を読ませる。`bun run check:docs` は、固定版と一致するリテラルだけを `bun-version` に許す。式や `bun-version-file` による上書き、固定版の欠落はエラーにする。
 - 理由：配布物のビルドは、Bun のバージョンで出力が変わる。手元と CI のバージョンが違うと、CI の配布物の一致検査が落ちる。バージョンの指定が workflow の3か所にしかなく、手元では分からなかった。
 - 撤回（2026-12-02）：同日の初版にあった「workflow の `bun-version` を省き、`packageManager` に任せる案は見送る。`oven-sh/setup-bun` v2.2.0 の README には `packageManager` を読むと書かれているが、実装は確かめていない。省くと、読まれなかったときに最新の Bun が入り、CI の検査が落ちる。CI の3つの workflow には、同じ値を明示する」を撤回した。理由：懸念だった実装を確かめた。固定した SHA（`0c5077e`）のソース（`src/index.ts` と `src/utils.ts`）は、`bun-version` と `bun-version-file` が空のとき、作業フォルダの `package.json` から `packageManager.split("bun@")[1]` を読む。
-- 未確認：CI で実際に同じバージョンが入ること。push したあとの最初の実行で、`bun --version` が `packageManager` と同じか、配布物の一致検査（userscripts）が通るかを確かめる。読まれなければ最新の Bun が入り、一致検査が落ちる。その場合は、この変更のコミットを戻す。
+- 確認済み：[2026-12-02 の実行](https://github.com/nsubaru11/competitive-programming-tools/actions/runs/46814472835/job/143232540529)で、当時の `packageManager` が指定した Bun 1.4.4 を読み込み、配布物の一致検査が通った。
 - 再検討の条件：`setup-bun` の更新で、`packageManager` を読まなくなったとき。
 
 ### B-02 UserScript の出力ファイルの置き換え
@@ -206,7 +206,7 @@ tools で作者が決めた事項と、調べて分かった事実の記録で�
     - Action をコミット SHA で固定する。`permissions: contents: read`。checkout は `persist-credentials: false`。`dependabot.yml`（github-actions、月 1 回、1 つにまとめる）。
     - secret scanning と push protection、Dependabot alerts を有効にした。security updates（自動 PR）は無効のまま。
     - ruleset で、既定ブランチの削除と force push を禁止した。bypass は無し。直接の push はできる。
-- 残る隙：Qodana の linter イメージはタグ指定、setup-java は JDK 24 の最新を取る、`ubuntu-latest`。
+- 残る隙：`setup-java` は JDK 24 の最新を取る。`ubuntu-24.04` もランナーのイメージは更新される。
 - ruleset のために force push が必要になったら、作者が一時的に無効にする。
 
 ### S-02 外部ライブラリは版と integrity で固定する
@@ -219,6 +219,12 @@ tools で作者が決めた事項と、調べて分かった事実の記録で�
 ### S-03 localhost のトークン認証は入れない
 
 - 決定：同じユーザーのプログラムは元から同じ権限を持つ。防げるのは許可サイトの XSS だけで、設定の手間に合わない（2026-11-08 に確定）。
+
+### S-04 検査・性能計測・配布の分離
+
+- 決定（2026-12-17）：通常の CI、性能計測、配布を別の workflow にする。配布用の検査は通常の CI と共有し、Release の下書きを作るジョブだけに書き込み権限を付ける。詳細は[開発手順](DEVELOPMENT.md#github-actions)に置く。
+- 理由：検査の変更を配布にも反映し、計測のやり直しや検査のキャンセルを配布から切り離す。
+- 再検討の条件：配布と開発で検査内容を分ける必要が生じたとき。
 
 ## 品質
 
