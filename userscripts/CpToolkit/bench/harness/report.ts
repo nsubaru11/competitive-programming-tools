@@ -11,23 +11,131 @@ import {matchesUrl} from "./userscript.ts";
 import {readValidatedRun, writeSummary} from "./result.ts";
 import {isEquivalent} from "./plan.ts";
 import {createOwnerLookup, writeAttribution} from "./attribution.ts";
+import type {Identity, ProcBucket, TraceRow, TrialRow} from "./types.ts";
+
+type N = number | null | undefined;
+type Stats = Record<string, number>;
+
+/** 出力する表の行に共通する、ページと条件の名前 */
+interface BaseOut {
+	page: string;
+	page_name: string;
+	cond: string;
+	cond_name: string;
+}
+interface CpuOut extends BaseOut {
+	manager_ms: number;
+	script_ms: number;
+	total_ms: number;
+	all_ms: number;
+	program_gc_ms: number;
+	runs: number;
+	overhead_ms?: number;
+	manager_overhead_ms?: number;
+	all_overhead_ms?: number;
+	p_vs_old?: number;
+	p_all_vs_old?: number;
+}
+interface MemOut extends BaseOut {
+	heap_mb: number;
+	overhead_mb: number;
+	runs: number;
+	p_vs_old?: number;
+}
+interface LoadOut extends BaseOut {
+	throttle: number;
+	task_ms: number;
+	task_q1: number;
+	task_q3: number;
+	overhead_ms: number;
+	script_overhead_ms: number;
+	layout_style_overhead_ms: number;
+	longtask_ms: number;
+	runs: number;
+	p_vs_old?: number;
+	p_layout_vs_old?: number;
+}
+interface BrowserOut extends BaseOut {
+	cpu_overhead_ms: number;
+	uss_overhead_mb: number;
+	runs: number;
+	p_cpu_vs_old?: number;
+	p_uss_vs_old?: number;
+	[key: `cpu_${string}_overhead_ms`]: number;
+	[key: `uss_${string}_overhead_mb`]: number;
+}
+interface IdleOut extends BaseOut {
+	task_ms_per_s: number;
+	script_ms_per_s: number;
+	runs: number;
+	browser_ms_per_s?: number;
+	extension_ms_per_s?: number;
+}
+interface DomOut extends BaseOut {
+	elements: number;
+	ops: number;
+	shared: number;
+	shared_write: number;
+	repeated: number;
+	forced: number;
+	queries: number;
+	qsa_nodes: number;
+	observers: number;
+}
+interface RanOut extends BaseOut {
+	installed: number;
+	expected: number;
+	ran_median: number;
+	ran_min: number;
+	ran_max: number;
+	runs: number;
+}
+interface TotalsOut {
+	metric: string;
+	cond: string;
+	cond_name: string;
+	value: number;
+	ci_low: number;
+	ci_high: number;
+	pages: number;
+	diff?: number;
+	diff_ci_low?: number;
+	diff_ci_high?: number;
+	change?: number;
+	change_ci_low?: number;
+	change_ci_high?: number;
+}
+interface SweepOut {
+	legacy: string;
+	toolkit: string;
+	legacy_name: string;
+	installs: number;
+	task_ran: number | null;
+	[key: `${string}_legacy`]: number;
+	[key: `${string}_toolkit`]: number;
+	[key: `${string}_legacy_ci_low`]: number;
+	[key: `${string}_diff`]: number;
+	[key: `${string}_diff_ci`]: [number, number];
+	[key: `${string}_change`]: number;
+	[key: `${string}_change_ci`]: [number, number];
+}
 
 const args = process.argv.slice(2);
 const checkOnly = args[0] === "--check";
 const RAW = checkOnly ? args[1] : args[0];
-const source = JSON.parse(readFileSync(join(RAW, "source.json"), "utf8"));
+const source: {version: string; commit: string} = JSON.parse(readFileSync(join(RAW, "source.json"), "utf8"));
 const VERSION = source.version;
 process.env.BENCH_VERSION = VERSION;
-const env = existsSync(join(RAW, "env.json")) ? JSON.parse(readFileSync(join(RAW, "env.json"), "utf8")) : {};
-const read = (f) => existsSync(join(RAW, f))
+const env: {date?: string; tampermonkey?: string; chromium?: string; os?: string; cpu?: string; cores?: number} = existsSync(join(RAW, "env.json")) ? JSON.parse(readFileSync(join(RAW, "env.json"), "utf8")) : {};
+const read = (f: string): TrialRow[] => existsSync(join(RAW, f))
 	? readFileSync(join(RAW, f), "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l))
 	: [];
 
-const PAGE_NAMES = {
+const PAGE_NAMES: Record<string, string> = {
 	horizon: "ABC239 A", top: "トップ", contests: "コンテスト一覧", contest: "コンテストのトップ", tasks: "問題一覧", task: "問題文",
 	editorial: "解説一覧", user: "ユーザー", history: "コンテスト成績表", tessoku: "鉄則本の問題一覧",
 };
-const manifest = JSON.parse(readFileSync(join(RAW, "run.json"), "utf8"));
+const manifest: {identity: Identity} = JSON.parse(readFileSync(join(RAW, "run.json"), "utf8"));
 const {identity} = manifest;
 process.env.BENCH_TOOLKIT_DIR = join(RAW, "toolkit");
 process.env.BENCH_BEFORE_DIR = identity.before ? join(RAW, "before") : "";
@@ -40,10 +148,10 @@ if (checkOnly || identity.profile !== "full") {
 		writeSummary(RAW, identity, conds, groups);
 		if (identity.profile === "equivalent-full") {
 			// 版ごとのソースマップで割り振る。CP Toolkit 以外の条件はソースマップを引かない
-			const lookup = (version) => createOwnerLookup(join(toolkitDir(version), "CpToolkit.analysis.user.js.map"));
+			const lookup = (version: string) => createOwnerLookup(join(toolkitDir(version), "CpToolkit.analysis.user.js.map"));
 			const current = lookup(VERSION);
 			const previous = conds.C_before ? lookup("before") : current;
-			writeAttribution(RAW, groups, read("trace.jsonl"), conds, (cond) => cond === "C_before" ? previous : current);
+			writeAttribution(RAW, groups, read("trace.jsonl") as TraceRow[], conds, (cond) => cond === "C_before" ? previous : current);
 		}
 	}
 	console.log("検証済みの試行:", groups.reduce((count, group) => count + group.rows.length, 0));
@@ -51,29 +159,29 @@ if (checkOnly || identity.profile !== "full") {
 }
 // 条件の名前は本数を含むので、版ごとの条件から取る(対応する機能がない旧スクリプトは外れる)
 const ALL_CONDS = ["A", "B_own", "C_own", "B_all", "C_eq", "C_default", "B_1", "C_1", "B_17", "C_17"];
-const COND_NAMES = Object.fromEntries(ALL_CONDS.map((c) => [c, conds[c].label]));
+const COND_NAMES: Record<string, string> = Object.fromEntries(ALL_CONDS.map((c) => [c, conds[c].label]));
 // ページごとの表に並べる条件
 const CONDS = ["A", "B_own", "C_own", "B_all", "C_eq", "C_default"];
-const PAIRS = {C_own: "B_own", C_eq: "B_all", C_1: "B_1", C_17: "B_17"};
+const PAIRS: Record<string, string> = {C_own: "B_own", C_eq: "B_all", C_1: "B_1", C_17: "B_17"};
 const PAGES = [...new Set(identity.steps.flatMap((step) => step.pages))];
 const pageCount = PAGES.length;
 
 // ---- 統計 ----
-const median = (a) => {
+const median = (a: number[]) => {
 	if (!a.length) return NaN;
 	const x = [...a].sort((p, q) => p - q);
 	const m = (x.length - 1) / 2;
 	return (x[Math.floor(m)] + x[Math.ceil(m)]) / 2;
 };
-const quantile = (a, q) => {
+const quantile = (a: number[], q: number) => {
 	const x = [...a].sort((p, r) => p - r);
 	const pos = (x.length - 1) * q;
 	return x[Math.floor(pos)] + (x[Math.ceil(pos)] - x[Math.floor(pos)]) * (pos - Math.floor(pos));
 };
 /** Mann-Whitney U の両側 p 値(正規近似、同順位は平均順位) */
-const mwu = (a, b) => {
+const mwu = (a: number[], b: number[]): number | null => {
 	if (!a.length || !b.length) return null;
-	const all = [...a.map((v) => [v, 0]), ...b.map((v) => [v, 1])].sort((x, y) => x[0] - y[0]);
+	const all = [...a.map((v): [number, number] => [v, 0]), ...b.map((v): [number, number] => [v, 1])].sort((x, y) => x[0] - y[0]);
 	const rk = all.map((_, i) => i + 1);
 	for (let i = 0; i < all.length;) {
 		let j = i;
@@ -88,24 +196,24 @@ const mwu = (a, b) => {
 	const tail = 0.3989423 * Math.exp(-z * z / 2) * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
 	return 2 * tail;
 };
-const r1 = (v) => Math.round(v * 10) / 10;
-const r2 = (v) => Number.isFinite(v) ? Math.round(v * 100) / 100 : NaN;
-const base = (page, cond) => ({page, page_name: PAGE_NAMES[page], cond, cond_name: COND_NAMES[cond]});
-const by = (rows, page, cond) => rows.filter((r) => r.page === page && r.cond === cond);
-const usSum = (o) => Object.entries(o ?? {}).filter(([k]) => k.startsWith("us:")).reduce((s, [, v]) => s + v, 0);
+const r1 = (v: number) => Math.round(v * 10) / 10;
+const r2 = (v: N) => Number.isFinite(v) ? Math.round((v as number) * 100) / 100 : NaN;
+const base = (page: string, cond: string): BaseOut => ({page, page_name: PAGE_NAMES[page], cond, cond_name: COND_NAMES[cond]});
+const by = (rows: TrialRow[], page: string, cond: string) => rows.filter((r) => r.page === page && r.cond === cond);
+const usSum = (o: Record<string, number> | undefined) => Object.entries(o ?? {}).filter(([k]) => k.startsWith("us:")).reduce((s, [, v]) => s + v, 0);
 
 // ---- CP Toolkit のコードの位置を機能へ割り振る(ソースマップ) ----
 const map = new SourceMap(join(toolkitDir(VERSION), "CpToolkit.analysis.user.js.map"));
-const ownerCache = new Map();
-function owner(frames, offset) {
+const ownerCache = new Map<string, string>();
+function owner(frames: string[], offset: number | null | undefined): string {
 	if (!Number.isInteger(offset)) throw new Error("CP Toolkit とソースマップのずれが分かりません");
 	const key = `${offset}|${frames.join("<")}`;
-	if (ownerCache.has(key)) return ownerCache.get(key);
-	let first = null, found = null;
+	if (ownerCache.has(key)) return ownerCache.get(key) as string;
+	let first: string | null = null, found: string | null = null;
 	for (const f of frames) {
 		const m = /(\d+):(\d+)$/.exec(f);
 		if (!m) continue;
-		const hit = map.lookup(Number(m[1]) - offset, Number(m[2]));
+		const hit = map.lookup(Number(m[1]) - (offset as number), Number(m[2]));
 		if (!hit) continue;
 		const src = hit.source.replace(/^(\.\.\/)+/, "");
 		first ??= src;
@@ -119,8 +227,8 @@ function owner(frames, offset) {
 		const lm = /src\/(app|adapters|application|ui|domain|catalog)\//.exec(first ?? "");
 		found = lm ? `共通部分(${lm[1]})` : (first ?? "").startsWith("shared/") ? "共通部分(shared)" : first ? "ライブラリ" : "トップレベル";
 	}
-	ownerCache.set(key, found);
-	return found;
+	ownerCache.set(key, found as string);
+	return found as string;
 }
 
 // ---- 読み込み ----
@@ -132,7 +240,7 @@ const tmAll = [...cpuRows, ...memRows, ...perf1, ...perf4, ...idleRows];
 // ---- 動作確認: 各回で、その URL に当てはまるスクリプトが全部動いたか ----
 const failedRuns = tmAll.filter((r) => r.failed).length + traceRows.filter((r) => r.failed).length;
 const ok = tmAll.filter((r) => !r.failed);
-const expectedOf = (cond, page) => conds[cond].scripts.filter((s) => matchesUrl(s, URLS[page])).map((s) => s.id);
+const expectedOf = (cond: string, page: string) => conds[cond].scripts.filter((s) => matchesUrl(s, URLS[page])).map((s) => s.id);
 const incomplete = ok.filter((r) => expectedOf(r.cond, r.page).some((id) => !(r.ran ?? []).includes(id)));
 // CP Toolkit の CPU 時間とメモリは、ソースマップとのずれが分からないと機能へ割り振れない。ずれ 0 と見なさずに止める
 const unaligned = [...cpuRows, ...memRows].filter((r) => !r.failed && (r.ran ?? []).includes("CpToolkit") && (r.toolkitLineOffset ?? null) === null);
@@ -143,7 +251,7 @@ if (unaligned.length) {
 	process.exit(1);
 }
 if (incomplete.length || failedRuns) throw new Error("失敗した試行があるため公開用の集計を止めます");
-const ROWS_OK = (rows) => rows.filter((r) => !r.failed);
+const ROWS_OK = (rows: TrialRow[]) => rows.filter((r) => !r.failed);
 
 // ---- ブートストラップ(9ページの合計の 95% 区間) ----
 // 各ページ・各条件の回を復元抽出し直し、「ページごとの中央値 − スクリプトなしの中央値」を9ページで足す。
@@ -156,40 +264,41 @@ const rand = () => {
 	t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
 	return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-const resample = (a) => a.map(() => a[Math.floor(rand() * a.length)]);
+const resample = (a: number[]) => a.map(() => a[Math.floor(rand() * a.length)]);
 const BOOT = 2000;
 /** rows の val を、条件ごとに「9ページの、スクリプトなしからの増分の合計」にする。点推定とブートストラップの標本を返す */
-function bootTotals(rows, val, condList, pages = PAGES, {baseline = true} = {}) {
-	const g = {};
+function bootTotals(rows: TrialRow[], val: (r: TrialRow) => number, condList: string[], pages = PAGES, {baseline = true} = {}) {
+	const g: Record<string, Record<string, number[]>> = {};
 	for (const p of pages) for (const c of [...new Set(["A", ...condList])]) {
 		const v = ROWS_OK(by(rows, p, c)).map(val).filter((x) => Number.isFinite(x));
 		if (v.length) (g[p] ??= {})[c] = v;
 	}
 	const usable = pages.filter((p) => g[p]?.A && condList.every((c) => g[p][c]));
-	const est = (pick) => Object.fromEntries(condList.map((c) => [c, !usable.length ? NaN : usable.reduce((s, p) => s + median(pick(p, c)) - (baseline ? median(pick(p, "A")) : 0), 0)]));
+	const est = (pick: (p: string, c: string) => number[]): Stats => Object.fromEntries(condList.map((c) => [c, !usable.length ? NaN : usable.reduce((s, p) => s + median(pick(p, c)) - (baseline ? median(pick(p, "A")) : 0), 0)]));
 	const point = est((p, c) => g[p][c]);
-	const samples = [];
+	const samples: Stats[] = [];
 	for (let i = 0; i < BOOT; i++) {
-		const memo = {};
+		const memo: Record<string, number[]> = {};
 		samples.push(est((p, c) => (memo[`${p}|${c}`] ??= resample(g[p][c]))));
 	}
 	return {point, samples, pages: usable};
 }
-const ci = (samples, f) => {
+const ci = (samples: Stats[], f: (e: Stats) => number): [number, number] => {
 	const v = samples.map(f).filter(Number.isFinite);
 	return v.length ? [quantile(v, 0.025), quantile(v, 0.975)] : [NaN, NaN];
 };
-const ratio = (b, c) => (e) => e[c] / e[b] - 1;
+const ratio = (b: string, c: string) => (e: Stats) => e[c] / e[b] - 1;
 
 // ---- CPU ----
 // 「Tampermonkey 自身 + UserScript」は、それぞれの URL のコードと、そこから呼んだネイティブ関数の時間。
 // コードの解析・コンパイルや GC は (program)・(garbage collector) に入り、どのスクリプトの分か分からないので、
 // それも含めた「プロファイル全体」(アイドルを除くすべて)も出す
-const cpuTotal = (r) => (r.byBucket.tampermonkey || 0) + usSum(r.byBucket);
-const cpuManager = (r) => r.byBucket.tampermonkey || 0;
-const cpuAll = (r) => Object.entries(r.byBucket).filter(([k]) => k !== "(idle)").reduce((s, [, v]) => s + v, 0);
-const cpuProgramGc = (r) => (r.byBucket["(program)"] || 0) + (r.byBucket["(garbage collector)"] || 0);
-const tmCpu = [];
+const buckets = (r: TrialRow) => r.byBucket as Record<string, number>;
+const cpuTotal = (r: TrialRow) => (buckets(r).tampermonkey || 0) + usSum(r.byBucket);
+const cpuManager = (r: TrialRow) => buckets(r).tampermonkey || 0;
+const cpuAll = (r: TrialRow) => Object.entries(buckets(r)).filter(([k]) => k !== "(idle)").reduce((s, [, v]) => s + v, 0);
+const cpuProgramGc = (r: TrialRow) => (buckets(r)["(program)"] || 0) + (buckets(r)["(garbage collector)"] || 0);
+const tmCpu: CpuOut[] = [];
 for (const page of PAGES) for (const cond of ALL_CONDS) {
 	const rs = ROWS_OK(by(cpuRows, page, cond));
 	if (!rs.length) continue;
@@ -199,32 +308,32 @@ for (const page of PAGES) for (const cond of ALL_CONDS) {
 	});
 }
 for (const r of tmCpu) {
-	const a = tmCpu.find((x) => x.page === r.page && x.cond === "A");
+	const a = tmCpu.find((x) => x.page === r.page && x.cond === "A") as CpuOut;
 	r.overhead_ms = r1(r.total_ms - a.total_ms);
 	r.manager_overhead_ms = r1(r.manager_ms - a.manager_ms);
 	r.all_overhead_ms = r1(r.all_ms - a.all_ms);
 	const old = PAIRS[r.cond];
 	if (!old) continue;
-	const vals = (c, f) => ROWS_OK(by(cpuRows, r.page, c)).map(f);
+	const vals = (c: string, f: (r: TrialRow) => number) => ROWS_OK(by(cpuRows, r.page, c)).map(f);
 	r.p_vs_old = r2(mwu(vals(old, cpuTotal), vals(r.cond, cpuTotal)));
 	r.p_all_vs_old = r2(mwu(vals(old, cpuAll), vals(r.cond, cpuAll)));
 }
 
-const breakdown = (rows, pages, field, stackField, scale, unit) => {
-	const out = [];
+const breakdown = (rows: TrialRow[], pages: string[], field: "byBucket" | "heapByBucket", stackField: "toolkitStacks" | "heapToolkitStacks", scale: number, unit: "ms" | "kb") => {
+	const out: Array<BaseOut & {part: string} & Partial<Record<"ms" | "kb", number>>> = [];
 	for (const page of pages) for (const cond of ["B_all", "C_eq"]) {
 		const rs = ROWS_OK(by(rows, page, cond));
-		const baseMgr = median(ROWS_OK(by(rows, page, "A")).map((r) => (r[field].tampermonkey || 0) / scale));
-		const acc = {};
+		const baseMgr = median(ROWS_OK(by(rows, page, "A")).map((r) => ((r[field] as Record<string, number>).tampermonkey || 0) / scale));
+		const acc: Record<string, number[]> = {};
 		for (const r of rs) {
-			const one = {"Tampermonkey 自身(増えた分)": (r[field].tampermonkey || 0) / scale - baseMgr};
+			const one: Record<string, number> = {"Tampermonkey 自身(増えた分)": ((r[field] as Record<string, number>).tampermonkey || 0) / scale - baseMgr};
 			if (cond === "C_eq") {
 				for (const [stack, v] of Object.entries(r[stackField] ?? {})) {
 					const o = stack ? owner(stack.split(" < "), r.toolkitLineOffset) : "トップレベル";
 					one[o] = (one[o] || 0) + v / scale;
 				}
 			} else {
-				for (const [k, v] of Object.entries(r[field])) if (k.startsWith("us:")) one[k.slice(3)] = v / scale;
+				for (const [k, v] of Object.entries(r[field] as Record<string, number>)) if (k.startsWith("us:")) one[k.slice(3)] = v / scale;
 			}
 			for (const [k, v] of Object.entries(one)) (acc[k] ??= []).push(v);
 		}
@@ -238,15 +347,15 @@ const breakdown = (rows, pages, field, stackField, scale, unit) => {
 const cpuBreakdown = breakdown(cpuRows, ["task", "editorial"], "byBucket", "toolkitStacks", 1, "ms");
 
 // ---- メモリ ----
-const heapMb = (r) => r.afterGc.JSHeapUsedSize / 1048576;
-const tmMem = [];
+const heapMb = (r: TrialRow) => (r.afterGc as Stats).JSHeapUsedSize / 1048576;
+const tmMem: MemOut[] = [];
 for (const page of PAGES) {
 	const a = median(ROWS_OK(by(memRows, page, "A")).map(heapMb));
 	for (const cond of ALL_CONDS) {
 		const rs = ROWS_OK(by(memRows, page, cond));
 		if (!rs.length) continue;
 		const heap = median(rs.map(heapMb));
-		const row = {...base(page, cond), heap_mb: r2(heap), overhead_mb: r2(heap - a), runs: rs.length};
+		const row: MemOut = {...base(page, cond), heap_mb: r2(heap), overhead_mb: r2(heap - a), runs: rs.length};
 		const old = PAIRS[cond];
 		if (old) row.p_vs_old = r2(mwu(ROWS_OK(by(memRows, page, old)).map(heapMb), rs.map(heapMb)));
 		tmMem.push(row);
@@ -255,17 +364,17 @@ for (const page of PAGES) {
 const memBreakdown = breakdown(memRows, ["task"], "heapByBucket", "heapToolkitStacks", 1024, "kb");
 
 // ---- ページ全体の処理時間 ----
-const task = (r) => r.metrics.TaskDuration * 1000;
-const script = (r) => r.metrics.ScriptDuration * 1000;
-const ls = (r) => (r.metrics.LayoutDuration + r.metrics.RecalcStyleDuration) * 1000;
-const tmLoad = [];
-for (const [th, rows] of [[1, perf1], [4, perf4]]) for (const page of PAGES) {
+const task = (r: TrialRow) => (r.metrics as Stats).TaskDuration * 1000;
+const script = (r: TrialRow) => (r.metrics as Stats).ScriptDuration * 1000;
+const ls = (r: TrialRow) => ((r.metrics as Stats).LayoutDuration + (r.metrics as Stats).RecalcStyleDuration) * 1000;
+const tmLoad: LoadOut[] = [];
+for (const [th, rows] of [[1, perf1], [4, perf4]] as Array<[number, TrialRow[]]>) for (const page of PAGES) {
 	const a = ROWS_OK(by(rows, page, "A"));
 	if (!a.length) continue;
 	for (const cond of CONDS) {
 		const rs = ROWS_OK(by(rows, page, cond));
 		if (!rs.length) continue;
-		const row = {
+		const row: LoadOut = {
 			...base(page, cond), throttle: th, task_ms: r1(median(rs.map(task))), task_q1: r1(quantile(rs.map(task), .25)), task_q3: r1(quantile(rs.map(task), .75)),
 			overhead_ms: r1(median(rs.map(task)) - median(a.map(task))), script_overhead_ms: r1(median(rs.map(script)) - median(a.map(script))),
 			layout_style_overhead_ms: r1(median(rs.map(ls)) - median(a.map(ls))), longtask_ms: r1(median(rs.map((r) => r.page_?.longtasks?.total ?? 0))), runs: rs.length,
@@ -281,24 +390,24 @@ for (const [th, rows] of [[1, perf1], [4, perf4]]) for (const page of PAGES) {
 
 // ---- ブラウザ全体(/proc から読んだプロセスごとの値) ----
 const KINDS = ["renderer", "extension", "browser", "gpu", "utility", "other"];
-const procMetric = (field, scale) => (kind) => (row) => {
+const procMetric = (field: "cpu_ms" | "uss_kb", scale: number) => (kind?: string) => (row: {procs?: Record<string, ProcBucket> | null}): number => {
 	if (!row.procs || !Object.keys(row.procs).length) return NaN;
 	const values = kind ? [row.procs[kind]?.[field] ?? (kind in row.procs ? NaN : 0)] : Object.values(row.procs).map((value) => value[field]);
-	return values.every(Number.isFinite) ? values.reduce((sum, value) => sum + value, 0) / scale : NaN;
+	return values.every(Number.isFinite) ? (values as number[]).reduce((sum, value) => sum + value, 0) / scale : NaN;
 };
 const procCpu = procMetric("cpu_ms", 1);
 const procUss = procMetric("uss_kb", 1024);
 const hasProcs = perf1.some((row) => row.procs && Object.keys(row.procs).length);
-const tmBrowser = [];
+const tmBrowser: BrowserOut[] = [];
 if (hasProcs) for (const page of PAGES) {
 	const a = ROWS_OK(by(perf1, page, "A"));
 	if (!a.length) continue;
 	for (const cond of CONDS) {
 		const rs = ROWS_OK(by(perf1, page, cond));
 		if (!rs.length) continue;
-		const values = (trials, f) => trials.map(f).filter(Number.isFinite);
-		const d = (f) => r1(median(values(rs, f)) - median(values(a, f)));
-		const row = {...base(page, cond), cpu_overhead_ms: d(procCpu()), uss_overhead_mb: d(procUss()), runs: rs.length};
+		const values = (trials: TrialRow[], f: (row: TrialRow) => number) => trials.map(f).filter(Number.isFinite);
+		const d = (f: (row: TrialRow) => number) => r1(median(values(rs, f)) - median(values(a, f)));
+		const row: BrowserOut = {...base(page, cond), cpu_overhead_ms: d(procCpu()), uss_overhead_mb: d(procUss()), runs: rs.length};
 		for (const k of KINDS) {
 			row[`cpu_${k}_overhead_ms`] = d(procCpu(k));
 			row[`uss_${k}_overhead_mb`] = d(procUss(k));
@@ -313,14 +422,14 @@ if (hasProcs) for (const page of PAGES) {
 }
 
 // ---- 放置時 ----
-const tmIdle = [];
+const tmIdle: IdleOut[] = [];
 for (const page of PAGES) for (const cond of CONDS) {
 	const rs = ROWS_OK(by(idleRows, page, cond));
 	if (!rs.length) continue;
-	const per = (k) => median(rs.map((r) => r.idle[k] * 1000 / (r.idleMs / 1000)));
-	const row = {...base(page, cond), task_ms_per_s: r2(per("TaskDuration")), script_ms_per_s: r2(per("ScriptDuration")), runs: rs.length};
+	const per = (k: string) => median(rs.map((r) => (r.idle as Stats)[k] * 1000 / ((r.idleMs as number) / 1000)));
+	const row: IdleOut = {...base(page, cond), task_ms_per_s: r2(per("TaskDuration")), script_ms_per_s: r2(per("ScriptDuration")), runs: rs.length};
 	if (rs.some((r) => r.idleProcs)) {
-		const procPer = (k) => median(rs.map((r) => procCpu(k)({procs: r.idleProcs}) / (r.idleMs / 1000)).filter(Number.isFinite));
+		const procPer = (k?: string) => median(rs.map((r) => procCpu(k)({procs: r.idleProcs}) / ((r.idleMs as number) / 1000)).filter(Number.isFinite));
 		row.browser_ms_per_s = r2(procPer());
 		row.extension_ms_per_s = r2(procPer("extension"));
 	}
@@ -328,17 +437,17 @@ for (const page of PAGES) for (const cond of CONDS) {
 }
 
 // ---- DOM への重複アクセス(シム) ----
-const dom = [];
+const dom: DomOut[] = [];
 for (const page of PAGES) for (const cond of ALL_CONDS) {
 	const r = ROWS_OK(traceRows).find((x) => x.page === page && x.cond === cond);
 	if (!r?.page_?.trace) continue;
 	const t = r.page_.trace;
-	const owners = t.callers.map((c) => {
+	const owners: string[] = t.callers.map((c) => {
 		const s = c.split("/")[0];
 		// シムは CP Toolkit をそのまま注入するので、ソースマップとのずれはない
 		return s === "CpToolkit" ? owner(c.split(" < ").filter((f) => f.startsWith("CpToolkit/main")), 0) : s;
 	});
-	const perEl = new Map();
+	const perEl = new Map<string, Map<string, Record<string, number>>>();
 	let ops = 0;
 	for (const [key, n] of t.ops) {
 		const [el, c, op] = key.split("|");
@@ -346,9 +455,9 @@ for (const page of PAGES) for (const cond of ALL_CONDS) {
 		const kind = op.split(":")[0];
 		let e = perEl.get(el);
 		if (!e) perEl.set(el, e = new Map());
-		const o = e.get(owners[c]) ?? {};
+		const o: Record<string, number> = e.get(owners[Number(c)]) ?? {};
 		o[kind] = (o[kind] || 0) + n;
-		e.set(owners[c], o);
+		e.set(owners[Number(c)], o);
 	}
 	let repeated = 0;
 	for (const e of perEl.values()) for (const o of e.values()) for (const n of Object.values(o)) if (n > 1) repeated += n - 1;
@@ -368,7 +477,7 @@ for (const page of PAGES) for (const cond of ALL_CONDS) {
 }
 
 // ---- ページごとの実行本数と、導入の手間 ----
-const ran = [];
+const ran: RanOut[] = [];
 for (const page of PAGES) for (const cond of ALL_CONDS) {
 	if (cond === "A") continue;
 	const rs = ok.filter((r) => r.page === page && r.cond === cond);
@@ -399,9 +508,9 @@ const totals = {
 		extension_uss: bootTotals(perf1, procUss("extension"), SUM_CONDS),
 	} : {}),
 };
-const totalsOut = [];
+const totalsOut: TotalsOut[] = [];
 for (const [metric, t] of Object.entries(totals)) for (const c of SUM_CONDS) {
-	const row = {metric, cond: c, cond_name: COND_NAMES[c], value: r2(t.point[c]), ci_low: r2(ci(t.samples, (e) => e[c])[0]), ci_high: r2(ci(t.samples, (e) => e[c])[1]), pages: t.pages.length};
+	const row: TotalsOut = {metric, cond: c, cond_name: COND_NAMES[c], value: r2(t.point[c]), ci_low: r2(ci(t.samples, (e) => e[c])[0]), ci_high: r2(ci(t.samples, (e) => e[c])[1]), pages: t.pages.length};
 	const old = PAIRS[c];
 	if (old) {
 		const [lo, hi] = ci(t.samples, ratio(old, c));
@@ -414,18 +523,18 @@ for (const [metric, t] of Object.entries(totals)) for (const c of SUM_CONDS) {
 	totalsOut.push(row);
 }
 // DOM(シム)は1回ずつなので区間はない
-const domSum = (c, k) => dom.filter((r) => r.cond === c).reduce((s, r) => s + r[k], 0);
+const domSum = (c: string, k: keyof DomOut) => dom.filter((r) => r.cond === c).reduce((s, r) => s + (r[k] as number), 0);
 
 // ---- 本数を変えた比較(問題文のページと9ページの合計) ----
-const SWEEP = [["B_1", "C_1"], ["B_own", "C_own"], ["B_17", "C_17"], ["B_all", "C_eq"]].filter(([b]) => cpuRows.some((r) => r.cond === b));
+const SWEEP = ([["B_1", "C_1"], ["B_own", "C_own"], ["B_17", "C_17"], ["B_all", "C_eq"]] as Array<[string, string]>).filter(([b]) => cpuRows.some((r) => r.cond === b));
 const sweepTask = bootTotals(cpuRows, cpuTotal, SWEEP.flat(), ["task"]);
 const sweepTaskMgr = bootTotals(cpuRows, cpuManager, SWEEP.flat(), ["task"]);
 const sweepTaskMem = bootTotals(memRows, heapMb, SWEEP.flat(), ["task"]);
 const sweepAll = bootTotals(cpuRows, cpuTotal, SWEEP.flat());
 const sweepAllMgr = bootTotals(cpuRows, cpuManager, SWEEP.flat());
 const sweep = SWEEP.map(([b, c]) => {
-	const row = {legacy: b, toolkit: c, legacy_name: COND_NAMES[b], installs: conds[b].scripts.length};
-	for (const [k, t] of [["task_cpu", sweepTask], ["task_manager", sweepTaskMgr], ["task_heap", sweepTaskMem], ["all_cpu", sweepAll], ["all_manager", sweepAllMgr]]) {
+	const row: SweepOut = {legacy: b, toolkit: c, legacy_name: COND_NAMES[b], installs: conds[b].scripts.length, task_ran: null};
+	for (const [k, t] of [["task_cpu", sweepTask], ["task_manager", sweepTaskMgr], ["task_heap", sweepTaskMem], ["all_cpu", sweepAll], ["all_manager", sweepAllMgr]] as Array<[string, typeof sweepTask]>) {
 		row[`${k}_legacy`] = r2(t.point[b]);
 		row[`${k}_toolkit`] = r2(t.point[c]);
 		const [lo, hi] = ci(t.samples, ratio(b, c));
@@ -450,46 +559,47 @@ const tables = {
 for (const [name, rows] of Object.entries(tables)) writeFileSync(join(outDir, `${name}.json`), `${JSON.stringify(rows, null, "\t")}\n`);
 
 // ---- Markdown ----
-const f1 = (v) => (v === undefined || v === null || Number.isNaN(v) ? "—" : v.toFixed(1));
-const f2 = (v) => (v === undefined || v === null || Number.isNaN(v) ? "—" : v.toFixed(2));
-const f0 = (v) => (v === undefined || v === null || Number.isNaN(v) ? "—" : Math.round(v).toLocaleString("en-US"));
-const sgn = (v, f = f1) => (v > 0 ? "+" : "") + f(v);
-const pv = (v) => (!Number.isFinite(v) ? "" : v < 0.01 ? "< 0.01" : v.toFixed(2));
-const pc = (v) => (Number.isFinite(v) ? `${v > 0 ? "+" : ""}${Math.round(v * 100)}%` : "—");
-const pct = (n, o) => (o ? pc(n / o - 1) : "—");
+type Fmt = (v: N) => string;
+const f1: Fmt = (v) => (v === undefined || v === null || Number.isNaN(v) ? "—" : v.toFixed(1));
+const f2: Fmt = (v) => (v === undefined || v === null || Number.isNaN(v) ? "—" : v.toFixed(2));
+const f0: Fmt = (v) => (v === undefined || v === null || Number.isNaN(v) ? "—" : Math.round(v).toLocaleString("en-US"));
+const sgn = (v: N, f: Fmt = f1) => ((v as number) > 0 ? "+" : "") + f(v);
+const pv = (v: N) => (!Number.isFinite(v) ? "" : (v as number) < 0.01 ? "< 0.01" : (v as number).toFixed(2));
+const pc = (v: number) => (Number.isFinite(v) ? `${v > 0 ? "+" : ""}${Math.round(v * 100)}%` : "—");
+const pct = (n: number, o: number) => (o ? pc(n / o - 1) : "—");
 // 数値だけの列は右寄せ、それ以外は左寄せにする
 const NUMERIC = /^(|—|< 0\.01|[-+]?\d)/;
-const table = (head, rows) => [
+const table = (head: string[], rows: Array<Array<string | number>>) => [
 	`| ${head.join(" | ")} |`,
 	`|${head.map((_, i) => (i > 0 && rows.every((r) => NUMERIC.test(String(r[i] ?? ""))) ? "---:" : "---")).join("|")}|`,
 	...rows.map((r) => `| ${r.join(" | ")} |`),
 ].join("\n");
 const C4 = ["B_own", "C_own", "B_all", "C_eq"];
-const cell = (rows, page, cond, k, f = f1) => f(rows.find((r) => r.page === page && r.cond === cond)?.[k]);
-const tot = (metric, c) => totalsOut.find((r) => r.metric === metric && r.cond === c);
-const withCi = (metric, c, f, unit) => {
+const cell = <R extends BaseOut>(rows: R[], page: string, cond: string, k: keyof R, f: Fmt = f1) => f(rows.find((r) => r.page === page && r.cond === cond)?.[k] as N);
+const tot = (metric: string, c: string) => totalsOut.find((r) => r.metric === metric && r.cond === c);
+const withCi = (metric: string, c: string, f: Fmt, unit: string) => {
 	const r = tot(metric, c);
 	return r ? `${f(r.value)} ${unit}(${f(r.ci_low)}〜${f(r.ci_high)})` : "—";
 };
 // 旧スクリプトの値が 0 に近いか負の指標(レイアウトなど)では割合に意味がないので、差を主にし、割合は旧スクリプトの値の
 // 区間が 0 より大きいときだけ添える
-const diffCi = (diff, lo, hi, f, unit, change, oldLow) => `${sgn(diff, f)} ${unit}(${sgn(lo, f)}〜${sgn(hi, f)})${oldLow > 0 ? `、${pc(change)}` : ""}`;
-const changeCi = (metric, c, f, unit) => {
+const diffCi = (diff: number, lo: number, hi: number, f: Fmt, unit: string, change: number, oldLow: number) => `${sgn(diff, f)} ${unit}(${sgn(lo, f)}〜${sgn(hi, f)})${oldLow > 0 ? `、${pc(change)}` : ""}`;
+const changeCi = (metric: string, c: string, f: Fmt, unit: string) => {
 	const r = tot(metric, c);
 	if (r?.diff === undefined || !Number.isFinite(r.diff)) return "—";
-	return diffCi(r.diff, r.diff_ci_low, r.diff_ci_high, f, unit, r.change, tot(metric, PAIRS[c]).ci_low);
+	return diffCi(r.diff, r.diff_ci_low as number, r.diff_ci_high as number, f, unit, r.change as number, (tot(metric, PAIRS[c]) as TotalsOut).ci_low);
 };
 
-const sweepDiff = (r, k, f, unit) => diffCi(r[`${k}_diff`], r[`${k}_diff_ci`][0], r[`${k}_diff_ci`][1], f, unit, r[`${k}_change`], r[`${k}_legacy_ci_low`]);
+const sweepDiff = (r: SweepOut, k: string, f: Fmt, unit: string) => diffCi(r[`${k}_diff`], r[`${k}_diff_ci`][0], r[`${k}_diff_ci`][1], f, unit, r[`${k}_change`], r[`${k}_legacy_ci_low`]);
 
-const heavy = tmCpu.filter((r) => r.cond === "C_eq").map((r) => ({page: r.page, c: r.overhead_ms, b: tmCpu.find((x) => x.page === r.page && x.cond === "B_all").overhead_ms, p: r.p_vs_old}));
+const heavy = tmCpu.filter((r) => r.cond === "C_eq").map((r) => ({page: r.page, c: r.overhead_ms as number, b: (tmCpu.find((x) => x.page === r.page && x.cond === "B_all") as CpuOut).overhead_ms as number, p: r.p_vs_old as number}));
 const better = heavy.filter((h) => h.p !== null && h.p < 0.05 && h.c < h.b).map((h) => `${PAGE_NAMES[h.page]}(${f1(h.b)} → ${f1(h.c)} ms)`);
 const worse = heavy.filter((h) => h.p !== null && h.p < 0.05 && h.c > h.b).map((h) => `${PAGE_NAMES[h.page]}(${f1(h.b)} → ${f1(h.c)} ms)`);
-const runsOf = (rows) => {
+const runsOf = (rows: Array<{runs: number}>) => {
 	const n = rows.map((r) => r.runs);
 	return n.length ? `${Math.min(...n)}${Math.min(...n) === Math.max(...n) ? "" : `〜${Math.max(...n)}`}` : "—";
 };
-const SUMMARY_ROWS = [
+const SUMMARY_ROWS: Array<[string, string, Fmt, string]> = [
 	["CPU 時間(Tampermonkey 自身 + UserScript)", "cpu", f1, "ms"],
 	["うち Tampermonkey 自身", "manager", f1, "ms"],
 	["CPU プロファイル全体((program)・GC を含む)", "cpu_all", f1, "ms"],
@@ -497,15 +607,15 @@ const SUMMARY_ROWS = [
 	["ページ全体の処理時間(TaskDuration)", "task1", f1, "ms"],
 	["レイアウトとスタイルの再計算(CPU 等倍)", "ls1", f1, "ms"],
 	["レイアウトとスタイルの再計算(CPU 4倍遅く)", "ls4", f1, "ms"],
-	...(hasProcs ? [
+	...(hasProcs ? ([
 		["取得できたブラウザプロセスの CPU 時間", "browser_cpu", f1, "ms"],
 		["うち拡張のプロセス(Tampermonkey のバックグラウンド)", "extension_cpu", f1, "ms"],
 		["ブラウザ全体の固有メモリ(USS)", "browser_uss", f1, "MB"],
 		["うち拡張のプロセス", "extension_uss", f1, "MB"],
-	] : []),
+	] as Array<[string, string, Fmt, string]>) : []),
 ];
-const DOM_ROWS = [["DOM 操作", "ops"], ["同じ操作の繰り返し", "repeated"], ["複数のスクリプトや機能が触った要素", "shared"], ["DOM の検索の回数", "queries"], ["querySelectorAll が調べた要素の数", "qsa_nodes"], ["強制レイアウトの疑い", "forced"]];
-const totalRuns = (rows) => runsOf(rows);
+const DOM_ROWS: Array<[string, keyof DomOut]> = [["DOM 操作", "ops"], ["同じ操作の繰り返し", "repeated"], ["複数のスクリプトや機能が触った要素", "shared"], ["DOM の検索の回数", "queries"], ["querySelectorAll が調べた要素の数", "qsa_nodes"], ["強制レイアウトの疑い", "forced"]];
+const totalRuns = (rows: Array<{runs: number}>) => runsOf(rows);
 
 const md = `# CP Toolkit ${VERSION} の性能
 
@@ -552,7 +662,7 @@ ${table(["", ...C4.map((c) => COND_NAMES[c]), `変化(${COND_NAMES.C_eq})`], DOM
 | ${COND_NAMES.B_1}、${COND_NAMES.B_17} | 本数を変えた比較(5 節)だけに使う旧スクリプトの組 |
 | ${COND_NAMES.C_1}、${COND_NAMES.C_17} | それぞれに対応する機能だけを ON にした CP Toolkit |
 
-${COND_NAMES.C_eq}で ON にした機能は ${conds.C_eq.features.join("、")} です。旧スクリプトの版は [legacy.lock.json](../legacy.lock.json) にあります。${conds.B_all.excluded.length ? `\n\nこの版には対応する機能がないので、次の旧スクリプトは比較から外しました: ${conds.B_all.excluded.join("、")}` : ""}
+${COND_NAMES.C_eq}で ON にした機能は ${(conds.C_eq.features as string[]).join("、")} です。旧スクリプトの版は [legacy.lock.json](../legacy.lock.json) にあります。${(conds.B_all.excluded as string[]).length ? `\n\nこの版には対応する機能がないので、次の旧スクリプトは比較から外しました: ${(conds.B_all.excluded as string[]).join("、")}` : ""}
 
 計測の順番は、1巡ごとにページの順番とページの中の条件の順番を無作為にしました(乱数の種は固定)。
 
@@ -560,7 +670,7 @@ ${COND_NAMES.C_eq}で ON にした機能は ${conds.C_eq.features.join("、")} �
 
 ${table(["条件", "インストールする UserScript", "外部ライブラリの @require"], install.filter((r) => ["B_own", "C_own", "B_all", "C_eq"].includes(r.cond)).map((r) => [r.cond_name, `${r.installs}本`, `${r.requires}件`]))}
 
-${COND_NAMES.B_all}の @require: ${install.find((r) => r.cond === "B_all").require_urls.map((u) => `\`${u.replace(/^https:\/\//, "")}\``).join("、") || "なし"}
+${COND_NAMES.B_all}の @require: ${(install.find((r) => r.cond === "B_all") as {require_urls: string[]}).require_urls.map((u) => `\`${u.replace(/^https:\/\//, "")}\``).join("、") || "なし"}
 
 ### 2.2 ページごとに動いたスクリプトの本数
 
@@ -581,7 +691,7 @@ ${table(["ページ", ...C4.map((c) => COND_NAMES[c]), `p(${COND_NAMES.B_own}と
 
 上の表のうち、Tampermonkey 自身(スクリプトの注入、GM API の準備など)の時間の、スクリプトなしとの差です(ms)。
 
-${table(["ページ", ...C4.map((c) => COND_NAMES[c])], [...PAGES.map((p) => [PAGE_NAMES[p], ...C4.map((c) => cell(tmCpu, p, c, "manager_overhead_ms"))]), [pageCount + "ページの合計", ...C4.map((c) => f1(tmCpu.filter((r) => r.cond === c).reduce((s, r) => s + r.manager_overhead_ms, 0)))]])}
+${table(["ページ", ...C4.map((c) => COND_NAMES[c])], [...PAGES.map((p) => [PAGE_NAMES[p], ...C4.map((c) => cell(tmCpu, p, c, "manager_overhead_ms"))]), [pageCount + "ページの合計", ...C4.map((c) => f1(tmCpu.filter((r) => r.cond === c).reduce((s, r) => s + (r.manager_overhead_ms as number), 0)))]])}
 
 ### 3.2 プロファイル全体
 
@@ -594,8 +704,8 @@ ${table(["ページ", ...C4.map((c) => COND_NAMES[c]), `p(${COND_NAMES.B_all}と
 問題文と解説一覧で、旧スクリプトはスクリプトごと、CP Toolkit はソースマップで機能ごとに分けた時間です(ms)。「Tampermonkey 自身」はスクリプトなしとの差です。
 
 ${["task", "editorial"].map((page) => `**${PAGE_NAMES[page]}**\n\n${table([COND_NAMES.B_all, "ms", "CP Toolkit(機能)", "ms"], (() => {
-	const o = cpuBreakdown.filter((r) => r.page === page && r.cond === "B_all").sort((a, b) => b.ms - a.ms);
-	const n = cpuBreakdown.filter((r) => r.page === page && r.cond === "C_eq").sort((a, b) => b.ms - a.ms);
+	const o = cpuBreakdown.filter((r) => r.page === page && r.cond === "B_all").sort((a, b) => (b.ms as number) - (a.ms as number));
+	const n = cpuBreakdown.filter((r) => r.page === page && r.cond === "C_eq").sort((a, b) => (b.ms as number) - (a.ms as number));
 	return Array.from({length: Math.max(o.length, n.length)}, (_, i) => [o[i]?.part ?? "", o[i] ? f1(o[i].ms) : "", n[i]?.part ?? "", n[i] ? f1(n[i].ms) : ""]);
 })())}`).join("\n\n")}
 
@@ -610,8 +720,8 @@ ${table(["ページ", ...C4.map((c) => COND_NAMES[c]), `p(${COND_NAMES.B_own}と
 サンプリングヒーププロファイラ(1KB 間隔)で、GC 後も残ったオブジェクトを確保したスクリプトや機能に割り当てた値です(KB)。DOM の生成などブラウザ内部の確保は含みません。
 
 ${table([COND_NAMES.B_all, "KB", "CP Toolkit(機能)", "KB"], (() => {
-	const o = memBreakdown.filter((r) => r.cond === "B_all").sort((a, b) => b.kb - a.kb);
-	const n = memBreakdown.filter((r) => r.cond === "C_eq").sort((a, b) => b.kb - a.kb);
+	const o = memBreakdown.filter((r) => r.cond === "B_all").sort((a, b) => (b.kb as number) - (a.kb as number));
+	const n = memBreakdown.filter((r) => r.cond === "C_eq").sort((a, b) => (b.kb as number) - (a.kb as number));
 	return Array.from({length: Math.max(o.length, n.length)}, (_, i) => [o[i]?.part ?? "", o[i] ? f1(o[i].kb) : "", n[i]?.part ?? "", n[i] ? f1(n[i].kb) : ""]);
 })())}
 
