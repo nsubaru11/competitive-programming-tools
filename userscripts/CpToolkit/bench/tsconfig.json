@@ -1,0 +1,20 @@
+{
+	"extends": "../../../tsconfig.base.json",
+	"compilerOptions": {
+		"lib": [
+			"ES2023",
+			"DOM"
+		],
+		"types": [
+			"bun-types"
+		],
+		"allowImportingTsExtensions": true
+	},
+	"include": [
+		"harness/**/*.ts"
+	],
+	"exclude": [
+		"node_modules",
+		".work"
+	]
+}
