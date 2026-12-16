@@ -8,6 +8,8 @@ import {gearIcon} from "@ui/icon/gear";
 import barCss from "./language-bar.css" with {type: "text"};
 import css from "./language-buttons.css" with {type: "text"};
 
+const AOJ_LANGUAGE = "language-buttons:last:aoj";
+
 /**
  * 言語欄の列は狭く、ボタンが1つずつ縦に並ぶので、フォームの行の右端(エディタの右端)まで広げる。
  * 行の幅は画面の大きさで変わるので、変わるたびに測り直す。
@@ -39,6 +41,12 @@ export const languageButtons = defineFeature({
 		// サイトは #select-lang の直下の div を問題の切り替えで隠すので、span に入れる
 		const bar = h("span", {className: "cp-language-bar"});
 		let picker: LanguagePicker | null = null;
+		let previous: string | null = null;
+		const remember = (id: string): void => {
+			if (judge?.id !== "aoj") return;
+			previous = id;
+			state.set(AOJ_LANGUAGE, id);
+		};
 
 		/** 問題を切り替えると選択欄も変わるので、そのたびに作り直す。 */
 		const render = (): void => {
@@ -49,7 +57,11 @@ export const languageButtons = defineFeature({
 				type: "button",
 				className: `btn btn-sm ${id === currentId ? "btn-success" : "btn-default"} ${PAGE_BUTTON_CLASS}`,
 				textContent: label,
-				onclick: () => picker?.select(id),
+				onclick: () => {
+					picker?.select(id);
+					// 直後に再読み込みしても残るよう、画面の描き直しを待たずに保存する。
+					remember(id);
+				},
 			})), configButton);
 		};
 
@@ -110,6 +122,7 @@ export const languageButtons = defineFeature({
 		context.watchLanguagePicker((found) => {
 			picker = found;
 			const moved = !bar.isConnected || found.anchor !== anchor;
+			if (found.anchor !== anchor) previous = null;
 			anchor = found.anchor;
 			if (moved) {
 				const element = found.anchor as Element;
@@ -117,10 +130,18 @@ export const languageButtons = defineFeature({
 				else element.after(bar);
 			}
 			// 画面の変化のたびに呼ばれるので、中身が変わるときだけ作り直す
-			const next = JSON.stringify([found.selectedId(), found.languages().map(({id}) => id)]);
+			const current = found.selectedId();
+			const ids = found.languages().map(({id}) => id);
+			const next = JSON.stringify([current, ids]);
 			if (!moved && next === shown) return;
 			shown = next;
 			render();
+			// AOJ の初期表示で保存値を上書きしない。選択欄ができたときに一度だけ復元する。
+			if (judge?.id !== "aoj" || !current || current === previous) return;
+			if (previous !== null) return remember(current);
+			const saved = state.get(AOJ_LANGUAGE);
+			previous = typeof saved === "string" && ids.includes(saved) ? saved : current;
+			if (previous !== current) found.select(previous);
 		});
 	},
 });

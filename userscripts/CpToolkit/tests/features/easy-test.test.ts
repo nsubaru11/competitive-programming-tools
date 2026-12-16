@@ -307,7 +307,9 @@ describe("easyTest", () => {
 				return {status: "OK", input, output: input};
 			});
 			button("Test All Samples")?.click();
+			expect(row()?.querySelector(".cp-et-label")?.textContent).toBe("WJ");
 			button("テストを中止")?.click();
+			expect(row()).toBeNull();
 			await wait(30);
 			expect(runs).toBe(0);
 			expect(row()).toBeNull();
@@ -614,6 +616,56 @@ describe("easyTest", () => {
 		expect(allowable.disabled).toBe(false);
 	});
 
+	test("前回の AC より上にすぐ待ち行を出し、サンプル取得中に閉じたら提出しない", async () => {
+		const site = createSite();
+		const samples = mock(site.samples);
+		const run = mock(echo);
+		await start({...site, samples}, run);
+		button("Test All Samples")?.click();
+		await wait();
+		const previous = row();
+		expect(previous?.dataset.tone).toBe("success");
+		const gate = Promise.withResolvers<readonly SampleCase[]>();
+		samples.mockReturnValueOnce(gate.promise);
+		button("Test & Submit")?.click();
+		const pending = row();
+		expect(pending?.nextElementSibling).toBe(previous);
+		expect(pending?.dataset.tone).toBeUndefined();
+		expect([...pending!.querySelectorAll(".cp-et-label")].map(label => label.textContent)).toEqual(["WJ", "WJ"]);
+		await wait();
+		pending?.querySelector<HTMLElement>(".cp-et-close")?.click();
+		gate.resolve(await site.samples());
+		await wait();
+		expect(row()).toBe(previous);
+		expect(run).toHaveBeenCalledTimes(2);
+		expect(site.submit).not.toHaveBeenCalled();
+	});
+
+	test("実行前から入出力例の数だけ WJ を並べ、再取得した件数で判定する", async () => {
+		const site = createSite();
+		const samples = mock(site.samples);
+		await start({...site, samples}, echo);
+		samples.mockResolvedValueOnce((await site.samples()).slice(0, 1));
+		button("Test All Samples")?.click();
+		// 1つ目の例には Run が2か所あるが、例は全部で2件。
+		expect(row()?.querySelectorAll(".cp-et-label")).toHaveLength(2);
+		expect(row()?.querySelector(".cp-et-progress-bar")?.textContent).toBe("0 / 2");
+		await wait();
+		expect(row()?.querySelectorAll(".cp-et-label")).toHaveLength(1);
+		expect(row()?.querySelector(".cp-et-progress-bar")?.textContent).toBe("1 / 1");
+	});
+
+	test("別の問題に移って件数が不明な間は WJ の代わりに待機中と表示する", async () => {
+		let task = "A";
+		await start(createSite({taskUri: () => task}), echo);
+		task = "B";
+		button("Test All Samples")?.click();
+		expect(row()?.textContent).toContain("待機中");
+		expect(row()?.querySelectorAll(".cp-et-label")).toHaveLength(0);
+		await wait();
+		expect(row()?.querySelectorAll(".cp-et-label")).toHaveLength(2);
+	});
+
 	test("行に進捗を表示し、閉じると結果のタブも閉じる", async () => {
 		let finish: () => void = () => undefined;
 		const gate = new Promise<void>((resolve) => {
@@ -656,7 +708,7 @@ describe("easyTest", () => {
 		expect([...heading.children].map(({textContent}) => textContent)).toEqual(["Copy", "Run"]);
 	});
 
-	test("サンプルの Run は結果が出てから開く", async () => {
+	test("サンプルの Run は押した時点で結果を開き、同じタブに判定を出す", async () => {
 		let finish: () => void = () => undefined;
 		const gate = new Promise<void>((resolve) => {
 			finish = resolve;
@@ -666,10 +718,14 @@ describe("easyTest", () => {
 			return {status: "OK", input, output: input};
 		});
 		button("Run")?.click();
+		expect(dockOpen()).toBe("true");
+		expect(activeTab()).toBe("#1 Sample 1");
+		const verdict = dock()?.querySelector(".result-stats td");
+		expect(verdict?.textContent).toBe("");
 		await wait();
-		expect(dockOpen()).toBe("false");
 		finish();
 		await wait();
+		expect(verdict?.textContent).toBe("AC");
 		expect(dockOpen()).toBe("true");
 		expect(activeTab()).toBe("#1 Sample 1");
 	});

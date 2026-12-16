@@ -13,6 +13,14 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 ## 3.x
 
+### 3.6.1
+
+2026-12-16
+
+- With Language switch buttons enabled, AOJ now keeps your selected submission language across reloads. Easy Test+ also updates the runner when you switch languages.
+- Fixed an issue that prevented Easy Test+ from running samples shown in the problem statement when it could not retrieve them from the AOJ API.
+- Easy Test+ now shows a pending result as soon as you start a test. When you run all samples and the sample count is known, it shows one “WJ” label per sample.
+
 ### 3.6.0
 
 2026-12-15

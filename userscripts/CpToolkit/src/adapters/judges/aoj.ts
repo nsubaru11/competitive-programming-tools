@@ -1,6 +1,7 @@
 import {safeJsonParse} from "@atcoder-tools/shared";
 import type {JudgeMounts, SampleBlockRef, SampleCase} from "@application/ports/judge-site";
 import type {HttpClient} from "@application/ports/services";
+import {watchDomChanges} from "@adapters/page/dom-changes";
 import {type AceEditor, pageGlobals} from "@adapters/page/globals";
 import {headingText, nextPre, samplesAfter, SinglePageSite} from "./single-page-site";
 
@@ -96,6 +97,19 @@ export class AojSite extends SinglePageSite {
 		return value ? {id: value, label: LANGUAGE_LABELS[value] ?? value} : null;
 	}
 
+	override onLanguageChange(listener: () => void): void {
+		let previous = this.selectedLanguage()?.id;
+		const check = (): void => {
+			const current = this.selectedLanguage()?.id;
+			if (current === previous) return;
+			previous = current;
+			if (current) listener();
+		};
+		super.onLanguageChange(check);
+		// ボタンでの切り替えや再読み込み時の復元では、選択肢のクリックが発生しない。
+		watchDomChanges(check);
+	}
+
 	protected viewElements(): readonly unknown[] {
 		const footer = document.querySelector(FOOTER);
 		return footer ? [location.pathname, footer, ...sampleHeadings()] : [];
@@ -113,11 +127,11 @@ export class AojSite extends SinglePageSite {
 		aojSubmitButton()?.click();
 	}
 
-	/** API の入出力例を使う。API に無い問題(新しめの JAG など)は、問題文から読む。 */
+	/** API に入出力例がないときや取得に失敗したときは、問題文から読む。 */
 	async samples(): Promise<readonly SampleCase[]> {
 		const problemId = PROBLEM_ID_PATTERN.exec(location.pathname)?.[1];
 		if (!problemId) return [];
-		const samples = await this.fetchSamples(problemId);
+		const samples = await this.fetchSamples(problemId).catch(() => []);
 		const headings = sampleHeadings();
 		if (samples.length === 0) return samplesAfter(headings, outputAfter);
 		return samples.map((sample, index) => {
