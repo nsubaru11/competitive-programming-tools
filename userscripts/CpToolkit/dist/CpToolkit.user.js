@@ -16005,10 +16005,12 @@ ${tooltip_default}`,
 		};
 	}
 
-	function createResultRow(closeLabel, onClose) {
+	function createResultRow(knownCount, translate, onClose) {
 		const time = h("div", {className: "cp-et-time", textContent: new Date().toTimeString().slice(0, 8)});
-		const bar = h("div", {className: "cp-et-progress-bar"});
-		const waiting = h("span", {className: "cp-et-label", textContent: "WJ"});
+		const bar = h("div", {className: "cp-et-progress-bar", textContent: knownCount ? `0 / ${knownCount}` : ""});
+		const waiting = h("span");
+		if (!knownCount) waiting.textContent = translate("status.pending");
+		for (let i = 0; i < knownCount; i++) waiting.append(h("span", {className: "cp-et-label", textContent: "WJ"}));
 		const element = h(
 			"div",
 			{className: "cp-et-row"},
@@ -16016,7 +16018,7 @@ ${tooltip_default}`,
 				type: "button",
 				className: "cp-et-close",
 				textContent: "×",
-				ariaLabel: closeLabel,
+				ariaLabel: translate("settings.close"),
 				onclick() {
 					element.remove();
 					onClose();
@@ -16167,6 +16169,7 @@ ${tooltip_default}`,
 			show: (candidates, selected, state) => this.showEnvironment(candidates, selected, state),
 		};
 		task = "";
+		sampleCount;
 		activeRuns = 0;
 		currentRunner = "";
 		site;
@@ -16501,13 +16504,17 @@ ${tooltip_default}`,
 			if (!result) output.tab.close();
 		}
 
-		readSamples() {
-			return this.site.samples().catch(() => []);
+		async readSamples() {
+			const task = this.site.taskUri();
+			const samples = await this.site.samples().catch(() => []);
+			if (task === this.site.taskUri()) this.sampleCount = {task, count: samples.length};
+			return samples;
 		}
 
 		async runSamples(batch, withdraw, beforeSubmit) {
 			const executions = [];
-			const row = createResultRow(this.context.translate("settings.close"), () => {
+			const count = this.sampleCount?.task === this.site.taskUri() ? this.sampleCount.count : 0;
+			const row = createResultRow(count, this.context.translate, () => {
 				batch.stop();
 				for (const {tab} of executions) tab.close();
 				withdraw?.();

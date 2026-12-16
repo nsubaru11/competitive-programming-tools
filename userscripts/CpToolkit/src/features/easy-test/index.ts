@@ -54,6 +54,8 @@ class EasyTest {
 		show: (candidates, selected, state) => this.showEnvironment(candidates, selected, state),
 	};
 	private task = "";
+	/** 準備中の表示だけに使い、実行する入出力例は毎回読み直す。 */
+	private sampleCount?: {task: string; count: number};
 	/** 準備中または判定中の操作数。重ねて実行したときは最後の操作が終わってから許容誤差の欄を戻す。 */
 	private activeRuns = 0;
 	private currentRunner = "";
@@ -324,14 +326,18 @@ class EasyTest {
 		if (!result) output.tab.close();
 	}
 
-	private readSamples(): Promise<readonly SampleCase[]> {
-		return this.site.samples().catch(() => []);
+	private async readSamples(): Promise<readonly SampleCase[]> {
+		const task = this.site.taskUri();
+		const samples = await this.site.samples().catch(() => []);
+		if (task === this.site.taskUri()) this.sampleCount = {task, count: samples.length};
+		return samples;
 	}
 
 	/** 実行環境やサンプルの取得を待つ間も、今回の行を先頭に表示する。 */
 	private async runSamples(batch: SampleBatch, withdraw?: () => void, beforeSubmit?: (snapshot: RunSnapshot) => Promise<boolean>): Promise<boolean> {
 		const executions: Execution[] = [];
-		const row = createResultRow(this.context.translate("settings.close"), () => {
+		const count = this.sampleCount?.task === this.site.taskUri() ? this.sampleCount.count : 0;
+		const row = createResultRow(count, this.context.translate, () => {
 			batch.stop();
 			for (const {tab} of executions) tab.close();
 			withdraw?.();

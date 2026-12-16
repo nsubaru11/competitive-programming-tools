@@ -102,10 +102,12 @@ export type ResultRow = {
 };
 
 /** 同時に実行したサンプルの進捗をまとめて表示する行を作る。 */
-export function createResultRow(closeLabel: string, onClose: () => void): ResultRow {
+export function createResultRow(knownCount: number, translate: Translate, onClose: () => void): ResultRow {
 	const time = h("div", {className: "cp-et-time", textContent: new Date().toTimeString().slice(0, 8)});
-	const bar = h("div", {className: "cp-et-progress-bar"});
-	const waiting = h("span", {className: "cp-et-label", textContent: "WJ"});
+	const bar = h("div", {className: "cp-et-progress-bar", textContent: knownCount ? `0 / ${knownCount}` : ""});
+	const waiting = h("span");
+	if (!knownCount) waiting.textContent = translate("status.pending");
+	for (let i = 0; i < knownCount; i++) waiting.append(h("span", {className: "cp-et-label", textContent: "WJ"}));
 	const element = h(
 		"div",
 		{className: "cp-et-row"},
@@ -113,7 +115,7 @@ export function createResultRow(closeLabel: string, onClose: () => void): Result
 			type: "button",
 			className: "cp-et-close",
 			textContent: "×",
-			ariaLabel: closeLabel,
+			ariaLabel: translate("settings.close"),
 			onclick() {
 				element.remove();
 				onClose();
