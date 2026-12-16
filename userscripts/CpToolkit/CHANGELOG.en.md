@@ -13,6 +13,12 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 ## 3.x
 
+### 3.6.1
+
+2026-12-16
+
+- Fixed an issue that prevented Easy Test+ from running samples shown in the problem statement when it could not retrieve them from the AOJ API.
+
 ### 3.6.0
 
 2026-12-15

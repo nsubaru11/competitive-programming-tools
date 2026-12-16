@@ -2,7 +2,7 @@
 // @name           CP Toolkit
 // @name:en        CP Toolkit
 // @namespace      https://github.com/nsubaru11
-// @version        3.6.0
+// @version        3.6.1
 // @description    入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
 // @description:en 34 individually configurable features for competitive programming, primarily on AtCoder, including side-by-side samples, verdict notifications and a Tasks dropdown.
 // @description:ja 入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
@@ -9375,7 +9375,7 @@ ${reason}`
 		async samples() {
 			const problemId = PROBLEM_ID_PATTERN.exec(location.pathname)?.[1];
 			if (!problemId) return [];
-			const samples = await this.fetchSamples(problemId);
+			const samples = await this.fetchSamples(problemId).catch(() => []);
 			const headings = sampleHeadings();
 			if (samples.length === 0) return samplesAfter(headings, outputAfter);
 			return samples.map((sample, index) => {

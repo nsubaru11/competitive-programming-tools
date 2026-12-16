@@ -113,11 +113,11 @@ export class AojSite extends SinglePageSite {
 		aojSubmitButton()?.click();
 	}
 
-	/** API の入出力例を使う。API に無い問題(新しめの JAG など)は、問題文から読む。 */
+	/** API に入出力例がないときや取得に失敗したときは、問題文から読む。 */
 	async samples(): Promise<readonly SampleCase[]> {
 		const problemId = PROBLEM_ID_PATTERN.exec(location.pathname)?.[1];
 		if (!problemId) return [];
-		const samples = await this.fetchSamples(problemId);
+		const samples = await this.fetchSamples(problemId).catch(() => []);
 		const headings = sampleHeadings();
 		if (samples.length === 0) return samplesAfter(headings, outputAfter);
 		return samples.map((sample, index) => {

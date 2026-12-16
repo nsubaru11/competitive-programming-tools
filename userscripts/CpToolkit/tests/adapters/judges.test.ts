@@ -366,6 +366,39 @@ describe("AOJ", () => {
 		expect(samples[0]?.anchors).toEqual([document.querySelector("h2")!]);
 	});
 
+	test("API が 404 なら、Copy ボタンのある講座の入出力例を読む", async () => {
+		history.replaceState(null, "", "/courses/lesson/9/INFO1/4/INFO1_04_B");
+		document.body.innerHTML = `<div class="problemBody"><h2>入出力例</h2>
+			<h3>入力例1<button>Copy</button></h3><pre>1</pre>
+			<h3>出力例1<button>Copy</button></h3><pre>Yes</pre></div>`;
+		const http = new FakeHttpClient(() => ({status: 404, text: JSON.stringify([{serial: 1, in: "2", out: "No"}])}));
+		const site = new AojSite(http);
+		expect(await site.samples()).toMatchObject([{input: "1", output: "Yes", anchors: [document.querySelector("h3")!]}]);
+	});
+
+	test("通信に失敗したら問題文から読み、次は API から取り直す", async () => {
+		history.replaceState(null, "", "/challenges/sources/volumes/0001");
+		document.body.innerHTML = page;
+		let offline = true;
+		const http = new FakeHttpClient(() => {
+			if (offline) throw new Error("offline");
+			return {status: 200, text: JSON.stringify([{serial: 1, in: "3", out: "27"}])};
+		});
+		const site = new AojSite(http);
+		expect(await site.samples()).toMatchObject([{input: "2", output: "8"}]);
+		offline = false;
+		expect(await site.samples()).toMatchObject([{input: "3", output: "27"}]);
+	});
+
+	test("API の応答が配列でなければ問題文から読み、入出力例が無ければ空を返す", async () => {
+		history.replaceState(null, "", "/courses/lesson/2/ITP1/1/ITP1_1_A");
+		document.body.innerHTML = `<div class="problemBody"><h2>Sample Input</h2><pre></pre><h2>Sample Output</h2><pre>Hello World</pre></div>`;
+		const site = new AojSite(new FakeHttpClient(() => ({status: 200, text: "{}"})));
+		expect(await site.samples()).toMatchObject([{input: "", output: "Hello World"}]);
+		document.body.innerHTML = "";
+		expect(await site.samples()).toEqual([]);
+	});
+
 	test("API に入出力例が無ければ、問題文の見出しの後の pre から読む", async () => {
 		history.replaceState(null, "", "/challenges/sources/JAG/Prelim/2880");
 		document.body.innerHTML = `<div class="problemBody"><h2>サンプル</h2><h3>サンプル入力 1</h3><pre>1</pre><h3>サンプル出力 1</h3><pre>Yes</pre>
