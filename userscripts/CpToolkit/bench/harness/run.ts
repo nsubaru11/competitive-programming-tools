@@ -38,7 +38,7 @@ if (args.resume && !args.id) throw new Error("--resume には前回の --id が�
 const id = args.id ?? new Date().toISOString().replace(/[:.]/g, "-");
 if (!/^[\w-]{1,90}$/.test(id)) throw new Error("計測 ID は90文字までの英数字、_、- で指定してください");
 
-const git = (...params) => execFileSync("git", ["-C", BENCH, ...params], {encoding: "utf8"}).trim();
+const git = (...params: string[]) => execFileSync("git", ["-C", BENCH, ...params], {encoding: "utf8"}).trim();
 const ref = git("rev-parse", "--verify", "--end-of-options", (positionals[0] ?? "HEAD") + "^{commit}");
 const before = args.before ? git("rev-parse", "--verify", "--end-of-options", args.before + "^{commit}") : null;
 const steps = makePlan(profile, args.pages?.split(","), repeats, {before: Boolean(before)});
@@ -67,7 +67,7 @@ let lock;
 try {
 	lock = openSync(lockPath, "wx");
 } catch (error) {
-	if (error.code === "EEXIST") throw new Error("同じ ID の計測が実行中です: " + lockPath);
+	if ((error as NodeJS.ErrnoException).code === "EEXIST") throw new Error("同じ ID の計測が実行中です: " + lockPath);
 	throw error;
 }
 writeFileSync(lock, String(process.pid));
@@ -76,7 +76,7 @@ process.on("exit", () => unlinkSync(lockPath));
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(signal === "SIGINT" ? 130 : 143));
 const stateFile = join(out, "run.json");
 const extension = join(WORK, "tm-ext");
-const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
+const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 if (args.resume ? !existsSync(stateFile) : existsSync(out)) {
 	throw new Error(args.resume ? "再開できる計測記録がありません" : "出力先は使用済みです。別の --id を指定してください");
 }
@@ -86,9 +86,9 @@ const playwright = require("playwright/package.json").version;
 const executable = require("playwright").chromium.executablePath();
 if (!existsSync(executable)) throw new Error("Chromium が見つかりません。setup.sh を確認してください");
 
-function hashDirectory(directory) {
+function hashDirectory(directory: string): string {
 	const hash = createHash("sha256");
-	const visit = (folder, prefix) => {
+	const visit = (folder: string, prefix: string): void => {
 		for (const entry of readdirSync(folder, {withFileTypes: true}).sort((a, b) => a.name.localeCompare(b.name))) {
 			const path = join(folder, entry.name);
 			const name = prefix + entry.name;
@@ -100,7 +100,7 @@ function hashDirectory(directory) {
 	return hash.digest("hex");
 }
 const bun = execFileSync("bun", ["--version"], {encoding: "utf8"}).trim();
-const pinnedBun = (commit) => {
+const pinnedBun = (commit: string) => {
 	const pin = JSON.parse(git("show", commit + ":package.json")).packageManager;
 	if (pin && pin !== "bun@" + bun) throw new Error(commit + " のビルドには " + pin + " が必要です。現在: bun@" + bun);
 };
@@ -131,8 +131,8 @@ const env = {
 	BENCH_BEFORE_DIR: before ? beforePath : "", BENCH_VERSION: version, BENCH_PROFILE: profile, BENCH_RUN_FILE: stateFile,
 	BENCH_EQUIVALENT_DIR: comparison ? independent : "",
 };
-const run = (entry, ...params) => execFileSync(process.execPath, [join(BENCH, "harness", entry), ...params], {env, stdio: "inherit"});
-function prepare(commit, output) {
+const run = (entry: string, ...params: string[]) => execFileSync(process.execPath, [join(BENCH, "harness", entry), ...params], {env, stdio: "inherit"});
+function prepare(commit: string, output: string): void {
 	const src = join(WORK, "src", commit);
 	if (!existsSync(src)) {
 		mkdirSync(join(WORK, "src"), {recursive: true});

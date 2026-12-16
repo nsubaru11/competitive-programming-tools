@@ -19,8 +19,10 @@ import {buildInitScript} from "./inject.ts";
 import {PAGES, PUBLIC_PAGES} from "./pages.ts";
 import {resultsDir} from "./paths.ts";
 import {join} from "node:path";
+import type {CDPSession} from "playwright";
+import type {CallFrame, CpuProfile, HeapNode, TrialRow} from "./types.ts";
 
-const {chromium} = createRequire(import.meta.url)("playwright");
+const {chromium} = createRequire(import.meta.url)("playwright") as typeof import("playwright");
 
 const {values: args} = parseArgs({
 	options: {
@@ -39,7 +41,7 @@ const throttle = Number(args.throttle);
 const pageKeys = args.pages.split(",");
 const condKeys = args.conds.split(",");
 const conditions = loadConditions({analysisBuild: ["trace", "profile", "memory"].includes(mode)
-	&& ["full", "equivalent-full"].includes(process.env.BENCH_PROFILE)});
+	&& ["full", "equivalent-full"].includes(process.env.BENCH_PROFILE as string)});
 const SETTLE = throttle > 1 ? 6000 : 3000;
 const out = args.out ?? join(resultsDir(), `${mode}-x${throttle}.jsonl`);
 mkdirSync(dirname(out), {recursive: true});
@@ -53,21 +55,21 @@ const LONGTASK_JS = `(() => { if (window.top !== window) return;
  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { __lt.n++; __lt.total += e.duration; __lt.max = Math.max(__lt.max, e.duration); } }).observe({type: "longtask", buffered: true}); } catch {}
 })();`;
 
-const metricsOf = async (cdp) => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((m) => [m.name, m.value]));
+const metricsOf = async (cdp: CDPSession) => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((m) => [m.name, m.value]));
 
-function aggregateProfile(profile) {
+function aggregateProfile(profile: CpuProfile) {
 	const byId = new Map(profile.nodes.map((n) => [n.id, n]));
-	const parent = new Map();
+	const parent = new Map<number, number>();
 	for (const n of profile.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
-	const selfMs = new Map();
+	const selfMs = new Map<number, number>();
 	for (let i = 0; i < profile.samples.length; i++) {
 		const dt = (profile.timeDeltas[i + 1] ?? 0) / 1000;
 		selfMs.set(profile.samples[i], (selfMs.get(profile.samples[i]) || 0) + dt);
 	}
-	const byScript = {};
-	const toolkitStacks = {};
+	const byScript: Record<string, number> = {};
+	const toolkitStacks: Record<string, number> = {};
 	for (const [id, ms] of selfMs) {
-		const node = byId.get(id);
+		const node = byId.get(id)!;
 		const url = node.callFrame.url;
 		let bucket;
 		const m = /^userscript:\/\/([^/]+)\//.exec(url);
@@ -78,7 +80,7 @@ function aggregateProfile(profile) {
 		if (!m && !url) {
 			let p = parent.get(id);
 			while (p !== undefined) {
-				const pu = byId.get(p).callFrame.url;
+				const pu = byId.get(p)!.callFrame.url;
 				const pm = /^userscript:\/\/([^/]+)\//.exec(pu);
 				if (pm) {
 					bucket = `us:${pm[1]}`;
@@ -91,9 +93,9 @@ function aggregateProfile(profile) {
 		byScript[bucket] = (byScript[bucket] || 0) + ms;
 		if (bucket === "us:CpToolkit") {
 			const frames = [];
-			let cur = id;
+			let cur: number | undefined = id;
 			while (cur !== undefined && frames.length < 25) {
-				const cf = byId.get(cur).callFrame;
+				const cf: CallFrame = byId.get(cur)!.callFrame;
 				if (cf.url.startsWith("userscript://CpToolkit/main")) frames.push(`${cf.lineNumber + 1}:${cf.columnNumber + 1}`);
 				cur = parent.get(cur);
 			}
@@ -105,11 +107,11 @@ function aggregateProfile(profile) {
 }
 
 /** サンプリングヒーププロファイル(GC 後の生存オブジェクト)を、確保したスクリプトごとに集計する */
-function aggregateHeap(profile, scriptUrls) {
-	const urlOf = (cf) => cf.url || scriptUrls.get(cf.scriptId) || "";
-	const byScript = {};
-	const toolkitStacks = {};
-	const walk = (node, ancestors) => {
+function aggregateHeap(profile: {head: HeapNode}, scriptUrls: Map<string, string>) {
+	const urlOf = (cf: CallFrame) => cf.url || scriptUrls.get(cf.scriptId) || "";
+	const byScript: Record<string, number> = {};
+	const toolkitStacks: Record<string, number> = {};
+	const walk = (node: HeapNode, ancestors: HeapNode[]): void => {
 		const url = urlOf(node.callFrame);
 		const m = /^userscript:\/\/([^/]+)\//.exec(url);
 		const chain = [...ancestors, node];
@@ -139,7 +141,7 @@ function aggregateHeap(profile, scriptUrls) {
 	return {heapByScript: byScript, heapToolkitStacks: toolkitStacks};
 }
 
-async function runOnce(condKey, pageKey, iteration) {
+async function runOnce(condKey: string, pageKey: string, iteration: number): Promise<TrialRow> {
 	const url = PAGES[pageKey];
 	const condition = conditions[condKey];
 	const context = await browser.newContext({
@@ -152,13 +154,13 @@ async function runOnce(condKey, pageKey, iteration) {
 	try {
 		await store.attach(context, {record: mode === "record", offline: Object.hasOwn(OFFLINE_PAGES, pageKey)});
 		const page = await context.newPage();
-		const consoleErrors = [];
+		const consoleErrors: string[] = [];
 		page.on("pageerror", (e) => consoleErrors.push(String(e).slice(0, 300)));
 		const {script, scripts} = buildInitScript(condition, url, {trace: mode === "trace"});
 		await page.addInitScript(LONGTASK_JS);
 		await page.addInitScript(script);
 		const cdp = await context.newCDPSession(page);
-		const scriptUrls = new Map();
+		const scriptUrls = new Map<string, string>();
 		await cdp.send("Performance.enable");
 		if (throttle > 1) await cdp.send("Emulation.setCPUThrottlingRate", {rate: throttle});
 		if (mode === "profile") {
@@ -179,10 +181,10 @@ async function runOnce(condKey, pageKey, iteration) {
 		const loadWall = Date.now() - t0;
 		await page.waitForTimeout(SETTLE);
 		const metrics = await metricsOf(cdp);
-		const row = {mode, cond: condKey, page: pageKey, iteration, throttle, scripts, loadWall, metrics};
+		const row: TrialRow = {mode, cond: condKey, page: pageKey, iteration, throttle, scripts, loadWall, metrics};
 		if (mode === "profile") {
 			const {profile} = await cdp.send("Profiler.stop");
-			Object.assign(row, aggregateProfile(profile));
+			Object.assign(row, aggregateProfile(profile as CpuProfile));
 		}
 		if (mode === "memory") {
 			// GC を2回かけ、回収されずに残るものだけを数える
@@ -201,9 +203,9 @@ async function runOnce(condKey, pageKey, iteration) {
 			row.idle = Object.fromEntries(Object.keys(after).map((k) => [k, after[k] - (metrics[k] ?? 0)]));
 		}
 		row.page_ = await page.evaluate(() => {
-			const nav = performance.getEntriesByType("navigation")[0];
+			const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
 			return {
-				us: window.__us ? {sync: __us.sync, started: Object.keys(__us.started), errors: __us.errors, gmxhr: __us.gmxhr} : null,
+				us: window.__us ? {sync: window.__us.sync, started: Object.keys(window.__us.started), errors: window.__us.errors, gmxhr: window.__us.gmxhr} : null,
 				marker: document.documentElement.dataset.cpToolkit ?? null,
 				longtasks: window.__lt,
 				dcl: nav?.domContentLoadedEventEnd,
@@ -225,7 +227,7 @@ const total = N * pageKeys.length * condKeys.length;
 for (let i = 0; i < N; i++) {
 	for (const pageKey of pageKeys) {
 		for (const condKey of condKeys) {
-			let row;
+			let row: TrialRow;
 			try {
 				row = await runOnce(condKey, pageKey, i);
 			} catch (e) {

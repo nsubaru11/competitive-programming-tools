@@ -24,8 +24,11 @@ import {FixtureStore} from "./fixtures.ts";
 import {PAGES, PUBLIC_PAGES} from "./pages.ts";
 import {resultsDir, toolkitDir, WORK} from "./paths.ts";
 import {OFFLINE_CHECKS} from "./offline.ts";
+import type {AddressInfo} from "node:net";
+import type {BrowserContext, CDPSession, Request as PwRequest, Response as PwResponse} from "playwright";
+import type {CallFrame, CpuProfile, HeapNode, Identity, TrialRow, Userscript} from "./types.ts";
 
-const {chromium} = createRequire(import.meta.url)("playwright");
+const {chromium} = createRequire(import.meta.url)("playwright") as typeof import("playwright");
 const {values: args} = parseArgs({
 	options: {
 		crx: {type: "string"},
@@ -48,16 +51,24 @@ const {values: args} = parseArgs({
 		idle: {type: "string", default: "15000"},
 	},
 });
-const savedPlan = process.env.BENCH_RUN_FILE ? JSON.parse(readFileSync(process.env.BENCH_RUN_FILE, "utf8")).identity : null;
+const savedPlan: Identity | null = process.env.BENCH_RUN_FILE ? JSON.parse(readFileSync(process.env.BENCH_RUN_FILE, "utf8")).identity : null;
 const analysisBuild = savedPlan?.trace === true;
-const PLAN = savedPlan?.steps ?? args.plan.split(",").map((step) => {
+interface PlannedStep {
+	mode: string;
+	n: number;
+	throttle: number;
+	pages?: string[];
+	conds?: string[];
+	idleMs?: number;
+}
+const PLAN: PlannedStep[] = savedPlan?.steps ?? args.plan.split(",").map((step) => {
 	const [mode, n, rate = "1"] = step.split(":");
 	return {mode, n: Number(n), throttle: Number(rate)};
 });
 // CP Toolkit は、ソースマップで機能へ割り振れる版(中身は配布物と同じ、整形なし)を入れる
 const conditions = loadConditions({analysisBuild});
-const scriptIdByTmName = new Map();
-const tmName = (name) => `${name.replace(/[() -]+/g, "-").replace(/-$/, "")}.user.js`;
+const scriptIdByTmName = new Map<string, string>();
+const tmName = (name: string) => `${name.replace(/[() -]+/g, "-").replace(/-$/, "")}.user.js`;
 for (const c of Object.values(conditions)) for (const s of c.scripts) scriptIdByTmName.set(tmName(s.name), s.id);
 const LONGTASK_JS = `(() => { if (window.top !== window) return;
  window.__lt = {n: 0, total: 0};
@@ -65,8 +76,13 @@ const LONGTASK_JS = `(() => { if (window.top !== window) return;
 })();`;
 const store = new FixtureStore();
 
+/** 試行の行。ヒーププロファイルは、集計したあとで取り除く */
+interface TmRow extends TrialRow {
+	heapProfile?: {head: HeapNode};
+}
+
 /** 再現できる乱数(mulberry32) */
-function rng(seed) {
+function rng(seed: number): () => number {
 	let a = seed >>> 0;
 	return () => {
 		a = (a + 0x6D2B79F5) >>> 0;
@@ -77,7 +93,7 @@ function rng(seed) {
 	};
 }
 const random = rng(Number(args.seed));
-const shuffle = (a) => {
+const shuffle = <T>(a: T[]): T[] => {
 	const x = [...a];
 	for (let i = x.length - 1; i > 0; i--) {
 		const j = Math.floor(random() * (i + 1));
@@ -90,10 +106,10 @@ const shuffle = (a) => {
 class FatalError extends Error {}
 
 // UserScript を配る小さなサーバー。Tampermonkey は *.user.js への遷移を拾ってインストール画面を開く
-const served = new Map();
+const served = new Map<string, string>();
 const server = http.createServer((req, res) => {
-	const origin = "http://127.0.0.1:" + server.address().port;
-	const url = URL.canParse(req.url, origin) ? new URL(req.url, origin) : null;
+	const origin = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
+	const url = URL.canParse(req.url as string, origin) ? new URL(req.url as string, origin) : null;
 	const body = req.method === "GET" && url?.origin === origin ? served.get(url.pathname) : null;
 	if (!body) {
 		res.writeHead(404);
@@ -103,22 +119,29 @@ const server = http.createServer((req, res) => {
 	res.end(body);
 });
 server.on("connect", (_request, socket) => socket.destroy());
-await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const port = server.address().port;
+await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
+const port = (server.address() as AddressInfo).port;
 
 /** CP Toolkit の設定(機能の ON/OFF)を、最初の起動の前に書いておく1行を足す */
-function withSeed(script) {
-	const code = script.code.replace(/^\/\/\s*@require\s+(\S+).*$/gm, (_line, url) => {
+function withSeed(script: Userscript): string {
+	const code = script.code.replace(/^\/\/\s*@require\s+(\S+).*$/gm, (_line: string, url: string) => {
 		const path = "/require/" + encodeURIComponent(url);
 		served.set(path, loadRequire(url));
 		return "// @require http://127.0.0.1:" + port + path;
 	});
 	if (!script.store?.settings) return code;
 	const seed = '\nif (GM_getValue("settings") === undefined) GM_setValue("settings", ' + JSON.stringify(script.store.settings) + ');\n';
-	return code.replace(/(\/\/\s*==\/UserScript==)/, (_line, header) => header + seed);
+	return code.replace(/(\/\/\s*==\/UserScript==)/, (_line: string, header: string) => header + seed);
 }
 
-async function launch(cond) {
+interface Env {
+	context: BrowserContext;
+	extId: string;
+	browserPid: number | null;
+	installed: string[];
+}
+
+async function launch(cond: string): Promise<Env> {
 	const dir = join(args.profiles, cond);
 	const before = PROC_OK ? new Set(childrenOf(process.pid)) : new Set();
 	rmSync(dir, {recursive: true, force: true}); // 毎回入れ直す
@@ -205,9 +228,9 @@ async function launch(cond) {
 }
 
 /** Tampermonkey の URL から、どのスクリプトか(または Tampermonkey 自身か)を決める */
-function classifier(extId, urlById = new Map()) {
-	return (url, scriptId) => {
-		url ||= urlById.get(scriptId) ?? "";
+function classifier(extId: string, urlById = new Map<string, string>()) {
+	return (url: string | undefined, scriptId?: string): string | null => {
+		url ||= urlById.get(scriptId as string) ?? "";
 		if (!url) return null;
 		if (url.startsWith(`chrome-extension://${extId}/userscript.html`)) {
 			const name = decodeURIComponent(new URL(url).searchParams.get("name") ?? "");
@@ -217,34 +240,37 @@ function classifier(extId, urlById = new Map()) {
 		return "page";
 	};
 }
-const isToolkit = (url) => (url ?? "").includes("userscript.html") && url.includes("name=CP-Toolkit");
+const isToolkit = (url: string | undefined) => {
+	const text = url ?? "";
+	return text.includes("userscript.html") && text.includes("name=CP-Toolkit");
+};
 
-function aggregateCpu(profile, extId) {
+function aggregateCpu(profile: CpuProfile, extId: string) {
 	const classify = classifier(extId);
 	const byId = new Map(profile.nodes.map((n) => [n.id, n]));
-	const parent = new Map();
+	const parent = new Map<number, number>();
 	for (const n of profile.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
-	const byBucket = {};
-	const toolkitStacks = {};
+	const byBucket: Record<string, number> = {};
+	const toolkitStacks: Record<string, number> = {};
 	for (let i = 0; i < profile.samples.length; i++) {
 		const dt = (profile.timeDeltas[i + 1] ?? 0) / 1000;
 		const id = profile.samples[i];
-		const node = byId.get(id);
+		const node = byId.get(id)!;
 		let bucket = classify(node.callFrame.url);
 		if (!bucket) {
 			// ネイティブ関数(DOM API など)は呼び出し元へ寄せる
 			let p = parent.get(id);
 			while (p !== undefined && !bucket) {
-				bucket = classify(byId.get(p).callFrame.url);
+				bucket = classify(byId.get(p)!.callFrame.url);
 				p = parent.get(p);
 			}
 			bucket ??= node.callFrame.functionName || "(native)";
 		}
 		byBucket[bucket] = (byBucket[bucket] || 0) + dt;
 		if (bucket === "us:CpToolkit") {
-			const frames = [];
-			for (let cur = id; cur !== undefined && frames.length < 25; cur = parent.get(cur)) {
-				const cf = byId.get(cur).callFrame;
+			const frames: string[] = [];
+			for (let cur: number | undefined = id; cur !== undefined && frames.length < 25; cur = parent.get(cur)) {
+				const cf = byId.get(cur)!.callFrame;
 				if (isToolkit(cf.url)) frames.push(`${cf.lineNumber + 1}:${cf.columnNumber + 1}`);
 			}
 			const key = frames.join(" < ");
@@ -254,13 +280,13 @@ function aggregateCpu(profile, extId) {
 	return {byBucket, toolkitStacks};
 }
 
-function aggregateHeap(profile, extId, urlById) {
+function aggregateHeap(profile: {head: HeapNode}, extId: string, urlById: Map<string, string>) {
 	// ヒーププロファイルでは eval されたスクリプトの URL が空になるので、scriptId から引く
 	const classify = classifier(extId, urlById);
-	const urlOf = (cf) => cf.url || urlById.get(cf.scriptId) || "";
-	const heapByBucket = {};
-	const heapToolkitStacks = {};
-	const walk = (node, chain) => {
+	const urlOf = (cf: CallFrame) => cf.url || urlById.get(cf.scriptId) || "";
+	const heapByBucket: Record<string, number> = {};
+	const heapToolkitStacks: Record<string, number> = {};
+	const walk = (node: HeapNode, chain: HeapNode[]): void => {
 		const here = [...chain, node];
 		if (node.selfSize > 0) {
 			let bucket = null;
@@ -281,17 +307,17 @@ function aggregateHeap(profile, extId, urlById) {
 
 /** 計測のあとで Debugger を有効にし、このページで実際に読み込まれた UserScript を集める。
  * CP Toolkit は、Tampermonkey が前に足した行数(ソースマップとのずれ)も求める */
-async function scriptsThatRan(cdp, extId, anchor) {
-	const parsed = [];
-	const onParsed = (e) => parsed.push(e);
+async function scriptsThatRan(cdp: CDPSession, extId: string, anchor: Anchor | null) {
+	const parsed: Array<{scriptId: string; url: string; startLine: number}> = [];
+	const onParsed = (e: {scriptId: string; url: string; startLine: number}) => parsed.push(e);
 	cdp.on("Debugger.scriptParsed", onParsed);
 	await cdp.send("Debugger.enable");
 	await new Promise((r) => setTimeout(r, 300));
 	cdp.off("Debugger.scriptParsed", onParsed);
 	const classify = classifier(extId);
 	const urlById = new Map(parsed.map((e) => [e.scriptId, e.url]));
-	const ran = new Set();
-	let toolkitLineOffset = null;
+	const ran = new Set<string>();
+	let toolkitLineOffset: number | null = null;
 	for (const e of parsed) {
 		const b = classify(e.url);
 		if (!b?.startsWith("us:")) continue;
@@ -299,8 +325,8 @@ async function scriptsThatRan(cdp, extId, anchor) {
 		if (analysisBuild && isToolkit(e.url) && toolkitLineOffset === null) {
 			const {scriptSource} = await cdp.send("Debugger.getScriptSource", {scriptId: e.scriptId});
 			const lines = scriptSource.split("\n");
-			const at = lines.findIndex((l) => l === anchor.text);
-			if (at >= 0) toolkitLineOffset = at - anchor.line + e.startLine;
+			const at = lines.findIndex((l) => l === (anchor as Anchor).text);
+			if (at >= 0) toolkitLineOffset = at - (anchor as Anchor).line + e.startLine;
 		}
 	}
 	await cdp.send("Debugger.disable");
@@ -308,21 +334,25 @@ async function scriptsThatRan(cdp, extId, anchor) {
 }
 // ソースマップの行と Tampermonkey 上の行の対応を取る目印(ソースマップ側の行は 0 始まり)
 // 目印は、ヘッダーより後ろにあってファイルの中で1回だけ出てくる長めの行。版が変わっても選び直せる
-function toolkitAnchor(file) {
+interface Anchor {
+	line: number;
+	text: string;
+}
+function toolkitAnchor(file: string): Anchor {
 	const source = readFileSync(file, "utf8").split("\n");
-	const counts = new Map();
+	const counts = new Map<string, number>();
 	for (const l of source) counts.set(l, (counts.get(l) || 0) + 1);
 	const headerEnd = source.findIndex((l) => l.includes("==/UserScript=="));
 	const line = source.findIndex((l, i) => i > headerEnd + 50 && l.trim().length > 40 && counts.get(l) === 1);
 	if (line < 0) throw new Error("CP Toolkit の解析用ビルドに、ソースマップの位置合わせの目印になる行がありません: " + file);
 	return {line, text: source[line]};
 }
-const DEFAULT_ANCHOR = analysisBuild ? toolkitAnchor(join(toolkitDir(), "CpToolkit.analysis.user.js")) : null;
+const DEFAULT_ANCHOR: Anchor | null = analysisBuild ? toolkitAnchor(join(toolkitDir(), "CpToolkit.analysis.user.js")) : null;
 // 版の違う CP Toolkit を同じ回で測る条件は、その版の目印を使う
-const ANCHORS = Object.fromEntries(Object.entries(conditions).filter(([, c]) => c.toolkitFile)
-	.map(([id, c]) => [id, toolkitAnchor(c.toolkitFile)]));
+const ANCHORS: Record<string, Anchor> = Object.fromEntries(Object.entries(conditions).filter(([, c]) => c.toolkitFile)
+	.map(([id, c]) => [id, toolkitAnchor(c.toolkitFile as string)]));
 
-async function runOnce(env, cond, pageKey, iteration, mode, throttle, idleMs) {
+async function runOnce(env: Env, cond: string, pageKey: string, iteration: number, mode: string, throttle: number, idleMs: number): Promise<TmRow> {
 	const SETTLE = throttle > 1 ? 6000 : 3000;
 	const requiredFailures = store.requiredFailures;
 	const page = await env.context.newPage();
@@ -349,13 +379,13 @@ async function runOnce(env, cond, pageKey, iteration, mode, throttle, idleMs) {
 		await page.waitForTimeout(SETTLE);
 		const getMetrics = async () => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((m) => [m.name, m.value]));
 		const metrics = await getMetrics();
-		const row = {mode: `tm-${mode}`, cond, page: pageKey, iteration, throttle, installed: env.installed.length, loadWall, metrics};
+		const row: TmRow = {mode: `tm-${mode}`, cond, page: pageKey, iteration, throttle, installed: env.installed.length, loadWall, metrics};
 		// 読み込みから SETTLE までの、ブラウザ全体のプロセスごとの CPU 時間と、その時点のメモリ
 		const procsSettled = procs0 ? snapshot(env.browserPid) : null;
 		if (procs0) row.procs = diffSnapshots(procs0, procsSettled);
 		if (mode === "cpu") {
 			const {profile} = await cdp.send("Profiler.stop");
-			Object.assign(row, aggregateCpu(profile, env.extId));
+			Object.assign(row, aggregateCpu(profile as CpuProfile, env.extId));
 		}
 		if (mode === "memory") {
 			// シムの memory モードと同じく、GC を2回かけて残ったものだけを数える。
@@ -370,10 +400,10 @@ async function runOnce(env, cond, pageKey, iteration, mode, throttle, idleMs) {
 		if (mode === "idle") {
 			let requests = 0;
 			let clarResponses = 0;
-			const countRequest = (request) => {
+			const countRequest = (request: PwRequest) => {
 				if (request.url().startsWith("https:")) requests++;
 			};
-			const countClarResponse = (response) => {
+			const countClarResponse = (response: PwResponse) => {
 				if (response.ok() && new URL(response.url()).pathname.endsWith("/clarifications/count")) clarResponses++;
 			};
 			page.on("request", countRequest);
@@ -389,18 +419,18 @@ async function runOnce(env, cond, pageKey, iteration, mode, throttle, idleMs) {
 			row.idleClarResponses = clarResponses;
 		}
 		if (Object.hasOwn(OFFLINE_CHECKS, pageKey)) {
-			row.offline = await page.evaluate((checks) => Object.fromEntries(Object.entries(checks).map(([name, check]) => [
-				name, [...document.querySelectorAll(check.selector)].some((element) =>
-					(check.text === undefined || [check.text].flat().some((text) => element.textContent.includes(text)))
+			row.offline = await page.evaluate((checks: Record<string, {selector: string; text?: string | string[]; value?: string}>) => Object.fromEntries(Object.entries(checks).map(([name, check]) => [
+				name, [...document.querySelectorAll<HTMLInputElement>(check.selector)].some((element) =>
+					(check.text === undefined || [check.text].flat().some((text) => element.textContent!.includes(text)))
 					&& (check.value === undefined || element.value === check.value)),
 			])), OFFLINE_CHECKS[pageKey]);
 		}
 		if (mode === "hover") {
 			row.hoverMs = await page.locator(".nav > li.dropdown:not(.pull-right)").first().evaluate((item) => {
 				if (item.classList.contains("open")) throw new Error("操作前からメニューが開いています");
-				return new Promise((resolve) => {
+				return new Promise<number | null>((resolve) => {
 					const started = performance.now();
-					const finish = (value) => {
+					const finish = (value: number | null) => {
 						observer.disconnect();
 						clearTimeout(timeout);
 						resolve(value);
@@ -415,12 +445,12 @@ async function runOnce(env, cond, pageKey, iteration, mode, throttle, idleMs) {
 			}, undefined, {timeout: 2000});
 		}
 		if (mode === "paste") {
-			row.pasteMs = await page.locator("#plain-textarea").evaluate((editor) => {
+			row.pasteMs = await page.locator("#plain-textarea").evaluate((editor: HTMLTextAreaElement) => {
 				const source = "package benchmark;\npublic class Solution { public static void main(String[] args) {} }\n";
 				const data = new DataTransfer();
 				data.setData("text/plain", source);
 				editor.focus();
-				return new Promise((resolve) => {
+				return new Promise<number | null>((resolve) => {
 					const started = performance.now();
 					const inspect = () => {
 						if (editor.value.includes("class Main") && !editor.value.includes("package benchmark;")) {
@@ -441,14 +471,14 @@ async function runOnce(env, cond, pageKey, iteration, mode, throttle, idleMs) {
 			});
 		}
 		row.page_ = await page.evaluate(() => {
-			const nav = performance.getEntriesByType("navigation")[0];
+			const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
 			return {longtasks: window.__lt, dcl: nav?.domContentLoadedEventEnd, load: nav?.loadEventEnd, nodes: document.getElementsByTagName("*").length, marker: document.documentElement.dataset.cpToolkit ?? null};
 		});
 		const {urlById, ...ranInfo} = await scriptsThatRan(cdp, env.extId, ANCHORS[cond] ?? DEFAULT_ANCHOR);
 		Object.assign(row, ranInfo);
 		// CP Toolkit の時間やメモリは、ソースマップとのずれが分からないと機能へ割り振れない。ずれ 0 と見なして進めると
 		// 誤った内訳になるので、ここで止める
-		if (analysisBuild && row.ran.includes("CpToolkit") && row.toolkitLineOffset === null && (mode === "cpu" || mode === "memory")) {
+		if (analysisBuild && (row.ran as string[]).includes("CpToolkit") && row.toolkitLineOffset === null && (mode === "cpu" || mode === "memory")) {
 			throw new FatalError(`${cond} ${pageKey}: CP Toolkit とソースマップの位置合わせに失敗しました(目印の行が見つかりません)。harness/tm-measure.ts の toolkitAnchor を確かめてください`);
 		}
 		if (row.heapProfile) {
@@ -465,9 +495,9 @@ async function runOnce(env, cond, pageKey, iteration, mode, throttle, idleMs) {
 const mainConds = args.conds.split(",");
 const extraConds = args["extra-conds"].split(",").filter(Boolean);
 const extraModes = new Set(args["extra-modes"].split(","));
-const envs = {};
+const envs: Record<string, Env> = {};
 try {
-	for (const c of new Set(savedPlan ? PLAN.flatMap((step) => step.conds) : [...mainConds, ...extraConds])) envs[c] = await launch(c);
+	for (const c of new Set(savedPlan ? PLAN.flatMap((step) => step.conds as string[]) : [...mainConds, ...extraConds])) envs[c] = await launch(c);
 	const condKeys = Object.keys(envs);
 	console.log("installed:", Object.fromEntries(condKeys.map((c) => [c, envs[c].installed.length])));
 	mkdirSync(dirname(args.out), {recursive: true});
@@ -475,13 +505,13 @@ try {
 		const {mode, n, throttle} = step;
 		const pageKeys = step.pages ?? (mode === "idle" ? args["idle-pages"] : args.pages).split(",");
 		const out = `${args.out}-${mode}-x${throttle}.jsonl`;
-		const key = (cond, page, iteration) => trialKey({cond, page, iteration});
-		const measured = new Set();
+		const key = (cond: string, page: string, iteration: number) => trialKey({cond, page, iteration});
+		const measured = new Set<string>();
 		if (args.resume && existsSync(out)) {
 			// 失敗した回と、書きかけで壊れた行は捨てて、測り直す
-			const kept = [];
+			const kept: string[] = [];
 			for (const line of readFileSync(out, "utf8").split("\n")) {
-				let row;
+				let row: TrialRow;
 				try {
 					row = JSON.parse(line);
 				} catch {
@@ -506,7 +536,7 @@ try {
 						done++;
 						continue;
 					}
-					let row;
+					let row: TrialRow;
 					try {
 						row = await runOnce(envs[cond], cond, pageKey, i, mode, throttle, step.idleMs ?? Number(args.idle));
 						if (!isValidTrial(row, step, conditions[cond])) row.failed = "スクリプトの読み込みまたは想定した画面の変化を確認できません";

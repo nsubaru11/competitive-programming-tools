@@ -34,7 +34,7 @@ export function hasCompleteTrace(path: string, identity: Pick<Identity, "steps" 
 	}
 }
 
-export function isValidTrial(row: TrialRow, step: Step, condition: Condition | undefined): boolean {
+export function isValidTrial(row: TrialRow, step: Pick<Step, "mode" | "throttle" | "idleMs">, condition: Condition | undefined): boolean {
 	if (row.mode !== "tm-" + step.mode || row.throttle !== step.throttle || !condition || !Object.hasOwn(PAGES, row.page)) return false;
 	const expected = condition.scripts.filter((script) => matchesUrl(script, PAGES[row.page]));
 	if (!expected.every((script) => row.ran?.includes(script.id)

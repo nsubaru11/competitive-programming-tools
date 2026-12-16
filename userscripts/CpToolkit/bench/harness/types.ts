@@ -108,6 +108,29 @@ export interface PageInfo {
 /** DOM 操作の記録を持つ試行 */
 export type TraceRow = TrialRow & {page_: PageInfo & {trace: DomTrace}};
 
+/** CDP のコールフレーム */
+export interface CallFrame {
+	functionName: string;
+	scriptId: string;
+	url: string;
+	lineNumber: number;
+	columnNumber: number;
+}
+
+/** Profiler.stop が返す CPU プロファイル */
+export interface CpuProfile {
+	nodes: Array<{id: number; callFrame: CallFrame; children?: number[]}>;
+	samples: number[];
+	timeDeltas: number[];
+}
+
+/** HeapProfiler.getSamplingProfile が返すヒーププロファイルの節 */
+export interface HeapNode {
+	callFrame: CallFrame;
+	selfSize: number;
+	children: HeapNode[];
+}
+
 /** 計測した1試行(JSONL の1行) */
 export interface TrialRow extends TrialKey {
 	mode: string;
