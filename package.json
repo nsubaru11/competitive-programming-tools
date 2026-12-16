@@ -13,6 +13,7 @@
 		"build:userscripts": "bun run --cwd userscripts build",
 		"typecheck:runner": "bun run --cwd local-runner typecheck",
 		"typecheck:shared": "bun run --cwd shared typecheck",
+		"typecheck:bench": "bun run --cwd userscripts/CpToolkit/bench typecheck",
 		"test:runner": "bun run --cwd local-runner test:unit && bun run --cwd local-runner test:java",
 		"quality": "bun scripts/quality.ts",
 		"check:docs": "bun scripts/check-docs.ts"

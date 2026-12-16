@@ -102,4 +102,4 @@ gh workflow run cptoolkit-bench.yml --ref cp-toolkit/<版> -f before=<コミッ�
 
 Tampermonkey の Debugger では使うスクリプトの読み込みを確認します。CP Toolkit については初期化のマーカーも確認します。DOM の内訳はシムで取る参考値です。録画、ブラウザ、拡張、依存や設定を変更した場合は、比較する双方を同じ環境で測ります。ログと録画は必要に応じて非公開の場所へ保管し、公開する集計は計測条件と照合します。
 
-ブラウザを起動せずに計測計画と集計の検証をするときは `bun test harness/plan.test.ts` を実行します。
+ブラウザを起動せずに計測計画と集計の検証をするときは `bun test harness/plan.test.ts` を実行します。計測のコードは TypeScript で、型の検査は tools のルートで `bun run typecheck:bench` を実行します。bench の依存を `bun install` で入れてから実行してください。

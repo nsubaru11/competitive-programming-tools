@@ -6,6 +6,10 @@
 	"engines": {
 		"bun": ">=1.4.0"
 	},
+	"scripts": {
+		"typecheck": "tsc -p .",
+		"test": "bun test harness/plan.test.ts"
+	},
 	"dependencies": {
 		"playwright": "1.63.0"
 	}
