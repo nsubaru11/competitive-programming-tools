@@ -1,7 +1,8 @@
 import {execFileSync} from "node:child_process";
 import {readdirSync, readFileSync} from "node:fs";
+import type {ProcBucket, ProcKind, ProcSnapshot, ProcStat} from "./types.ts";
 
-export function readProc(pid, name) {
+export function readProc(pid: number | string, name: string): string | null {
 	try {
 		return readFileSync("/proc/" + pid + "/" + name, "utf8");
 	} catch {
@@ -10,25 +11,25 @@ export function readProc(pid, name) {
 }
 const clock = process.platform === "linux" ? Number(execFileSync("getconf", ["CLK_TCK"], {encoding: "utf8"})) : NaN;
 export const PROC_OK = Number.isFinite(clock) && clock > 0 && readProc("self", "stat") !== null;
-export function parseStat(stat) {
+export function parseStat(stat: string): ProcStat {
 	const fields = stat.slice(stat.lastIndexOf(")") + 2).trim().split(/\s+/);
 	return {ppid: Number(fields[1]), ticks: Number(fields[11]) + Number(fields[12]), start: Number(fields[19])};
 }
-function processList() {
+function processList(): Array<ProcStat & {pid: number}> {
 	return readdirSync("/proc").filter((pid) => /^\d+$/.test(pid)).flatMap((pid) => {
 		const stat = readProc(pid, "stat");
 		return stat ? [{pid: Number(pid), ...parseStat(stat)}] : [];
 	});
 }
-export const childrenOf = (pid) => processList().filter((p) => p.ppid === pid).map((p) => p.pid);
-export function kindOf(pid) {
+export const childrenOf = (pid: number) => processList().filter((p) => p.ppid === pid).map((p) => p.pid);
+export function kindOf(pid: number): ProcKind {
 	const args = (readProc(pid, "cmdline") ?? "").split(/[\0 ]/);
 	const type = args.find((arg) => arg.startsWith("--type="))?.slice(7);
 	if (!type) return "browser";
 	if (type === "renderer") return args.includes("--extension-process") ? "extension" : "renderer";
 	return type === "gpu-process" ? "gpu" : type === "utility" ? "utility" : "other";
 }
-export function snapshot(browserPid) {
+export function snapshot(browserPid: number | null | undefined): ProcSnapshot[] | null {
 	if (!browserPid || !PROC_OK) return null;
 	const processes = processList();
 	const root = processes.find((process) => process.pid === browserPid);
@@ -37,22 +38,22 @@ export function snapshot(browserPid) {
 	for (let i = 0; i < tree.length; i++) tree.push(...processes.filter((process) => process.ppid === tree[i].pid));
 	return tree.map((proc) => {
 		const smaps = readProc(proc.pid, "smaps_rollup");
-		const kb = (name) => Number(new RegExp("^" + name + ":\\s+(\\d+)", "m").exec(smaps)?.[1] ?? NaN);
+		const kb = (name: string) => Number(new RegExp("^" + name + ":\\s+(\\d+)", "m").exec(smaps ?? "")?.[1] ?? NaN);
 		return {...proc, kind: kindOf(proc.pid), uss: smaps ? kb("Private_Clean") + kb("Private_Dirty") : null};
 	});
 }
-export function diffSnapshots(before, after, hz = clock) {
+export function diffSnapshots(before: ProcSnapshot[] | null, after: ProcSnapshot[] | null, hz = clock): Record<string, ProcBucket> | null {
 	if (!before || !after) return null;
-	const key = (process) => process.pid + ":" + process.start;
+	const key = (process: ProcSnapshot) => process.pid + ":" + process.start;
 	const first = new Map(before.map((process) => [key(process), process]));
 	const surviving = new Set(after.map(key));
-	const buckets = {};
-	const bucket = (kind) => (buckets[kind] ??= {cpu_ms: 0, uss_kb: 0, n: 0});
+	const buckets: Record<string, ProcBucket> = {};
+	const bucket = (kind: string) => (buckets[kind] ??= {cpu_ms: 0, uss_kb: 0, n: 0});
 	for (const proc of after) {
 		const target = bucket(proc.kind);
 		const previous = first.get(key(proc));
 		if (target.cpu_ms !== null) target.cpu_ms += (proc.ticks - (previous?.ticks ?? 0)) * 1000 / hz;
-		target.uss_kb = target.uss_kb === null || !Number.isFinite(proc.uss) ? null : target.uss_kb + proc.uss;
+		target.uss_kb = target.uss_kb === null || proc.uss === null || !Number.isFinite(proc.uss) ? null : target.uss_kb + proc.uss;
 		target.n++;
 	}
 	// 終了済みプロセスの最後の CPU 使用量は /proc から回収できない。

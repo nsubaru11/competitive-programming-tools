@@ -8,7 +8,7 @@ const cpt = join(userscripts, "CpToolkit");
 const version = JSON.parse(readFileSync(join(cpt, "meta.json"), "utf8")).version;
 mkdirSync(out, {recursive: true});
 
-const run = (cmd, args, cwd) => execFileSync(cmd, args, {cwd, stdio: "inherit"});
+const run = (cmd: string, args: string[], cwd: string) => execFileSync(cmd, args, {cwd, stdio: "inherit"});
 const bundle = "CpToolkit.user.js";
 if (flags.includes("--analysis")) {
 	const build = readFileSync(join(userscripts, "build.ts"), "utf8");

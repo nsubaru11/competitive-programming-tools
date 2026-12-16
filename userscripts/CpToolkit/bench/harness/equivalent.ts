@@ -2,13 +2,14 @@ import {createHash} from "node:crypto";
 import {existsSync, mkdirSync, readFileSync, renameSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {BENCH, WORK} from "./paths.ts";
+import type {Suite, SuiteEntry} from "./types.ts";
 
 export const standardSuite = join(BENCH, "suites", "equivalent.json");
-const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
-export function readSuite(path) {
+export function readSuite(path: string): {suite: Suite; raw: Buffer; hash: string} {
 	const raw = readFileSync(path);
-	const suite = JSON.parse(raw);
+	const suite: Suite = JSON.parse(raw.toString("utf8"));
 	const entries = [...suite.scripts, ...suite.requires];
 	const scriptIds = new Set(suite.scripts.map(({id}) => id));
 	const features = Object.entries(suite.features);
@@ -28,7 +29,7 @@ export function readSuite(path) {
 	return {suite, raw, hash: digest(raw)};
 }
 
-export function validateCoverage(suite, features) {
+export function validateCoverage(suite: Suite, features: string[]): void {
 	const ids = Object.keys(suite.features);
 	const missing = features.filter((id) => !ids.includes(id));
 	const obsolete = ids.filter((id) => !features.includes(id));
@@ -36,14 +37,14 @@ export function validateCoverage(suite, features) {
 		`比較対象の版と機能対応表が一致しません。対応表に追加: ${missing.join(", ")}。対応表から削除: ${obsolete.join(", ")}`);
 }
 
-export async function stageSuite(suite, output, assets = []) {
+export async function stageSuite(suite: Suite, output: string, assets: SuiteEntry[] = []): Promise<void> {
 	mkdirSync(output, {recursive: true});
 	const cache = join(WORK, "equivalent-cache");
 	mkdirSync(cache, {recursive: true});
 	await Promise.all([...suite.scripts, ...suite.requires, ...assets].map(async (entry) => {
 		const cached = join(cache, entry.sha256);
 		const cacheHit = existsSync(cached);
-		let bytes;
+		let bytes: Buffer;
 		if (cacheHit) bytes = readFileSync(cached);
 		else {
 			const response = await fetch(entry.url, {signal: AbortSignal.timeout(30000)});

@@ -2,10 +2,10 @@
 import {readFileSync} from "node:fs";
 
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-const VALUE = Object.fromEntries([...B64].map((c, i) => [c, i]));
+const VALUE: Record<string, number> = Object.fromEntries([...B64].map((c, i) => [c, i]));
 
-function decodeVlq(str) {
-	const out = [];
+function decodeVlq(str: string): number[] {
+	const out: number[] = [];
 	let shift = 0;
 	let value = 0;
 	for (const ch of str) {
@@ -21,14 +21,19 @@ function decodeVlq(str) {
 	return out;
 }
 
+type Segment = [col: number, source: number, line: number, srcCol: number];
+
 export class SourceMap {
-	constructor(path) {
+	sources: string[];
+	lines: Segment[][];
+
+	constructor(path: string) {
 		const map = JSON.parse(readFileSync(path, "utf8"));
 		this.sources = map.sources;
 		this.lines = [];
 		let src = 0, srcLine = 0, srcCol = 0;
 		for (const line of map.mappings.split(";")) {
-			const segs = [];
+			const segs: Segment[] = [];
 			let col = 0;
 			if (line) for (const seg of line.split(",")) {
 				const v = decodeVlq(seg);
@@ -45,11 +50,11 @@ export class SourceMap {
 	}
 
 	/** 生成ファイルの 1 始まりの行と列から、元のファイルを返す */
-	lookup(line, col) {
+	lookup(line: number, col: number): {source: string; line: number} | null {
 		for (let l = line - 1; l >= 0; l--) {
 			const segs = this.lines[l];
 			if (!segs || !segs.length) continue;
-			let best = null;
+			let best: Segment | null = null;
 			for (const s of segs) {
 				if (l === line - 1 && s[0] > col - 1) break;
 				best = s;

@@ -18,7 +18,7 @@ const EXACT_MATCH_PAGES = {
 	"tasks-exact": "https://atcoder.jp/contests/abc400/tasks",
 	"tessoku-exact": "https://atcoder.jp/contests/tessoku-book/tasks",
 };
-const exactKey = {contests: "contests-exact", tasks: "tasks-exact", tessoku: "tessoku-exact"};
+const exactKey: Record<string, string> = {contests: "contests-exact", tasks: "tasks-exact", tessoku: "tessoku-exact"};
 export const EQUIVALENT_PUBLIC_PAGES = Object.keys(PUBLIC_PAGES).map((key) => exactKey[key] ?? key);
 export const PAGES = {...PUBLIC_PAGES, ...EXACT_MATCH_PAGES, ...OFFLINE_PAGES};
 export const PAGE_NAMES = {

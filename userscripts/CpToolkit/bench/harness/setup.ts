@@ -3,23 +3,24 @@ import {execFileSync} from "node:child_process";
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {BENCH, SCRIPTS, WORK} from "./paths.ts";
+import type {LockRequire} from "./types.ts";
 
-const lock = JSON.parse(readFileSync(join(BENCH, "legacy.lock.json"), "utf8"));
+const lock: {legacy: Array<{id: string; group: string; url: string; pinned?: string; sha256: string}>; requires: LockRequire[]} = JSON.parse(readFileSync(join(BENCH, "legacy.lock.json"), "utf8"));
 const flags = new Set(process.argv.slice(2));
 const ext = join(WORK, "tm-ext");
-const get = async (url) => {
+const get = async (url: string) => {
 	const res = await fetch(url, {signal: AbortSignal.timeout(120000)});
 	if (!res.ok) throw new Error(url + ": HTTP " + res.status);
 	return Buffer.from(await res.arrayBuffer());
 };
-async function verified(entry) {
+async function verified(entry: {url: string; pinned?: string; sha256: string}) {
 	const bytes = await get(entry.pinned ?? entry.url);
 	if (createHash("sha256").update(bytes).digest("hex") !== entry.sha256) {
 		throw new Error("SHA-256 が一致しません: " + entry.url);
 	}
 	return bytes;
 }
-function replaceDirectory(staged, target) {
+function replaceDirectory(staged: string, target: string): void {
 	const previous = target + ".previous-" + Date.now();
 	if (existsSync(target)) renameSync(target, previous);
 	try {
@@ -50,7 +51,7 @@ try {
 		try {
 			execFileSync("unzip", ["-qo", crx, "-d", stageExt], {stdio: "ignore"});
 		} catch (error) {
-			if (error.status !== 1) throw error;
+			if ((error as {status?: number}).status !== 1) throw error;
 		}
 		const manifest = JSON.parse(readFileSync(join(stageExt, "manifest.json"), "utf8"));
 		if (!manifest.version || !manifest.background?.service_worker) throw new Error("Tampermonkey の展開結果を確認できません");

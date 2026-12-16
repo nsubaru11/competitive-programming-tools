@@ -2,11 +2,12 @@
 // Tampermonkey の代わりに、どの条件にも同じシムを使う。
 import {readFileSync} from "node:fs";
 import {loadRequire, matchesUrl} from "./userscript.ts";
+import type {Userscript} from "./types.ts";
 
 const TRACE_JS = readFileSync(new URL("./page/dom-trace.js", import.meta.url), "utf8");
 const SHIM_JS = readFileSync(new URL("./page/gm-shim.js", import.meta.url), "utf8");
 
-export function buildInitScript(condition, url, {trace = false} = {}) {
+export function buildInitScript(condition: {scripts: Userscript[]}, url: string, {trace = false} = {}): {script: string; scripts: string[]} {
 	const entries = condition.scripts
 		.filter((s) => matchesUrl(s, url))
 		.map((s) => ({

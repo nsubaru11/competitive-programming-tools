@@ -1,16 +1,25 @@
 import {EQUIVALENT_PUBLIC_PAGES, PAGES, PUBLIC_PAGES} from "./pages.ts";
+import type {Step, StepSpec, TrialKey} from "./types.ts";
 
-const modes = (count) => [{mode: "cpu", n: count, throttle: 1}, {mode: "memory", n: count, throttle: 1}];
+interface ProfileSpec {
+	pages: string[];
+	conds: string[];
+	extraConds?: string[];
+	steps: StepSpec[];
+	trace: boolean;
+}
+
+const modes = (count: number): StepSpec[] => [{mode: "cpu", n: count, throttle: 1}, {mode: "memory", n: count, throttle: 1}];
 const publication = ["A", "B_all", "C_eq"];
 const publicationPages = Object.keys(PUBLIC_PAGES).filter((page) => page !== "horizon");
 const all = [...publication, "B_own", "C_own", "C_default"];
 const equivalentConditions = ["A", "B_independent", "C_all"];
 const beforeConditions = ["A", "B_independent", "C_before", "C_all"];
-const detailedModes = (n) => [...modes(n), {mode: "perf", n, throttle: 1},
+const detailedModes = (n: number): StepSpec[] => [...modes(n), {mode: "perf", n, throttle: 1},
 	{mode: "perf", n, throttle: 4}, {mode: "idle", n, throttle: 1}];
-export const isEquivalent = (profile) => profile === "equivalent" || profile === "equivalent-full";
-export function makePlan(profile, selectedPages, repeats, {before = false} = {}) {
-	const profiles = {
+export const isEquivalent = (profile: string) => profile === "equivalent" || profile === "equivalent-full";
+export function makePlan(profile: string, selectedPages?: string[], repeats?: number, {before = false} = {}): Step[] {
+	const profiles: Record<string, ProfileSpec> = {
 		quick: {pages: ["task"], conds: ["A", "C_default"], steps: modes(1), trace: false},
 		regression: {pages: ["top", "task"], conds: ["A", "C_before", "C_default"], steps: modes(repeats ?? 9), trace: false},
 		publication: {pages: publicationPages, conds: publication, steps: modes(repeats ?? 20), trace: false},
@@ -43,11 +52,11 @@ export function makePlan(profile, selectedPages, repeats, {before = false} = {})
 	})).filter((step) => step.pages.length);
 }
 
-export const trialKey = ({cond, page, iteration}) => `${cond}/${page}/${iteration}`;
-export function missingTrials(step, rows, validate = () => true) {
+export const trialKey = ({cond, page, iteration}: TrialKey) => `${cond}/${page}/${iteration}`;
+export function missingTrials<Row extends TrialKey & {failed?: unknown}>(step: Step, rows: Row[], validate: (row: Row) => boolean = () => true): string[] {
 	const expected = new Set(step.pages.flatMap((page) => step.conds.flatMap((cond) =>
 		Array.from({length: step.n}, (_, iteration) => trialKey({page, cond, iteration})))));
-	const seen = new Set();
+	const seen = new Set<string>();
 	for (const row of rows) {
 		const key = trialKey(row);
 		if (seen.has(key)) throw new Error(`重複する試行: ${key}`);
@@ -58,4 +67,4 @@ export function missingTrials(step, rows, validate = () => true) {
 	return [...expected];
 }
 
-export const filename = ({mode, throttle}) => `tm-${mode}-x${throttle}.jsonl`;
+export const filename = ({mode, throttle}: Pick<Step, "mode" | "throttle">) => `tm-${mode}-x${throttle}.jsonl`;
