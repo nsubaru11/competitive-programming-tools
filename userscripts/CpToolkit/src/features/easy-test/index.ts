@@ -40,7 +40,6 @@ const featureOptions = {
 type Context = FeatureContext<typeof featureOptions>;
 /** 実行を始めたときの入力。全サンプルを同じ許容誤差で判定する。 */
 type RunSnapshot = {source: string; task: string; language: string | undefined; runner: string; explicit: string | undefined; allowableError: number | undefined};
-type Execution = {readonly result: Promise<RunResult>; readonly tab: DockTab};
 
 class EasyTest {
 	private readonly dock: Dock;
@@ -278,7 +277,7 @@ class EasyTest {
 		}
 	}
 
-	private createResultTab(title: string) {
+	private createResultTab(title: string, result: Promise<RunResult | false>): DockTab {
 		const pane = h("div");
 		let view: ReturnType<typeof createResultView> | undefined;
 		let completed: RunResult | undefined;
@@ -288,23 +287,21 @@ class EasyTest {
 			pane.append(view.element);
 			if (completed) view.show(completed);
 		}});
-		return {tab, show: (value: RunResult) => {
+		void result.then((value) => {
+			if (!value) return tab.close();
+			// 失敗した実行先は後ろに回るので、次のテストで選ぶ環境を選び直す
+			if (value.switched || value.status === "IE") this.selection.select(this.environmentView);
 			completed = value;
 			view?.show(value);
 			const tone = toneOf(value.status);
 			if (tone) tab.setTone(tone);
-		}};
+		});
+		return tab;
 	}
 
-	private execute(testCase: TestCase, options: RunOptions, snapshot: RunSnapshot, output = this.createResultTab(testCase.title)): Execution {
+	private execute(testCase: TestCase, snapshot: RunSnapshot, options: RunOptions = {}): Promise<RunResult> {
 		if (!options.runGroupId) this.savedCodes.save(snapshot.task, snapshot.source);
-		const result = this.session.start(testCase, snapshot.source, snapshot.runner, snapshot.allowableError, options);
-		void result.then((value) => {
-			// 失敗した実行先は後ろに回るので、次のテストで選ぶ環境を選び直す
-			if (value.switched || value.status === "IE") this.selection.select(this.environmentView);
-			output.show(value);
-		});
-		return {result, tab: output.tab};
+		return this.session.start(testCase, snapshot.source, snapshot.runner, snapshot.allowableError, options);
 	}
 
 	/** ソースが空なら知らせる。サイトのエディタを読めなかったときに、空のコードを実行しないようにする。 */
@@ -319,11 +316,9 @@ class EasyTest {
 		return this.runSample({title: "Run", input: input.value, output: expected.value || null});
 	}
 
-	private async runSample(sample: TestCase) {
-		const output = this.createResultTab(sample.title);
-		output.tab.show();
-		const result = await this.withPreparedRun((snapshot) => this.execute(sample, {}, snapshot, output).result);
-		if (!result) output.tab.close();
+	private runSample(sample: TestCase) {
+		const result = this.withPreparedRun((snapshot) => this.execute(sample, snapshot));
+		this.createResultTab(sample.title, result).show();
 	}
 
 	private async readSamples(): Promise<readonly SampleCase[]> {
@@ -334,45 +329,42 @@ class EasyTest {
 	}
 
 	/** 実行環境やサンプルの取得を待つ間も、今回の行を先頭に表示する。 */
-	private async runSamples(batch: SampleBatch, withdraw?: () => void, beforeSubmit?: (snapshot: RunSnapshot) => Promise<boolean>): Promise<boolean> {
-		const executions: Execution[] = [];
+	private prepareSamples(batch: SampleBatch, withdraw?: () => void) {
 		const count = this.sampleCount?.task === this.site.taskUri() ? this.sampleCount.count : 0;
 		const row = createResultRow(count, this.context.translate, () => {
 			batch.stop();
-			for (const {tab} of executions) tab.close();
 			withdraw?.();
 		});
 		this.resultList.prepend(row.element);
-		const removeWaiting = () => row.element.remove();
-		const unsubscribe = batch.onStop(removeWaiting);
-		try {
-			return await this.withPreparedRun(async (snapshot, startedAt) => {
-				if (batch.isStopped) return false;
-				const samples = await this.readSamples();
-				if (batch.isStopped) return false;
-				if (samples.length === 0) {
-					this.warn("easyTest.noSamples");
-					return false;
-				}
-				if (!this.matches(snapshot)) { this.changed(); return false; }
-				unsubscribe();
-				this.savedCodes.save(snapshot.task, snapshot.source);
-				const runGroupId = crypto.randomUUID();
-				for (const sample of samples) executions.push(this.execute(sample, {runGroupId}, snapshot));
-				batch.onStop(() => this.session.stop(runGroupId));
-				const passed = await this.showResults(row, executions, startedAt, !!withdraw);
-				return passed && (!beforeSubmit || await beforeSubmit(snapshot));
-			});
-		} finally {
-			unsubscribe();
-			if (!executions.length) removeWaiting();
-		}
+		batch.onStop(row.removeWaiting);
+		return this.withPreparedRun((snapshot, startedAt) =>
+			this.runSamples(snapshot, startedAt, batch, row, !!withdraw)
+		).finally(row.removeWaiting);
 	}
 
-	private async showResults(row: ResultRow, executions: Execution[], startedAt: number, submitting: boolean): Promise<boolean> {
-		row.start(executions.length);
+	/** 全問正解なら、提出前の確認に使う実行時の入力を返す。ソースが空か、サンプルを読めなければ何も実行しない。 */
+	private async runSamples(snapshot: RunSnapshot, startedAt: number, batch: SampleBatch, row: ResultRow, submitting: boolean): Promise<RunSnapshot | false> {
+		if (batch.isStopped) return false;
+		const samples = await this.readSamples();
+		// 準備の間に中止されたら、何も始めない
+		if (batch.isStopped) return false;
+		if (samples.length === 0) {
+			this.warn("easyTest.noSamples");
+			return false;
+		}
+		if (!this.matches(snapshot)) { this.changed(); return false; }
+		this.savedCodes.save(snapshot.task, snapshot.source);
+		const runGroupId = crypto.randomUUID();
+		const executions = samples.map((sample) => {
+			const result = this.execute(sample, snapshot, {runGroupId});
+			return {result, tab: this.createResultTab(sample.title, result)};
+		});
+		batch.onStop(() => this.session.stop(runGroupId));
 		// 次に開いたときは、このテストの先頭の結果から見られるようにする
 		executions[0]?.tab.select();
+		row.start(samples.length, () => {
+			for (const {tab} of executions) tab.close();
+		});
 		// 開始の状態を一度確定させる。描画の前に結果がそろうと、進捗のバーが伸びる動きが出ない
 		row.element.getBoundingClientRect();
 		for (const {result, tab} of executions) row.track(result, () => tab.show());
@@ -382,19 +374,19 @@ class EasyTest {
 			this.warn("easyTest.switched");
 			return false;
 		}
-		return results.every(({status}) => status === "AC");
+		return results.every(({status}) => status === "AC") ? snapshot : false;
 	}
 
 	private testAll() {
-		return this.session.testAll((batch) => this.runSamples(batch));
+		return this.session.testAll((batch) => this.prepareSamples(batch));
 	}
 
 	private async testAndSubmit(): Promise<void> {
-		let tested: RunSnapshot | null = null;
-		await this.session.testAndSubmit((batch, withdraw) => this.runSamples(batch, withdraw, (snapshot) => {
-			tested = snapshot;
-			return this.context.paste.settled();
-		}), () => {
+		let tested: RunSnapshot | false = false;
+		await this.session.testAndSubmit(async (batch, withdraw) => {
+			tested = await this.prepareSamples(batch, withdraw);
+			return !!tested && await this.context.paste.settled();
+		}, () => {
 			if (tested && this.matches(tested)) this.site.submit();
 			else this.changed();
 		});

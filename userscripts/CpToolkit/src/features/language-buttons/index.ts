@@ -41,6 +41,12 @@ export const languageButtons = defineFeature({
 		// サイトは #select-lang の直下の div を問題の切り替えで隠すので、span に入れる
 		const bar = h("span", {className: "cp-language-bar"});
 		let picker: LanguagePicker | null = null;
+		let previous: string | null = null;
+		const remember = (id: string): void => {
+			if (judge?.id !== "aoj") return;
+			previous = id;
+			state.set(AOJ_LANGUAGE, id);
+		};
 
 		/** 問題を切り替えると選択欄も変わるので、そのたびに作り直す。 */
 		const render = (): void => {
@@ -54,7 +60,7 @@ export const languageButtons = defineFeature({
 				onclick: () => {
 					picker?.select(id);
 					// 直後に再読み込みしても残るよう、画面の描き直しを待たずに保存する。
-					if (judge?.id === "aoj") state.set(AOJ_LANGUAGE, id);
+					remember(id);
 				},
 			})), configButton);
 		};
@@ -113,12 +119,9 @@ export const languageButtons = defineFeature({
 
 		let shown = "";
 		let anchor: object | null = null;
-		let previous: string | null = null;
 		context.watchLanguagePicker((found) => {
 			picker = found;
 			const moved = !bar.isConnected || found.anchor !== anchor;
-			const current = found.selectedId();
-			const ids = found.languages().map(({id}) => id);
 			if (found.anchor !== anchor) previous = null;
 			anchor = found.anchor;
 			if (moved) {
@@ -127,18 +130,18 @@ export const languageButtons = defineFeature({
 				else element.after(bar);
 			}
 			// 画面の変化のたびに呼ばれるので、中身が変わるときだけ作り直す
+			const current = found.selectedId();
+			const ids = found.languages().map(({id}) => id);
 			const next = JSON.stringify([current, ids]);
 			if (!moved && next === shown) return;
 			shown = next;
 			render();
 			// AOJ の初期表示で保存値を上書きしない。選択欄ができたときに一度だけ復元する。
 			if (judge?.id !== "aoj" || !current || current === previous) return;
-			const initial = previous === null;
-			previous = current;
+			if (previous !== null) return remember(current);
 			const saved = state.get(AOJ_LANGUAGE);
-			if (saved === current) return;
-			if (!initial) state.set(AOJ_LANGUAGE, current);
-			else if (typeof saved === "string" && ids.includes(saved)) found.select(saved);
+			previous = typeof saved === "string" && ids.includes(saved) ? saved : current;
+			if (previous !== current) found.select(previous);
 		});
 	},
 });

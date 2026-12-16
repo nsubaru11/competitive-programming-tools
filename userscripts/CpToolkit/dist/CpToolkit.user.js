@@ -16020,6 +16020,7 @@ ${tooltip_default}`,
 	function createResultRow(knownCount, translate, onClose) {
 		const time = h("div", {className: "cp-et-time", textContent: new Date().toTimeString().slice(0, 8)});
 		const bar = h("div", {className: "cp-et-progress-bar", textContent: knownCount ? `0 / ${knownCount}` : ""});
+		let closeTabs;
 		const waiting = h("span");
 		if (!knownCount) waiting.textContent = translate("status.pending");
 		for (let i = 0; i < knownCount; i++) waiting.append(h("span", {className: "cp-et-label", textContent: "WJ"}));
@@ -16034,6 +16035,7 @@ ${tooltip_default}`,
 				onclick() {
 					element.remove();
 					onClose();
+					closeTabs?.();
 				},
 			}),
 			h("div", {className: "cp-et-progress"}, bar),
@@ -16045,7 +16047,11 @@ ${tooltip_default}`,
 		let accepted = 0;
 		return {
 			element,
-			start(count) {
+			removeWaiting() {
+				if (!total) element.remove();
+			},
+			start(count, close) {
+				closeTabs = close;
 				total = count;
 				waiting.remove();
 				bar.textContent = `0 / ${total}`;
@@ -16458,7 +16464,7 @@ ${tooltip_default}`,
 			}
 		}
 
-		createResultTab(title) {
+		createResultTab(title, result) {
 			const pane = h("div");
 			let view;
 			let completed;
@@ -16471,31 +16477,20 @@ ${tooltip_default}`,
 					if (completed) view.show(completed);
 				},
 			});
-			return {
-				tab,
-				show: (value) => {
-					completed = value;
-					view?.show(value);
-					const tone = toneOf(value.status);
-					if (tone) tab.setTone(tone);
-				},
-			};
+			result.then((value) => {
+				if (!value) return tab.close();
+				if (value.switched || value.status === "IE") this.selection.select(this.environmentView);
+				completed = value;
+				view?.show(value);
+				const tone = toneOf(value.status);
+				if (tone) tab.setTone(tone);
+			});
+			return tab;
 		}
 
-		execute(testCase, options, snapshot, output = this.createResultTab(testCase.title)) {
+		execute(testCase, snapshot, options = {}) {
 			if (!options.runGroupId) this.savedCodes.save(snapshot.task, snapshot.source);
-			const result = this.session.start(
-				testCase,
-				snapshot.source,
-				snapshot.runner,
-				snapshot.allowableError,
-				options,
-			);
-			result.then((value) => {
-				if (value.switched || value.status === "IE") this.selection.select(this.environmentView);
-				output.show(value);
-			});
-			return {result, tab: output.tab};
+			return this.session.start(testCase, snapshot.source, snapshot.runner, snapshot.allowableError, options);
 		}
 
 		hasSource() {
@@ -16509,11 +16504,9 @@ ${tooltip_default}`,
 			return this.runSample({title: "Run", input: input.value, output: expected.value || null});
 		}
 
-		async runSample(sample) {
-			const output = this.createResultTab(sample.title);
-			output.tab.show();
-			const result = await this.withPreparedRun((snapshot) => this.execute(sample, {}, snapshot, output).result);
-			if (!result) output.tab.close();
+		runSample(sample) {
+			const result = this.withPreparedRun((snapshot) => this.execute(sample, snapshot));
+			this.createResultTab(sample.title, result).show();
 		}
 
 		async readSamples() {
@@ -16523,47 +16516,42 @@ ${tooltip_default}`,
 			return samples;
 		}
 
-		async runSamples(batch, withdraw, beforeSubmit) {
-			const executions = [];
+		prepareSamples(batch, withdraw) {
 			const count = this.sampleCount?.task === this.site.taskUri() ? this.sampleCount.count : 0;
 			const row = createResultRow(count, this.context.translate, () => {
 				batch.stop();
-				for (const {tab} of executions) tab.close();
 				withdraw?.();
 			});
 			this.resultList.prepend(row.element);
-			const removeWaiting = () => row.element.remove();
-			const unsubscribe = batch.onStop(removeWaiting);
-			try {
-				return await this.withPreparedRun(async (snapshot, startedAt) => {
-					if (batch.isStopped) return false;
-					const samples = await this.readSamples();
-					if (batch.isStopped) return false;
-					if (samples.length === 0) {
-						this.warn("easyTest.noSamples");
-						return false;
-					}
-					if (!this.matches(snapshot)) {
-						this.changed();
-						return false;
-					}
-					unsubscribe();
-					this.savedCodes.save(snapshot.task, snapshot.source);
-					const runGroupId = crypto.randomUUID();
-					for (const sample of samples) executions.push(this.execute(sample, {runGroupId}, snapshot));
-					batch.onStop(() => this.session.stop(runGroupId));
-					const passed = await this.showResults(row, executions, startedAt, !!withdraw);
-					return passed && (!beforeSubmit || (await beforeSubmit(snapshot)));
-				});
-			} finally {
-				unsubscribe();
-				if (!executions.length) removeWaiting();
-			}
+			batch.onStop(row.removeWaiting);
+			return this.withPreparedRun((snapshot, startedAt) =>
+				this.runSamples(snapshot, startedAt, batch, row, !!withdraw),
+			).finally(row.removeWaiting);
 		}
 
-		async showResults(row, executions, startedAt, submitting) {
-			row.start(executions.length);
+		async runSamples(snapshot, startedAt, batch, row, submitting) {
+			if (batch.isStopped) return false;
+			const samples = await this.readSamples();
+			if (batch.isStopped) return false;
+			if (samples.length === 0) {
+				this.warn("easyTest.noSamples");
+				return false;
+			}
+			if (!this.matches(snapshot)) {
+				this.changed();
+				return false;
+			}
+			this.savedCodes.save(snapshot.task, snapshot.source);
+			const runGroupId = crypto.randomUUID();
+			const executions = samples.map((sample) => {
+				const result = this.execute(sample, snapshot, {runGroupId});
+				return {result, tab: this.createResultTab(sample.title, result)};
+			});
+			batch.onStop(() => this.session.stop(runGroupId));
 			executions[0]?.tab.select();
+			row.start(samples.length, () => {
+				for (const {tab} of executions) tab.close();
+			});
 			row.element.getBoundingClientRect();
 			for (const {result, tab} of executions) row.track(result, () => tab.show());
 			const results = await Promise.all(executions.map(({result}) => result));
@@ -16572,21 +16560,20 @@ ${tooltip_default}`,
 				this.warn("easyTest.switched");
 				return false;
 			}
-			return results.every(({status}) => status === "AC");
+			return results.every(({status}) => status === "AC") ? snapshot : false;
 		}
 
 		testAll() {
-			return this.session.testAll((batch) => this.runSamples(batch));
+			return this.session.testAll((batch) => this.prepareSamples(batch));
 		}
 
 		async testAndSubmit() {
-			let tested = null;
+			let tested = false;
 			await this.session.testAndSubmit(
-				(batch, withdraw) =>
-					this.runSamples(batch, withdraw, (snapshot) => {
-						tested = snapshot;
-						return this.context.paste.settled();
-					}),
+				async (batch, withdraw) => {
+					tested = await this.prepareSamples(batch, withdraw);
+					return !!tested && (await this.context.paste.settled());
+				},
 				() => {
 					if (tested && this.matches(tested)) this.site.submit();
 					else this.changed();
@@ -17697,6 +17684,12 @@ ${efficient_layout_default}`);
 			const pinned = new PinnedLanguages(state, judge?.id);
 			const bar = h("span", {className: "cp-language-bar"});
 			let picker = null;
+			let previous = null;
+			const remember = (id) => {
+				if (judge?.id !== "aoj") return;
+				previous = id;
+				state.set(AOJ_LANGUAGE, id);
+			};
 			const render = () => {
 				if (!picker) return;
 				const pinnedIds = pinned.ids();
@@ -17712,7 +17705,7 @@ ${efficient_layout_default}`);
 								textContent: label,
 								onclick: () => {
 									picker?.select(id);
-									if (judge?.id === "aoj") state.set(AOJ_LANGUAGE, id);
+									remember(id);
 								},
 							}),
 						),
@@ -17770,12 +17763,9 @@ ${efficient_layout_default}`);
 			}
 			let shown = "";
 			let anchor = null;
-			let previous = null;
 			context.watchLanguagePicker((found) => {
 				picker = found;
 				const moved = !bar.isConnected || found.anchor !== anchor;
-				const current = found.selectedId();
-				const ids = found.languages().map(({id}) => id);
 				if (found.anchor !== anchor) previous = null;
 				anchor = found.anchor;
 				if (moved) {
@@ -17783,17 +17773,17 @@ ${efficient_layout_default}`);
 					if (found.inside) element.append(bar);
 					else element.after(bar);
 				}
+				const current = found.selectedId();
+				const ids = found.languages().map(({id}) => id);
 				const next = JSON.stringify([current, ids]);
 				if (!moved && next === shown) return;
 				shown = next;
 				render();
 				if (judge?.id !== "aoj" || !current || current === previous) return;
-				const initial = previous === null;
-				previous = current;
+				if (previous !== null) return remember(current);
 				const saved = state.get(AOJ_LANGUAGE);
-				if (saved === current) return;
-				if (!initial) state.set(AOJ_LANGUAGE, current);
-				else if (typeof saved === "string" && ids.includes(saved)) found.select(saved);
+				previous = typeof saved === "string" && ids.includes(saved) ? saved : current;
+				if (previous !== current) found.select(previous);
 			});
 		},
 	});

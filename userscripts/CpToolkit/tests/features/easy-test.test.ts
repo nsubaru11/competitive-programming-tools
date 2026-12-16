@@ -617,20 +617,16 @@ describe("easyTest", () => {
 	});
 
 	test("前回の AC より上にすぐ待ち行を出し、サンプル取得中に閉じたら提出しない", async () => {
-		const gate = Promise.withResolvers<void>();
-		const base = createSite();
-		let loading = false;
-		const site = createSite({samples: async () => {
-			if (loading) await gate.promise;
-			return base.samples();
-		}});
+		const site = createSite();
+		const samples = mock(site.samples);
 		const run = mock(echo);
-		await start(site, run);
+		await start({...site, samples}, run);
 		button("Test All Samples")?.click();
 		await wait();
 		const previous = row();
 		expect(previous?.dataset.tone).toBe("success");
-		loading = true;
+		const gate = Promise.withResolvers<readonly SampleCase[]>();
+		samples.mockReturnValueOnce(gate.promise);
 		button("Test & Submit")?.click();
 		const pending = row();
 		expect(pending?.nextElementSibling).toBe(previous);
@@ -638,7 +634,7 @@ describe("easyTest", () => {
 		expect([...pending!.querySelectorAll(".cp-et-label")].map(label => label.textContent)).toEqual(["WJ", "WJ"]);
 		await wait();
 		pending?.querySelector<HTMLElement>(".cp-et-close")?.click();
-		gate.resolve();
+		gate.resolve(await site.samples());
 		await wait();
 		expect(row()).toBe(previous);
 		expect(run).toHaveBeenCalledTimes(2);
@@ -647,10 +643,9 @@ describe("easyTest", () => {
 
 	test("実行前から入出力例の数だけ WJ を並べ、再取得した件数で判定する", async () => {
 		const site = createSite();
-		const samples = await site.samples();
-		let current = samples;
-		await start({...site, samples: async () => current}, echo);
-		current = samples.slice(0, 1);
+		const samples = mock(site.samples);
+		await start({...site, samples}, echo);
+		samples.mockResolvedValueOnce((await site.samples()).slice(0, 1));
 		button("Test All Samples")?.click();
 		// 1つ目の例には Run が2か所あるが、例は全部で2件。
 		expect(row()?.querySelectorAll(".cp-et-label")).toHaveLength(2);

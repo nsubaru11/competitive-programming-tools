@@ -95,7 +95,8 @@ export function createResultView(translate: Translate): {element: HTMLElement; s
 
 export type ResultRow = {
 	readonly element: HTMLElement;
-	start(total: number): void;
+	removeWaiting(): void;
+	start(total: number, closeTabs: () => void): void;
 	showElapsed(milliseconds: number): void;
 	/** 1件分のラベルを追加し、結果が出たら進捗に反映する。 */
 	track(result: Promise<RunResult>, onShow: () => void): void;
@@ -105,6 +106,7 @@ export type ResultRow = {
 export function createResultRow(knownCount: number, translate: Translate, onClose: () => void): ResultRow {
 	const time = h("div", {className: "cp-et-time", textContent: new Date().toTimeString().slice(0, 8)});
 	const bar = h("div", {className: "cp-et-progress-bar", textContent: knownCount ? `0 / ${knownCount}` : ""});
+	let closeTabs: (() => void) | undefined;
 	const waiting = h("span");
 	if (!knownCount) waiting.textContent = translate("status.pending");
 	for (let i = 0; i < knownCount; i++) waiting.append(h("span", {className: "cp-et-label", textContent: "WJ"}));
@@ -119,6 +121,7 @@ export function createResultRow(knownCount: number, translate: Translate, onClos
 			onclick() {
 				element.remove();
 				onClose();
+				closeTabs?.();
 			},
 		}),
 		h("div", {className: "cp-et-progress"}, bar),
@@ -130,7 +133,11 @@ export function createResultRow(knownCount: number, translate: Translate, onClos
 	let accepted = 0;
 	return {
 		element,
-		start(count) {
+		removeWaiting() {
+			if (!total) element.remove();
+		},
+		start(count, close) {
+			closeTabs = close;
 			total = count;
 			waiting.remove();
 			bar.textContent = `0 / ${total}`;
