@@ -8,6 +8,8 @@ import {gearIcon} from "@ui/icon/gear";
 import barCss from "./language-bar.css" with {type: "text"};
 import css from "./language-buttons.css" with {type: "text"};
 
+const AOJ_LANGUAGE = "language-buttons:last:aoj";
+
 /**
  * 言語欄の列は狭く、ボタンが1つずつ縦に並ぶので、フォームの行の右端(エディタの右端)まで広げる。
  * 行の幅は画面の大きさで変わるので、変わるたびに測り直す。
@@ -49,7 +51,11 @@ export const languageButtons = defineFeature({
 				type: "button",
 				className: `btn btn-sm ${id === currentId ? "btn-success" : "btn-default"} ${PAGE_BUTTON_CLASS}`,
 				textContent: label,
-				onclick: () => picker?.select(id),
+				onclick: () => {
+					picker?.select(id);
+					// 直後に再読み込みしても残るよう、画面の描き直しを待たずに保存する。
+					if (judge?.id === "aoj") state.set(AOJ_LANGUAGE, id);
+				},
 			})), configButton);
 		};
 
@@ -107,9 +113,13 @@ export const languageButtons = defineFeature({
 
 		let shown = "";
 		let anchor: object | null = null;
+		let previous: string | null = null;
 		context.watchLanguagePicker((found) => {
 			picker = found;
 			const moved = !bar.isConnected || found.anchor !== anchor;
+			const current = found.selectedId();
+			const ids = found.languages().map(({id}) => id);
+			if (found.anchor !== anchor) previous = null;
 			anchor = found.anchor;
 			if (moved) {
 				const element = found.anchor as Element;
@@ -117,10 +127,18 @@ export const languageButtons = defineFeature({
 				else element.after(bar);
 			}
 			// 画面の変化のたびに呼ばれるので、中身が変わるときだけ作り直す
-			const next = JSON.stringify([found.selectedId(), found.languages().map(({id}) => id)]);
+			const next = JSON.stringify([current, ids]);
 			if (!moved && next === shown) return;
 			shown = next;
 			render();
+			// AOJ の初期表示で保存値を上書きしない。選択欄ができたときに一度だけ復元する。
+			if (judge?.id !== "aoj" || !current || current === previous) return;
+			const initial = previous === null;
+			previous = current;
+			const saved = state.get(AOJ_LANGUAGE);
+			if (saved === current) return;
+			if (!initial) state.set(AOJ_LANGUAGE, current);
+			else if (typeof saved === "string" && ids.includes(saved)) found.select(saved);
 		});
 	},
 });

@@ -2,6 +2,7 @@ import {beforeEach, describe, expect, test} from "bun:test";
 import type {JudgeLanguage} from "@domain/execution/result";
 import type {JudgeSite, LanguagePicker} from "@application/ports/judge-site";
 import yukicoder from "@data/judges/yukicoder.yaml";
+import aoj from "@data/judges/aoj.yaml";
 import {languageButtons} from "@features/language-buttons/index";
 import {createFakeServices, MemoryStore} from "../support/fakes";
 
@@ -134,6 +135,46 @@ describe("languageButtons", () => {
 		const first = bar?.firstElementChild;
 		report();
 		expect(bar?.firstElementChild).toBe(first!);
+	});
+
+	test("AOJ は標準の選択欄とボタンで選んだ言語を、選択欄ができたときだけ復元する", async () => {
+		const state = new MemoryStore();
+		state.set(`${STORAGE_KEY}:aoj`, [java.id, python.id]);
+		let current: string | null = java.id;
+		let report = (): void => undefined;
+		const mount = async (languages = [java, python]) => {
+			const anchor = document.createElement("div");
+			document.body.replaceChildren(anchor);
+			const picker: LanguagePicker = {
+				anchor, inside: true, languages: () => languages, selectedId: () => current,
+				select(id) { current = id; },
+			};
+			await languageButtons.run(undefined, createFakeServices({
+				judge: aoj, state, watchLanguagePicker(listener) {
+					report = () => listener(picker);
+					report();
+					return () => undefined;
+				},
+			}));
+		};
+		await mount();
+		current = python.id;
+		report();
+		current = java.id;
+		await mount([java]);
+		expect(current).toBe(java.id);
+		current = null;
+		await mount();
+		current = java.id;
+		report();
+		expect(current).toBe(python.id);
+		report();
+		document.querySelector<HTMLButtonElement>(".cp-language-bar button")!.click();
+		// 描き直しの通知より先に再読み込みしても、ボタンで選んだ言語を使う。
+		expect(current).toBe(java.id);
+		current = python.id;
+		await mount();
+		expect(current).toBe(java.id);
 	});
 
 	test("言語の選択欄がないページでは何もしない", async () => {

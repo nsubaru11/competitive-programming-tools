@@ -499,10 +499,16 @@ describe("アプリ内で画面が切り替わるサイト", () => {
 		site.setSourceCode("fn main() {}");
 		expect(source).toBe("fn main() {}");
 		document.querySelector("textarea")!.dispatchEvent(new Event("input", {bubbles: true}));
+		document.querySelector("input")!.value = "JAVA";
 		document.querySelector("li")!.click();
 		await flush();
 		expect(edits).toHaveBeenCalledTimes(1);
 		expect(languages).toHaveBeenCalledTimes(1);
+		// 言語の復元では選択肢をクリックせず、エディタが描き直される。
+		document.querySelector("input")!.value = "C++23";
+		document.querySelector("#editor")!.append(document.createElement("div"));
+		await flush();
+		expect(languages).toHaveBeenCalledTimes(2);
 	});
 
 	test("Library Checker は提出欄のエディタを読み書きし、画面の変化を知らせる", async () => {

@@ -9355,6 +9355,18 @@ ${reason}`
 			return value ? {id: value, label: LANGUAGE_LABELS[value] ?? value} : null;
 		}
 
+		onLanguageChange(listener) {
+			let previous = this.selectedLanguage()?.id;
+			const check = () => {
+				const current = this.selectedLanguage()?.id;
+				if (current === previous) return;
+				previous = current;
+				if (current) listener();
+			};
+			super.onLanguageChange(check);
+			watchDomChanges(check);
+		}
+
 		viewElements() {
 			const footer = document.querySelector(FOOTER);
 			return footer ? [location.pathname, footer, ...sampleHeadings()] : [];
@@ -17650,6 +17662,8 @@ ${efficient_layout_default}`);
 `;
 
 	// CpToolkit/src/features/language-buttons/index.ts
+	var AOJ_LANGUAGE = "language-buttons:last:aoj";
+
 	function fitToRow(bar, column) {
 		const row = column.closest(".form-group") ?? column.parentElement;
 		if (!row) return;
@@ -17696,7 +17710,10 @@ ${efficient_layout_default}`);
 								type: "button",
 								className: `btn btn-sm ${id === currentId ? "btn-success" : "btn-default"} ${PAGE_BUTTON_CLASS}`,
 								textContent: label,
-								onclick: () => picker?.select(id),
+								onclick: () => {
+									picker?.select(id);
+									if (judge?.id === "aoj") state.set(AOJ_LANGUAGE, id);
+								},
 							}),
 						),
 					configButton,
@@ -17753,19 +17770,30 @@ ${efficient_layout_default}`);
 			}
 			let shown = "";
 			let anchor = null;
+			let previous = null;
 			context.watchLanguagePicker((found) => {
 				picker = found;
 				const moved = !bar.isConnected || found.anchor !== anchor;
+				const current = found.selectedId();
+				const ids = found.languages().map(({id}) => id);
+				if (found.anchor !== anchor) previous = null;
 				anchor = found.anchor;
 				if (moved) {
 					const element = found.anchor;
 					if (found.inside) element.append(bar);
 					else element.after(bar);
 				}
-				const next = JSON.stringify([found.selectedId(), found.languages().map(({id}) => id)]);
+				const next = JSON.stringify([current, ids]);
 				if (!moved && next === shown) return;
 				shown = next;
 				render();
+				if (judge?.id !== "aoj" || !current || current === previous) return;
+				const initial = previous === null;
+				previous = current;
+				const saved = state.get(AOJ_LANGUAGE);
+				if (saved === current) return;
+				if (!initial) state.set(AOJ_LANGUAGE, current);
+				else if (typeof saved === "string" && ids.includes(saved)) found.select(saved);
 			});
 		},
 	});
