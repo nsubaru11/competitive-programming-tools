@@ -53,7 +53,7 @@ export function makePlan(profile: string, selectedPages?: string[], repeats?: nu
 }
 
 export const trialKey = ({cond, page, iteration}: TrialKey) => `${cond}/${page}/${iteration}`;
-export function missingTrials<Row extends TrialKey & {failed?: unknown}>(step: Step, rows: Row[], validate: (row: Row) => boolean = () => true): string[] {
+export function missingTrials<Row extends TrialKey & {failed?: unknown}>(step: Pick<Step, "pages" | "conds" | "n">, rows: Row[], validate: (row: Row) => boolean = () => true): string[] {
 	const expected = new Set(step.pages.flatMap((page) => step.conds.flatMap((cond) =>
 		Array.from({length: step.n}, (_, iteration) => trialKey({page, cond, iteration})))));
 	const seen = new Set<string>();

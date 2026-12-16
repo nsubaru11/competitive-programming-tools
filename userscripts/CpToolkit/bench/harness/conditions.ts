@@ -5,8 +5,9 @@ import {SCRIPTS, toolkitDir} from "./paths.ts";
 import {parseUserscript} from "./userscript.ts";
 import {readSuite, validateCoverage} from "./equivalent.ts";
 import {isEquivalent} from "./plan.ts";
+import type {Condition, Conditions, Userscript} from "./types.ts";
 
-const load = (dir) => readdirSync(join(SCRIPTS, dir))
+const load = (dir: string) => readdirSync(join(SCRIPTS, dir))
 	.filter((f) => f.endsWith(".user.js"))
 	.sort()
 	.map((f) => parseUserscript(join(SCRIPTS, dir, f)));
@@ -17,7 +18,7 @@ const load = (dir) => readdirSync(join(SCRIPTS, dir))
  * 空の組 [] は「この版には対応する機能がない」の意味で、その旧スクリプトを比較から外す。
  * 候補のどれも揃わないときは、機能の改名に気づかずに比べないよう、計測を止める。
  */
-export const LEGACY_TO_FEATURES = {
+export const LEGACY_TO_FEATURES: Record<string, string[][]> = {
 	// nsubaru さんの旧スクリプト(統合前の最終版)
 	AtCoderWidenContainer: [["wide-layout"]],
 	AtCoderHighlighter: [["statement-highlight"]],
@@ -56,7 +57,7 @@ export const LEGACY_TO_FEATURES = {
  * - 17本: 問題文のページに当てはまる旧スクリプト。25本との差は、入れてあるだけで動かない8本の分になる
  * 対応する機能がない旧スクリプトが含まれていたら、その版ではそのスクリプトを外す。
  */
-export const LEGACY_SUBSETS = {
+export const LEGACY_SUBSETS: Record<number, string[]> = {
 	1: ["ProblemCopier"],
 	17: [
 		"AtCoderCustomDefaultSubmissions", "AtCoderEasyTestForJava", "AtCoderHighlighter", "AtCoderListingTasks",
@@ -67,17 +68,17 @@ export const LEGACY_SUBSETS = {
 };
 
 /** その版の機能の一覧(run.sh が src/features から作る) */
-export function toolkitFeatures(version) {
+export function toolkitFeatures(version?: string): string[] {
 	const file = join(toolkitDir(version), "features.json");
 	if (!existsSync(file)) throw new Error(`${file} がありません。run.sh で CP Toolkit を用意してください`);
 	return JSON.parse(readFileSync(file, "utf8"));
 }
 
 /** 旧スクリプトに対応する機能を、その版の ID で返す。対応のない旧スクリプトは excluded に入れる */
-export function featuresOf(scripts, features) {
+export function featuresOf(scripts: Array<Pick<Userscript, "id">>, features: string[]): {features: string[]; excluded: string[]} {
 	const have = new Set(features);
-	const out = new Set();
-	const excluded = [];
+	const out = new Set<string>();
+	const excluded: string[] = [];
 	for (const s of scripts) {
 		const pick = LEGACY_TO_FEATURES[s.id]?.find((ids) => ids.every((id) => have.has(id)));
 		if (!pick) throw new Error(`旧スクリプト ${s.id} に対応する機能が、この版の CP Toolkit にありません。harness/conditions.ts の LEGACY_TO_FEATURES を直してください`);
@@ -87,7 +88,7 @@ export function featuresOf(scripts, features) {
 	return {features: [...out], excluded};
 }
 
-function toolkitSettings(enabledFeatures, features, options = {}) {
+function toolkitSettings(enabledFeatures: string[], features: string[], options: Record<string, unknown> = {}) {
 	const set = new Set(enabledFeatures);
 	return {
 		settings: {
@@ -97,9 +98,9 @@ function toolkitSettings(enabledFeatures, features, options = {}) {
 	};
 }
 
-export function loadConditions({analysisBuild = false, version = process.env.BENCH_VERSION, profile = process.env.BENCH_PROFILE} = {}) {
+export function loadConditions({analysisBuild = false, version = process.env.BENCH_VERSION as string, profile = process.env.BENCH_PROFILE as string} = {}): Conditions {
 	if (isEquivalent(profile)) {
-		const directory = process.env.BENCH_EQUIVALENT_DIR;
+		const directory = process.env.BENCH_EQUIVALENT_DIR as string;
 		const {suite} = readSuite(join(directory, "suite.json"));
 		const features = toolkitFeatures(version);
 		validateCoverage(suite, features);
@@ -110,7 +111,7 @@ export function loadConditions({analysisBuild = false, version = process.env.BEN
 		});
 		const covered = features.filter((id) => ["matched", "partial"].includes(suite.features[id].status));
 		// 公開機能をすべて有効にする。前の版には、今の対応表から外れた機能があってもよい
-		const allFeatures = (target, label) => {
+		const allFeatures = (target: string, label: (version: string) => string): Condition => {
 			const own = toolkitFeatures(target);
 			const toolkitFile = join(toolkitDir(target), analysisBuild ? "CpToolkit.analysis.user.js" : "CpToolkit.user.js");
 			const toolkit = {...parseUserscript(toolkitFile), id: "CpToolkit"};
@@ -127,7 +128,7 @@ export function loadConditions({analysisBuild = false, version = process.env.BEN
 		};
 	}
 	if (profile === "quick" || profile === "regression") {
-		const condition = (dir, label) => ({label, scripts: [{...parseUserscript(join(toolkitDir(dir), "CpToolkit.user.js")), id: "CpToolkit", store: {}}]});
+		const condition = (dir: string, label: string): Condition => ({label, scripts: [{...parseUserscript(join(toolkitDir(dir), "CpToolkit.user.js")), id: "CpToolkit", store: {}}]});
 		return {
 			A: {label: "スクリプトなし", scripts: []},
 			C_default: condition(version, "CP Toolkit（変更後）"),
@@ -145,7 +146,7 @@ export function loadConditions({analysisBuild = false, version = process.env.BEN
 	// 対応する機能がない旧スクリプトは、比較から外す
 	const ownKept = own.filter((s) => !ownMap.excluded.includes(s.id));
 	const allKept = [...own, ...pub].filter((s) => !allMap.excluded.includes(s.id));
-	const subset = (n) => {
+	const subset = (n: number) => {
 		const ids = new Set(LEGACY_SUBSETS[n]);
 		const picked = [...own, ...pub].filter((s) => ids.has(s.id));
 		if (picked.length !== ids.size) throw new Error(`LEGACY_SUBSETS[${n}] に、取得していない旧スクリプトがあります`);

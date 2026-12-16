@@ -1,12 +1,13 @@
 // ログインや提出をせずに、ページの動作条件を再現する架空のフィクスチャ。
 import {readFileSync} from "node:fs";
 import {join} from "node:path";
+import type {Condition, Metrics, TrialRow} from "./types.ts";
 
 const contest = "https://atcoder.jp/contests/abc999999";
 const paiza = "https://paiza.jp/cptoolkit-benchmark";
 const start = "2026-01-01T00:00:00Z";
 const since = "2026-01-01 00:00:00+0000";
-export const OFFLINE_PAGES = {
+export const OFFLINE_PAGES: Record<string, string> = {
 	"offline-active": contest,
 	"offline-standings": contest + "/standings",
 	"offline-submissions": contest + "/submissions/me?f.Status=AC",
@@ -42,7 +43,7 @@ const begin = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><title
 		<li><a href="${contest}/tasks">問題</a></li><li><a href="${contest}/editorial">解説</a></li></ul></div>
 	<div id="main-container">`;
 const end = "</div></body></html>";
-const cell = (score, time) => `<td class="standings-result"><p>${score}</p><p>${time}</p></td>`;
+const cell = (score: number, time: string) => `<td class="standings-result"><p>${score}</p><p>${time}</p></td>`;
 const rows = `<tr>${cell(300, "10:00")}${cell(100, "5:00")}${cell(200, "1:30")}</tr>`;
 const pages = new Map([
 	[OFFLINE_PAGES["offline-active"], `<span id="clar-badge"></span><div id="modal-contest-start"><div class="modal-footer"></div></div>`],
@@ -77,13 +78,20 @@ const pages = new Map([
 	[contest + "/editorial", "<ul><li>Fixture editorial</li></ul>"],
 ]);
 
-export function isOfflineUrl(url) {
+export function isOfflineUrl(url: string): boolean {
 	return url === contest || url.startsWith(contest + "/") || url.startsWith(contest + "?")
 		|| url === paiza || url.startsWith(paiza + "/");
 }
 
 // 架空ページで機能が動いたことを確かめる項目。feature は対応表(suites/equivalent.json)の機能 ID。
-export const OFFLINE_CHECKS = {
+interface OfflineCheck {
+	feature: string;
+	selector: string;
+	text?: string | string[];
+	value?: string;
+}
+
+export const OFFLINE_CHECKS: Record<string, Record<string, OfflineCheck>> = {
 	"offline-active": {
 		calendar: {feature: "contest-calendar", selector: 'small.contest-duration a[href*="google.com/calendar"]'},
 		firstTask: {feature: "first-task-button", selector: ".cp-first-task"},
@@ -103,7 +111,7 @@ export const OFFLINE_CHECKS = {
 };
 
 /** その条件が備えるはずの機能のうち、この試行で表示を確認できなかったもの。 */
-export function unconfirmedFeatures(row, condition) {
+export function unconfirmedFeatures(row: TrialRow, condition: Condition | undefined): string[] {
 	return Object.entries(OFFLINE_CHECKS[row.page] ?? {})
 		.filter(([name, {feature}]) => condition?.features?.includes(feature) && row.offline?.[name] !== true)
 		.map(([, {feature}]) => feature);
@@ -113,19 +121,20 @@ export function unconfirmedFeatures(row, condition) {
  * CP Toolkit は、機能を確認できない試行を無効にする。個別スクリプトは外部の版を固定しているので、
  * 試行は残し、集計で欠測にする。
  */
-export function validOfflineRow(row, mode, condition) {
+export function validOfflineRow(row: TrialRow, mode: string, condition: Condition | undefined): boolean {
 	const checks = OFFLINE_CHECKS[row.page];
 	if (!checks) return true;
-	if (!row.offline || Object.keys(checks).some((key) => typeof row.offline[key] !== "boolean")) return false;
-	if (row.cond === "A") return Object.values(row.offline).every((value) => value === false);
+	const offline = row.offline;
+	if (!offline || Object.keys(checks).some((key) => typeof offline[key] !== "boolean")) return false;
+	if (row.cond === "A") return Object.values(offline).every((value) => value === false);
 	if (row.cond !== "C_all") return true;
-	if (row.page === "offline-active" && mode === "idle" && !(row.idleClarResponses >= 1)) return false;
+	if (row.page === "offline-active" && mode === "idle" && !((row.idleClarResponses ?? 0) >= 1)) return false;
 	return unconfirmedFeatures(row, condition).length === 0;
 }
 
 /** SUMMARY.md に、表示を確認できず欠測にした試行を条件とページごとに記載する。 */
-export function unconfirmedNotes(groups, conditions, pageNames) {
-	const missed = new Map();
+export function unconfirmedNotes(groups: Array<{rows: TrialRow[]}>, conditions: Record<string, Condition>, pageNames: Record<string, string>): string[] {
+	const missed = new Map<string, {trials: number; features: Set<string>}>();
 	for (const row of groups.flatMap(({rows}) => rows)) {
 		const features = unconfirmedFeatures(row, conditions[row.cond]);
 		if (!features.length) continue;
@@ -141,7 +150,7 @@ export function unconfirmedNotes(groups, conditions, pageNames) {
 		...[...missed].map(([key, {trials, features}]) => "- " + key + " の " + trials + " 試行（" + [...features].join("、") + "）。")];
 }
 
-export function validActionRow(row, mode) {
+export function validActionRow(row: TrialRow, mode: string): boolean {
 	if (mode === "hover") return row.cond === "A" ? row.hoverMs === null : Number.isFinite(row.hoverMs);
 	if (mode !== "paste") return true;
 	if (row.cond === "A") return row.pasteMs === null;
@@ -149,8 +158,8 @@ export function validActionRow(row, mode) {
 	return row.pasteMs === null || Number.isFinite(row.pasteMs);
 }
 
-export function offlineResponse(url, directory) {
-	const reply = (body, type = "text/html; charset=utf-8") => ({status: 200, contentType: type, body});
+export function offlineResponse(url: string, directory: string): {status: number; contentType: string; body: string | Buffer} | null {
+	const reply = (body: string | Buffer, type = "text/html; charset=utf-8") => ({status: 200, contentType: type, body});
 	if (url === contest + "/jquery.js") {
 		return reply(readFileSync(join(directory, offlineLibrary.id + ".user.js")), "application/javascript; charset=utf-8");
 	}

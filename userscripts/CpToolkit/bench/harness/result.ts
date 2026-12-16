@@ -4,34 +4,37 @@ import {filename, isEquivalent, missingTrials} from "./plan.ts";
 import {matchesUrl} from "./userscript.ts";
 import {PAGE_NAMES, PAGES} from "./pages.ts";
 import {unconfirmedFeatures, unconfirmedNotes, validActionRow, validOfflineRow} from "./offline.ts";
+import type {Condition, Conditions, Difference, Group, Identity, Metrics, ProcBucket, Step, SummaryRow, TrialRow} from "./types.ts";
 
-const read = (path) => existsSync(path) ? readFileSync(path, "utf8").split("\n").filter((line) => line.trim()).map((line) => JSON.parse(line)) : [];
-export function missingTraceTrials(path, identity) {
-	const pages = [...new Set(identity.steps.flatMap((step) => step.pages))];
-	const conds = [...new Set(identity.steps.flatMap((step) => step.conds))];
+const read = (path: string): TrialRow[] => existsSync(path) ? readFileSync(path, "utf8").split("\n").filter((line) => line.trim()).map((line) => JSON.parse(line)) : [];
+export function missingTraceTrials(path: string, identity: Pick<Identity, "steps" | "profile">): string[] {
+	const pages = [...new Set(identity.steps.flatMap((step: Step) => step.pages))];
+	const conds = [...new Set(identity.steps.flatMap((step: Step) => step.conds))];
 	return missingTrials({pages, conds, n: 1}, read(path), (row) => {
 		const trace = row.page_?.trace;
 		if (!trace) return false;
 		if (identity.profile !== "equivalent-full") return true;
 		if (!Array.isArray(trace.ops) || !Array.isArray(trace.calls) || !Array.isArray(trace.callers)
 			|| !Array.isArray(trace.forced) || !Array.isArray(row.page_?.us?.started) || !Array.isArray(row.scripts)) return false;
-		if (!row.scripts.every((id) => row.page_.us.started.includes(id))) return false;
-		if (row.cond === "A") return row.page_.us.started.length === 0 && trace.ops.length === 0;
-		if (row.cond === "C_all" || row.cond === "C_before") return Boolean(row.page_.marker) && trace.callers.some((caller) => caller.startsWith("CpToolkit/"));
+		const started = row.page_?.us?.started as string[];
+		const marker = row.page_?.marker;
+		if (!row.scripts.every((id) => started.includes(id))) return false;
+		if (row.cond === "A") return started.length === 0 && trace.ops.length === 0;
+		if (row.cond === "C_all" || row.cond === "C_before") return Boolean(marker) && trace.callers.some((caller) => caller.startsWith("CpToolkit/"));
 		return true;
 	});
 }
 
-export function hasCompleteTrace(path, identity) {
+export function hasCompleteTrace(path: string, identity: Pick<Identity, "steps" | "profile">): boolean {
 	try {
 		return missingTraceTrials(path, identity).length === 0;
 	} catch (error) {
-		if (error instanceof SyntaxError || error.message.startsWith("重複する試行") || error.message.startsWith("予定外の試行")) return false;
+		if (error instanceof SyntaxError || (error instanceof Error && (error.message.startsWith("重複する試行") || error.message.startsWith("予定外の試行")))) return false;
 		throw error;
 	}
 }
 
-export function isValidTrial(row, step, condition) {
+export function isValidTrial(row: TrialRow, step: Step, condition: Condition | undefined): boolean {
 	if (row.mode !== "tm-" + step.mode || row.throttle !== step.throttle || !condition || !Object.hasOwn(PAGES, row.page)) return false;
 	const expected = condition.scripts.filter((script) => matchesUrl(script, PAGES[row.page]));
 	if (!expected.every((script) => row.ran?.includes(script.id)
@@ -43,7 +46,7 @@ export function isValidTrial(row, step, condition) {
 	return !!row.metrics;
 }
 
-export function readValidatedRun(root, identity, conditions) {
+export function readValidatedRun(root: string, identity: Pick<Identity, "steps" | "trace" | "profile">, conditions: Conditions): Group[] {
 	const groups = identity.steps.map((step) => {
 		const file = filename(step);
 		const rows = read(join(root, file));
@@ -57,14 +60,14 @@ export function readValidatedRun(root, identity, conditions) {
 	}
 	return groups;
 }
-const median = (data) => {
+const median = (data: number[]) => {
 	const m = (data.length - 1) / 2;
 	return (data[Math.floor(m)] + data[Math.ceil(m)]) / 2;
 };
 const startupMetrics = ["cpu", "userscript-cpu", "load", "layout"];
 const regressionCpuMetrics = ["cpu", "v8-compile", "manager-cpu", "toolkit-cpu", "layout"];
 const detailedPerf = ["page-task", "script-task", "perf-layout", "long-tasks"];
-const metricLabels = {
+const metricLabels: Record<string, string> = {
 	"browser-private-memory": "ブラウザ全体の専有メモリ（MiB）",
 	"extension-private-memory": "拡張用のレンダラープロセスの専有メモリ（MiB）",
 	memory: "JavaScript が読み込み後も使っているメモリ（MiB）",
@@ -88,20 +91,20 @@ const metricLabels = {
 	"idle-browser-cpu": "放置中にブラウザ全体が処理に使った時間（ms）",
 	"idle-extension-cpu": "放置中に拡張用のレンダラープロセスが処理に使った時間（ms）",
 };
-function processMetric(buckets, field, extensionOnly = false) {
+function processMetric(buckets: Record<string, ProcBucket> | null | undefined, field: "cpu_ms" | "uss_kb", extensionOnly = false): number | null {
 	if (!buckets || !Object.keys(buckets).length) return null;
-	const parts = extensionOnly ? [buckets.extension] : Object.values(buckets);
+	const parts: Array<ProcBucket | undefined> = extensionOnly ? [buckets.extension] : Object.values(buckets);
 	const values = parts.map((part) => part?.[field]);
-	return values.every(Number.isFinite) ? values.reduce((sum, value) => sum + value, 0) : null;
+	return values.every(Number.isFinite) ? (values as number[]).reduce((sum, value) => sum + value, 0) : null;
 }
-function metricValue(row, mode) {
-	if (mode === "memory") return row.afterGc.JSHeapUsedSize / 1048576;
+function metricValue(row: TrialRow, mode: string): number | null | undefined {
+	if (mode === "memory") return (row.afterGc as Metrics).JSHeapUsedSize / 1048576;
 	if (mode === "hover") return row.hoverMs;
 	if (mode === "paste") return row.pasteMs;
-	if (mode === "idle") return row.idle.TaskDuration * 1000;
+	if (mode === "idle") return (row.idle as Metrics).TaskDuration * 1000;
 	if (mode === "idle-requests") return row.idleRequests;
 	if (mode === "idle-clar-responses") return row.idleClarResponses;
-	if (mode === "idle-script") return row.idle?.ScriptDuration * 1000;
+	if (mode === "idle-script") return (row.idle?.ScriptDuration as number) * 1000;
 	if (mode === "idle-browser-cpu") return processMetric(row.idleProcs, "cpu_ms");
 	if (mode === "idle-extension-cpu") return processMetric(row.idleProcs, "cpu_ms", true);
 	if (mode === "browser-cpu") return processMetric(row.procs, "cpu_ms");
@@ -110,35 +113,37 @@ function metricValue(row, mode) {
 		const kb = processMetric(row.procs, "uss_kb", mode === "extension-private-memory");
 		return kb === null ? null : kb / 1024;
 	}
-	if (mode === "page-task") return row.metrics?.TaskDuration * 1000;
-	if (mode === "script-task") return row.metrics?.ScriptDuration * 1000;
+	if (mode === "page-task") return (row.metrics?.TaskDuration as number) * 1000;
+	if (mode === "script-task") return (row.metrics?.ScriptDuration as number) * 1000;
 	if (mode === "long-tasks") return row.page_?.longtasks?.total ?? null;
-	if (mode === "manager-cpu") return row.byBucket.tampermonkey ?? 0;
-	if (mode === "toolkit-cpu") return row.byBucket["us:CpToolkit"] ?? 0;
-	if (mode === "v8-compile") return Number.isFinite(row.metrics?.V8CompileDuration) ? row.metrics.V8CompileDuration * 1000 : null;
-	if (mode === "load") return row.page_?.load > 0 ? row.page_.load : null;
+	if (mode === "manager-cpu") return (row.byBucket as Record<string, number>).tampermonkey ?? 0;
+	if (mode === "toolkit-cpu") return (row.byBucket as Record<string, number>)["us:CpToolkit"] ?? 0;
+	if (mode === "v8-compile") return Number.isFinite(row.metrics?.V8CompileDuration) ? (row.metrics as Metrics).V8CompileDuration * 1000 : null;
+	if (mode === "load") return (row.page_?.load as number) > 0 ? (row.page_?.load as number) : null;
 	if (mode === "layout" || mode === "perf-layout") {
-		const {LayoutDuration, RecalcStyleDuration} = row.metrics ?? {};
+		const {LayoutDuration, RecalcStyleDuration} = row.metrics ?? ({} as Metrics);
 		return Number.isFinite(LayoutDuration) && Number.isFinite(RecalcStyleDuration) ? (LayoutDuration + RecalcStyleDuration) * 1000 : null;
 	}
-	if (mode === "userscript-cpu") return Object.entries(row.byBucket)
+	if (mode === "userscript-cpu") return Object.entries(row.byBucket as Record<string, number>)
 		.filter(([key]) => key === "tampermonkey" || key.startsWith("us:"))
 		.reduce((sum, [, value]) => sum + value, 0);
-	return Object.entries(row.byBucket).filter(([key]) => key !== "(idle)").reduce((sum, [, value]) => sum + value, 0);
+	return Object.entries(row.byBucket as Record<string, number>).filter(([key]) => key !== "(idle)").reduce((sum, [, value]) => sum + value, 0);
 }
 
 // ページごとの中央値の差を合計する。各ページの同じ巡はまとめて復元抽出する。
-function totals(group, mode, valueOf) {
+type ValueOf = (row: TrialRow, mode: string) => number | null | undefined;
+
+function totals(group: Group, mode: string, valueOf: ValueOf): Difference[] | null {
 	const {step, rows} = group;
 	if (step.n < 2) return null;
 	// 前の版の条件がない回の再集計では、その差を省く
-	const pairs = [["B_independent", "A"], ["C_all", "A"], ["C_all", "B_independent"], ["C_all", "C_before"],
-		["C_default", "C_before"]]
+	const pairs = ([["B_independent", "A"], ["C_all", "A"], ["C_all", "B_independent"], ["C_all", "C_before"],
+		["C_default", "C_before"]] as Array<[string, string]>)
 		.filter((pair) => pair.every((cond) => step.conds.includes(cond)));
 	const values = step.pages.map((page) => step.conds.map((cond) => rows
 		.filter((row) => row.page === page && row.cond === cond)
 		.sort((a, b) => a.iteration - b.iteration)
-		.map((row) => valueOf(row, mode))));
+		.map((row) => valueOf(row, mode) as number)));
 	if (values.some((page) => page.some((sample) => sample.length !== step.n || !sample.every(Number.isFinite)))) return null;
 	const indices = Array.from({length: step.n}, (_, index) => index);
 	let seed = 12345;
@@ -146,7 +151,7 @@ function totals(group, mode, valueOf) {
 		seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
 		return Math.floor(seed / 4294967296 * step.n);
 	};
-	const differences = (sampleIndices) => {
+	const differences = (sampleIndices: () => number[]) => {
 		const sums = step.conds.map(() => 0);
 		for (const page of values) {
 			const sample = sampleIndices();
@@ -165,11 +170,11 @@ function totals(group, mode, valueOf) {
 	});
 }
 
-export function writeSummary(root, identity, conditions, groups) {
+export function writeSummary(root: string, identity: Identity, conditions: Conditions, groups: Group[]): SummaryRow[] | undefined {
 	const equivalent = isEquivalent(identity.profile);
 	const detail = identity.profile === "equivalent-full";
 	const regression = identity.profile === "regression";
-	const metrics = (step, page) => {
+	const metrics = (step: Step, page: string): string[] => {
 		if (regression && step.mode === "cpu") return regressionCpuMetrics;
 		if (step.mode === "idle") return ["idle", "idle-requests", ...(detail ? ["idle-script", "idle-browser-cpu", "idle-extension-cpu"] : []),
 			...(page === "offline-active" ? ["idle-clar-responses"] : [])];
@@ -179,24 +184,24 @@ export function writeSummary(root, identity, conditions, groups) {
 		return [step.mode];
 	};
 	// 備えるはずの機能が動かなかった試行は、軽く見えるので比較に使わない
-	const valueOf = (row, mode) => unconfirmedFeatures(row, conditions[row.cond]).length ? null : metricValue(row, mode);
+	const valueOf: ValueOf = (row, mode) => unconfirmedFeatures(row, conditions[row.cond]).length ? null : metricValue(row, mode);
 	const summary = groups.flatMap(({step, rows}) => step.pages.flatMap((page) => metrics(step, page).flatMap((mode) => {
 		const pageRows = rows.filter((row) => row.page === page);
-		const stats = step.conds.map((cond) => {
+		const stats: Array<Omit<SummaryRow, "page" | "mode" | "overhead">> = step.conds.map((cond) => {
 			const trials = pageRows.filter((row) => row.cond === cond);
-			const data = trials.map((row) => valueOf(row, mode)).filter(Number.isFinite).sort((a, b) => a - b);
+			const data = (trials.map((row) => valueOf(row, mode)).filter(Number.isFinite) as number[]).sort((a, b) => a - b);
 			const scripts = [...new Set(trials.flatMap((row) => row.ran ?? []))].sort();
 			const checks = Object.keys(trials[0]?.offline ?? {});
 			return {cond, median: data.length ? median(data) : null, min: data[0] ?? null, max: data.at(-1) ?? null,
 				runs: trials.length, ...((equivalent || regression) && {observations: data.length}), ...(equivalent && {scripts}),
-				...(checks.length && {checks: Object.fromEntries(checks.map((name) => [name, trials.filter((row) => row.offline[name]).length]))})};
+				...(checks.length && {checks: Object.fromEntries(checks.map((name) => [name, trials.filter((row) => row.offline?.[name]).length]))})};
 		});
-		const baseline = stats.find((row) => row.cond === "A").median;
+		const baseline = (stats.find((row) => row.cond === "A") as {median: number | null}).median;
 		return stats.map((row) => ({page, mode, ...(detail && {throttle: step.throttle}), ...row,
 			overhead: row.median === null || baseline === null ? null : row.median - baseline}));
 	})));
 	writeFileSync(join(root, "summary.json"), JSON.stringify(summary, null, "\t") + "\n");
-	const format = (value) => value === null ? "—" : value.toFixed(2);
+	const format = (value: number | null) => value === null ? "—" : value.toFixed(2);
 	if (equivalent) {
 		const lines = [
 			"# CP Toolkit の性能計測", "",
@@ -215,7 +220,7 @@ export function writeSummary(root, identity, conditions, groups) {
 		const conditionIds = [...new Set(summary.map((row) => row.cond))];
 		const aggregate = [];
 		for (const [mode, throttle] of Object.keys(metricLabels).flatMap((mode) =>
-			[...new Set(summary.filter((row) => row.mode === mode).map((row) => row.throttle))].map((rate) => [mode, rate]))) {
+			[...new Set(summary.filter((row) => row.mode === mode).map((row) => row.throttle))].map((rate): [string, number] => [mode, rate as number]))) {
 			const selected = summary.filter((row) => row.mode === mode && row.throttle === throttle);
 			if (!selected.length) continue;
 			const lowerIsBetter = mode !== "idle-requests" && mode !== "idle-clar-responses";
@@ -229,15 +234,15 @@ export function writeSummary(root, identity, conditions, groups) {
 					if (!row || row.median === null) return "—";
 					const value = format(row.median);
 					const lower = id === "C_all" && lowerIsBetter
-						&& Number.isFinite(individual) && Number(value) < Number(format(individual));
-					const range = row.observations > 1 ? "（" + format(row.min) + "〜" + format(row.max) + "）" : "";
+						&& Number.isFinite(individual) && Number(value) < Number(format(individual as number | null));
+					const range = (row.observations as number) > 1 ? "（" + format(row.min) + "〜" + format(row.max) + "）" : "";
 					const count = row.observations === row.runs ? "" : " [" + row.observations + "/" + row.runs + "回]";
 					return (lower ? "**" + value + "**" : value) + range + count;
 				});
 				lines.push("| " + [PAGE_NAMES[page] ?? page, ...cells].join(" | ") + " |");
 			}
 			if (detail && ["cpu", "userscript-cpu", "memory", "page-task", "perf-layout", "browser-cpu", "browser-private-memory"].includes(mode)) {
-				const group = groups.find(({step}) => step.throttle === throttle && metrics(step, step.pages[0]).includes(mode));
+				const group = groups.find(({step}) => step.throttle === throttle && metrics(step, step.pages[0]).includes(mode)) as Group;
 				const differences = totals(group, mode, valueOf);
 				if (differences) {
 					aggregate.push({mode, throttle, pages: group.step.pages, differences});
