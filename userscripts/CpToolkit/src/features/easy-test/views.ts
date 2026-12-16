@@ -95,15 +95,17 @@ export function createResultView(translate: Translate): {element: HTMLElement; s
 
 export type ResultRow = {
 	readonly element: HTMLElement;
-	/** 1件分のラベルを追加し、結果が出たら進捗に反映する。 */
+	start(total: number): void;
 	showElapsed(milliseconds: number): void;
+	/** 1件分のラベルを追加し、結果が出たら進捗に反映する。 */
 	track(result: Promise<RunResult>, onShow: () => void): void;
 };
 
 /** 同時に実行したサンプルの進捗をまとめて表示する行を作る。 */
-export function createResultRow(total: number, closeLabel: string, onClose: () => void): ResultRow {
+export function createResultRow(closeLabel: string, onClose: () => void): ResultRow {
 	const time = h("div", {className: "cp-et-time", textContent: new Date().toTimeString().slice(0, 8)});
-	const bar = h("div", {className: "cp-et-progress-bar", textContent: `0 / ${total}`});
+	const bar = h("div", {className: "cp-et-progress-bar"});
+	const waiting = h("span", {className: "cp-et-label", textContent: "WJ"});
 	const element = h(
 		"div",
 		{className: "cp-et-row"},
@@ -119,11 +121,18 @@ export function createResultRow(total: number, closeLabel: string, onClose: () =
 		}),
 		h("div", {className: "cp-et-progress"}, bar),
 		time,
+		waiting,
 	);
+	let total = 0;
 	let finished = 0;
 	let accepted = 0;
 	return {
 		element,
+		start(count) {
+			total = count;
+			waiting.remove();
+			bar.textContent = `0 / ${total}`;
+		},
 		showElapsed(milliseconds) {
 			time.prepend(`${Math.round(milliseconds)} ms · `);
 		},

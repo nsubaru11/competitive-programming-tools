@@ -307,7 +307,9 @@ describe("easyTest", () => {
 				return {status: "OK", input, output: input};
 			});
 			button("Test All Samples")?.click();
+			expect(row()?.querySelector(".cp-et-label")?.textContent).toBe("WJ");
 			button("テストを中止")?.click();
+			expect(row()).toBeNull();
 			await wait(30);
 			expect(runs).toBe(0);
 			expect(row()).toBeNull();
@@ -614,6 +616,35 @@ describe("easyTest", () => {
 		expect(allowable.disabled).toBe(false);
 	});
 
+	test("前回の AC より上にすぐ待ち行を出し、サンプル取得中に閉じたら提出しない", async () => {
+		const gate = Promise.withResolvers<void>();
+		const base = createSite();
+		let loading = false;
+		const site = createSite({samples: async () => {
+			if (loading) await gate.promise;
+			return base.samples();
+		}});
+		const run = mock(echo);
+		await start(site, run);
+		button("Test All Samples")?.click();
+		await wait();
+		const previous = row();
+		expect(previous?.dataset.tone).toBe("success");
+		loading = true;
+		button("Test & Submit")?.click();
+		const pending = row();
+		expect(pending?.nextElementSibling).toBe(previous);
+		expect(pending?.dataset.tone).toBeUndefined();
+		expect(pending?.querySelector(".cp-et-label")?.textContent).toBe("WJ");
+		await wait();
+		pending?.querySelector<HTMLElement>(".cp-et-close")?.click();
+		gate.resolve();
+		await wait();
+		expect(row()).toBe(previous);
+		expect(run).toHaveBeenCalledTimes(2);
+		expect(site.submit).not.toHaveBeenCalled();
+	});
+
 	test("行に進捗を表示し、閉じると結果のタブも閉じる", async () => {
 		let finish: () => void = () => undefined;
 		const gate = new Promise<void>((resolve) => {
@@ -656,7 +687,7 @@ describe("easyTest", () => {
 		expect([...heading.children].map(({textContent}) => textContent)).toEqual(["Copy", "Run"]);
 	});
 
-	test("サンプルの Run は結果が出てから開く", async () => {
+	test("サンプルの Run は押した時点で結果を開き、同じタブに判定を出す", async () => {
 		let finish: () => void = () => undefined;
 		const gate = new Promise<void>((resolve) => {
 			finish = resolve;
@@ -666,10 +697,14 @@ describe("easyTest", () => {
 			return {status: "OK", input, output: input};
 		});
 		button("Run")?.click();
+		expect(dockOpen()).toBe("true");
+		expect(activeTab()).toBe("#1 Sample 1");
+		const verdict = dock()?.querySelector(".result-stats td");
+		expect(verdict?.textContent).toBe("");
 		await wait();
-		expect(dockOpen()).toBe("false");
 		finish();
 		await wait();
+		expect(verdict?.textContent).toBe("AC");
 		expect(dockOpen()).toBe("true");
 		expect(activeTab()).toBe("#1 Sample 1");
 	});

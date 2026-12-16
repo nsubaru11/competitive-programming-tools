@@ -16005,9 +16005,10 @@ ${tooltip_default}`,
 		};
 	}
 
-	function createResultRow(total, closeLabel, onClose) {
+	function createResultRow(closeLabel, onClose) {
 		const time = h("div", {className: "cp-et-time", textContent: new Date().toTimeString().slice(0, 8)});
-		const bar = h("div", {className: "cp-et-progress-bar", textContent: `0 / ${total}`});
+		const bar = h("div", {className: "cp-et-progress-bar"});
+		const waiting = h("span", {className: "cp-et-label", textContent: "WJ"});
 		const element = h(
 			"div",
 			{className: "cp-et-row"},
@@ -16023,11 +16024,18 @@ ${tooltip_default}`,
 			}),
 			h("div", {className: "cp-et-progress"}, bar),
 			time,
+			waiting,
 		);
+		let total = 0;
 		let finished = 0;
 		let accepted = 0;
 		return {
 			element,
+			start(count) {
+				total = count;
+				waiting.remove();
+				bar.textContent = `0 / ${total}`;
+			},
 			showElapsed(milliseconds) {
 				time.prepend(`${Math.round(milliseconds)} ms · `);
 			},
@@ -16435,12 +16443,11 @@ ${tooltip_default}`,
 			}
 		}
 
-		execute(testCase, options, snapshot) {
-			if (!options.runGroupId) this.savedCodes.save(snapshot.task, snapshot.source);
+		createResultTab(title) {
 			const pane = h("div");
 			let view;
 			let completed;
-			const tab = this.dock.addTab(`#${this.session.nextNumber()} ${testCase.title}`, pane, {
+			const tab = this.dock.addTab(`#${this.session.nextNumber()} ${title}`, pane, {
 				closable: true,
 				onSelect: () => {
 					if (view) return;
@@ -16449,6 +16456,19 @@ ${tooltip_default}`,
 					if (completed) view.show(completed);
 				},
 			});
+			return {
+				tab,
+				show: (value) => {
+					completed = value;
+					view?.show(value);
+					const tone = toneOf(value.status);
+					if (tone) tab.setTone(tone);
+				},
+			};
+		}
+
+		execute(testCase, options, snapshot, output = this.createResultTab(testCase.title)) {
+			if (!options.runGroupId) this.savedCodes.save(snapshot.task, snapshot.source);
 			const result = this.session.start(
 				testCase,
 				snapshot.source,
@@ -16458,12 +16478,9 @@ ${tooltip_default}`,
 			);
 			result.then((value) => {
 				if (value.switched || value.status === "IE") this.selection.select(this.environmentView);
-				completed = value;
-				view?.show(value);
-				const tone = toneOf(value.status);
-				if (tone) tab.setTone(tone);
+				output.show(value);
 			});
-			return {result, tab};
+			return {result, tab: output.tab};
 		}
 
 		hasSource() {
@@ -16473,52 +16490,66 @@ ${tooltip_default}`,
 		}
 
 		runPanel() {
-			return this.withPreparedRun((snapshot) => {
-				const {input, expected} = this.panel;
-				return this.execute({title: "Run", input: input.value, output: expected.value || null}, {}, snapshot)
-					.result;
-			});
+			const {input, expected} = this.panel;
+			return this.runSample({title: "Run", input: input.value, output: expected.value || null});
 		}
 
-		runSample(sample) {
-			return this.withPreparedRun(async (snapshot) => {
-				const {result, tab} = this.execute(sample, {}, snapshot);
-				await result;
-				tab.show();
-			});
+		async runSample(sample) {
+			const output = this.createResultTab(sample.title);
+			output.tab.show();
+			const result = await this.withPreparedRun((snapshot) => this.execute(sample, {}, snapshot, output).result);
+			if (!result) output.tab.close();
 		}
 
 		readSamples() {
 			return this.site.samples().catch(() => []);
 		}
 
-		async runSamples(snapshot, startedAt, batch, onClose) {
-			const samples = await this.readSamples();
-			if (batch.isStopped) return false;
-			if (samples.length === 0) {
-				this.warn("easyTest.noSamples");
-				return false;
-			}
-			if (!this.matches(snapshot)) {
-				this.changed();
-				return false;
-			}
-			this.savedCodes.save(snapshot.task, snapshot.source);
-			const runGroupId = crypto.randomUUID();
-			const executions = samples.map((sample) => this.execute(sample, {runGroupId}, snapshot));
-			batch.onStop(() => this.session.stop(runGroupId));
-			executions[0]?.tab.select();
-			const row = createResultRow(samples.length, this.context.translate("settings.close"), () => {
-				this.session.stop(runGroupId);
+		async runSamples(batch, withdraw, beforeSubmit) {
+			const executions = [];
+			const row = createResultRow(this.context.translate("settings.close"), () => {
+				batch.stop();
 				for (const {tab} of executions) tab.close();
-				onClose?.();
+				withdraw?.();
 			});
 			this.resultList.prepend(row.element);
+			const removeWaiting = () => row.element.remove();
+			const unsubscribe = batch.onStop(removeWaiting);
+			try {
+				return await this.withPreparedRun(async (snapshot, startedAt) => {
+					if (batch.isStopped) return false;
+					const samples = await this.readSamples();
+					if (batch.isStopped) return false;
+					if (samples.length === 0) {
+						this.warn("easyTest.noSamples");
+						return false;
+					}
+					if (!this.matches(snapshot)) {
+						this.changed();
+						return false;
+					}
+					unsubscribe();
+					this.savedCodes.save(snapshot.task, snapshot.source);
+					const runGroupId = crypto.randomUUID();
+					for (const sample of samples) executions.push(this.execute(sample, {runGroupId}, snapshot));
+					batch.onStop(() => this.session.stop(runGroupId));
+					const passed = await this.showResults(row, executions, startedAt, !!withdraw);
+					return passed && (!beforeSubmit || (await beforeSubmit(snapshot)));
+				});
+			} finally {
+				unsubscribe();
+				if (!executions.length) removeWaiting();
+			}
+		}
+
+		async showResults(row, executions, startedAt, submitting) {
+			row.start(executions.length);
+			executions[0]?.tab.select();
 			row.element.getBoundingClientRect();
 			for (const {result, tab} of executions) row.track(result, () => tab.show());
 			const results = await Promise.all(executions.map(({result}) => result));
 			row.showElapsed(performance.now() - startedAt);
-			if (onClose && results.some((result) => result.switched)) {
+			if (submitting && results.some((result) => result.switched)) {
 				this.warn("easyTest.switched");
 				return false;
 			}
@@ -16526,21 +16557,16 @@ ${tooltip_default}`,
 		}
 
 		testAll() {
-			return this.session.testAll((batch) =>
-				this.withPreparedRun((snapshot, startedAt) => this.runSamples(snapshot, startedAt, batch)),
-			);
+			return this.session.testAll((batch) => this.runSamples(batch));
 		}
 
 		async testAndSubmit() {
 			let tested = null;
 			await this.session.testAndSubmit(
 				(batch, withdraw) =>
-					this.withPreparedRun(async (snapshot, startedAt) => {
+					this.runSamples(batch, withdraw, (snapshot) => {
 						tested = snapshot;
-						return (
-							(await this.runSamples(snapshot, startedAt, batch, withdraw)) &&
-							(await this.context.paste.settled())
-						);
+						return this.context.paste.settled();
 					}),
 				() => {
 					if (tested && this.matches(tested)) this.site.submit();
