@@ -96,6 +96,7 @@ describe("submissionHelper", () => {
 		await wait();
 		return editor.getValue();
 	}
+
 	const runnerWithHeader = () => new LocalRunnerClient(new FakeHttpClient(({body}) => {
 		const {mode, sourceCode} = JSON.parse(String(body)) as {mode: string; sourceCode?: string};
 		if (mode === "status") return {status: 200, text: JSON.stringify({status: "running", version: "2.0.0"})};
@@ -246,7 +247,12 @@ describe("submissionHelper", () => {
 		const {editor, paste} = createEditor(source);
 		const setup = editorServices(editor);
 		const gate = Promise.withResolvers<void>();
-		setup.paste.add(target, {}, {order: 5, async transform(code) { await gate.promise; return code; }});
+		setup.paste.add(target, {}, {
+			order: 5, async transform(code) {
+				await gate.promise;
+				return code;
+			}
+		});
 		const submitted: string[] = [];
 		const button = document.querySelector<HTMLButtonElement>("#submit")!;
 		button.onclick = () => { submitted.push(editor.getValue()); };
@@ -269,7 +275,12 @@ describe("submissionHelper", () => {
 		const {editor, paste} = createEditor(source);
 		const setup = editorServices(editor);
 		const gate = Promise.withResolvers<void>();
-		setup.paste.add(target, {}, {order: 5, async transform(code) { await gate.promise; return code; }});
+		setup.paste.add(target, {}, {
+			order: 5, async transform(code) {
+				await gate.promise;
+				return code;
+			}
+		});
 		let language: JudgeLanguage = {id: "1", label: "Java", family: "java"};
 		await submissionHelper.run({foldOnPaste: false}, createFakeServices({
 			judge, localRunner: offline, ...setup, judgeSite: async () => languageSite(() => language),

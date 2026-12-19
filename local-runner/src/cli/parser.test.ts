@@ -32,7 +32,7 @@ describe("extractSamples", () => {
 	});
 
 	test("番号で入力と出力を組にし、日本語と英語の同じ例は1つにする", () => {
-		const html = sampleSection("入力例", 1, "1") +sampleSection("出力例", 1, "2")
+		const html = sampleSection("入力例", 1, "1") + sampleSection("出力例", 1, "2")
 			+ sampleSection("入力例", 2, "3") + sampleSection("出力例", 2, "4")
 			+ "<h3>Sample Input 1</h3><pre>1</pre><h3>Sample Output 1</h3><pre>2</pre>";
 		expect(extractSamples(html)).toEqual([

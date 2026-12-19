@@ -46,8 +46,7 @@
 		if (el === document) return "#document";
 		if (!(el instanceof Element)) return el?.nodeName || String(el);
 		const parts = [];
-		let cur = el;
-		for (let depth = 0; cur && cur instanceof Element && depth < 4; depth++) {
+		for (let cur = el, depth = 0; cur && cur instanceof Element && depth < 4; depth++) {
 			let s = cur.localName;
 			if (cur.id) {
 				s += `#${cur.id}`;
@@ -130,7 +129,7 @@
 					recordOp(this, c, `query:${name}`);
 				} else if (result) {
 					returned = result.length;
-					for (let i = 0; i < result.length; i++) recordOp(result[i], c, `query:${name}`);
+					for (const element of result) recordOp(element, c, `query:${name}`);
 				}
 				const scanned = name === "getElementById" || kind === "bool" || name === "closest" ? 0 : subtreeSize(this);
 				recordCall(c, `${name}`, scanned, returned);
@@ -305,6 +304,7 @@
 				return cb.call(this, records, obs);
 			});
 		}
+
 		observe(target, opts) {
 			if (!busy) {
 				const c = counter(`MutationObserver.observe${opts?.subtree ? "(subtree)" : ""}`);

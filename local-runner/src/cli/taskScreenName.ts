@@ -1,6 +1,6 @@
 import path from "node:path";
 import exceptions from "../../data/atcoder-task-exceptions.json";
-import type {AtCoderTaskId} from "@atcoder-tools/shared";
+import type {AtCoderTaskId} from "@cp-tools/shared";
 
 type ContestRule = {
 	taskPrefix?: string;

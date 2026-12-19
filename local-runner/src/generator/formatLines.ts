@@ -22,7 +22,7 @@ export function linesOf(block: string): string[] {
 	return splitMatrixIndexes(flattenMatrix(block).replace(/\\hspace\s*\{[^}]*\}/g, " ")).split("\n")
 		// 配列を a[0] や f(0) の形で書くことがある
 		.map((line) => line.replace(/\b([A-Za-z])\[(\w+)\]/g, "$1_{$2}").replace(/\b([a-z])\((\d+|[A-Z](?:\s*-\s*1)?)\)/g, "$1_{$2}")).map((line) => normalizeTex(line.replace(/\$|\\\(|\\\)|\\[,;:!]/g, " ").replace(/\\[vd]dots|︙|⋮|⋱|・{2,}/g, " : "))
-		.replace(/\s+/g, " ").trim()).filter(Boolean);
+			.replace(/\s+/g, " ").trim()).filter(Boolean);
 }
 
 export function tokensOf(line: string): string[] {

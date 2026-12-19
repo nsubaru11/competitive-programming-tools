@@ -23,6 +23,7 @@ interface BaseOut {
 	cond: string;
 	cond_name: string;
 }
+
 interface CpuOut extends BaseOut {
 	manager_ms: number;
 	script_ms: number;
@@ -36,12 +37,14 @@ interface CpuOut extends BaseOut {
 	p_vs_old?: number;
 	p_all_vs_old?: number;
 }
+
 interface MemOut extends BaseOut {
 	heap_mb: number;
 	overhead_mb: number;
 	runs: number;
 	p_vs_old?: number;
 }
+
 interface LoadOut extends BaseOut {
 	throttle: number;
 	task_ms: number;
@@ -55,15 +58,19 @@ interface LoadOut extends BaseOut {
 	p_vs_old?: number;
 	p_layout_vs_old?: number;
 }
+
 interface BrowserOut extends BaseOut {
 	cpu_overhead_ms: number;
 	uss_overhead_mb: number;
 	runs: number;
 	p_cpu_vs_old?: number;
 	p_uss_vs_old?: number;
+
 	[key: `cpu_${string}_overhead_ms`]: number;
+
 	[key: `uss_${string}_overhead_mb`]: number;
 }
+
 interface IdleOut extends BaseOut {
 	task_ms_per_s: number;
 	script_ms_per_s: number;
@@ -71,6 +78,7 @@ interface IdleOut extends BaseOut {
 	browser_ms_per_s?: number;
 	extension_ms_per_s?: number;
 }
+
 interface DomOut extends BaseOut {
 	elements: number;
 	ops: number;
@@ -82,6 +90,7 @@ interface DomOut extends BaseOut {
 	qsa_nodes: number;
 	observers: number;
 }
+
 interface RanOut extends BaseOut {
 	installed: number;
 	expected: number;
@@ -90,6 +99,7 @@ interface RanOut extends BaseOut {
 	ran_max: number;
 	runs: number;
 }
+
 interface TotalsOut {
 	metric: string;
 	cond: string;
@@ -105,18 +115,26 @@ interface TotalsOut {
 	change_ci_low?: number;
 	change_ci_high?: number;
 }
+
 interface SweepOut {
 	legacy: string;
 	toolkit: string;
 	legacy_name: string;
 	installs: number;
 	task_ran: number | null;
+
 	[key: `${string}_legacy`]: number;
+
 	[key: `${string}_toolkit`]: number;
+
 	[key: `${string}_legacy_ci_low`]: number;
+
 	[key: `${string}_diff`]: number;
+
 	[key: `${string}_diff_ci`]: [number, number];
+
 	[key: `${string}_change`]: number;
+
 	[key: `${string}_change_ci`]: [number, number];
 }
 
@@ -205,6 +223,7 @@ const usSum = (o: Record<string, number> | undefined) => Object.entries(o ?? {})
 // ---- CP Toolkit のコードの位置を機能へ割り振る(ソースマップ) ----
 const map = new SourceMap(join(toolkitDir(VERSION), "CpToolkit.analysis.user.js.map"));
 const ownerCache = new Map<string, string>();
+
 function owner(frames: string[], offset: number | null | undefined): string {
 	if (!Number.isInteger(offset)) throw new Error("CP Toolkit とソースマップのずれが分かりません");
 	const key = `${offset}|${frames.join("<")}`;
@@ -266,6 +285,7 @@ const rand = () => {
 };
 const resample = (a: number[]) => a.map(() => a[Math.floor(rand() * a.length)]);
 const BOOT = 2000;
+
 /** rows の val を、条件ごとに「9ページの、スクリプトなしからの増分の合計」にする。点推定とブートストラップの標本を返す */
 function bootTotals(rows: TrialRow[], val: (r: TrialRow) => number, condList: string[], pages = PAGES, {baseline = true} = {}) {
 	const g: Record<string, Record<string, number[]>> = {};
@@ -283,6 +303,7 @@ function bootTotals(rows: TrialRow[], val: (r: TrialRow) => number, condList: st
 	}
 	return {point, samples, pages: usable};
 }
+
 const ci = (samples: Stats[], f: (e: Stats) => number): [number, number] => {
 	const v = samples.map(f).filter(Number.isFinite);
 	return v.length ? [quantile(v, 0.025), quantile(v, 0.975)] : [NaN, NaN];

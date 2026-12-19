@@ -6,7 +6,7 @@ import {
 	type LocalRunnerRunResponse,
 	type LocalRunnerTransformResponse,
 	safeJsonParse,
-} from "@atcoder-tools/shared";
+} from "@cp-tools/shared";
 import type {JudgeLanguage} from "@domain/execution/result";
 import type {HttpClient} from "@application/ports/services";
 import {orderLocalCompilers} from "./local-languages";
@@ -88,31 +88,6 @@ export class LocalRunnerClient {
 		return list;
 	}
 
-	private async requireSubmissionApi(): Promise<void> {
-		const url = this.endpoint();
-		if (url === null) throw new LocalRunnerError("The server is not configured.", 0);
-		if (this.version?.url !== url || Date.now() >= this.version.expires) {
-			const value = this.post<unknown>({mode: "status"}, METADATA_TIMEOUT_MS).then((info) => {
-				if (!object(info) || info.status !== "running" || typeof info.version !== "string" || !/^\d+\.\d+\.\d+$/.test(info.version)) {
-					throw new LocalRunnerError("Invalid version response from the server.", 200);
-				}
-				return info.version;
-			});
-			const cached = {url, expires: Date.now() + VERSION_CACHE_MS, value};
-			this.version = cached;
-			void value.catch(() => { if (this.version === cached) this.version = null; });
-		}
-		const version = await this.version.value;
-		if (url !== this.endpoint()) throw new LocalRunnerError("The server URL changed.", -1);
-		if (Number(version.split(".")[0]) < 2) {
-			const key = url + "/" + version;
-			const notify = this.warnedVersion !== key;
-			this.warnedVersion = key;
-			throw new LocalRunnerError(`Server version ${version}: 2.0.0 or later is required to prepare submissions and attach headers.`, 400, notify);
-		}
-		this.warnedVersion = "";
-	}
-
 	/** ページの言語に使う Local Runner の言語の識別子。同じ種類の言語が無ければ null。 */
 	async compilerFor(language: JudgeLanguage): Promise<string | null> {
 		return orderLocalCompilers(await this.list(), language)[0]?.compilerName ?? null;
@@ -157,6 +132,31 @@ export class LocalRunnerClient {
 	/** ソースを実行する。サーバーはコンパイルが終わるのを待ってから実行し、コンパイルエラーも実行の結果として返す。 */
 	run(sourceCode: string, input: string, compilerName?: string): Promise<LocalRunnerRunResponse> {
 		return this.post({mode: "run", sourceCode, ...(compilerName !== undefined && {compilerName}), stdin: input, debug: true}, 90_000);
+	}
+
+	private async requireSubmissionApi(): Promise<void> {
+		const url = this.endpoint();
+		if (url === null) throw new LocalRunnerError("The server is not configured.", 0);
+		if (this.version?.url !== url || Date.now() >= this.version.expires) {
+			const value = this.post<unknown>({mode: "status"}, METADATA_TIMEOUT_MS).then((info) => {
+				if (!object(info) || info.status !== "running" || typeof info.version !== "string" || !/^\d+\.\d+\.\d+$/.test(info.version)) {
+					throw new LocalRunnerError("Invalid version response from the server.", 200);
+				}
+				return info.version;
+			});
+			const cached = {url, expires: Date.now() + VERSION_CACHE_MS, value};
+			this.version = cached;
+			void value.catch(() => { if (this.version === cached) this.version = null; });
+		}
+		const version = await this.version.value;
+		if (url !== this.endpoint()) throw new LocalRunnerError("The server URL changed.", -1);
+		if (Number(version.split(".")[0]) < 2) {
+			const key = url + "/" + version;
+			const notify = this.warnedVersion !== key;
+			this.warnedVersion = key;
+			throw new LocalRunnerError(`Server version ${version}: 2.0.0 or later is required to prepare submissions and attach headers.`, 400, notify);
+		}
+		this.warnedVersion = "";
 	}
 
 	/** 実行はサンプルの数だけ順番に待つことがあるので、既定では時間を制限しない。 */

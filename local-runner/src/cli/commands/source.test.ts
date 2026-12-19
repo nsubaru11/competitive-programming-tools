@@ -53,7 +53,10 @@ describe("preparedProgram", () => {
 	test("同一世代の失効は再準備を共有し、同じ ID でも遅れて届いた失効を区別する", async () => {
 		let calls = 0;
 		const first = response("A", "same");
-		const program = preparedProgram(first, async () => {calls++; return first;});
+		const program = preparedProgram(first, async () => {
+			calls++;
+			return first;
+		});
 		const stale = program.current;
 		await Promise.all([program.refresh(stale), program.refresh(stale)]);
 		expect(program.current).not.toBe(stale);

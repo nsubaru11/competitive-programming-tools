@@ -1,7 +1,7 @@
-import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import {runCompiler} from "./processRunner";
+import {md5} from "../utils/hash";
 
 /**
  * builtin:gcc-header-unit の実装。
@@ -41,9 +41,7 @@ export function headerUnitKey(headerArguments: readonly string[], searchPath?: s
 	} catch {
 		// 見つからないコンパイラは、ビルドの段階でエラーになる
 	}
-	const digest = crypto.createHash("md5").update(JSON.stringify([compiler, ...headerArguments]));
-	if (searchPath !== undefined) digest.update(JSON.stringify(["PATH", searchPath]));
-	return digest.digest("hex");
+	return md5(JSON.stringify([compiler, ...headerArguments]), searchPath === undefined ? "" : JSON.stringify(["PATH", searchPath]));
 }
 
 function findFile(dir: string, suffix: string): string | null {

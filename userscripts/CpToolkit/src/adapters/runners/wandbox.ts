@@ -65,7 +65,7 @@ class WandboxRunner implements CodeRunner {
 		const actual = /^(gcc|clang)-(\d+)/i.exec(compiler.name);
 		this.preference = !usesAcl ? 0 : !actual ? 10000
 			: wanted ? (wanted[1]!.toLowerCase() === actual[1]!.toLowerCase() ? 0 : 1000) + Math.abs(Number(wanted[2]) - Number(actual[2]))
-			: -Number(actual[2]);
+				: -Number(actual[2]);
 		this.id = `wandbox:${compiler.name}`;
 		this.label = `${compiler.language} ${compiler.name}${usesAcl ? " + ACL" : ""} [Wandbox]`;
 		this.optimization = compiler.switches.find((item) => item["display-name"] === "Optimization")?.name;
@@ -121,16 +121,16 @@ class WandboxRunner implements CodeRunner {
 
 export class WandboxRunnerProvider implements RunnerProvider {
 	readonly deferred = "wandbox";
-
-	compatible(language: JudgeLanguage, source: string): boolean {
-		return language.family !== "cpp" || !usesBoost(source);
-	}
 	private readonly http: HttpClient;
 	private readonly state: KeyValueStore;
 
 	constructor(http: HttpClient, state: KeyValueStore) {
 		this.http = http;
 		this.state = state;
+	}
+
+	compatible(language: JudgeLanguage, source: string): boolean {
+		return language.family !== "cpp" || !usesBoost(source);
 	}
 
 	async runnersFor({family, label}: JudgeLanguage): Promise<readonly CodeRunner[]> {

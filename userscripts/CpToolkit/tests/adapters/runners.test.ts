@@ -430,7 +430,10 @@ describe("Pyodide", () => {
 		const pending = runner.run("while True: pass", "", {
 			cancelled: () => stopped,
 			onStop(listener) {
-				const timer = setTimeout(() => { stopped = true; listener(); }, 0);
+				const timer = setTimeout(() => {
+					stopped = true;
+					listener();
+				}, 0);
 				return () => clearTimeout(timer);
 			},
 		});
@@ -601,9 +604,11 @@ describe("URL で追加した実行先", () => {
 	});
 
 	test("追加した接続先は、候補を作るときに一覧だけを取得する", async () => {
-		const http = new FakeHttpClient(({body}) => ({status: 200, text: JSON.stringify(body?.includes('"list"')
-			? [{language: "Java", compilerName: "jdk", label: "Java", family: "java"}]
-			: {status: "success", exitCode: 0, stdout: "ok", stderr: "", time: 1, memory: 0})}));
+		const http = new FakeHttpClient(({body}) => ({
+			status: 200, text: JSON.stringify(body?.includes('"list"')
+				? [{language: "Java", compilerName: "jdk", label: "Java", family: "java"}]
+				: {status: "success", exitCode: 0, stdout: "ok", stderr: "", time: 1, memory: 0})
+		}));
 		const runner = (await createEndpointRunner(http, {api: "local", url, compiler: "jdk"}, java))!;
 		expect(http.requests.map(request => JSON.parse(request.body!).mode)).toEqual(["list"]);
 		expect(await runner.run("code", "in", {})).toMatchObject({status: "OK", output: "ok"});
@@ -621,8 +626,10 @@ test("Wandbox の利用制限を実行時エラーにしない", async () => {
 
 test("処理系の準備中でも応答が途絶えたら破棄する", async () => {
 	let terminated = false;
-	const thread = new WorkerThread({load: {type: "load"}, timeLimitMs: 10, setupLimitMs: 15,
-		create: () => ({onmessage: null, onerror: null, postMessage() {}, terminate() { terminated = true; }})});
+	const thread = new WorkerThread({
+		load: {type: "load"}, timeLimitMs: 10, setupLimitMs: 15,
+		create: () => ({onmessage: null, onerror: null, postMessage() {}, terminate() { terminated = true; }})
+	});
 	await expect(thread.preload()).rejects.toThrow("timed out");
 	expect(terminated).toBe(true);
 });

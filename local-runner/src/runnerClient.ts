@@ -1,4 +1,4 @@
-import type {LocalRunnerRequest} from "@atcoder-tools/shared";
+import type {LocalRunnerRequest} from "@cp-tools/shared";
 import {CLI_CONFIG} from "./config";
 import type {RunnerStatusInfo} from "./types";
 

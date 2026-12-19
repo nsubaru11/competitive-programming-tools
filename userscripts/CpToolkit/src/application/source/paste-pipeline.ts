@@ -1,4 +1,4 @@
-import {normalizeNewlines} from "@atcoder-tools/shared";
+import {normalizeNewlines} from "@cp-tools/shared";
 import type {SubmissionTarget} from "@domain/page/route";
 import type {CodeEditor, CodeEditorLocator, EditorLookup} from "@application/ports/code-editor";
 

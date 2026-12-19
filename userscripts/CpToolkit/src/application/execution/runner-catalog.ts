@@ -59,7 +59,9 @@ export interface RunnerProvider {
 	readonly deferred?: RunnerKind;
 	readonly background?: RunnerKind;
 	readonly address?: string | null;
+
 	compatible?(language: JudgeLanguage, source: string): boolean;
+
 	/** 指定した言語を実行できる環境を返す。取得できなければ空にする。 */
 	runnersFor(language: JudgeLanguage): Promise<readonly CodeRunner[]>;
 }
@@ -137,12 +139,17 @@ export class RunnerCatalogService {
 				const ranked = async () => rankRunners(await load(), language, order);
 				const backgroundList = kind === "local" ? ranked().catch(() => []) : undefined;
 				let loading: Promise<readonly CodeRunner[]> | undefined = backgroundList;
-				const resolve = async () => (await (loading ??= ranked().catch(error => { loading = undefined; throw error; })))[0];
-				candidates.push({kind, id: kind, label, supports, resolve, ...(backgroundList && {backgroundList}), run: async (source, input, options) => {
-					const runner = await resolve();
-					if (!runner) throw new Error("No matching compiler");
-					return runner.run(source, input, options);
-				}});
+				const resolve = async () => (await (loading ??= ranked().catch(error => {
+					loading = undefined;
+					throw error;
+				})))[0];
+				candidates.push({
+					kind, id: kind, label, supports, resolve, ...(backgroundList && {backgroundList}), run: async (source, input, options) => {
+						const runner = await resolve();
+						if (!runner) throw new Error("No matching compiler");
+						return runner.run(source, input, options);
+					}
+				});
 				return;
 			}
 			pending.push(load().then(items => { candidates.push(...items); }));

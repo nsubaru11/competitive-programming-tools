@@ -1,4 +1,4 @@
-import {sleep} from "@atcoder-tools/shared";
+import {sleep} from "@cp-tools/shared";
 import {type PublicServer, runnerCatalog} from "@catalog/tables";
 import {LocalRunnerClient} from "@application/execution/local-runner";
 import type {CodeRunner, RunnerProvider} from "@application/execution/runner-catalog";

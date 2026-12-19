@@ -32,8 +32,7 @@ export function importsPackage(code: string, packageName: string): boolean {
 function diagnosticOffset(lineStarts: number[], source: string, diagnostic: CompilerDiagnostic): number {
 	const start = lineStarts[diagnostic.line - 1];
 	if (start === undefined || diagnostic.column <= 0) return -1;
-	let column = 1;
-	for (let offset = start; offset < source.length && source[offset] !== "\n"; offset++) {
+	for (let offset = start, column = 1; offset < source.length && source[offset] !== "\n"; offset++) {
 		if (column === diagnostic.column) return offset;
 		column += source[offset] === "\t" ? 8 - (column - 1) % 8 : 1;
 		if (column > diagnostic.column) return -1;

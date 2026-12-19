@@ -5,7 +5,7 @@ import {
 	type LocalRunnerTransformResponse,
 	normalizeNewlines,
 	prependSubmissionHeader,
-} from "@atcoder-tools/shared";
+} from "@cp-tools/shared";
 import * as config from "../config";
 
 /**

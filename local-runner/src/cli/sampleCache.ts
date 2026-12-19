@@ -15,7 +15,6 @@ import {CLI_CONFIG} from "../config";
  *   CLI 側データなので、`stop` でサーバーを止めても削除しない。明示的な `cache clear` で消す。
  */
 
-// 2 以前は、入力欄が欠けたときに次の見出しの出力を入力として保存することがあった。
 const CACHE_FORMAT_VERSION = 3;
 
 type SampleCacheFile = {
@@ -107,14 +106,18 @@ export function writeCachedSamples(task: Task, samples: SamplePair[], timeLimitM
 	}
 }
 
+/** フォルダにある、キャッシュのファイル名(.json)。 */
+function jsonNames(dir: string): string[] {
+	return fs.readdirSync(dir).filter((name) => name.endsWith(".json"));
+}
+
 /** エントリ数が上限を超えたら、古いもの（mtime 昇順）から削除して上限に収める。 */
 function pruneIfNeeded(dir: string): void {
 	const max = CLI_CONFIG.sampleCacheMaxEntries;
 	if (!Number.isFinite(max) || max <= 0) return;
 	let entries: Array<{file: string; mtimeMs: number}>;
 	try {
-		entries = fs.readdirSync(dir)
-			.filter((name) => name.endsWith(".json"))
+		entries = jsonNames(dir)
 			.map((name) => {
 				const full = path.join(dir, name);
 				return {file: full, mtimeMs: fs.statSync(full).mtimeMs};
@@ -138,7 +141,7 @@ export function listCachedTasks(): string[] {
 	const dir = getSampleCacheDir();
 	if (!dir) return [];
 	try {
-		return fs.readdirSync(dir).filter((name) => name.endsWith(".json")).map((name) => name.slice(0, -".json".length));
+		return jsonNames(dir).map((name) => name.slice(0, -".json".length));
 	} catch {
 		return [];
 	}
@@ -162,8 +165,7 @@ export function clearSampleCache(): number {
 	if (!dir || !fs.existsSync(dir)) return 0;
 	let removed = 0;
 	try {
-		for (const name of fs.readdirSync(dir)) {
-			if (!name.endsWith(".json")) continue;
+		for (const name of jsonNames(dir)) {
 			try {
 				fs.rmSync(path.join(dir, name), {force: true});
 				removed++;

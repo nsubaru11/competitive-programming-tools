@@ -1,5 +1,5 @@
 import {describe, expect, test} from "bun:test";
-import type {LocalRunnerTransformResponse} from "@atcoder-tools/shared";
+import type {LocalRunnerTransformResponse} from "@cp-tools/shared";
 import type {CommandLanguage} from "./commandEngine";
 import type {RunnerLanguage} from "./languages";
 

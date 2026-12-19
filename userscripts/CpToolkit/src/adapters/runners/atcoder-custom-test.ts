@@ -1,4 +1,4 @@
-import {buildQueryString, sleep} from "@atcoder-tools/shared";
+import {buildQueryString, sleep} from "@cp-tools/shared";
 import type {JudgeLanguage, RunOptions, RunResult} from "@domain/execution/result";
 import type {CodeRunner, RunnerProvider} from "@application/execution/runner-catalog";
 import type {JudgeSite} from "@application/ports/judge-site";

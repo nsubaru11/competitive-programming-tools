@@ -40,8 +40,10 @@ const N = Number(args.n);
 const throttle = Number(args.throttle);
 const pageKeys = args.pages.split(",");
 const condKeys = args.conds.split(",");
-const conditions = loadConditions({analysisBuild: ["trace", "profile", "memory"].includes(mode)
-	&& ["full", "equivalent-full"].includes(process.env.BENCH_PROFILE as string)});
+const conditions = loadConditions({
+	analysisBuild: ["trace", "profile", "memory"].includes(mode)
+		&& ["full", "equivalent-full"].includes(process.env.BENCH_PROFILE as string)
+});
 const SETTLE = throttle > 1 ? 6000 : 3000;
 const out = args.out ?? join(resultsDir(), `${mode}-x${throttle}.jsonl`);
 mkdirSync(dirname(out), {recursive: true});
@@ -78,8 +80,7 @@ function aggregateProfile(profile: CpuProfile) {
 		else bucket = node.callFrame.functionName || "(native)";
 		// ネイティブ関数(DOM API など)は呼び出し元の UserScript へ寄せる
 		if (!m && !url) {
-			let p = parent.get(id);
-			while (p !== undefined) {
+			for (let p = parent.get(id); p !== undefined; p = parent.get(p)) {
 				const pu = byId.get(p)!.callFrame.url;
 				const pm = /^userscript:\/\/([^/]+)\//.exec(pu);
 				if (pm) {
@@ -87,17 +88,14 @@ function aggregateProfile(profile: CpuProfile) {
 					break;
 				}
 				if (pu) break;
-				p = parent.get(p);
 			}
 		}
 		byScript[bucket] = (byScript[bucket] || 0) + ms;
 		if (bucket === "us:CpToolkit") {
 			const frames = [];
-			let cur: number | undefined = id;
-			while (cur !== undefined && frames.length < 25) {
+			for (let cur: number | undefined = id; cur !== undefined && frames.length < 25; cur = parent.get(cur)) {
 				const cf: CallFrame = byId.get(cur)!.callFrame;
 				if (cf.url.startsWith("userscript://CpToolkit/main")) frames.push(`${cf.lineNumber + 1}:${cf.columnNumber + 1}`);
-				cur = parent.get(cur);
 			}
 			const key = frames.join(" < ");
 			toolkitStacks[key] = (toolkitStacks[key] || 0) + ms;
@@ -222,9 +220,8 @@ async function runOnce(condKey: string, pageKey: string, iteration: number): Pro
 }
 
 // 条件を順番に回し、時間による偏りを条件の間で均す
-let done = 0;
 const total = N * pageKeys.length * condKeys.length;
-for (let i = 0; i < N; i++) {
+for (let i = 0, done = 0; i < N; i++) {
 	for (const pageKey of pageKeys) {
 		for (const condKey of condKeys) {
 			let row: TrialRow;

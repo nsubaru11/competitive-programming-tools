@@ -24,10 +24,6 @@ export class TestSession {
 	private active = 0;
 	private readonly groups = new Map<string, {batch: SampleBatch; changed: () => boolean; candidates: readonly CodeRunner[]; firstId: string; pending: number}>();
 
-	stop(id: string): void {
-		this.groups.get(id)?.batch.stop();
-	}
-
 	constructor(runners: RunnerCatalogService, selection: RunnerSelection, listener: TestSessionListener) {
 		this.runners = runners;
 		this.selection = selection;
@@ -44,6 +40,10 @@ export class TestSession {
 
 	get testPending(): boolean {
 		return this.testRuns.size > 0;
+	}
+
+	stop(id: string): void {
+		this.groups.get(id)?.batch.stop();
 	}
 
 	/** これから始める実行の番号を返す。 */

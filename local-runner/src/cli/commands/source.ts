@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import * as shared from "@atcoder-tools/shared";
+import * as shared from "@cp-tools/shared";
 import {SETTINGS} from "../../config";
 import * as ensureServer from "../ensureServer";
 import {languageForFile, resolveSourceFile, type SourceLanguage} from "../language";

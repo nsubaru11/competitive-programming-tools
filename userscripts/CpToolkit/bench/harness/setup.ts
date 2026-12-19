@@ -13,6 +13,7 @@ const get = async (url: string) => {
 	if (!res.ok) throw new Error(url + ": HTTP " + res.status);
 	return Buffer.from(await res.arrayBuffer());
 };
+
 async function verified(entry: {url: string; pinned?: string; sha256: string}) {
 	const bytes = await get(entry.pinned ?? entry.url);
 	if (createHash("sha256").update(bytes).digest("hex") !== entry.sha256) {
@@ -20,6 +21,7 @@ async function verified(entry: {url: string; pinned?: string; sha256: string}) {
 	}
 	return bytes;
 }
+
 function replaceDirectory(staged: string, target: string): void {
 	const previous = target + ".previous-" + Date.now();
 	if (existsSync(target)) renameSync(target, previous);
@@ -30,6 +32,7 @@ function replaceDirectory(staged: string, target: string): void {
 		throw error;
 	}
 }
+
 mkdirSync(WORK, {recursive: true});
 const staging = mkdtempSync(join(WORK, "setup-"));
 try {

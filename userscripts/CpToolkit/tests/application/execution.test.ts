@@ -229,10 +229,12 @@ describe("RunnerSelection", () => {
 		const items = [runner("judge0", "judge0"), runner("p", "paiza"), runner("a", "judge")];
 		const service = new RunnerCatalogService(() => [{runnersFor: async () => items}], ["judge0", "paiza", "judge"], 1, undefined, undefined, failures);
 		const selection = new RunnerSelection(() => java, service, new MemoryStore());
-		const view: EnvironmentView = {show(candidates, selected, state) {
-			expect(selected).toBe("p");
-			expect(candidates.map(state.remaining)).toEqual([100, 0, 0]);
-		}};
+		const view: EnvironmentView = {
+			show(candidates, selected, state) {
+				expect(selected).toBe("p");
+				expect(candidates.map(state.remaining)).toEqual([100, 0, 0]);
+			}
+		};
 		await selection.refresh(view);
 		expect(get).toHaveBeenCalledTimes(1);
 		selection.select(view);
@@ -330,11 +332,13 @@ describe("RunnerSelection", () => {
 	test("優先順に追加した外部サービスだけを再試行に使う", async () => {
 		const run = mock(ok);
 		const unused = mock(ok);
-		const catalog = new RunnerCatalogService(() => [{runnersFor: async () => [
-			{...runner("l", "local"), run: async (): Promise<RunResult> => ({status: "IE", input: ""})},
-			{...runner("p", "paiza"), run: unused},
-			{...runner("w", "wandbox"), run},
-		]}], ["local", "paiza", "wandbox"], 3);
+		const catalog = new RunnerCatalogService(() => [{
+			runnersFor: async () => [
+				{...runner("l", "local"), run: async (): Promise<RunResult> => ({status: "IE", input: ""})},
+				{...runner("p", "paiza"), run: unused},
+				{...runner("w", "wandbox"), run},
+			]
+		}], ["local", "paiza", "wandbox"], 3);
 		const selection = new RunnerSelection(() => ({id: "1", label: "Java", family: "java"}), catalog, new MemoryStore(), {priority: () => ["local", "wandbox"]});
 		await selection.refresh({show() {}});
 		const session = new TestSession(catalog, selection, {onBusyChange() {}, onPendingChange() {}});
@@ -480,9 +484,11 @@ describe("TestSession", () => {
 		const gate = Promise.withResolvers<RunResult>();
 		const run = mock(() => gate.promise);
 		const other = mock(ok);
-		const service = new RunnerCatalogService(() => [{runnersFor: async () => [
-			{...runner("p", "paiza"), run}, {...runner("j", "judge0"), run: other},
-		]}], ["paiza", "judge0"], 1);
+		const service = new RunnerCatalogService(() => [{
+			runnersFor: async () => [
+				{...runner("p", "paiza"), run}, {...runner("j", "judge0"), run: other},
+			]
+		}], ["paiza", "judge0"], 1);
 		const selection = new RunnerSelection(() => ({id: "1", family: "java", label: "Java"}), service, new MemoryStore(), {external: () => external});
 		await selection.refresh({show() {}});
 		const session = new TestSession(service, selection, {onBusyChange() {}, onPendingChange() {}});
@@ -573,14 +579,18 @@ describe("TestSession", () => {
 
 	test("手動で選んだ実行先は、内部エラーでも他の実行先に送らず、指定を保つ", async () => {
 		const calls: string[] = [];
-		const manual: CodeRunner = {...runner("atcoder:1", "judge"), async run() {
-			calls.push("manual");
-			throw new Error("unavailable");
-		}};
-		const local: CodeRunner = {...runner("local:java", "local"), async run() {
-			calls.push("local");
-			return ok();
-		}};
+		const manual: CodeRunner = {
+			...runner("atcoder:1", "judge"), async run() {
+				calls.push("manual");
+				throw new Error("unavailable");
+			}
+		};
+		const local: CodeRunner = {
+			...runner("local:java", "local"), async run() {
+				calls.push("local");
+				return ok();
+			}
+		};
 		const {catalog, selection, view, shown} = setup([local, manual]);
 		selection.remember("atcoder:1");
 		await selection.refresh(view);
@@ -613,10 +623,12 @@ describe("TestSession", () => {
 
 	test("内部エラーなら、上限の回数より多くても動く実行先が見つかるまで試す", async () => {
 		const calls: string[] = [];
-		const failing = (id: string, kind: CodeRunner["kind"]): CodeRunner => ({...runner(id, kind), async run() {
-			calls.push(id);
-			throw new Error("Request failed: " + id);
-		}});
+		const failing = (id: string, kind: CodeRunner["kind"]): CodeRunner => ({
+			...runner(id, kind), async run() {
+				calls.push(id);
+				throw new Error("Request failed: " + id);
+			}
+		});
 		const service = new RunnerCatalogService(() => [], ["local"], 3);
 		const runners = [failing("a", "local"), failing("b", "judge"), failing("c", "godbolt"), runner("d", "paiza")];
 		expect(await service.test(runners, "a", "code", testCase, {})).toMatchObject({status: "AC", switched: true, runnerLabel: "d"});

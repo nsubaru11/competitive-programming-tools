@@ -82,12 +82,12 @@ AtCoder の公開ページ9つの増分の合計です。括弧の中は、個�
 
 GitHub Actions（ubuntu-24.04）で、既定の設定を使い、トップ、コンテスト一覧、問題文、鉄則本の問題一覧を各20回測りました。各行は1回の実行で変更前と変更後を交互に測り、ページごとの中央値の差を合計した結果です。実行ごとに環境が異なるため、行どうしの差は取りません。
 
-| 比較 | 起動時の処理時間の差 | 95%区間 | JavaScript のメモリの差 |
-|---|---:|---:|---:|
-| [3.5.0 → 3.6.0 公開版](https://github.com/nsubaru11/competitive-programming-tools/actions/runs/49483348333) | +21.40 ms | −8.04〜+46.13 ms | +0.90 MiB |
-| [3.6.0 修正前 → 公開版](https://github.com/nsubaru11/competitive-programming-tools/actions/runs/49483348186) | −5.69 ms | −24.91〜+19.20 ms | 0.00 MiB |
-| [3.5.0 → 3.6.0 修正前](https://github.com/nsubaru11/competitive-programming-tools/actions/runs/49462205147) | +52.9 ms | +21.6〜+66.8 ms | +0.90 MiB |
-| [3.4.2 → 3.6.0 修正前](https://github.com/nsubaru11/competitive-programming-tools/actions/runs/49462238943) | +46.0 ms | +15.8〜+77.6 ms | +0.91 MiB |
+| 比較                                                                                                         | 起動時の処理時間の差 |           95%区間 | JavaScript のメモリの差 |
+|--------------------------------------------------------------------------------------------------------------|---------------------:|------------------:|------------------------:|
+| [3.5.0 → 3.6.0 公開版](https://github.com/nsubaru11/competitive-programming-tools/actions/runs/49483348333)  |            +21.40 ms |  −8.04〜+46.13 ms |               +0.90 MiB |
+| [3.6.0 修正前 → 公開版](https://github.com/nsubaru11/competitive-programming-tools/actions/runs/49483348186) |             −5.69 ms | −24.91〜+19.20 ms |                0.00 MiB |
+| [3.5.0 → 3.6.0 修正前](https://github.com/nsubaru11/competitive-programming-tools/actions/runs/49462205147)  |             +52.9 ms |   +21.6〜+66.8 ms |               +0.90 MiB |
+| [3.4.2 → 3.6.0 修正前](https://github.com/nsubaru11/competitive-programming-tools/actions/runs/49462238943)  |             +46.0 ms |   +15.8〜+77.6 ms |               +0.91 MiB |
 
 公開版の起動時の処理時間は、直前の公開版 3.5.0 と比べても、修正前の 3.6.0 と比べても、95%区間が 0 をまたぐため差があるとは言えません。読み込み後の JavaScript のメモリは、3.5.0 より1ページあたり平均で約0.23 MiB多くなりました。
 

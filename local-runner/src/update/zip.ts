@@ -23,22 +23,6 @@ export type ZipEntry = {
 	read(): Buffer;
 };
 
-const CRC_TABLE = (() => {
-	const table = new Uint32Array(256);
-	for (let index = 0; index < 256; index++) {
-		let value = index;
-		for (let bit = 0; bit < 8; bit++) value = (value & 1) ? (0xedb88320 ^ (value >>> 1)) : (value >>> 1);
-		table[index] = value >>> 0;
-	}
-	return table;
-})();
-
-function crc32(data: Buffer): number {
-	let crc = 0xffffffff;
-	for (let index = 0; index < data.length; index++) crc = CRC_TABLE[(crc ^ data[index]) & 0xff] ^ (crc >>> 8);
-	return (crc ^ 0xffffffff) >>> 0;
-}
-
 /** 末尾から、中央ディレクトリの終わりの記録を探す。コメントの分だけ前にずれていることがある。 */
 function findEndRecord(archive: Buffer): number {
 	const lowest = Math.max(0, archive.length - END_RECORD_SIZE - MAX_COMMENT_SIZE);
@@ -57,7 +41,7 @@ function readEntry(archive: Buffer, name: string, method: number, crc: number, c
 	if (method === METHOD_STORED) data = compressed;
 	else if (method === METHOD_DEFLATED) data = zlib.inflateRawSync(compressed);
 	else throw new Error(`Unsupported compression method ${method} (${name}).`);
-	if (data.length !== size || crc32(data) !== crc) throw new Error(`The zip file is broken (${name} does not match its checksum).`);
+	if (data.length !== size || zlib.crc32(data) !== crc) throw new Error(`The zip file is broken (${name} does not match its checksum).`);
 	return data;
 }
 

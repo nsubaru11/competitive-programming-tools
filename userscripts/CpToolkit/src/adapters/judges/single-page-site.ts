@@ -40,16 +40,12 @@ export function samplesAfter(inputHeadings: readonly Element[], outputOf: (input
 export abstract class SinglePageSite implements JudgeSite {
 	abstract readonly id: string;
 	abstract readonly mounts: JudgeMounts;
+	/** Run ボタンは、下の行ではなく見出しの行に置く。 */
+	readonly buttonsInHeading = true;
 	/** 言語の選択肢のセレクタ。 */
 	protected abstract readonly languageOption: string;
 	/** コードを入力する部品のセレクタ。 */
 	protected abstract readonly editorElement: string;
-
-	/** 選んでいる言語の ID と表示名。未選択なら null。 */
-	protected abstract selectedLanguage(): {readonly id: string; readonly label: string} | null;
-
-	/** 問題の画面の要素。どれかが変われば、画面が作り直されたとみなす。問題の画面が無ければ空。 */
-	protected abstract viewElements(): readonly unknown[];
 
 	abstract sourceCode(): string;
 
@@ -73,9 +69,6 @@ export abstract class SinglePageSite implements JudgeSite {
 		const language = this.language();
 		return language ? [language] : [];
 	}
-
-	/** Run ボタンは、下の行ではなく見出しの行に置く。 */
-	readonly buttonsInHeading = true;
 
 	/** 言語の切り替えは、この画面では使わない。 */
 	selectLanguage(_id: string): void {
@@ -109,4 +102,10 @@ export abstract class SinglePageSite implements JudgeSite {
 		watchDomChanges(check);
 		check();
 	}
+
+	/** 選んでいる言語の ID と表示名。未選択なら null。 */
+	protected abstract selectedLanguage(): {readonly id: string; readonly label: string} | null;
+
+	/** 問題の画面の要素。どれかが変われば、画面が作り直されたとみなす。問題の画面が無ければ空。 */
+	protected abstract viewElements(): readonly unknown[];
 }

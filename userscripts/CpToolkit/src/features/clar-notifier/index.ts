@@ -1,4 +1,4 @@
-import {buildAtCoderClarificationCountUrl, buildAtCoderClarificationsUrl, safeJsonParse} from "@atcoder-tools/shared";
+import {buildAtCoderClarificationCountUrl, buildAtCoderClarificationsUrl, safeJsonParse} from "@cp-tools/shared";
 import {contestIdOf} from "@domain/page/route";
 import {option} from "@domain/settings/option";
 import {featureToastPlaceOption} from "@domain/settings/toast-place";

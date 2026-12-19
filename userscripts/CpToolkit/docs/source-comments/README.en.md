@@ -8,11 +8,11 @@
 
 You can save any number of entries of the following three kinds.
 
-| Kind     | What it holds                                     | When it is used                       |
-|----------|---------------------------------------------------|---------------------------------------|
+| Kind     | What it holds                                     | When it is used                        |
+|----------|---------------------------------------------------|----------------------------------------|
 | Template | The code you start from                           | Inserted in place of the editor's code |
-| Header   | Text for the top, such as the URL you referred to | Added to the top of pasted code       |
-| Footer   | Text for the end                                  | Added to the end of pasted code       |
+| Header   | Text for the top, such as the URL you referred to | Added to the top of pasted code        |
+| Footer   | Text for the end                                  | Added to the end of pasted code        |
 
 ## Saving entries
 
@@ -72,10 +72,10 @@ With "Fill in the template when you open a problem" on the "Templates" tab, the 
 
 Choose under "Comment" for each entry.
 
-| Choice             | What is inserted                                         |
-|--------------------|----------------------------------------------------------|
-| Comment each line  | `//` or the like on every line                           |
-| One block comment  | The whole text wrapped in `/* */` or the like            |
+| Choice                         | What is inserted                                           |
+|--------------------------------|------------------------------------------------------------|
+| Comment each line              | `//` or the like on every line                             |
+| One block comment              | The whole text wrapped in `/* */` or the like              |
 | No comment (insert as written) | The text as written, so write the comment markers yourself |
 
 "One block comment" is not offered for languages without block comments.
@@ -91,13 +91,13 @@ If a header is set in the [linked server](../local-runner/README.en.md) (such as
 
 Variables in templates, headers and footers are replaced with the current task. Variables a site does not have are left as written.
 
-| Variable      | Value        | Sites                                |
-|---------------|--------------|--------------------------------------|
-| `{url}`       | problem URL  | all                                  |
-| `{task}`      | problem ID   | all (the number on yukicoder)        |
-| `{contest}`   | contest ID   | AtCoder, Codeforces, AOJ (course ID) |
-| `{title}`     | problem name | all                                  |
-| `{date}`      | today        | all                                  |
+| Variable    | Value        | Sites                                |
+|-------------|--------------|--------------------------------------|
+| `{url}`     | problem URL  | all                                  |
+| `{task}`    | problem ID   | all (the number on yukicoder)        |
+| `{contest}` | contest ID   | AtCoder, Codeforces, AOJ (course ID) |
+| `{title}`   | problem name | all                                  |
+| `{date}`    | today        | all                                  |
 
 ## Saved entries
 

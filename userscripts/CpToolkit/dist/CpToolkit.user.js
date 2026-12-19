@@ -2,7 +2,7 @@
 // @name           CP Toolkit
 // @name:en        CP Toolkit
 // @namespace      https://github.com/nsubaru11
-// @version        3.6.1
+// @version        3.6.2
 // @description    入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
 // @description:en 34 individually configurable features for competitive programming, primarily on AtCoder, including side-by-side samples, verdict notifications and a Tasks dropdown.
 // @description:ja 入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
@@ -542,6 +542,10 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		return IDENTIFIER.test(name);
 	}
 
+	function isPlainObject(value) {
+		return typeof value === "object" && value !== null && !Array.isArray(value);
+	}
+
 	// ../shared/src/debug-flag.ts
 	function lineEnd(source, from) {
 		const match = /[\r\n]/g;
@@ -578,8 +582,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	};
 	var nestedBlockComment = (open, close) => (source, at) => {
 		if (!source.startsWith(open, at)) return null;
-		let depth = 0;
-		for (let i = at; i < source.length;) {
+		for (let i = at, depth = 0; i < source.length;) {
 			if (source.startsWith(open, i)) {
 				depth++;
 				i += open.length;
@@ -632,8 +635,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		const formatted = /^(?:f|fr|rf)$/i.test(
 			source.slice(Math.max(0, start - 2), start).match(/[a-z]+$/i)?.[0] ?? "",
 		);
-		let braces = 0;
-		for (let i = start + delimiter.length; i < source.length; i++) {
+		for (let i = start + delimiter.length, braces = 0; i < source.length; i++) {
 			const ch = source[i];
 			if (ch === "\\") {
 				i += source.startsWith(
@@ -749,10 +751,8 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	function findDebugFlag(source, flag, syntax) {
 		const code = masked(source, syntax.scanners);
 		const pattern = syntax.declaration(flag);
-		let depth = 0;
-		let continued = false;
 		let found = null;
-		for (let lineStart = 0; lineStart < code.length;) {
+		for (let lineStart = 0, depth = 0, continued = false; lineStart < code.length;) {
 			const end = lineEnd(code, lineStart);
 			const line = code.slice(lineStart, end);
 			const preprocessor = syntax.preprocessor === true && line.trimStart().startsWith("#");
@@ -889,8 +889,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	function decodeUnicodeEscapes(source) {
 		const chars = [];
 		const offsets = [];
-		let backslashes = 0;
-		for (let i = 0; i < source.length;) {
+		for (let i = 0, backslashes = 0; i < source.length;) {
 			const escape =
 				source[i] === "\\" && backslashes % 2 === 0 ? UNICODE_ESCAPE.exec(source.slice(i, i + 32)) : null;
 			if (escape) {
@@ -937,9 +936,8 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	function diagnosticOffset(lineStarts, source, diagnostic) {
 		const start = lineStarts[diagnostic.line - 1];
 		if (start === undefined || diagnostic.column <= 0) return -1;
-		let column = 1;
 		for (
-			let offset = start;
+			let offset = start, column = 1;
 			offset < source.length &&
 			source[offset] !==
 				`
@@ -1072,8 +1070,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	}
 
 	function declaresMain(tokens, type, stringShadowed) {
-		let memberStart = type.open + 1;
-		for (let i = memberStart; i < type.close; i++) {
+		for (let memberStart = type.open + 1, i = memberStart; i < type.close; i++) {
 			const token = tokens[i];
 			if (token.text === "void" && tokens[i + 1]?.text === "main" && tokens[i + 2]?.text === "(") {
 				const modifiers = withoutAnnotations(tokens, memberStart, i);
@@ -1319,6 +1316,19 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		}
 	}
 
+	// ../shared/src/version.ts
+	function parseVersion(text) {
+		return /^\d+(\.\d+)*$/.test(text) ? text.split(".").map(Number) : null;
+	}
+
+	function compareVersionNumbers(left, right) {
+		for (let index = 0; index < Math.max(left.length, right.length); index++) {
+			const difference = (left[index] ?? 0) - (right[index] ?? 0);
+			if (difference !== 0) return difference;
+		}
+		return 0;
+	}
+
 	// CpToolkit/src/domain/settings/migrations.ts
 	var EASY_TEST_KEYS_OFF = {testAndSubmit: "", testAll: "", toggleEasyTest: ""};
 	var ALL_SITES = ["atcoder", "codeforces", "yukicoder", "aoj", "libraryChecker", "paiza"];
@@ -1358,7 +1368,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 
 	// CpToolkit/src/domain/settings/legacy.ts
 	function defined(options) {
-		return Object.fromEntries(Object.entries(options).filter(([, value]) => value !== undefined && value !== null));
+		return Object.fromEntries(Object.entries(options).filter(([, value]) => value != null));
 	}
 
 	function parseFlag(value) {
@@ -1450,10 +1460,6 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		};
 	}
 
-	function isPlainObject(value) {
-		return typeof value === "object" && value !== null && !Array.isArray(value);
-	}
-
 	function isSiteFeatureSettings(value) {
 		return (
 			isPlainObject(value) &&
@@ -1529,16 +1535,12 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	var isString = (value) => typeof value === "string";
 	var isNumber = (value) => typeof value === "number";
 
-	function isPlainObject2(value) {
-		return typeof value === "object" && value !== null && !Array.isArray(value);
-	}
-
 	function isArrayOf(isItem) {
 		return (value) => Array.isArray(value) && value.every(isItem);
 	}
 
 	function isRecordOf(isItem) {
-		return (value) => isPlainObject2(value) && Object.values(value).every(isItem);
+		return (value) => isPlainObject(value) && Object.values(value).every(isItem);
 	}
 
 	function isOptional(isItem) {
@@ -1547,7 +1549,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 
 	function isObjectOf(fields) {
 		const entries = Object.entries(fields);
-		return (value) => isPlainObject2(value) && entries.every(([key, isField]) => isField(value[key]));
+		return (value) => isPlainObject(value) && entries.every(([key, isField]) => isField(value[key]));
 	}
 
 	// CpToolkit/src/domain/source/snippets.ts
@@ -1867,22 +1869,14 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 
 	// CpToolkit/src/domain/update/version.ts
 	function isVersion(text) {
-		return /^\d+(\.\d+)*$/.test(text);
-	}
-
-	function parseVersion(text) {
-		return isVersion(text) ? text.split(".").map(Number) : null;
+		return parseVersion(text) !== null;
 	}
 
 	function isNewerVersion(latest, current) {
 		const left = parseVersion(latest);
 		const right = parseVersion(current);
 		if (left === null || right === null) return false;
-		for (let index = 0; index < Math.max(left.length, right.length); index++) {
-			const difference = (left[index] ?? 0) - (right[index] ?? 0);
-			if (difference !== 0) return difference > 0;
-		}
-		return false;
+		return compareVersionNumbers(left, right) > 0;
 	}
 
 	function readMetadataValue(metadata, key) {
@@ -1965,6 +1959,14 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 			}
 		}
 
+		claimNotification() {
+			const {latest} = this.status();
+			const stored = this.stored();
+			if (latest === null || stored.notified === latest) return false;
+			this.save({...stored, notified: latest});
+			return true;
+		}
+
 		async checkLocalBuild({url, builtAt}) {
 			try {
 				const response = await this.dependencies.http.send({url, timeoutMs: REQUEST_TIMEOUT_MS});
@@ -1983,14 +1985,6 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 
 		result(outcome) {
 			return {...this.status(), outcome};
-		}
-
-		claimNotification() {
-			const {latest} = this.status();
-			const stored = this.stored();
-			if (latest === null || stored.notified === latest) return false;
-			this.save({...stored, notified: latest});
-			return true;
 		}
 
 		checkUrl() {
@@ -8129,42 +8123,6 @@ ${page_button_places_default}`;
 			return list;
 		}
 
-		async requireSubmissionApi() {
-			const url = this.endpoint();
-			if (url === null) throw new LocalRunnerError("The server is not configured.", 0);
-			if (this.version?.url !== url || Date.now() >= this.version.expires) {
-				const value = this.post({mode: "status"}, METADATA_TIMEOUT_MS).then((info) => {
-					if (
-						!object(info) ||
-						info.status !== "running" ||
-						typeof info.version !== "string" ||
-						!/^\d+\.\d+\.\d+$/.test(info.version)
-					) {
-						throw new LocalRunnerError("Invalid version response from the server.", 200);
-					}
-					return info.version;
-				});
-				const cached = {url, expires: Date.now() + VERSION_CACHE_MS, value};
-				this.version = cached;
-				value.catch(() => {
-					if (this.version === cached) this.version = null;
-				});
-			}
-			const version = await this.version.value;
-			if (url !== this.endpoint()) throw new LocalRunnerError("The server URL changed.", -1);
-			if (Number(version.split(".")[0]) < 2) {
-				const key = url + "/" + version;
-				const notify = this.warnedVersion !== key;
-				this.warnedVersion = key;
-				throw new LocalRunnerError(
-					`Server version ${version}: 2.0.0 or later is required to prepare submissions and attach headers.`,
-					400,
-					notify,
-				);
-			}
-			this.warnedVersion = "";
-		}
-
 		async compilerFor(language) {
 			return orderLocalCompilers(await this.list(), language)[0]?.compilerName ?? null;
 		}
@@ -8227,6 +8185,42 @@ ${page_button_places_default}`;
 				{mode: "run", sourceCode, ...(compilerName !== undefined && {compilerName}), stdin: input, debug: true},
 				90000,
 			);
+		}
+
+		async requireSubmissionApi() {
+			const url = this.endpoint();
+			if (url === null) throw new LocalRunnerError("The server is not configured.", 0);
+			if (this.version?.url !== url || Date.now() >= this.version.expires) {
+				const value = this.post({mode: "status"}, METADATA_TIMEOUT_MS).then((info) => {
+					if (
+						!object(info) ||
+						info.status !== "running" ||
+						typeof info.version !== "string" ||
+						!/^\d+\.\d+\.\d+$/.test(info.version)
+					) {
+						throw new LocalRunnerError("Invalid version response from the server.", 200);
+					}
+					return info.version;
+				});
+				const cached = {url, expires: Date.now() + VERSION_CACHE_MS, value};
+				this.version = cached;
+				value.catch(() => {
+					if (this.version === cached) this.version = null;
+				});
+			}
+			const version = await this.version.value;
+			if (url !== this.endpoint()) throw new LocalRunnerError("The server URL changed.", -1);
+			if (Number(version.split(".")[0]) < 2) {
+				const key = url + "/" + version;
+				const notify = this.warnedVersion !== key;
+				this.warnedVersion = key;
+				throw new LocalRunnerError(
+					`Server version ${version}: 2.0.0 or later is required to prepare submissions and attach headers.`,
+					400,
+					notify,
+				);
+			}
+			this.warnedVersion = "";
 		}
 
 		async post(request, timeoutMs) {
@@ -8342,14 +8336,14 @@ ${reason}`
 		listeners = new Set();
 		cancelled = false;
 
+		get isStopped() {
+			return this.cancelled;
+		}
+
 		onStop(listener) {
 			if (this.cancelled) listener();
 			else this.listeners.add(listener);
 			return () => this.listeners.delete(listener);
-		}
-
-		get isStopped() {
-			return this.cancelled;
 		}
 
 		waitForRunner(loading) {
@@ -8965,8 +8959,7 @@ ${reason}`
 					if (xMax - xMin <= YEAR_SECONDS * years + MARGIN_X * 2) monthStep = years;
 				}
 				const axisLabel = {textAlign: "center", textBaseline: "top"};
-				let isFirst = true;
-				for (let year = START_YEAR; year < 3000; year++) {
+				for (let year = START_YEAR, isFirst = true; year < 3000; year++) {
 					let finished = false;
 					for (let month = 0; month < 12; month += monthStep) {
 						const paddedMonth = String(month + 1).padStart(2, "0");
@@ -9222,6 +9215,8 @@ ${reason}`
 	}
 
 	class SinglePageSite {
+		buttonsInHeading = true;
+
 		taskUri() {
 			return location.href;
 		}
@@ -9235,8 +9230,6 @@ ${reason}`
 			const language = this.language();
 			return language ? [language] : [];
 		}
-
-		buttonsInHeading = true;
 
 		selectLanguage(_id) {
 		}
@@ -9350,11 +9343,6 @@ ${reason}`
 			return element ? (pageGlobals().ace?.edit(element) ?? null) : null;
 		}
 
-		selectedLanguage() {
-			const value = document.querySelector(LANGUAGE_INPUT)?.value;
-			return value ? {id: value, label: LANGUAGE_LABELS[value] ?? value} : null;
-		}
-
 		onLanguageChange(listener) {
 			let previous = this.selectedLanguage()?.id;
 			const check = () => {
@@ -9365,11 +9353,6 @@ ${reason}`
 			};
 			super.onLanguageChange(check);
 			watchDomChanges(check);
-		}
-
-		viewElements() {
-			const footer = document.querySelector(FOOTER);
-			return footer ? [location.pathname, footer, ...sampleHeadings()] : [];
 		}
 
 		sourceCode() {
@@ -9399,6 +9382,16 @@ ${reason}`
 					anchors: heading ? [heading] : [],
 				};
 			});
+		}
+
+		selectedLanguage() {
+			const value = document.querySelector(LANGUAGE_INPUT)?.value;
+			return value ? {id: value, label: LANGUAGE_LABELS[value] ?? value} : null;
+		}
+
+		viewElements() {
+			const footer = document.querySelector(FOOTER);
+			return footer ? [location.pathname, footer, ...sampleHeadings()] : [];
 		}
 
 		fetchSamples(problemId) {
@@ -9751,11 +9744,6 @@ ${reason}`
 			return {testButtons: this.buttons, results: document.getElementById("pageContent")};
 		}
 
-		labelSourceInput(label) {
-			this.textarea.placeholder = label;
-			this.textarea.setAttribute("aria-label", label);
-		}
-
 		get languageSelect() {
 			return document.querySelector(CODEFORCES_LANGUAGE_SELECT);
 		}
@@ -9769,6 +9757,11 @@ ${reason}`
 			return element ? pageGlobals().ace?.edit(element) : undefined;
 		}
 
+		labelSourceInput(label) {
+			this.textarea.placeholder = label;
+			this.textarea.setAttribute("aria-label", label);
+		}
+
 		sourceCode() {
 			return this.fastSubmitEditor?.getValue() ?? this.textarea.value;
 		}
@@ -9780,12 +9773,6 @@ ${reason}`
 			if (input) this.attachFile(code, input);
 		}
 
-		attachFile(code, input) {
-			const files = new DataTransfer();
-			if (code) files.items.add(new File([code], "prog.txt", {type: "text/plain"}));
-			input.files = files.files;
-		}
-
 		submit() {
 			this.setSourceCode(this.sourceCode());
 			document.querySelector(".submitForm .submit")?.click();
@@ -9793,6 +9780,12 @@ ${reason}`
 
 		async samples() {
 			return readCodeforcesSamples();
+		}
+
+		attachFile(code, input) {
+			const files = new DataTransfer();
+			if (code) files.items.add(new File([code], "prog.txt", {type: "text/plain"}));
+			input.files = files.files;
 		}
 	}
 
@@ -9925,18 +9918,6 @@ ${reason}`
 			);
 		}
 
-		selectedLanguage() {
-			const selected = submitForm()?.querySelector('[role="combobox"]');
-			const id = selected?.parentElement?.querySelector("input")?.value;
-			const label = selected?.textContent?.trim();
-			return id && label ? {id, label} : null;
-		}
-
-		viewElements() {
-			const button = submitButton();
-			return button ? [location.pathname, button, ...sampleHeadings2()] : [];
-		}
-
 		sourceCode() {
 			return this.editor?.getModel()?.getValue() ?? "";
 		}
@@ -9951,6 +9932,18 @@ ${reason}`
 
 		async samples() {
 			return samplesAfter(sampleHeadings2(), nextPre);
+		}
+
+		selectedLanguage() {
+			const selected = submitForm()?.querySelector('[role="combobox"]');
+			const id = selected?.parentElement?.querySelector("input")?.value;
+			const label = selected?.textContent?.trim();
+			return id && label ? {id, label} : null;
+		}
+
+		viewElements() {
+			const button = submitButton();
+			return button ? [location.pathname, button, ...sampleHeadings2()] : [];
 		}
 	}
 
@@ -9998,12 +9991,6 @@ ${reason}`
 			};
 		}
 
-		taskUri() {
-			const number = /^No\.(\d+)/.exec(headingText2("#content h3"))?.[1];
-			if (!number || !/^\/problems\/(?:no\/)?\d+\/?$/.test(location.pathname)) return location.href;
-			return `${location.origin}/problems/no/${number}`;
-		}
-
 		get languageSelect() {
 			return document.querySelector("#lang");
 		}
@@ -10015,6 +10002,12 @@ ${reason}`
 		get editor() {
 			const content = pageGlobals().document?.querySelector(EDITOR_CONTENT);
 			return content?.cmTile?.view ?? null;
+		}
+
+		taskUri() {
+			const number = /^No\.(\d+)/.exec(headingText2("#content h3"))?.[1];
+			if (!number || !/^\/problems\/(?:no\/)?\d+\/?$/.test(location.pathname)) return location.href;
+			return `${location.origin}/problems/no/${number}`;
 		}
 
 		onSourceChange(listener) {
@@ -10178,8 +10171,7 @@ ${reason}`
 
 	function reactSelectProps(element) {
 		const key = Object.keys(element).find((name) => name.startsWith("__reactFiber"));
-		let fiber = key ? element[key] : null;
-		for (; fiber; fiber = fiber.return) {
+		for (let fiber = key ? element[key] : null; fiber; fiber = fiber.return) {
 			const props = fiber.memoizedProps;
 			if (props?.onChange && props.children) return props;
 		}
@@ -10386,7 +10378,7 @@ ${reason}`
 		async read(handle, verdict, note) {
 			const url = `${location.origin}/submissions/${encodeURIComponent(handle)}`;
 			for (const delay of this.retryDelays) {
-				if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
+				if (delay > 0) await sleep(delay);
 				const response = await this.http.send({url});
 				if (response.status !== 200) continue;
 				const row = findRow(
@@ -10775,13 +10767,13 @@ ${reason}`
 	}
 
 	class NativeSourceEditor {
+		element;
+		view;
+
 		constructor(element, view) {
 			this.element = element;
 			this.view = view;
 		}
-
-		element;
-		view;
 
 		get source() {
 			return this.view ?? this.element;
@@ -11699,16 +11691,15 @@ ${reason}`
 
 	class LocalRunnerProvider {
 		background = "local";
-
-		get address() {
-			const url = this.client.endpointUrl;
-			return url && URL.canParse(url) ? new URL(url).host : null;
-		}
-
 		client;
 
 		constructor(client) {
 			this.client = client;
+		}
+
+		get address() {
+			const url = this.client.endpointUrl;
+			return url && URL.canParse(url) ? new URL(url).host : null;
 		}
 
 		async runnersFor(language) {
@@ -12558,8 +12549,7 @@ async function execute(source, input) {
 	};
 
 	channel.port1.onmessage = () => wake();
-	let idle = 0;
-	while (!exited && idle < 3) {
+	for (let idle = 0; !exited && idle < 3;) {
 		await tick();
 		if (exited) break;
 		if (deliver()) idle = 0;
@@ -12931,17 +12921,16 @@ self.onmessage = async ({data}) => {
 
 	class WandboxRunnerProvider {
 		deferred = "wandbox";
-
-		compatible(language, source) {
-			return language.family !== "cpp" || !usesBoost(source);
-		}
-
 		http;
 		state;
 
 		constructor(http, state) {
 			this.http = http;
 			this.state = state;
+		}
+
+		compatible(language, source) {
+			return language.family !== "cpp" || !usesBoost(source);
 		}
 
 		async runnersFor({family, label}) {
@@ -14623,21 +14612,12 @@ ${inner}
 				: this.current;
 		}
 
-		allowed(kind) {
-			return this.settings.external?.() !== false || FALLBACK.some((item) => item === kind);
-		}
-
 		get external() {
 			return this.settings.external?.() !== false;
 		}
 
 		get retry() {
 			return this.settings.retry?.() !== false;
-		}
-
-		supported(source, all = this.ordered()) {
-			const supported = all.filter((runner) => runner.supports?.(source) !== false);
-			return supported.length ? supported : all;
 		}
 
 		get explicit() {
@@ -14653,13 +14633,17 @@ ${inner}
 			return saved;
 		}
 
-		ordered(remaining = this.runners.failureDelays()) {
-			const language = this.language();
-			return language ? this.runners.automatic(this.current, this.order(language), remaining) : [];
-		}
-
 		get automatic() {
 			return this.supported(this.settings.source?.() ?? "")[0];
+		}
+
+		get stale() {
+			return this.requested !== this.signature();
+		}
+
+		supported(source, all = this.ordered()) {
+			const supported = all.filter((runner) => runner.supports?.(source) !== false);
+			return supported.length ? supported : all;
 		}
 
 		local() {
@@ -14731,6 +14715,20 @@ ${inner}
 			this.state.set(RUNNER_SELECTION_KEY, next);
 		}
 
+		guard() {
+			const initial = this.requested;
+			return () => initial !== this.signature();
+		}
+
+		allowed(kind) {
+			return this.settings.external?.() !== false || FALLBACK.some((item) => item === kind);
+		}
+
+		ordered(remaining = this.runners.failureDelays()) {
+			const language = this.language();
+			return language ? this.runners.automatic(this.current, this.order(language), remaining) : [];
+		}
+
 		key({id}) {
 			return `${this.settings.site ?? ""}:${id}`;
 		}
@@ -14749,15 +14747,6 @@ ${inner}
 					this.select(view);
 				});
 			}
-		}
-
-		get stale() {
-			return this.requested !== this.signature();
-		}
-
-		guard() {
-			const initial = this.requested;
-			return () => initial !== this.signature();
 		}
 
 		signature() {
@@ -14802,10 +14791,6 @@ ${inner}
 		active = 0;
 		groups = new Map();
 
-		stop(id) {
-			this.groups.get(id)?.batch.stop();
-		}
-
 		constructor(runners, selection, listener) {
 			this.runners = runners;
 			this.selection = selection;
@@ -14822,6 +14807,10 @@ ${inner}
 
 		get testPending() {
 			return this.testRuns.size > 0;
+		}
+
+		stop(id) {
+			this.groups.get(id)?.batch.stop();
 		}
 
 		nextNumber() {
@@ -15845,6 +15834,26 @@ ${tooltip_default}`,
 			this.showState(this.testAllButton, testPending(), "easyTest.testAll", "easyTest.stop", "btn-default");
 		}
 
+		placeSampleButtons() {
+			const {site, samples, translate, actions} = this.options;
+			const generation = ++this.generation;
+			samples().then((read) => {
+				if (generation !== this.generation) return;
+				const label = translate("easyTest.run");
+				for (const sample of read) {
+					for (const anchor of sample.anchors) {
+						if (!(anchor instanceof Element)) continue;
+						const button = this.createButton(label, "btn-primary btn-sm cp-run", () =>
+							actions.runSample(sample),
+						);
+						if (site.buttonsInHeading) placeSampleButton(anchor, button, {last: true});
+						else anchor.after(button);
+						this.placed.push(button);
+					}
+				}
+			});
+		}
+
 		showState(button, pending, label, cancelLabel, className) {
 			if (!button) return;
 			button.textContent = this.options.translate(pending ? cancelLabel : label);
@@ -15900,26 +15909,6 @@ ${tooltip_default}`,
 				onclick: () => actions.restore(),
 			});
 			if (placeCodeTool(button, target.codeTools, {last: true})) this.placed.push(button);
-		}
-
-		placeSampleButtons() {
-			const {site, samples, translate, actions} = this.options;
-			const generation = ++this.generation;
-			samples().then((read) => {
-				if (generation !== this.generation) return;
-				const label = translate("easyTest.run");
-				for (const sample of read) {
-					for (const anchor of sample.anchors) {
-						if (!(anchor instanceof Element)) continue;
-						const button = this.createButton(label, "btn-primary btn-sm cp-run", () =>
-							actions.runSample(sample),
-						);
-						if (site.buttonsInHeading) placeSampleButton(anchor, button, {last: true});
-						else anchor.after(button);
-						this.placed.push(button);
-					}
-				}
-			});
 		}
 	}
 
@@ -16267,6 +16256,13 @@ ${tooltip_default}`,
 			this.registerShortcuts();
 		}
 
+		remount() {
+			const visible = this.site.mounts.testButtons !== null;
+			this.dock.setHidden(!visible);
+			this.mount();
+			if (visible) this.selection.ready(this.environmentView);
+		}
+
 		mount() {
 			this.resultList.remove();
 			const task = this.site.taskUri();
@@ -16276,13 +16272,6 @@ ${tooltip_default}`,
 			const {results} = this.site.mounts;
 			if (results instanceof Element) results.append(this.resultList);
 			this.siteButtons.placeSampleButtons();
-		}
-
-		remount() {
-			const visible = this.site.mounts.testButtons !== null;
-			this.dock.setHidden(!visible);
-			this.mount();
-			if (visible) this.selection.ready(this.environmentView);
 		}
 
 		watchSource() {
@@ -21166,9 +21155,8 @@ li.cp-task-rejected > a:is(:hover, :focus) {
 
 	async function loadStatuses(site, contestId) {
 		const accepted = new Map();
-		let lastPage = 1;
 		let complete = true;
-		for (let page = 1; page <= lastPage; page++) {
+		for (let page = 1, lastPage = 1; page <= lastPage; page++) {
 			const response = await site.send({url: `/contests/${contestId}/submissions/me?page=${page}`});
 			if (response.status !== 200) {
 				complete = false;

@@ -1,5 +1,5 @@
 import {describe, expect, test} from "bun:test";
-import {importsPackage, unresolvedImports} from "@atcoder-tools/shared";
+import {importsPackage, unresolvedImports} from "@cp-tools/shared";
 
 describe("importsPackage", () => {
 	test("コメントの中の import は数えない", () => {

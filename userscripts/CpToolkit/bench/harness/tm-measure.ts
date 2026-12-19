@@ -53,6 +53,7 @@ const {values: args} = parseArgs({
 });
 const savedPlan: Identity | null = process.env.BENCH_RUN_FILE ? JSON.parse(readFileSync(process.env.BENCH_RUN_FILE, "utf8")).identity : null;
 const analysisBuild = savedPlan?.trace === true;
+
 interface PlannedStep {
 	mode: string;
 	n: number;
@@ -61,6 +62,7 @@ interface PlannedStep {
 	conds?: string[];
 	idleMs?: number;
 }
+
 const PLAN: PlannedStep[] = savedPlan?.steps ?? args.plan.split(",").map((step) => {
 	const [mode, n, rate = "1"] = step.split(":");
 	return {mode, n: Number(n), throttle: Number(rate)};
@@ -92,6 +94,7 @@ function rng(seed: number): () => number {
 		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 	};
 }
+
 const random = rng(Number(args.seed));
 const shuffle = <T>(a: T[]): T[] => {
 	const x = [...a];
@@ -240,6 +243,7 @@ function classifier(extId: string, urlById = new Map<string, string>()) {
 		return "page";
 	};
 }
+
 const isToolkit = (url: string | undefined) => {
 	const text = url ?? "";
 	return text.includes("userscript.html") && text.includes("name=CP-Toolkit");
@@ -259,10 +263,8 @@ function aggregateCpu(profile: CpuProfile, extId: string) {
 		let bucket = classify(node.callFrame.url);
 		if (!bucket) {
 			// ネイティブ関数(DOM API など)は呼び出し元へ寄せる
-			let p = parent.get(id);
-			while (p !== undefined && !bucket) {
+			for (let p = parent.get(id); p !== undefined && !bucket; p = parent.get(p)) {
 				bucket = classify(byId.get(p)!.callFrame.url);
-				p = parent.get(p);
 			}
 			bucket ??= node.callFrame.functionName || "(native)";
 		}
@@ -332,12 +334,14 @@ async function scriptsThatRan(cdp: CDPSession, extId: string, anchor: Anchor | n
 	await cdp.send("Debugger.disable");
 	return {ran: [...ran].sort(), toolkitLineOffset, urlById};
 }
+
 // ソースマップの行と Tampermonkey 上の行の対応を取る目印(ソースマップ側の行は 0 始まり)
 // 目印は、ヘッダーより後ろにあってファイルの中で1回だけ出てくる長めの行。版が変わっても選び直せる
 interface Anchor {
 	line: number;
 	text: string;
 }
+
 function toolkitAnchor(file: string): Anchor {
 	const source = readFileSync(file, "utf8").split("\n");
 	const counts = new Map<string, number>();
@@ -347,6 +351,7 @@ function toolkitAnchor(file: string): Anchor {
 	if (line < 0) throw new Error("CP Toolkit の解析用ビルドに、ソースマップの位置合わせの目印になる行がありません: " + file);
 	return {line, text: source[line]};
 }
+
 const DEFAULT_ANCHOR: Anchor | null = analysisBuild ? toolkitAnchor(join(toolkitDir(), "CpToolkit.analysis.user.js")) : null;
 // 版の違う CP Toolkit を同じ回で測る条件は、その版の目印を使う
 const ANCHORS: Record<string, Anchor> = Object.fromEntries(Object.entries(conditions).filter(([, c]) => c.toolkitFile)

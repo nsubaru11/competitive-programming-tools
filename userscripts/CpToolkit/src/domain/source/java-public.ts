@@ -1,4 +1,4 @@
-import {decodeUnicodeEscapes, type JavaToken, scanJava} from "@atcoder-tools/shared";
+import {decodeUnicodeEscapes, type JavaToken, scanJava} from "@cp-tools/shared";
 
 const TYPE_KEYWORDS = new Set(["class", "interface", "enum", "record"]);
 /** 型の宣言で public の後に続けられる修飾子。non-sealed は non、-、sealed の3つの字句になる。 */

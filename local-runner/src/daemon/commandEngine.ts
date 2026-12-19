@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -9,8 +8,9 @@ import type {CommandLanguageSettings} from "../settings/settings";
 import {CompilerSetup, setupCacheKey} from "./compilerSetup";
 import {kotlinRunArguments} from "./kotlinRuntime";
 import {isProgramId, ProgramCache} from "./programCache";
-import {canRewriteDebugFlag, DEBUG_FLAG_FAMILIES, rewriteDebugFlag} from "@atcoder-tools/shared";
+import {canRewriteDebugFlag, DEBUG_FLAG_FAMILIES, rewriteDebugFlag} from "@cp-tools/shared";
 import {CanceledError, type ProcessOutcome, runCommand, runCompiler, runMeasured} from "./processRunner";
+import {md5} from "../utils/hash";
 
 /** コンパイルと実行をコマンドで行う言語。設定の languages から作る。 */
 export type CommandLanguage = {
@@ -212,12 +212,12 @@ export class CommandEngine {
 	}
 
 	private programId(language: CommandLanguage, compileTemplate: readonly string[] | null, sourceCode: string): string {
-		const digest = crypto.createHash("md5")
-			.update(JSON.stringify([language.name, language.command, language.sourceFile, compileTemplate, language.run]))
-			.update(setupCacheKey(language))
-			.update(language.compileSearchPath === undefined ? "" : JSON.stringify(["PATH", language.compileSearchPath]))
-			.update(sourceCode)
-			.digest("hex");
+		const digest = md5(
+			JSON.stringify([language.name, language.command, language.sourceFile, compileTemplate, language.run]),
+			setupCacheKey(language),
+			language.compileSearchPath === undefined ? "" : JSON.stringify(["PATH", language.compileSearchPath]),
+			sourceCode,
+		);
 		return `${sourceCode.length.toString(16)}-${digest}`;
 	}
 

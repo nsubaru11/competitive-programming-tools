@@ -84,8 +84,10 @@ describe("easyTest", () => {
 	const dock = () => shadowRoots().find((root) => root.querySelector(".dock"));
 	test("ACL 非対応でも実行でき、コンパイラの診断を残す", async () => {
 		const site = createSite({language: () => ({id: "1", family: "cpp", label: "C++23"}), sourceCode: () => "#include <atcoder/all>"});
-		const http = new FakeHttpClient(({url}) => ({status: 200, text: JSON.stringify(url.includes("create")
-			? {id: "x", status: "completed"} : {build_result: "failure", build_stderr: "line 1: atcoder/all missing"})}));
+		const http = new FakeHttpClient(({url}) => ({
+			status: 200, text: JSON.stringify(url.includes("create")
+				? {id: "x", status: "completed"} : {build_result: "failure", build_stderr: "line 1: atcoder/all missing"})
+		}));
 		const runners = new RunnerCatalogService(() => [new PaizaRunnerProvider(http)], ["paiza"], 1);
 		await start(site, echo, {runners});
 		expect(dock()?.querySelector("select")?.textContent).toContain("ACL");
@@ -99,8 +101,10 @@ describe("easyTest", () => {
 	test("PaizaIO の未知の結果や矛盾した成功応答で提出しない", async () => {
 		const site = createSite({language: () => ({id: "r", family: "rust", label: "Rust"})});
 		let n = 0;
-		const http = new FakeHttpClient(({url}) => ({status: 200, text: JSON.stringify(url.includes("create")
-			? {id: "x", status: "completed"} : {result: ++n === 1 ? "unknown" : "success", exit_code: 1, stdout: String(n)})}));
+		const http = new FakeHttpClient(({url}) => ({
+			status: 200, text: JSON.stringify(url.includes("create")
+				? {id: "x", status: "completed"} : {result: ++n === 1 ? "unknown" : "success", exit_code: 1, stdout: String(n)})
+		}));
 		const runners = new RunnerCatalogService(() => [new PaizaRunnerProvider(http)], ["paiza"], 1);
 		await start(site, echo, {runners});
 		button("Test & Submit")!.click();
@@ -222,10 +226,12 @@ describe("easyTest", () => {
 
 	test("内部エラーで別の実行先に切り替わったら全問正解でも提出しない", async () => {
 		const site = createSite();
-		const runners = new RunnerCatalogService(() => [{runnersFor: async () => [
-			{id: "l", kind: "local", label: "local", run: async (_code, input) => ({status: "IE", input})},
-			{id: "j", kind: "judge", label: "judge", run: echo},
-		]}], ["local", "judge"], 3);
+		const runners = new RunnerCatalogService(() => [{
+			runnersFor: async () => [
+				{id: "l", kind: "local", label: "local", run: async (_code, input) => ({status: "IE", input})},
+				{id: "j", kind: "judge", label: "judge", run: echo},
+			]
+		}], ["local", "judge"], 3);
 		await start(site, echo, {runners});
 		button("Test & Submit")?.click();
 		await wait(30);

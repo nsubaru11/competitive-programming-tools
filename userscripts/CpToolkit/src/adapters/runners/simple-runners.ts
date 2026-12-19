@@ -1,4 +1,4 @@
-import {buildQueryString, type LocalRunnerRunResponse, sleep, toEasyTestStatus} from "@atcoder-tools/shared";
+import {buildQueryString, type LocalRunnerRunResponse, sleep, toEasyTestStatus} from "@cp-tools/shared";
 import {runnerCatalog} from "@catalog/tables";
 import type {JudgeLanguage, RunOptions, RunResult} from "@domain/execution/result";
 import type {LocalRunnerClient} from "@application/execution/local-runner";
@@ -166,15 +166,15 @@ class LocalCodeRunner implements CodeRunner {
 
 export class LocalRunnerProvider implements RunnerProvider {
 	readonly background = "local";
-
-	get address(): string | null {
-		const url = this.client.endpointUrl;
-		return url && URL.canParse(url) ? new URL(url).host : null;
-	}
 	private readonly client: LocalRunnerClient;
 
 	constructor(client: LocalRunnerClient) {
 		this.client = client;
+	}
+
+	get address(): string | null {
+		const url = this.client.endpointUrl;
+		return url && URL.canParse(url) ? new URL(url).host : null;
 	}
 
 	/** ページの言語と同じ種類の実行環境を、使う順に返す。サーバーが順番を決めたときだけ、その順位を付ける。 */

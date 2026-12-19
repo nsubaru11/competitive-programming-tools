@@ -25,8 +25,7 @@ export function variableOf(spec: Spec, name: string): Variable {
 
 /** かっこの外にある最初のカンマ。 */
 function topLevelComma(text: string): number {
-	let depth = 0;
-	for (let i = 0; i < text.length; i++) {
+	for (let i = 0, depth = 0; i < text.length; i++) {
 		if ("({[".includes(text[i]!)) depth++;
 		else if (")}]".includes(text[i]!)) depth--;
 		else if (text[i] === "," && depth === 0) return i;

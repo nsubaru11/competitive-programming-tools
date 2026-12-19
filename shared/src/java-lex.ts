@@ -67,8 +67,7 @@ const UNICODE_ESCAPE = /^\\u+([\da-fA-F]{4})/;
 export function decodeUnicodeEscapes(source: string): {text: string; offsets: number[]} {
 	const chars: string[] = [];
 	const offsets: number[] = [];
-	let backslashes = 0;
-	for (let i = 0; i < source.length;) {
+	for (let i = 0, backslashes = 0; i < source.length;) {
 		const escape = source[i] === "\\" && backslashes % 2 === 0 ? UNICODE_ESCAPE.exec(source.slice(i, i + 32)) : null;
 		if (escape) {
 			chars.push(String.fromCharCode(Number.parseInt(escape[1], 16)));

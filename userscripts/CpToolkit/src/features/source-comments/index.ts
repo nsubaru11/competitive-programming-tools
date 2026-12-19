@@ -1,4 +1,4 @@
-import {normalizeNewlines} from "@atcoder-tools/shared";
+import {normalizeNewlines} from "@cp-tools/shared";
 import {languageCatalog} from "@catalog/tables";
 import {commentSyntaxOf} from "@domain/execution/language";
 import {SUBMISSION_ROUTES, usesSnippets} from "@domain/page/route";

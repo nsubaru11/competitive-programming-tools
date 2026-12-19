@@ -1,4 +1,4 @@
-import {sleep} from "@atcoder-tools/shared";
+import {sleep} from "@cp-tools/shared";
 import type {SubmissionTarget} from "@domain/page/route";
 import type {CodeEditor, CodeEditorLocator, EditorLookup} from "@application/ports/code-editor";
 import {watchDomChanges} from "./dom-changes";
@@ -212,13 +212,13 @@ function richEditor(target: SubmissionTarget): RichEditor | null {
 }
 
 class NativeSourceEditor implements CodeEditor {
+	private readonly element: Element;
+	private readonly view: CodeMirrorView | undefined;
+
 	constructor(element: Element, view?: CodeMirrorView) {
 		this.element = element;
 		this.view = view;
 	}
-
-	private readonly element: Element;
-	private readonly view: CodeMirrorView | undefined;
 
 	get source(): object { return this.view ?? this.element; }
 
@@ -235,11 +235,17 @@ class NativeSourceEditor implements CodeEditor {
 	}
 
 	isJava(): boolean { return false; }
+
 	identity(): object { return this.view ?? this.element; }
+
 	isReadOnly(): boolean { return this.element instanceof HTMLTextAreaElement && (this.element.readOnly || this.element.disabled); }
+
 	setWritable(): void { if (this.element instanceof HTMLTextAreaElement) this.element.readOnly = false; }
+
 	foldTopLevel(): void {}
+
 	onChange(listener: () => void): void { this.element.addEventListener("input", listener); }
+
 	onPaste(listener: Parameters<CodeEditor["onPaste"]>[0]): void {
 		this.element.addEventListener("paste", (event) => {
 			if (event instanceof ClipboardEvent && event.clipboardData) listener(event.clipboardData.getData("text/plain"), sleep(0));

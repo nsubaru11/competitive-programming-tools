@@ -96,8 +96,7 @@ const aoj: Finder = {
 /** element を描いた部品をさかのぼって、選択欄の引数を返す。 */
 function reactSelectProps(element: Element): ReactSelectProps | null {
 	const key = Object.keys(element).find((name) => name.startsWith("__reactFiber"));
-	let fiber = key ? (element as unknown as Record<string, ReactFiber>)[key] : null;
-	for (; fiber; fiber = fiber.return) {
+	for (let fiber = key ? (element as unknown as Record<string, ReactFiber>)[key] : null; fiber; fiber = fiber.return) {
 		const props = fiber.memoizedProps;
 		if (props?.onChange && props.children) return props;
 	}

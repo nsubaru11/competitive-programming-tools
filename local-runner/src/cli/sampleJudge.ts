@@ -1,6 +1,6 @@
 import {reportCases} from "./reportCases";
 import type {LocalSample} from "./localSamples";
-import * as shared from "@atcoder-tools/shared";
+import * as shared from "@cp-tools/shared";
 import type {SamplePair, SampleResult} from "../types";
 import * as color from "../utils/color";
 import * as formatter from "../utils/formatter";

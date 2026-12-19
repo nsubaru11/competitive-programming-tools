@@ -1,6 +1,7 @@
 import {expect, test} from "bun:test";
 import {once} from "node:events";
 import type {AddressInfo} from "node:net";
+
 await import("../testSettings");
 const {createRunnerServer} = await import("./server");
 

@@ -139,8 +139,8 @@ lr update
 | `lr localtest <sourceFile> [testDir]`                             | `.in` と `.out` を自動で探し、オフラインで実行して判定します。                                           |
 | `lr run <sourceFile> [inputFile]`                                 | 1回だけ実行して出力を表示します。`inputFile` を省くと標準入力は空になります。                            |
 | `lr crosscheck <actualSourceFile> <expectedSourceFile> [testDir]` | `.in` を入力に2つのコードを実行し、標準出力を比べます。`.out` は不要です。                               |
-| `lr crosscheck --random <actualSourceFile> <expectedSourceFile>`  | [ランダムテスト](#ランダムテスト)で、出力が食い違う入力を探します。                                             |
-| `lr gen [<url\|taskScreenName>] <sourceFile>`                     | 問題の制約を読み取り、ランダムテスト用の入力の作り方を `gen.json` に書きます。                                 |
+| `lr crosscheck --random <actualSourceFile> <expectedSourceFile>`  | [ランダムテスト](#ランダムテスト)で、出力が食い違う入力を探します。                                      |
+| `lr gen [<url\|taskScreenName>] <sourceFile>`                     | 問題の制約を読み取り、ランダムテスト用の入力の作り方を `gen.json` に書きます。                           |
 | `lr tomain <sourceFile> [outFile]`                                | 提出用のソースを `Main.java` など言語ごとの名前で書き出します。`-f` で上書きします。                     |
 | `lr toclip <sourceFile>`                                          | 提出用のソースをクリップボードへコピーします。拡張子は省略できます。                                     |
 | `lr serve`                                                        | サーバーを起動し、準備が終わるまで待ちます。                                                             |
@@ -152,7 +152,7 @@ lr update
 | `lr settings`                                                     | すべての設定項目と現在値を表示します。既定値と違う項目には `*` が付きます。                              |
 | `lr update`、`lr update --check`                                  | 最新のバージョンへ更新します。`--check` は、新しいバージョンがあるかだけを表示します。                   |
 | `lr cacheclear --all`、`lr cacheclear --task <taskScreenName>`    | サンプルのキャッシュをすべて、または指定した問題の分だけ削除します。                                     |
-| `lr completion <powershell\|bash>`                                 | [タブ補完](#タブ補完)のスクリプトを出力します。                                                           |
+| `lr completion <powershell\|bash>`                                | [タブ補完](#タブ補完)のスクリプトを出力します。                                                          |
 
 **同じ実行環境では1台のサーバーを共用してください。** 実行・変換コマンドと `lr serve` は、同じポートで起動中のサーバーの準備完了を待ちます。`lr status` は準備中に `starting`、実行できるようになると `running` と表示します。
 
@@ -242,12 +242,12 @@ lr test --lang=pypy abc448_d D.py
 
 入力を作るプログラムを自分で書くこともできます。標準入力でシードを受け取り、入力を出力するソースファイルを `--gen=<file>` で指定します。この場合、食い違う入力は小さくしません。
 
-| オプション   | 説明                                                                        |
-|--------------|-----------------------------------------------------------------------------|
-| `--gen=<file>` | 使う `gen.json` か、入力を作るプログラムを指定します。                     |
-| `--count=N`  | 試す入力の数です。既定は 100 です。                                         |
-| `--seed=N`   | 最初のシードです。既定は 1 です。同じ版の Local Runner では、同じシードと `gen.json` から同じ入力ができます。 |
-| `--no-shrink` | 食い違う入力を小さくしません。                                             |
+| オプション     | 説明                                                                                                          |
+|----------------|---------------------------------------------------------------------------------------------------------------|
+| `--gen=<file>` | 使う `gen.json` か、入力を作るプログラムを指定します。                                                        |
+| `--count=N`    | 試す入力の数です。既定は 100 です。                                                                           |
+| `--seed=N`     | 最初のシードです。既定は 1 です。同じ版の Local Runner では、同じシードと `gen.json` から同じ入力ができます。 |
+| `--no-shrink`  | 食い違う入力を小さくしません。                                                                                |
 
 ## 言語
 

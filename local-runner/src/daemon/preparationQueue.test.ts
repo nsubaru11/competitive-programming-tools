@@ -1,5 +1,5 @@
 import {describe, expect, test} from "bun:test";
-import type {LocalRunnerPrepareResponse} from "@atcoder-tools/shared";
+import type {LocalRunnerPrepareResponse} from "@cp-tools/shared";
 import {type PrepareFunction, type PrepareOptions, PreparationQueue} from "./preparationQueue";
 import {CanceledError} from "./processRunner";
 

@@ -1,3 +1,4 @@
+import {sleep} from "@cp-tools/shared";
 import {spawn} from "node:child_process";
 import path from "node:path";
 import {PROJECT_ROOT, SETTINGS, SETTINGS_FILE} from "../config";
@@ -77,7 +78,7 @@ export async function ensureLocalRunnerReady(startIfStopped = SETTINGS.server.au
 
 	const deadline = Date.now() + READY_TIMEOUT_MS;
 	while (Date.now() < deadline) {
-		await new Promise(r => setTimeout(r, POLL_INTERVAL_MS));
+		await sleep(POLL_INTERVAL_MS);
 		const ready = await getRunnerStatus(1500);
 		if (ready?.status === "running") {
 			console.error("Local Runner is ready.");

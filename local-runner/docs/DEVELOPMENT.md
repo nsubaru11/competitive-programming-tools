@@ -38,7 +38,7 @@ local-runner/
 └── java/              # Dispatcher など常駐 JVM のクラス、PROTOCOL.md、WarmUp.java
 ```
 
-`@atcoder-tools/shared` の URL 生成、Local Runner の要求と応答の型、結果の表記(`toEasyTestStatus`)を使っています。CLI のサンプルの判定は行ごとの比較(`cli/sampleJudge.ts`)で、CP Toolkit の Easy Test+ の判定(`evaluateEasyTestOutput`)とは別です。
+`@cp-tools/shared` の URL 生成、Local Runner の要求と応答の型、結果の表記(`toEasyTestStatus`)を使っています。CLI のサンプルの判定は行ごとの比較(`cli/sampleJudge.ts`)で、CP Toolkit の Easy Test+ の判定(`evaluateEasyTestOutput`)とは別です。
 
 CLI の AtCoder タスク ID の復元は `cli/taskScreenName.ts` が行い、旧コンテスト・共有問題・教材などの例外は `data/` の JSON に置きます。[AtCoder の URL 復元](./ATCODER_TASK_URLS.md)に照合範囲と更新手順をまとめています。
 
@@ -62,21 +62,21 @@ Java の提出用ソースは、常駐 JVM の Java Compiler API(`JavacTask`、`
 
 ```mermaid
 flowchart TD
-    request["解答を準備"] --> cached{"同じソースと設定の準備結果が使える？"}
-    cached -->|はい| ready["programId を返す"]
-    cached -->|いいえ| index["作業用ライブラリの索引を確認"]
-    index --> solution["元の解答を読み、名前が指す宣言を調べる"]
-    solution --> libraries["保存済みの依存関係をたどり、必要な構文木を取り出す"]
-    libraries --> bundle["改名・import・DEBUG を処理し、必要な型を Main.java にまとめる"]
-    bundle --> check{"検証指定、または改名・展開などの照合が必要？"}
-    check -->|はい| verify["Main.java を読み直して参照先を照合"]
-    check -->|いいえ| finish["指定されたヘッダーを付ける"]
-    verify --> finish
-    finish --> compiled{"この完成ソースのクラスが残っている？"}
-    compiled -->|はい| ready
-    compiled -->|いいえ| build["検証済みの本文と一致すれば generate、それ以外は完成ソースをコンパイル。クラスから隔離の要否を判定"]
-    build --> ready
-    ready --> run["各入力で main を実行"]
+  request["解答を準備"] --> cached{"同じソースと設定の準備結果が使える？"}
+  cached -->|はい| ready["programId を返す"]
+  cached -->|いいえ| index["作業用ライブラリの索引を確認"]
+  index --> solution["元の解答を読み、名前が指す宣言を調べる"]
+  solution --> libraries["保存済みの依存関係をたどり、必要な構文木を取り出す"]
+  libraries --> bundle["改名・import・DEBUG を処理し、必要な型を Main.java にまとめる"]
+  bundle --> check{"検証指定、または改名・展開などの照合が必要？"}
+  check -->|はい| verify["Main.java を読み直して参照先を照合"]
+  check -->|いいえ| finish["指定されたヘッダーを付ける"]
+  verify --> finish
+  finish --> compiled{"この完成ソースのクラスが残っている？"}
+  compiled -->|はい| ready
+  compiled -->|いいえ| build["検証済みの本文と一致すれば generate、それ以外は完成ソースをコンパイル。クラスから隔離の要否を判定"]
+  build --> ready
+  ready --> run["各入力で main を実行"]
 ```
 
 構文解析は、文字列を「クラス宣言」「メソッド呼び出し」などの木構造にする処理です。型解析・名前解決では、その木の各名前が指す宣言を特定します。展開は、この情報を使って実際に提出するソースを書き出す処理です。実行用のコンパイルでは、ヘッダーまで付いたソースから JVM が読めるバイトコードを生成します。

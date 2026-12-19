@@ -19,15 +19,17 @@ export function parseEndpoint(raw: string): Endpoint | undefined {
 export function endpointForm(t: Translate, add: (endpoint: Endpoint) => boolean, editing = false): HTMLElement {
 	const url = h("input", {type: "text", ariaLabel: "URL", placeholder: "http://localhost:8081", autocomplete: "off"});
 	const error = h("small", {role: "alert"});
-	const register = h("button", {type: "button", textContent: t(editing ? "easyTest.saveUrl" : "easyTest.register"), onclick() {
-		const target = parseEndpoint(url.value);
-		if (!target || !add(target)) {
-			error.textContent = t(target ? "easyTest.duplicate" : "easyTest.invalidUrl");
-			url.focus();
-			return;
+	const register = h("button", {
+		type: "button", textContent: t(editing ? "easyTest.saveUrl" : "easyTest.register"), onclick() {
+			const target = parseEndpoint(url.value);
+			if (!target || !add(target)) {
+				error.textContent = t(target ? "easyTest.duplicate" : "easyTest.invalidUrl");
+				url.focus();
+				return;
+			}
+			error.textContent = url.value = "";
 		}
-		error.textContent = url.value = "";
-	}});
+	});
 	url.onkeydown = event => {
 		if (event.key !== "Enter" || event.isComposing) return;
 		event.preventDefault();

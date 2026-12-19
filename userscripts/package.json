@@ -1,10 +1,10 @@
 {
-	"name": "@atcoder-tools/userscripts",
+	"name": "@cp-tools/userscripts",
 	"version": "0.1.0",
 	"private": true,
 	"type": "module",
 	"dependencies": {
-		"@atcoder-tools/shared": "workspace:*",
+		"@cp-tools/shared": "workspace:*",
 		"turndown": "^7",
 		"turndown-plugin-gfm": "^1"
 	},

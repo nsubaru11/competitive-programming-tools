@@ -1,6 +1,6 @@
 # shared
 
-`local-runner` と `userscripts` の両方から使う TypeScript 共通ライブラリです。ワークスペース名は `@atcoder-tools/shared` です。
+`local-runner` と `userscripts` の両方から使う TypeScript 共通ライブラリです。ワークスペース名は `@cp-tools/shared` です。
 
 ## モジュール一覧
 
@@ -22,13 +22,13 @@
 
 ```ts
 import {
-	parseAtCoderTaskUrl,
-	buildAtCoderSubmissionsQuery,
-	isStaleProgramResponse,
-	evaluateEasyTestOutput,
-	modifyJavaCode,
-	parseStoredObject,
-} from "@atcoder-tools/shared";
+  parseAtCoderTaskUrl,
+  buildAtCoderSubmissionsQuery,
+  isStaleProgramResponse,
+  evaluateEasyTestOutput,
+  modifyJavaCode,
+  parseStoredObject,
+} from "@cp-tools/shared";
 ```
 
 ## 設計方針

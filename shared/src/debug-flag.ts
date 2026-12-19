@@ -34,8 +34,7 @@ const blockComment = (open: string, close: string): Scanner => (source, at) => {
 /** 入れ子にできるブロックコメント(Rust)。内側の開きと閉じを数え、いちばん外側が閉じたところで終える。 */
 const nestedBlockComment = (open: string, close: string): Scanner => (source, at) => {
 	if (!source.startsWith(open, at)) return null;
-	let depth = 0;
-	for (let i = at; i < source.length;) {
+	for (let i = at, depth = 0; i < source.length;) {
 		if (source.startsWith(open, i)) {
 			depth++;
 			i += open.length;
@@ -86,8 +85,7 @@ function pythonStringEnd(source: string, start: number): number {
 	const quote = source[start];
 	const delimiter = source.startsWith(quote.repeat(3), start) ? quote.repeat(3) : quote;
 	const formatted = /^(?:f|fr|rf)$/i.test(source.slice(Math.max(0, start - 2), start).match(/[a-z]+$/i)?.[0] ?? "");
-	let braces = 0;
-	for (let i = start + delimiter.length; i < source.length; i++) {
+	for (let i = start + delimiter.length, braces = 0; i < source.length; i++) {
 		const ch = source[i];
 		if (ch === "\\") {
 			i += source.startsWith("\r\n", i + 1) ? 2 : 1;
@@ -196,10 +194,8 @@ function masked(source: string, scanners: readonly Scanner[]): string {
 function findDebugFlag(source: string, flag: string, syntax: DebugFlagSyntax): {start: number; end: number} | null | "multiple" {
 	const code = masked(source, syntax.scanners);
 	const pattern = syntax.declaration(flag);
-	let depth = 0;
-	let continued = false;
 	let found: {start: number; end: number} | null = null;
-	for (let lineStart = 0; lineStart < code.length;) {
+	for (let lineStart = 0, depth = 0, continued = false; lineStart < code.length;) {
 		const end = lineEnd(code, lineStart);
 		const line = code.slice(lineStart, end);
 		const preprocessor = syntax.preprocessor === true && line.trimStart().startsWith("#");

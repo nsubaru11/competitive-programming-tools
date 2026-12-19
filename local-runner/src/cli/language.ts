@@ -59,7 +59,7 @@ function candidateExtensions(settings: Settings, lang?: string): string[] {
 }
 
 function isFile(file: string): boolean {
-	return fs.existsSync(file) && fs.statSync(file).isFile();
+	return fs.statSync(file, {throwIfNoEntry: false})?.isFile() === true;
 }
 
 function ambiguous(files: readonly string[]): Error {

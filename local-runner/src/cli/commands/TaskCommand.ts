@@ -1,4 +1,4 @@
-import type {LocalRunnerHeaderOption} from "@atcoder-tools/shared";
+import type {LocalRunnerHeaderOption} from "@cp-tools/shared";
 import type {Task} from "../../types";
 import * as atcoder from "../atcoder";
 import type {SourceLanguage} from "../language";

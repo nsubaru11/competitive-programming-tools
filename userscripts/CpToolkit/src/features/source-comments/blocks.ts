@@ -1,4 +1,4 @@
-import {includesSubmissionHeader, normalizeNewlines} from "@atcoder-tools/shared";
+import {includesSubmissionHeader, normalizeNewlines} from "@cp-tools/shared";
 import {type CommentSyntax, headerOffset, insertFooter, insertHeader, replaceBlock} from "@domain/source/comment";
 import type {AffixKind} from "@domain/source/snippets";
 
@@ -96,11 +96,13 @@ export function createBlockComposer({order, onUnsupported}: ComposerOptions) {
 		if (head) body = insertHeader(body, head, syntax);
 		if (blocks.footer) body = insertFooter(body, blocks.footer, syntax);
 		const code = body === original ? source : body;
-		return {code, commit() {
-			inserted = {...lost, ...blocks};
-			previousSyntax = syntax;
-			onUnsupported(unsupported);
-		}};
+		return {
+			code, commit() {
+				inserted = {...lost, ...blocks};
+				previousSyntax = syntax;
+				onUnsupported(unsupported);
+			}
+		};
 	};
 
 	return {

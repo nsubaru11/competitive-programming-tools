@@ -6,7 +6,7 @@ import * as sampleJudge from "../sampleJudge";
 import {CliUsageError, type Command} from "./Command";
 import * as options from "./options";
 import * as source from "./source";
-import * as shared from "@atcoder-tools/shared";
+import * as shared from "@cp-tools/shared";
 
 /** Local Runner の実行ステータスを短いラベルに変換する。 */
 function runStatusLabel(status: string): string {

@@ -2,7 +2,7 @@ import {afterAll, beforeEach, describe, expect, test} from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type {LocalRunnerTransformResponse} from "@atcoder-tools/shared";
+import type {LocalRunnerTransformResponse} from "@cp-tools/shared";
 import {writeUserSettings} from "../settings/settings";
 
 const {TEST_SETTINGS_FILE: settingsFile} = await import("../testSettings");

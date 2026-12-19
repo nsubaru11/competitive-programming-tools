@@ -116,8 +116,10 @@ export function loadConditions({analysisBuild = false, version = process.env.BEN
 			const toolkitFile = join(toolkitDir(target), analysisBuild ? "CpToolkit.analysis.user.js" : "CpToolkit.user.js");
 			const toolkit = {...parseUserscript(toolkitFile), id: "CpToolkit"};
 			const enabled = own.filter((id) => suite.features[id]?.status !== "internal");
-			return {label: label(toolkit.version), features: enabled, ...(analysisBuild && {toolkitFile}),
-				scripts: [{...toolkit, store: toolkitSettings(enabled, own, {"paiza-language": {language: "Python"}})}]};
+			return {
+				label: label(toolkit.version), features: enabled, ...(analysisBuild && {toolkitFile}),
+				scripts: [{...toolkit, store: toolkitSettings(enabled, own, {"paiza-language": {language: "Python"}})}]
+			};
 		};
 		return {
 			A: {label: "スクリプトなし", scripts: []},

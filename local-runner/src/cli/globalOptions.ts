@@ -12,7 +12,7 @@ function optionCount(args: readonly string[]): number {
 }
 
 /** --no-color を取り除き、指定されていたかを返す。 */
-export function extractNoColor(args: readonly string[]): { args: string[]; noColor: boolean } {
+export function extractNoColor(args: readonly string[]): {args: string[]; noColor: boolean} {
 	const count = optionCount(args);
 	const rest = args.filter((arg, index) => index >= count || arg !== "--no-color");
 	return {args: rest, noColor: rest.length !== args.length};

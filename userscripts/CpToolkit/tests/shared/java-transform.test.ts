@@ -1,5 +1,5 @@
 import {describe, expect, test} from "bun:test";
-import {modifyJavaCode, transformJavaForSubmission} from "@atcoder-tools/shared";
+import {modifyJavaCode, transformJavaForSubmission} from "@cp-tools/shared";
 
 const rename = (code: string) => modifyJavaCode(code);
 

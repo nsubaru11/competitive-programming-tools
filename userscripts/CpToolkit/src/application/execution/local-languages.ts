@@ -1,4 +1,4 @@
-import type {LocalRunnerCompilerInfo} from "@atcoder-tools/shared";
+import type {LocalRunnerCompilerInfo} from "@cp-tools/shared";
 import {languageCatalog} from "@catalog/tables";
 import {resolveFamily} from "@domain/execution/language";
 import type {JudgeLanguage} from "@domain/execution/result";

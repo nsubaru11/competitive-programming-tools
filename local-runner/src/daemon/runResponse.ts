@@ -1,5 +1,5 @@
 import os from "node:os";
-import {type LocalRunnerRunResponse, STALE_PROGRAM_MESSAGE} from "@atcoder-tools/shared";
+import {type LocalRunnerRunResponse, STALE_PROGRAM_MESSAGE} from "@cp-tools/shared";
 import * as config from "../config";
 import * as formatter from "../utils/formatter";
 import * as logging from "../utils/logging";

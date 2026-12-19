@@ -1,4 +1,4 @@
-import {parseStoredObject} from "@atcoder-tools/shared";
+import {isPlainObject, parseStoredObject} from "@cp-tools/shared";
 
 import {migrateToVersion2, migrateToVersion3} from "./migrations";
 
@@ -47,10 +47,6 @@ function parseFeatureSettings(raw: unknown): FeatureSettings {
 		...parseSiteFeatureSettings(raw),
 		...(sites.length > 0 ? {sites: Object.fromEntries(sites.map(([site, value]) => [site, parseSiteFeatureSettings(value)]))} : {}),
 	};
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isSiteFeatureSettings(value: unknown): boolean {

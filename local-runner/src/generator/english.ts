@@ -160,8 +160,8 @@ function readLayout(text: string, raw: string, state: State): boolean {
 	}
 
 	const shape = main.match(new RegExp(
-		`^(?:the )?(?:(a single|an|a|one|single|two|three|four|five|[1-5]|${M}) )?(?:space[- ]separated )?(?:non-empty |positive |non-negative )?(?:space[- ]separated )?`
-		+ `(integers?|numbers?|strings?|characters?|words?)(?: numbers?)?(?: each)?(.*)$`, "i"))
+			`^(?:the )?(?:(a single|an|a|one|single|two|three|four|five|[1-5]|${M}) )?(?:space[- ]separated )?(?:non-empty |positive |non-negative )?(?:space[- ]separated )?`
+			+ `(integers?|numbers?|strings?|characters?|words?)(?: numbers?)?(?: each)?(.*)$`, "i"))
 		?? main.match(new RegExp(`^${M} space[- ]separated (integers?|numbers?|strings?)(.*)$`, "i"));
 	if (!shape) return false;
 	const long = shape.length === 5;

@@ -354,7 +354,11 @@ describe("sourceComments", () => {
 		const waiting = Promise.withResolvers<void>();
 		const started = Promise.withResolvers<void>();
 		const client = runnerWithHeader("// old").client;
-		client.header = async () => { started.resolve(); await waiting.promise; return "// Java"; };
+		client.header = async () => {
+			started.resolve();
+			await waiting.promise;
+			return "// Java";
+		};
 		const context = await open({runnerHeader: "above"}, client);
 		await context.pasteCode("print(1)");
 		await started.promise;

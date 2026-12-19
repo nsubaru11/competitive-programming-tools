@@ -2,7 +2,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import type {LocalRunnerHeaderOption} from "@atcoder-tools/shared";
+import type {LocalRunnerHeaderOption} from "@cp-tools/shared";
 import {generateInput} from "../generator/generate";
 import {shrinkInput} from "../generator/shrink";
 import {parseSpec, type Spec} from "../generator/spec";

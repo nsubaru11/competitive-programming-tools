@@ -59,19 +59,19 @@
 
 版は次のとおりです。2026年12月14日に、AtCoder は言語の一覧、Compiler Explorer と Judge0 は処理系の一覧、PaizaIO は版を出力するコードで確かめました。
 
-| 言語       | AtCoder      | Compiler Explorer | PaizaIO           | Judge0   |
-|------------|--------------|-------------------|-------------------|----------|
-| C          | GCC 14.2     | GCC 14.2          | Clang 14（C17）   | GCC 14.1 |
-| C++        | GCC 15.2     | GCC 15.2          | Clang 18（C++20） | GCC 14.1 |
-| Java       | 24           | 24                | 18                | 17       |
-| Python     | 3.13         | 3.13              | 3.11              | 3.13     |
-| Rust       | 1.89         | 1.89              | 1.75              | 1.85     |
-| Go         | 1.25         | 1.25              | 1.19              | 1.23     |
-| C#         | .NET 9       | .NET 9            | Mono 6.8          | Mono 6.6 |
-| JavaScript | Node.js 22   | ―                 | Node.js 16        | Node.js 22 |
-| TypeScript | 5.9          | ―                 | ―                 | 5.6      |
-| Kotlin     | 2.2          | 2.2               | 1.7               | 2.1      |
-| Ruby       | 3.4          | 3.4               | 3.1               | 2.7      |
+| 言語       | AtCoder    | Compiler Explorer | PaizaIO           | Judge0     |
+|------------|------------|-------------------|-------------------|------------|
+| C          | GCC 14.2   | GCC 14.2          | Clang 14（C17）   | GCC 14.1   |
+| C++        | GCC 15.2   | GCC 15.2          | Clang 18（C++20） | GCC 14.1   |
+| Java       | 24         | 24                | 18                | 17         |
+| Python     | 3.13       | 3.13              | 3.11              | 3.13       |
+| Rust       | 1.89       | 1.89              | 1.75              | 1.85       |
+| Go         | 1.25       | 1.25              | 1.19              | 1.23       |
+| C#         | .NET 9     | .NET 9            | Mono 6.8          | Mono 6.6   |
+| JavaScript | Node.js 22 | ―                 | Node.js 16        | Node.js 22 |
+| TypeScript | 5.9        | ―                 | ―                 | 5.6        |
+| Kotlin     | 2.2        | 2.2               | 1.7               | 2.1        |
+| Ruby       | 3.4        | 3.4               | 3.1               | 2.7        |
 
 ほかの実行先は、次の扱いです。
 
@@ -90,10 +90,10 @@
 
 2026-12-14 に確認した。表は [Easy Test+ の文書](../easy-test/README.md#提出先の版と既定の順) にある。確認元は次のとおりで、版を見直すときはここを読み直す。
 
-| サイト          | 確認元                                                                                      |
-|-----------------|---------------------------------------------------------------------------------------------|
-| AtCoder         | 上の「実行先の速度」の版の表                                                                |
-| Codeforces      | [提出ページ](https://codeforces.com/problemset/submit) の言語の選択欄（ログインが要る）     |
-| yukicoder       | [実行環境](https://yukicoder.me/help/environments)                                          |
+| サイト          | 確認元                                                                                       |
+|-----------------|----------------------------------------------------------------------------------------------|
+| AtCoder         | 上の「実行先の速度」の版の表                                                                 |
+| Codeforces      | [提出ページ](https://codeforces.com/problemset/submit) の言語の選択欄（ログインが要る）      |
+| yukicoder       | [実行環境](https://yukicoder.me/help/environments)                                           |
 | AOJ             | [システム情報](https://onlinejudge.u-aizu.ac.jp/system_info) の Running の版（更新日が古い） |
-| Library Checker | [Help](https://judge.yosupo.jp/help) の Compiler list                                       |
+| Library Checker | [Help](https://judge.yosupo.jp/help) の Compiler list                                        |

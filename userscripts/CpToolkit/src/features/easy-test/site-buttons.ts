@@ -70,6 +70,25 @@ export class SiteButtons {
 		this.showState(this.testAllButton, testPending(), "easyTest.testAll", "easyTest.stop", "btn-default");
 	}
 
+	placeSampleButtons(): void {
+		const {site, samples, translate, actions} = this.options;
+		const generation = ++this.generation;
+		void samples().then((read) => {
+			if (generation !== this.generation) return;
+			const label = translate("easyTest.run");
+			for (const sample of read) {
+				for (const anchor of sample.anchors) {
+					if (!(anchor instanceof Element)) continue;
+					const button = this.createButton(label, "btn-primary btn-sm cp-run", () => actions.runSample(sample));
+					// コピーのボタンより後ろに並べる
+					if (site.buttonsInHeading) placeSampleButton(anchor, button, {last: true});
+					else anchor.after(button);
+					this.placed.push(button);
+				}
+			}
+		});
+	}
+
 	private showState(button: HTMLButtonElement | undefined, pending: boolean, label: MessageKey, cancelLabel: MessageKey, className: string): void {
 		if (!button) return;
 		button.textContent = this.options.translate(pending ? cancelLabel : label);
@@ -128,24 +147,5 @@ export class SiteButtons {
 			onclick: () => actions.restore(),
 		});
 		if (placeCodeTool(button, target.codeTools, {last: true})) this.placed.push(button);
-	}
-
-	placeSampleButtons(): void {
-		const {site, samples, translate, actions} = this.options;
-		const generation = ++this.generation;
-		void samples().then((read) => {
-			if (generation !== this.generation) return;
-			const label = translate("easyTest.run");
-			for (const sample of read) {
-				for (const anchor of sample.anchors) {
-					if (!(anchor instanceof Element)) continue;
-					const button = this.createButton(label, "btn-primary btn-sm cp-run", () => actions.runSample(sample));
-					// コピーのボタンより後ろに並べる
-					if (site.buttonsInHeading) placeSampleButton(anchor, button, {last: true});
-					else anchor.after(button);
-					this.placed.push(button);
-				}
-			}
-		});
 	}
 }

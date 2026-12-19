@@ -1,6 +1,6 @@
+import {isPlainObject} from "@cp-tools/shared";
 import {randomUUID} from "node:crypto";
 import fs from "node:fs";
-import {isPlainObject} from "../settings/schema";
 import {isHeaderName, loadSettings, SettingsError, type UserSettings, writeUserSettings} from "../settings/settings";
 
 /** 1.x は形式番号を保存しない。2.0.0 で最初の番号を付ける。 */

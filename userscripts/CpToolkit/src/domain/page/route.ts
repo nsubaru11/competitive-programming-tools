@@ -1,4 +1,5 @@
 import type {VariableName} from "@domain/source/variables";
+
 /** Java の提出を補助するための、サイトごとの情報。 */
 export type SubmissionTarget = {
 	readonly editor: "ace" | "monaco" | "codemirror";

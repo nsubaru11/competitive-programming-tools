@@ -22,6 +22,7 @@ describe("配布物", () => {
 	const commands = new Map<string, () => void>();
 	const addListener = spyOn(document, "addEventListener");
 	const observers = new Set<MutationObserver>();
+
 	class BundleObserver extends MutationObserver {
 		override observe(target: Node, options?: MutationObserverInit): void {
 			observers.add(this);

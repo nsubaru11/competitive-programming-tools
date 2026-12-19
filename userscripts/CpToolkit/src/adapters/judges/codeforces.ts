@@ -84,11 +84,6 @@ export class CodeforcesSite extends JudgeSiteBase {
 		return {testButtons: this.buttons, results: document.getElementById("pageContent")};
 	}
 
-	labelSourceInput(label: string): void {
-		this.textarea.placeholder = label;
-		this.textarea.setAttribute("aria-label", label);
-	}
-
 	protected get languageSelect(): HTMLSelectElement | null {
 		return document.querySelector(CODEFORCES_LANGUAGE_SELECT);
 	}
@@ -103,6 +98,11 @@ export class CodeforcesSite extends JudgeSiteBase {
 		return element ? pageGlobals().ace?.edit(element) : undefined;
 	}
 
+	labelSourceInput(label: string): void {
+		this.textarea.placeholder = label;
+		this.textarea.setAttribute("aria-label", label);
+	}
+
 	sourceCode(): string {
 		return this.fastSubmitEditor?.getValue() ?? this.textarea.value;
 	}
@@ -114,12 +114,6 @@ export class CodeforcesSite extends JudgeSiteBase {
 		if (input) this.attachFile(code, input);
 	}
 
-	private attachFile(code: string, input: HTMLInputElement): void {
-		const files = new DataTransfer();
-		if (code) files.items.add(new File([code], "prog.txt", {type: "text/plain"}));
-		input.files = files.files;
-	}
-
 	submit(): void {
 		this.setSourceCode(this.sourceCode());
 		document.querySelector<HTMLElement>(".submitForm .submit")?.click();
@@ -128,6 +122,12 @@ export class CodeforcesSite extends JudgeSiteBase {
 	async samples(): Promise<readonly SampleCase[]> {
 		// Run ボタンを置けない入出力例も、全サンプルの実行と Test & Submit では確かめる
 		return readCodeforcesSamples();
+	}
+
+	private attachFile(code: string, input: HTMLInputElement): void {
+		const files = new DataTransfer();
+		if (code) files.items.add(new File([code], "prog.txt", {type: "text/plain"}));
+		input.files = files.files;
 	}
 }
 
@@ -164,8 +164,14 @@ export class CodeforcesMobileSite extends JudgeSiteBase {
 		frame.style.display = "none";
 		const loaded = await new Promise<boolean>((resolve) => {
 			const timer = setTimeout(() => resolve(false), 10_000);
-			frame.addEventListener("load", () => { clearTimeout(timer); resolve(true); }, {once: true});
-			frame.addEventListener("error", () => { clearTimeout(timer); resolve(false); }, {once: true});
+			frame.addEventListener("load", () => {
+				clearTimeout(timer);
+				resolve(true);
+			}, {once: true});
+			frame.addEventListener("error", () => {
+				clearTimeout(timer);
+				resolve(false);
+			}, {once: true});
 			document.body.append(frame);
 		});
 		const form = loaded && frame.contentDocument?.querySelector<HTMLFormElement>("._SubmitPage_submitForm");

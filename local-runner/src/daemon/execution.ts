@@ -7,7 +7,7 @@ import {
 	type LocalRunnerPrepareResponse,
 	type LocalRunnerRunResponse,
 	type LocalRunnerTransformResponse,
-} from "@atcoder-tools/shared";
+} from "@cp-tools/shared";
 import * as formatter from "../utils/formatter";
 import * as logging from "../utils/logging";
 import type {CommandEngine, CommandLanguage} from "./commandEngine";

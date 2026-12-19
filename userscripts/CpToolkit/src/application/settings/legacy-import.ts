@@ -1,4 +1,4 @@
-import {parseStoredObject} from "@atcoder-tools/shared";
+import {parseStoredObject} from "@cp-tools/shared";
 import {LEGACY_SCRIPTS} from "@domain/settings/legacy";
 import type {SettingsService} from "@application/settings/settings-service";
 

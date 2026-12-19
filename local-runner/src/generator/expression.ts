@@ -60,8 +60,7 @@ export function evaluate(expression: string, variables: Readonly<Record<string, 
 		return value;
 	};
 	const product = (): number => {
-		let value = unary();
-		for (;;) {
+		for (let value = unary(); ;) {
 			const token = peek();
 			if (token === "*") {
 				at++;

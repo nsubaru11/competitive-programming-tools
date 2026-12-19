@@ -1,4 +1,4 @@
-import {evaluateEasyTestOutput} from "@atcoder-tools/shared";
+import {evaluateEasyTestOutput} from "@cp-tools/shared";
 
 export type JudgeLanguage = {
 	readonly id: string;

@@ -1,4 +1,4 @@
-import {sleep} from "@atcoder-tools/shared";
+import {sleep} from "@cp-tools/shared";
 import type {PageLifecycle, PagePhase} from "@application/ports/page-lifecycle";
 
 function waitForEvent(target: EventTarget, eventName: string): Promise<void> {

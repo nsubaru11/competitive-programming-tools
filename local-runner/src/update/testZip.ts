@@ -11,15 +11,6 @@ export type TestZipEntry = {
 	mode?: number;
 };
 
-function crc32(data: Buffer): number {
-	let crc = 0xffffffff;
-	for (const byte of data) {
-		crc ^= byte;
-		for (let bit = 0; bit < 8; bit++) crc = (crc & 1) ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
-	}
-	return (crc ^ 0xffffffff) >>> 0;
-}
-
 /** 項目の並びから zip を作る。名前が `/` で終わる項目はフォルダになる。 */
 export function createTestZip(entries: readonly TestZipEntry[], comment = ""): Buffer {
 	const locals: Buffer[] = [];
@@ -31,7 +22,7 @@ export function createTestZip(entries: readonly TestZipEntry[], comment = ""): B
 		const stored = entry.stored === true || data.length === 0;
 		const body = stored ? data : zlib.deflateRawSync(data);
 		const method = stored ? 0 : 8;
-		const crc = crc32(data);
+		const crc = zlib.crc32(data);
 
 		const local = Buffer.alloc(30);
 		local.writeUInt32LE(0x04034b50, 0);

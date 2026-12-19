@@ -2,7 +2,7 @@ import {
 	type LocalRunnerPrepareResponse,
 	type LocalRunnerRunResponse,
 	type LocalRunnerTransformResponse,
-} from "@atcoder-tools/shared";
+} from "@cp-tools/shared";
 import type {CompileEntry} from "../types";
 import * as config from "../config";
 import {resolveLibrarySourceRoot} from "../javaLibrary/prepare";

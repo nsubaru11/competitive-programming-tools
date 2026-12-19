@@ -36,12 +36,12 @@ The same AC and WA notifications in the three designs (the images show replaced 
 
 ## Detailed settings
 
-| Setting                                                   | Default                |
-|-----------------------------------------------------------|------------------------|
+| Setting                                                    | Default                |
+|------------------------------------------------------------|------------------------|
 | Use desktop notifications while you are away from the site | On                     |
-| On-page notifications                                     | Use the common setting |
-| Notification size                                         | Use the common setting |
-| Notification design (Badge, Tile, Band)                   | Badge                  |
+| On-page notifications                                      | Use the common setting |
+| Notification size                                          | Use the common setting |
+| Notification design (Badge, Tile, Band)                    | Badge                  |
 
 <p><img src="result-notifier.png" alt="Submission notification settings"><br><sub>The detailed settings of submission notifications.</sub></p>
 

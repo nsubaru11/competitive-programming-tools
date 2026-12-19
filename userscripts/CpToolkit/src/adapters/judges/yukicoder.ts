@@ -30,13 +30,6 @@ export class YukicoderSite extends JudgeSiteBase {
 		};
 	}
 
-	/** 同じ問題に問題 ID の URL と No の URL があるので、No の URL にそろえる。 */
-	override taskUri(): string {
-		const number = /^No\.(\d+)/.exec(headingText("#content h3"))?.[1];
-		if (!number || !/^\/problems\/(?:no\/)?\d+\/?$/.test(location.pathname)) return location.href;
-		return `${location.origin}/problems/no/${number}`;
-	}
-
 	protected get languageSelect(): HTMLSelectElement | null {
 		return document.querySelector("#lang");
 	}
@@ -48,6 +41,13 @@ export class YukicoderSite extends JudgeSiteBase {
 	private get editor(): CodeMirrorView | null {
 		const content = pageGlobals().document?.querySelector<CodeMirrorContent>(EDITOR_CONTENT);
 		return content?.cmTile?.view ?? null;
+	}
+
+	/** 同じ問題に問題 ID の URL と No の URL があるので、No の URL にそろえる。 */
+	override taskUri(): string {
+		const number = /^No\.(\d+)/.exec(headingText("#content h3"))?.[1];
+		if (!number || !/^\/problems\/(?:no\/)?\d+\/?$/.test(location.pathname)) return location.href;
+		return `${location.origin}/problems/no/${number}`;
 	}
 
 	/** エディタはページの読み込みより後に作られるので、現れるのを待って編集を監視する。 */

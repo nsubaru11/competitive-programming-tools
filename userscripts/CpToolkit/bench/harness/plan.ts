@@ -18,22 +18,29 @@ const beforeConditions = ["A", "B_independent", "C_before", "C_all"];
 const detailedModes = (n: number): StepSpec[] => [...modes(n), {mode: "perf", n, throttle: 1},
 	{mode: "perf", n, throttle: 4}, {mode: "idle", n, throttle: 1}];
 export const isEquivalent = (profile: string) => profile === "equivalent" || profile === "equivalent-full";
+
 export function makePlan(profile: string, selectedPages?: string[], repeats?: number, {before = false} = {}): Step[] {
 	const profiles: Record<string, ProfileSpec> = {
 		quick: {pages: ["task"], conds: ["A", "C_default"], steps: modes(1), trace: false},
 		regression: {pages: ["top", "task"], conds: ["A", "C_before", "C_default"], steps: modes(repeats ?? 9), trace: false},
 		publication: {pages: publicationPages, conds: publication, steps: modes(repeats ?? 20), trace: false},
-		equivalent: {pages: EQUIVALENT_PUBLIC_PAGES, conds: equivalentConditions, steps: [
-			...modes(repeats ?? 20),
-			{mode: "hover", n: repeats ?? 20, throttle: 1, only: ["task", "horizon"]},
-			{mode: "paste", n: repeats ?? 20, throttle: 1, only: ["offline-task"]},
-			{mode: "idle", n: 1, throttle: 1, only: ["contest", "offline-active"], idleMs: 65000},
-		], trace: false},
+		equivalent: {
+			pages: EQUIVALENT_PUBLIC_PAGES, conds: equivalentConditions, steps: [
+				...modes(repeats ?? 20),
+				{mode: "hover", n: repeats ?? 20, throttle: 1, only: ["task", "horizon"]},
+				{mode: "paste", n: repeats ?? 20, throttle: 1, only: ["offline-task"]},
+				{mode: "idle", n: 1, throttle: 1, only: ["contest", "offline-active"], idleMs: 65000},
+			], trace: false
+		},
 		// 前の版は前回の報告の値と比べる。比べられないときだけ、--before で同じ回に測る
-		"equivalent-full": {pages: EQUIVALENT_PUBLIC_PAGES.filter((page) => page !== "horizon"),
-			conds: before ? beforeConditions : equivalentConditions, steps: detailedModes(repeats ?? 20), trace: true},
-		full: {pages: publicationPages, conds: all, extraConds: ["B_1", "C_1", "B_17", "C_17"],
-			steps: detailedModes(repeats ?? 20), trace: true},
+		"equivalent-full": {
+			pages: EQUIVALENT_PUBLIC_PAGES.filter((page) => page !== "horizon"),
+			conds: before ? beforeConditions : equivalentConditions, steps: detailedModes(repeats ?? 20), trace: true
+		},
+		full: {
+			pages: publicationPages, conds: all, extraConds: ["B_1", "C_1", "B_17", "C_17"],
+			steps: detailedModes(repeats ?? 20), trace: true
+		},
 	};
 	const selected = profiles[profile];
 	if (!selected) throw new Error(`未知の計測プロファイル: ${profile}`);
@@ -53,6 +60,7 @@ export function makePlan(profile: string, selectedPages?: string[], repeats?: nu
 }
 
 export const trialKey = ({cond, page, iteration}: TrialKey) => `${cond}/${page}/${iteration}`;
+
 export function missingTrials<Row extends TrialKey & {failed?: unknown}>(step: Pick<Step, "pages" | "conds" | "n">, rows: Row[], validate: (row: Row) => boolean = () => true): string[] {
 	const expected = new Set(step.pages.flatMap((page) => step.conds.flatMap((cond) =>
 		Array.from({length: step.n}, (_, iteration) => trialKey({page, cond, iteration})))));

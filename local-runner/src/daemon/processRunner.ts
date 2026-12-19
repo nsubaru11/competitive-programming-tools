@@ -59,10 +59,9 @@ async function collectOutput(stream: ReadableStream<Uint8Array>, limit: number):
 	truncated: boolean
 }> {
 	const chunks: Uint8Array[] = [];
-	let length = 0;
 	let truncated = false;
 	const reader = stream.getReader();
-	for (; ;) {
+	for (let length = 0; ;) {
 		const {done, value} = await reader.read();
 		if (done) break;
 		const writable = Math.min(value.length, limit - length);

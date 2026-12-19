@@ -1,4 +1,4 @@
-import {safeJsonParse} from "@atcoder-tools/shared";
+import {safeJsonParse} from "@cp-tools/shared";
 import type {KeyValueStore} from "@application/ports/key-value-store";
 import type {HttpClient} from "@application/ports/services";
 import type {PendingSubmission} from "@application/submission/pending-submissions";

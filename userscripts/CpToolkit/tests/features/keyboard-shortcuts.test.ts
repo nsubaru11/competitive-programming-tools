@@ -130,9 +130,11 @@ describe("keyboardShortcuts の重なったキー", () => {
 		document.body.innerHTML = '<button id="submit"></button>';
 		const click = mock(() => undefined);
 		document.querySelector("#submit")?.addEventListener("click", click);
-		const paiza = {id: "paiza", name: "paiza", matches: [], routes: {}, navigationLists: [], submission: {
-			editor: "ace" as const, editorElements: ["#editor"], submitButtons: ["#submit"],
-		}};
+		const paiza = {
+			id: "paiza", name: "paiza", matches: [], routes: {}, navigationLists: [], submission: {
+				editor: "ace" as const, editorElements: ["#editor"], submitButtons: ["#submit"],
+			}
+		};
 		// Easy Test+ の動かないページで、提出を Easy Test+ と同じキーにする
 		await keyboardShortcuts.run({submit: "Ctrl+Enter"}, createFakeServices({
 			judge: paiza,

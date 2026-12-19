@@ -1,4 +1,4 @@
-import {normalizeNewlines} from "@atcoder-tools/shared";
+import {normalizeNewlines} from "@cp-tools/shared";
 
 export type CommentSyntax = {
 	readonly line?: string;

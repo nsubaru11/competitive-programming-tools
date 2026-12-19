@@ -1,4 +1,4 @@
-import {sleep} from "@atcoder-tools/shared";
+import {sleep} from "@cp-tools/shared";
 import {paizaLanguageSelect} from "@catalog/judges";
 import {isLanguageOption} from "@domain/execution/language";
 import {option} from "@domain/settings/option";

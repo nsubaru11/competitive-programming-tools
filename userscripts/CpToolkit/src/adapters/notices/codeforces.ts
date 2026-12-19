@@ -1,6 +1,7 @@
 // Codeforces の判定の通知(画面の隅の「Accepted」などの枠)を読み取る。枠には判定の文だけがあるので、
 // 問題名、実行時間、メモリは、自分の提出一覧のページから読んで足す。
 
+import {sleep} from "@cp-tools/shared";
 import type {HttpClient} from "@application/ports/services";
 import type {SubmissionResult} from "@application/submission/result-source";
 import type {SiteNotice, SiteNoticeSource} from "@application/submission/site-notice";
@@ -106,7 +107,7 @@ export class CodeforcesNoticeSource implements SiteNoticeSource {
 	private async read(handle: string, verdict: string, note: string): Promise<SubmissionResult | null> {
 		const url = `${location.origin}/submissions/${encodeURIComponent(handle)}`;
 		for (const delay of this.retryDelays) {
-			if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
+			if (delay > 0) await sleep(delay);
 			const response = await this.http.send({url});
 			if (response.status !== 200) continue;
 			const row = findRow(new DOMParser().parseFromString(response.text, "text/html"), verdict, note, this.used);

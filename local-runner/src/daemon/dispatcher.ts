@@ -1,6 +1,6 @@
 import {type ChildProcessWithoutNullStreams, spawn} from "node:child_process";
 import readline from "node:readline";
-import type {CompilerDiagnostic, LocalRunnerTransformSummary} from "@atcoder-tools/shared";
+import type {CompilerDiagnostic, LocalRunnerTransformSummary} from "@cp-tools/shared";
 import type {CompileEntry, DispatcherRunResult} from "../types";
 import {RUNNER_CONFIG, SETTINGS} from "../config";
 import * as logging from "../utils/logging";

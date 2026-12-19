@@ -1,3 +1,5 @@
+import {stripVTControlCharacters} from "node:util";
+
 export const ANSI = {
 	RESET: "\x1b[0m",
 	GREEN: "\x1b[32m",
@@ -8,9 +10,7 @@ export const ANSI = {
 };
 
 /** 色の指定(ANSI のエスケープ)を除く。 */
-export function stripAnsi(text: string): string {
-	return text.replace(/\x1B\[[0-9;]*m/g, "");
-}
+export const stripAnsi = stripVTControlCharacters;
 
 export function supportsCliColor() {
 	if (process.env.NO_COLOR) return false;

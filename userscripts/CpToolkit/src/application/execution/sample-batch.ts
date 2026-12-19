@@ -46,14 +46,14 @@ export class SampleBatch {
 	private readonly listeners = new Set<() => void>();
 	private cancelled = false;
 
+	get isStopped(): boolean {
+		return this.cancelled;
+	}
+
 	onStop(listener: () => void): () => void {
 		if (this.cancelled) listener();
 		else this.listeners.add(listener);
 		return () => this.listeners.delete(listener);
-	}
-
-	get isStopped(): boolean {
-		return this.cancelled;
 	}
 
 	waitForRunner(loading: Promise<CodeRunner | undefined>): Promise<CodeRunner | undefined> {

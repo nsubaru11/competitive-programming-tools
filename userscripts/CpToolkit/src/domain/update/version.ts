@@ -1,11 +1,8 @@
+import {compareVersionNumbers, parseVersion} from "@cp-tools/shared";
+
 /** 更新確認で使える数値だけのバージョン表記か。 */
 export function isVersion(text: string): boolean {
-	return /^\d+(\.\d+)*$/.test(text);
-}
-
-/** `1.2.3` の形のバージョンを数の並びにする。ほかの形は null。 */
-function parseVersion(text: string): number[] | null {
-	return isVersion(text) ? text.split(".").map(Number) : null;
+	return parseVersion(text) !== null;
 }
 
 /** latest が current より新しいか。どちらかがバージョンとして読めなければ、新しいとはみなさない。 */
@@ -13,11 +10,7 @@ export function isNewerVersion(latest: string, current: string): boolean {
 	const left = parseVersion(latest);
 	const right = parseVersion(current);
 	if (left === null || right === null) return false;
-	for (let index = 0; index < Math.max(left.length, right.length); index++) {
-		const difference = (left[index] ?? 0) - (right[index] ?? 0);
-		if (difference !== 0) return difference > 0;
-	}
-	return false;
+	return compareVersionNumbers(left, right) > 0;
 }
 
 /** UserScript のヘッダーから、`// @version 1.2.3` のような項目の値を読む。無ければ null。 */

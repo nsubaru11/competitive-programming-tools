@@ -1,4 +1,4 @@
-import {buildAtCoderSubmissionsQuery, parseAtCoderTaskUrl} from "@atcoder-tools/shared";
+import {buildAtCoderSubmissionsQuery, parseAtCoderTaskUrl} from "@cp-tools/shared";
 import {option} from "@domain/settings/option";
 import {defineFeature} from "@application/feature/definition";
 import {SHORTCUT_ACTIONS} from "@application/shortcuts/shortcut-actions";

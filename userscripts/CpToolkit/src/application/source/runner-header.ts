@@ -1,4 +1,4 @@
-import {includesSubmissionHeader, normalizeNewlines} from "@atcoder-tools/shared";
+import {includesSubmissionHeader, normalizeNewlines} from "@cp-tools/shared";
 import type {JudgeLanguage} from "@domain/execution/result";
 import {type CommentSyntax, headerOffset, insertHeader} from "@domain/source/comment";
 import {LocalRunnerError, type LocalRunnerClient} from "@application/execution/local-runner";

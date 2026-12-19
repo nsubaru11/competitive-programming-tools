@@ -23,11 +23,11 @@ Pasting a complete solution transforms it into a form that can be submitted. Pas
 
 ### How the language is chosen
 
-| Site                        | Taken from                                 |
-|-----------------------------|--------------------------------------------|
-| AtCoder, yukicoder          | The language selected on the site          |
+| Site                        | Taken from                                   |
+|-----------------------------|----------------------------------------------|
+| AtCoder, yukicoder          | The language selected on the site            |
 | Codeforces                  | The language selector of the submission form |
-| AOJ, paiza, Library Checker | The language the editor reports            |
+| AOJ, paiza, Library Checker | The language the editor reports              |
 
 If the editor cannot tell the language, such as a shared C/C++ mode, the code is not transformed.
 
@@ -70,12 +70,12 @@ The header is added by [Templates, header and footer](../source-comments/README.
 
 ## Detailed settings
 
-| Setting                                               | Default                |
-|-------------------------------------------------------|------------------------|
-| Debug variable to set to false without a linked server  | (empty)                |
+| Setting                                                    | Default                |
+|------------------------------------------------------------|------------------------|
+| Debug variable to set to false without a linked server     | (empty)                |
 | Package of the Java library that the linked server expands | (empty)                |
-| Fold the outermost blocks and comments after pasting  | Off                    |
-| On-page notifications                                 | Use the common setting |
+| Fold the outermost blocks and comments after pasting       | Off                    |
+| On-page notifications                                      | Use the common setting |
 
 ## Pages
 

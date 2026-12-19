@@ -37,7 +37,7 @@ export class SetHeaderCommand implements Command {
 		} else {
 			if (target.startsWith("-")) throw new CliUsageError(`Unknown option: ${target}`);
 			const file = path.resolve(target);
-			if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Error(`Header file not found: ${file}`);
+			if (!fs.statSync(file, {throwIfNoEntry: false})?.isFile()) throw new Error(`Header file not found: ${file}`);
 			updateUserSettings((user) => setSetting(user, ["headers", name], file));
 			console.log(`${name}: ${file}`);
 		}

@@ -13,6 +13,12 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 ## 3.x
 
+### 3.6.2
+
+2026-12-19
+
+- Internal cleanup only. No features or operations have changed.
+
 ### 3.6.1
 
 2026-12-16

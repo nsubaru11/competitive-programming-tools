@@ -165,12 +165,14 @@ describe("analyze", () => {
 	});
 
 	test("reads English test cases with a sum bound", () => {
-		const spec = analyze("codeforces", {format: [], clauses: [], samples: [{input: "2\n3\n1 2 3\n1\n5\n"}], paragraphs: [
-			"The first line contains a single integer $t$ ($1 \\le t \\le 100$) — the number of test cases.",
-			"The first line of each test case contains a single integer $n$ ($1 \\le n \\le 10^5$).",
-			"The second line of each test case contains $n$ integers $a_1, a_2, \\ldots, a_n$ ($1 \\le a_i \\le 10^9$).",
-			"It is guaranteed that the sum of $n$ over all test cases does not exceed $2 \\cdot 10^5$.",
-		]});
+		const spec = analyze("codeforces", {
+			format: [], clauses: [], samples: [{input: "2\n3\n1 2 3\n1\n5\n"}], paragraphs: [
+				"The first line contains a single integer $t$ ($1 \\le t \\le 100$) — the number of test cases.",
+				"The first line of each test case contains a single integer $n$ ($1 \\le n \\le 10^5$).",
+				"The second line of each test case contains $n$ integers $a_1, a_2, \\ldots, a_n$ ($1 \\le a_i \\le 10^9$).",
+				"It is guaranteed that the sum of $n$ over all test cases does not exceed $2 \\cdot 10^5$.",
+			]
+		});
 		inputs(spec);
 	});
 
@@ -217,9 +219,11 @@ test("reads Library Checker query types from the statement", () => {
 });
 
 test("reads characters listed in an English sentence", () => {
-	const spec = analyze("codeforces", {format: [], clauses: [], samples: [{input: "0110\n"}], paragraphs: [
-		"The only line contains a single string $s$ ($1 \\le |s| \\le 500$) consisting of characters $\\texttt{0}$ and $\\texttt{1}$.",
-	]});
+	const spec = analyze("codeforces", {
+		format: [], clauses: [], samples: [{input: "0110\n"}], paragraphs: [
+			"The only line contains a single string $s$ ($1 \\le |s| \\le 500$) consisting of characters $\\texttt{0}$ and $\\texttt{1}$.",
+		]
+	});
 	for (const input of inputs(spec)) expect(input).toMatch(/^[01]+\n$/);
 });
 

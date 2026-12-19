@@ -1,5 +1,5 @@
 import type {Task} from "../types";
-import * as shared from "@atcoder-tools/shared";
+import * as shared from "@cp-tools/shared";
 import {parseLocalTaskScreenName} from "./taskScreenName";
 
 export function parseTask(taskScreenName: string): Task {

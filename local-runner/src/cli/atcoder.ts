@@ -1,4 +1,4 @@
-import * as shared from "@atcoder-tools/shared";
+import * as shared from "@cp-tools/shared";
 import fs from "node:fs";
 import type {SubmissionFinalResult, SubmitResult, Task} from "../types";
 import {CLI_CONFIG, resolveConfiguredPath, SETTINGS} from "../config";

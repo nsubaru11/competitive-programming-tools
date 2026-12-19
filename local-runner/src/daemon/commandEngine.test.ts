@@ -5,7 +5,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {stripAnsi} from "../utils/color";
 import {CommandEngine, type CommandLanguage, expandArguments} from "./commandEngine";
-import {canRewriteDebugFlag, DEBUG_FLAG_FAMILIES, locateDebugFlag, rewriteDebugFlag} from "@atcoder-tools/shared";
+import {canRewriteDebugFlag, DEBUG_FLAG_FAMILIES, locateDebugFlag, rewriteDebugFlag} from "@cp-tools/shared";
 import {CanceledError, ensureLauncher, findOnPath} from "./processRunner";
 
 describe("expandArguments", () => {
@@ -177,9 +177,11 @@ case "$1" in
 	*) exit 1 ;;
 esac
 `, {mode: 0o755});
-		const language: CommandLanguage = {...cLanguage, name: "cs", command: compiler, sourceFile: "Main.cs",
+		const language: CommandLanguage = {
+			...cLanguage, name: "cs", command: compiler, sourceFile: "Main.cs",
 			setup: "builtin:dotnet-project", compile: ["{command}", "build", "{project}", "--no-restore", "{source}", "{output}"],
-			debugArgs: [], run: ["cat", "{output}"]};
+			debugArgs: [], run: ["cat", "{output}"]
+		};
 		const engine = createEngine();
 		await engine.warmUp(language);
 		const first = await engine.prepare(language, "first", false);

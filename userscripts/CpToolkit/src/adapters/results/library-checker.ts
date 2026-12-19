@@ -1,4 +1,4 @@
-import {safeJsonParse} from "@atcoder-tools/shared";
+import {safeJsonParse} from "@cp-tools/shared";
 import type {SubmissionTarget} from "@domain/page/route";
 import type {HttpClient, Ticker} from "@application/ports/services";
 import {findSubmitButton} from "@adapters/page/submission-form";

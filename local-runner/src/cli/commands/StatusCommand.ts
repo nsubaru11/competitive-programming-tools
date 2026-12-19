@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import {CLI_CONFIG, SETTINGS, SETTINGS_FILE} from "../../config";
 import {configuredLibrarySourceRoot} from "../../javaLibrary/prepare";
 import {serverSettingsDigest} from "../../settings/settings";
@@ -21,13 +20,7 @@ function formatUptime(ms: number): string {
 
 /** CLI 側で持っているサンプルキャッシュ（~/.atcoder/cache/samples）のエントリ数。 */
 function countSampleCacheEntries(): number {
-	const dir = sampleCache.getSampleCacheDir();
-	if (!dir) return 0;
-	try {
-		return fs.readdirSync(dir).filter((name) => name.endsWith(".json")).length;
-	} catch {
-		return 0;
-	}
+	return sampleCache.listCachedTasks().length;
 }
 
 /**

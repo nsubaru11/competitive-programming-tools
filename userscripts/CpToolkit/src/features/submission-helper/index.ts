@@ -1,4 +1,4 @@
-import {isIdentifier, isJavaQualifiedName} from "@atcoder-tools/shared";
+import {isIdentifier, isJavaQualifiedName} from "@cp-tools/shared";
 import type {Translate} from "@catalog/messages";
 import {languageCatalog} from "@catalog/tables";
 import {commentSyntaxOf} from "@domain/execution/language";

@@ -1,4 +1,4 @@
-import {safeJsonParse} from "@atcoder-tools/shared";
+import {safeJsonParse} from "@cp-tools/shared";
 import type {LegacySettingsInbox} from "@application/settings/legacy-import";
 
 const KEY_PREFIX = "cp-toolkit:legacy:";

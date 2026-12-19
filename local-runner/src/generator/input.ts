@@ -87,12 +87,14 @@ export function parseInput(spec: Spec, text: string): {nodes: Node[]} | {error: 
 			}
 			if ("queries" in item) {
 				const count = number(item.queries, env, "the number of queries");
-				return {queries: Array.from({length: count}, (_, k): Query => {
-					const head = lines[at]?.split(/\s+/)[0];
-					const type = item.types.findIndex((body) => scalarsOf(body[0])[0] === head);
-					if (type < 0) fail(`unknown query: ${lines[at] ?? "(end of input)"}`);
-					return {type, nodes: walk(item.types[type]!, {...env, i: k + (item.start ?? 1)})};
-				})};
+				return {
+					queries: Array.from({length: count}, (_, k): Query => {
+						const head = lines[at]?.split(/\s+/)[0];
+						const type = item.types.findIndex((body) => scalarsOf(body[0])[0] === head);
+						if (type < 0) fail(`unknown query: ${lines[at] ?? "(end of input)"}`);
+						return {type, nodes: walk(item.types[type]!, {...env, i: k + (item.start ?? 1)})};
+					})
+				};
 			}
 			if ("array" in item) {
 				const prefix = item.prefix ?? [];

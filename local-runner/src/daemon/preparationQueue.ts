@@ -1,6 +1,6 @@
-import crypto from "node:crypto";
-import type {LocalRunnerPrepareResponse} from "@atcoder-tools/shared";
+import type {LocalRunnerPrepareResponse} from "@cp-tools/shared";
 import {CanceledError} from "./processRunner";
+import {md5} from "../utils/hash";
 
 /** コンパイルの条件。同じソースでも、条件が違えば別のものとして扱う。 */
 export type PrepareOptions = {
@@ -28,7 +28,7 @@ type Job = {
 };
 
 function keyOf(language: string, sourceCode: string, {debug, validate, header}: PrepareOptions): string {
-	const digest = crypto.createHash("md5").update(sourceCode).update("\u0000").update(header ?? "").digest("hex");
+	const digest = md5(sourceCode, "\u0000", header ?? "");
 	return `${language}:${debug ? 1 : 0}${validate ? 1 : 0}:${digest}`;
 }
 

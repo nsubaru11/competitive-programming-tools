@@ -169,6 +169,7 @@ export interface Condition {
 	excluded?: string[];
 	toolkitFile?: string;
 }
+
 export type Conditions = Record<string, Condition>;
 
 /** 1つの工程の結果(工程と、その試行の行) */

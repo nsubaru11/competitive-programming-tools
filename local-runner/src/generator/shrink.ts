@@ -228,28 +228,26 @@ function* smallerValue(spec: Spec, nodes: Node[]): Generator<Node[]> {
  * 形式や制約に合わない候補は、実行せずに捨てる。
  */
 export async function shrinkInput(spec: Spec, input: string, fails: (input: string) => Promise<boolean>, maxRuns = 300): Promise<string> {
-	let best = input;
-	let runs = 0;
 	const seen = new Set([input]);
-	for (;;) {
+	for (let best = input, runs = 0; ;) {
 		const parsed = parseInput(spec, best);
 		if ("error" in parsed) return best;
 		let improved = false;
 		search:
-		for (const candidates of [withoutCase, withoutElement, smallerValue]) {
-			for (const nodes of candidates(spec, parsed.nodes)) {
-				const text = serialize(spec.input, nodes);
-				if (seen.has(text)) continue;
-				seen.add(text);
-				if ("error" in parseInput(spec, text)) continue;
-				if (runs++ >= maxRuns) return best;
-				if (await fails(text)) {
-					best = text;
-					improved = true;
-					break search;
+			for (const candidates of [withoutCase, withoutElement, smallerValue]) {
+				for (const nodes of candidates(spec, parsed.nodes)) {
+					const text = serialize(spec.input, nodes);
+					if (seen.has(text)) continue;
+					seen.add(text);
+					if ("error" in parseInput(spec, text)) continue;
+					if (runs++ >= maxRuns) return best;
+					if (await fails(text)) {
+						best = text;
+						improved = true;
+						break search;
+					}
 				}
 			}
-		}
 		if (!improved) return best;
 	}
 }

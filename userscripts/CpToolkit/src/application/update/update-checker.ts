@@ -102,6 +102,15 @@ export class UpdateChecker {
 		}
 	}
 
+	/** 新しいバージョンをまだ知らせていなければ true を返し、知らせたと記録する。 */
+	claimNotification(): boolean {
+		const {latest} = this.status();
+		const stored = this.stored();
+		if (latest === null || stored.notified === latest) return false;
+		this.save({...stored, notified: latest});
+		return true;
+	}
+
 	private async checkLocalBuild({url, builtAt}: DevelopmentBuild): Promise<UpdateCheck> {
 		try {
 			// Tampermonkey は、@require にあるローカルファイルの読み込み成功時に status 0 を返す。
@@ -119,15 +128,6 @@ export class UpdateChecker {
 
 	private result(outcome: UpdateCheck["outcome"]): UpdateCheck {
 		return {...this.status(), outcome};
-	}
-
-	/** 新しいバージョンをまだ知らせていなければ true を返し、知らせたと記録する。 */
-	claimNotification(): boolean {
-		const {latest} = this.status();
-		const stored = this.stored();
-		if (latest === null || stored.notified === latest) return false;
-		this.save({...stored, notified: latest});
-		return true;
 	}
 
 	/** 確認に使う URL。通信してよい配布元でなければ null。 */

@@ -135,6 +135,14 @@ class EasyTest {
 		this.registerShortcuts();
 	}
 
+	/** 問題の画面が作り直されたら置き直し、問題の画面が無ければパネルも隠す。 */
+	remount(): void {
+		const visible = this.site.mounts.testButtons !== null;
+		this.dock.setHidden(!visible);
+		this.mount();
+		if (visible) void this.selection.ready(this.environmentView);
+	}
+
 	/** サイトの画面にボタンと結果の欄を置く。 */
 	private mount(): void {
 		this.resultList.remove();
@@ -146,14 +154,6 @@ class EasyTest {
 		const {results} = this.site.mounts;
 		if (results instanceof Element) results.append(this.resultList);
 		this.siteButtons.placeSampleButtons();
-	}
-
-	/** 問題の画面が作り直されたら置き直し、問題の画面が無ければパネルも隠す。 */
-	remount(): void {
-		const visible = this.site.mounts.testButtons !== null;
-		this.dock.setHidden(!visible);
-		this.mount();
-		if (visible) void this.selection.ready(this.environmentView);
 	}
 
 	/** 選んでいる言語を Local Runner が扱えるときだけ、編集中のコードをコンパイルしておく。 */
@@ -266,7 +266,10 @@ class EasyTest {
 			if (!await this.context.paste.settled() || !this.hasSource()) return false;
 			const before = this.snapshot();
 			await this.selection.ready(this.environmentView);
-			if (!this.matches(before, false)) { this.changed(); return false; }
+			if (!this.matches(before, false)) {
+				this.changed();
+				return false;
+			}
 			if (!this.selection.candidates.some(({id}) => id === this.currentRunner)) {
 				this.warn("easyTest.noEnvironment");
 				return false;
@@ -281,12 +284,14 @@ class EasyTest {
 		const pane = h("div");
 		let view: ReturnType<typeof createResultView> | undefined;
 		let completed: RunResult | undefined;
-		const tab = this.dock.addTab(`#${this.session.nextNumber()} ${title}`, pane, {closable: true, onSelect: () => {
-			if (view) return;
-			view = createResultView(this.context.translate);
-			pane.append(view.element);
-			if (completed) view.show(completed);
-		}});
+		const tab = this.dock.addTab(`#${this.session.nextNumber()} ${title}`, pane, {
+			closable: true, onSelect: () => {
+				if (view) return;
+				view = createResultView(this.context.translate);
+				pane.append(view.element);
+				if (completed) view.show(completed);
+			}
+		});
 		void result.then((value) => {
 			if (!value) return tab.close();
 			// 失敗した実行先は後ろに回るので、次のテストで選ぶ環境を選び直す
@@ -352,7 +357,10 @@ class EasyTest {
 			this.warn("easyTest.noSamples");
 			return false;
 		}
-		if (!this.matches(snapshot)) { this.changed(); return false; }
+		if (!this.matches(snapshot)) {
+			this.changed();
+			return false;
+		}
 		this.savedCodes.save(snapshot.task, snapshot.source);
 		const runGroupId = crypto.randomUUID();
 		const executions = samples.map((sample) => {

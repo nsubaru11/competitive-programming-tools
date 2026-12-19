@@ -72,8 +72,7 @@ function isMainParameter(tokens: JavaToken[], start: number, end: number, string
 }
 
 function declaresMain(tokens: JavaToken[], type: JavaType, stringShadowed: boolean): boolean {
-	let memberStart = type.open + 1;
-	for (let i = memberStart; i < type.close; i++) {
+	for (let memberStart = type.open + 1, i = memberStart; i < type.close; i++) {
 		const token = tokens[i];
 		if (token.text === "void" && tokens[i + 1]?.text === "main" && tokens[i + 2]?.text === "(") {
 			const modifiers = withoutAnnotations(tokens, memberStart, i);

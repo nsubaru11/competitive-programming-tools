@@ -1,4 +1,4 @@
-import {safeJsonParse} from "@atcoder-tools/shared";
+import {safeJsonParse} from "@cp-tools/shared";
 import {
 	createDefaultSettings,
 	type DefaultEnabled,

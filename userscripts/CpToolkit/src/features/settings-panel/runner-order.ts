@@ -13,11 +13,13 @@ export function createRunnerOrder(value: unknown, translate: Translate, commit: 
 	const warning = h("small", {role: "alert"});
 	if (!readRunnerOrders(value)) {
 		return h("div", {className: "runner-order"}, h("p", {role: "alert", textContent: translate("easyTest.damaged")}),
-			h("button", {type: "button", textContent: translate("easyTest.restoreOrder"), onclick(event: MouseEvent) {
-				if ((targets.latest?.() ?? value) !== value) return;
-				commit("{}");
-				(event.currentTarget as HTMLElement).parentElement?.replaceWith(createRunnerOrder("{}", translate, commit, targets));
-			}}));
+			h("button", {
+				type: "button", textContent: translate("easyTest.restoreOrder"), onclick(event: MouseEvent) {
+					if ((targets.latest?.() ?? value) !== value) return;
+					commit("{}");
+					(event.currentTarget as HTMLElement).parentElement?.replaceWith(createRunnerOrder("{}", translate, commit, targets));
+				}
+			}));
 	}
 	const languages = languageCatalog.families.toSorted((a, b) => a.name.localeCompare(b.name));
 	const language = h("select", {ariaLabel: translate("easyTest.orderLanguage")},
@@ -29,17 +31,21 @@ export function createRunnerOrder(value: unknown, translate: Translate, commit: 
 	const overrides = h("div", {className: "overrides"});
 	const note = h("small", {textContent: translate("easyTest.orderNote")});
 	const editor = h("div", {className: "editor"});
+
 	function enabled({api, compiler, url}: Endpoint): Endpoint {
 		return {api, compiler, url};
 	}
+
 	function endpointAddress(item: Endpoint): string {
 		if (item.api === "local") return item.url;
 		return item.url + (item.api === "judge0" ? "/languages/" + item.compiler : "/api/compiler/" + item.compiler + "/compile");
 	}
+
 	function linked(target: Endpoint): boolean {
 		return target.api === "local" && !target.compiler && targets.enabled && !!targets.url
 			&& URL.canParse(targets.url) && new URL(targets.url).href === target.url;
 	}
+
 	function populate(key: string): void {
 		language.value = key;
 		const reuse = h("div", {className: "reuse"});
@@ -53,6 +59,7 @@ export function createRunnerOrder(value: unknown, translate: Translate, commit: 
 		}), reuse);
 		render();
 	}
+
 	const control = h("div", {className: "runner-order"},
 		h("div", {className: "scope"}, language, reset), warning, editor,
 		h("h3", {textContent: translate("easyTest.overrides")}), overrides,
@@ -124,10 +131,12 @@ export function createRunnerOrder(value: unknown, translate: Translate, commit: 
 	function renderOverrides(): void {
 		const rows = languages.filter(({id}) => orders[id]).map(({id, name}) => {
 			const order = visible(id).filter(isActive).map(kind => nameOf(kind, id)).join(" → ");
-			const edit = h("button", {type: "button", textContent: translate("easyTest.editOrder"), onclick() {
-				populate(id);
-				language.focus();
-			}});
+			const edit = h("button", {
+				type: "button", textContent: translate("easyTest.editOrder"), onclick() {
+					populate(id);
+					language.focus();
+				}
+			});
 			const remove = h("button", {type: "button", textContent: translate("easyTest.inherit"), onclick: () => inherit(id)});
 			return h("div", {className: "override"},
 				h("div", {}, h("strong", {textContent: name}), h("div", {textContent: order})), edit, remove);
@@ -144,10 +153,12 @@ export function createRunnerOrder(value: unknown, translate: Translate, commit: 
 		for (const item of Object.values(orders).flat()) {
 			if (typeof item === "string" || item.api !== "local" || item.compiler || linked(item) || known.has(targetKey(item))) continue;
 			known.add(targetKey(item));
-			reuse.append(h("button", {type: "button", textContent: "+ " + nameOf(item, key), onclick() {
-				orders[key] = [...orderOf(key), enabled(item)];
-				save();
-			}}));
+			reuse.append(h("button", {
+				type: "button", textContent: "+ " + nameOf(item, key), onclick() {
+					orders[key] = [...orderOf(key), enabled(item)];
+					save();
+				}
+			}));
 		}
 		reset.textContent = translate("easyTest.inherit");
 		reset.hidden = !orders[key];
@@ -176,52 +187,60 @@ export function createRunnerOrder(value: unknown, translate: Translate, commit: 
 			};
 			const detail = typeof kind !== "string" ? (kind.api === "local" ? translate("easyTest.addedServer") : kind.url)
 				: kind === "local" ? translate("easyTest.linkedServer") : kind === "judge" ? translate("easyTest.customTest")
-				: kind === "browser" ? translate("easyTest.onDevice") : translate("easyTest.external");
+					: kind === "browser" ? translate("easyTest.onDevice") : translate("easyTest.external");
 			const info = h("div", {}, h("strong", {textContent: name}),
 				h("small", {textContent: [versionOf(kind, key), detail, key === "cpp" && translate(`easyTest.acl.${aclSupport(targetKey(kind))}`)].filter(Boolean).join(" · ")}));
 			if (typeof kind !== "string") {
-				const edit = h("button", {type: "button", textContent: translate("easyTest.editOrder"), onclick() {
-					const form = endpointForm(translate, target => {
-						if (linked(target) || orderOf(key).some(item => item !== kind && targetKey(item) === targetKey(target))) return false;
-						orders[key] = orderOf(key).map(item => item === kind ? (kind.disabled ? {...target, disabled: "yes"} : target) : item);
-						save();
-						return true;
-					}, true);
-					info.replaceChildren(form);
-					const input = form.querySelector("input")!;
-					input.value = endpointAddress(kind);
-					input.focus();
-				}});
-				const del = h("button", {type: "button", textContent: translate("easyTest.deleteUrl"),
+				const edit = h("button", {
+					type: "button", textContent: translate("easyTest.editOrder"), onclick() {
+						const form = endpointForm(translate, target => {
+							if (linked(target) || orderOf(key).some(item => item !== kind && targetKey(item) === targetKey(target))) return false;
+							orders[key] = orderOf(key).map(item => item === kind ? (kind.disabled ? {...target, disabled: "yes"} : target) : item);
+							save();
+							return true;
+						}, true);
+						info.replaceChildren(form);
+						const input = form.querySelector("input")!;
+						input.value = endpointAddress(kind);
+						input.focus();
+					}
+				});
+				const del = h("button", {
+					type: "button", textContent: translate("easyTest.deleteUrl"),
 					disabled: isActive(kind) && order.length < 2, onclick() {
 						orders[key] = orderOf(key).filter(item => item !== kind);
 						save();
-					}});
+					}
+				});
 				info.append(edit, del);
 				if (kind.api === "local" && targets.check) {
 					const check = targets.check;
 					const status = h("small", {role: "status"});
-					const probe = h("button", {type: "button", textContent: translate("easyTest.checkUrl"), async onclick() {
-						probe.disabled = true;
-						status.textContent = translate("easyTest.pending");
-						try {
-							status.textContent = await check(kind, key) ?? translate("easyTest.unavailable");
-						} catch {
-							status.textContent = translate("easyTest.connectFailed");
-						} finally {
-							probe.disabled = false;
+					const probe = h("button", {
+						type: "button", textContent: translate("easyTest.checkUrl"), async onclick() {
+							probe.disabled = true;
+							status.textContent = translate("easyTest.pending");
+							try {
+								status.textContent = await check(kind, key) ?? translate("easyTest.unavailable");
+							} catch {
+								status.textContent = translate("easyTest.connectFailed");
+							} finally {
+								probe.disabled = false;
+							}
 						}
-					}});
+					});
 					info.append(probe, status);
 				}
 			}
 			if (index >= order.length) {
 				const enable = translate("easyTest.enableRunner");
 				return h("li", {className: "inactive"}, h("span", {className: "rank", textContent: "–"}), info,
-					h("button", {type: "button", textContent: enable, ariaLabel: name + " " + enable, onclick() {
-						orders[key] = [...orderOf(key).filter(item => item !== kind), typeof kind === "string" ? kind : enabled(kind)];
-						save();
-					}}));
+					h("button", {
+						type: "button", textContent: enable, ariaLabel: name + " " + enable, onclick() {
+							orders[key] = [...orderOf(key).filter(item => item !== kind), typeof kind === "string" ? kind : enabled(kind)];
+							save();
+						}
+					}));
 			}
 			const remove = h("button", {
 				type: "button", disabled: order.length < 2, textContent: translate("easyTest.exclude"),

@@ -8,3 +8,8 @@ const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 export function isIdentifier(name: string): boolean {
 	return IDENTIFIER.test(name);
 }
+
+/** 配列でも null でもない、キーと値の組のオブジェクトか。保存値や応答の形を確かめるときに使う。 */
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}

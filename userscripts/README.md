@@ -6,7 +6,7 @@ CP Toolkit を使うだけなら、[CpToolkit/README.md](./CpToolkit/README.md) 
 
 ## 開発の流れ
 
-1. `userscripts/<ScriptName>/src/main.ts` を編集します。必要に応じて `@atcoder-tools/shared` を import します。
+1. `userscripts/<ScriptName>/src/main.ts` を編集します。必要に応じて `@cp-tools/shared` を import します。
 2. `meta.json` で UserScript のヘッダー(`@match` など)を定義します。
 3. `bun run build` で `dist/<ScriptName>.user.js` を生成します。
 4. Tampermonkey に `dist/*.user.js` の URL を登録します。
@@ -69,7 +69,7 @@ bun run --cwd userscripts dev
 
 ## shared との関係
 
-CP Toolkit は `@atcoder-tools/shared` の Local Runner API、ジャッジ、提出一覧のクエリ、Java の変換を使います。Local Runner の CLI と共通なのは、Local Runner API の型と、AtCoder の URL の生成などの補助関数です。
+CP Toolkit は `@cp-tools/shared` の Local Runner API、ジャッジ、提出一覧のクエリ、Java の変換を使います。Local Runner の CLI と共通なのは、Local Runner API の型と、AtCoder の URL の生成などの補助関数です。
 
 ## 更新を終了したスクリプト
 

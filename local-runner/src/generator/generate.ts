@@ -85,11 +85,13 @@ function once(spec: Spec, random: Random, caps: ReadonlyMap<string, number>, ite
 	return items.map((item): Node => {
 		if ("line" in item) return {values: line(item.line)};
 		if ("cases" in item) return {cases: Array.from({length: evaluate(item.cases, env)}, () => once(spec, random, caps, item.body, {...env}))};
-		if ("queries" in item) return {queries: Array.from({length: evaluate(item.queries, env)}, (_, k) => {
-			const i = k + (item.start ?? 1);
-			const type = random.int(0, item.types.length - 1);
-			return {type, nodes: once(spec, random, caps, item.types[type]!, {...env, i})};
-		})};
+		if ("queries" in item) return {
+			queries: Array.from({length: evaluate(item.queries, env)}, (_, k) => {
+				const i = k + (item.start ?? 1);
+				const type = random.int(0, item.types.length - 1);
+				return {type, nodes: once(spec, random, caps, item.types[type]!, {...env, i})};
+			})
+		};
 		if ("array" in item) {
 			const prefix = line(item.prefix ?? []);
 			const values = sequence(item.array, evaluate(item.length, env), item.start);
@@ -127,10 +129,12 @@ function once(spec: Spec, random: Random, caps: ReadonlyMap<string, number>, ite
 			return {rows};
 		}
 		const columns = item.rows.map((name) => graph && (name === graph.u || name === graph.v) ? [] : sequence(name, count, item.start));
-		return {rows: Array.from({length: count}, (_, r) => {
-			const row = item.rows.map((name, c) => graph && name === graph.u ? String(pairs[r]![0]) : graph && name === graph.v ? String(pairs[r]![1]) : columns[c]![r]!);
-			return order(item.rows, row);
-		})};
+		return {
+			rows: Array.from({length: count}, (_, r) => {
+				const row = item.rows.map((name, c) => graph && name === graph.u ? String(pairs[r]![0]) : graph && name === graph.v ? String(pairs[r]![1]) : columns[c]![r]!);
+				return order(item.rows, row);
+			})
+		};
 	});
 }
 

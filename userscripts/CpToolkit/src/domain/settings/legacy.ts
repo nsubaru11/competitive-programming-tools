@@ -1,4 +1,4 @@
-import {parseStoredObject} from "@atcoder-tools/shared";
+import {parseStoredObject} from "@cp-tools/shared";
 import {EASY_TEST_KEYS_OFF} from "./migrations";
 
 /** 統合前のスクリプトの設定を、機能の設定へ変換した結果。 */
@@ -12,7 +12,7 @@ export type MigratedOptions = {
 type Stored = Record<string, unknown>;
 
 function defined(options: Record<string, unknown>): Record<string, unknown> {
-	return Object.fromEntries(Object.entries(options).filter(([, value]) => value !== undefined && value !== null));
+	return Object.fromEntries(Object.entries(options).filter(([, value]) => value != null));
 }
 
 /** EasyTest の設定は値も JSON の文字列になっている。 */

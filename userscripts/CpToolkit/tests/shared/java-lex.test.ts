@@ -1,5 +1,5 @@
 import {describe, expect, test} from "bun:test";
-import {decodeUnicodeEscapes, firstDeclarationLine} from "@atcoder-tools/shared";
+import {decodeUnicodeEscapes, firstDeclarationLine} from "@cp-tools/shared";
 
 describe("firstDeclarationLine", () => {
 	test("package と import の後の、最初の宣言の行を返す", () => {

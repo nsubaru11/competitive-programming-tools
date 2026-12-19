@@ -12,6 +12,7 @@ export type PendingWork = {
 export interface SubmissionForm {
 	/** いま提出しようとしている問題の URL。 */
 	task(): string;
+
 	/** 表示中か選んでいる問題の見出し。読めなければ空。 */
 	title(): string;
 

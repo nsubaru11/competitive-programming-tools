@@ -1,4 +1,4 @@
-import {safeJsonParse} from "@atcoder-tools/shared";
+import {safeJsonParse} from "@cp-tools/shared";
 import {type ContestHistoryEntry, parseRecentRange, ratedPerformances} from "@domain/rating/history";
 import {asButtons, option} from "@domain/settings/option";
 import {defineFeature} from "@application/feature/definition";

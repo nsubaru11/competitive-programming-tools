@@ -115,7 +115,7 @@ export function readJapanese(clause: string, spec: Spec, names: ReadonlySet<stri
 	// "タイプ 1,2 のクエリにおいて、1 <= x <= 60"。ほかの種類と範囲が食い違えば読まない
 	const typed = clause.match(/^\s*(?:(?:タイプ|種類)\s*\$[^$]*\$\s*の|\$[^$]*\$\s*種類目の)(?:クエリ)?(?:において|では|について)は?、?(.*)$/);
 	if (typed) {
-		const before = JSON.parse(JSON.stringify(spec.variables)) as Spec["variables"];
+		const before = structuredClone(spec.variables);
 		if (!readJapanese(typed[1]!, spec, names)) return false;
 		return Object.entries(before).every(([name, variable]) => ["min", "max"].every((key) => {
 			const old = variable[key as "min" | "max"];

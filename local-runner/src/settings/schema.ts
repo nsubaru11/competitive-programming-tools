@@ -1,3 +1,5 @@
+import {isPlainObject} from "@cp-tools/shared";
+
 /** settings.schema.json が使う範囲の JSON Schema。 */
 export type SchemaNode = {
 	readonly type?: string;
@@ -11,10 +13,6 @@ export type SchemaNode = {
 	readonly additionalProperties?: boolean | SchemaNode;
 	readonly propertyNames?: {readonly pattern: string};
 };
-
-export function isPlainObject(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function typeMatches(value: unknown, type: string): boolean {
 	switch (type) {

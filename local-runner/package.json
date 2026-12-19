@@ -1,5 +1,5 @@
 {
-	"name": "@atcoder-tools/runner",
+	"name": "@cp-tools/runner",
 	"version": "3.0.0",
 	"private": true,
 	"type": "module",
@@ -8,7 +8,7 @@
 		"node": ">=18.0.0"
 	},
 	"dependencies": {
-		"@atcoder-tools/shared": "workspace:*"
+		"@cp-tools/shared": "workspace:*"
 	},
 	"scripts": {
 		"runner": "bun ./src/daemon/main.ts",

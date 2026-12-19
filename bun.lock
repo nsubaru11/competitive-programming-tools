@@ -3,13 +3,13 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "atcoder-tools",
+      "name": "competitive-programming-tools",
     },
     "local-runner": {
-      "name": "@atcoder-tools/runner",
-      "version": "2.1.1",
+      "name": "@cp-tools/runner",
+      "version": "3.0.0",
       "dependencies": {
-        "@atcoder-tools/shared": "workspace:*",
+        "@cp-tools/shared": "workspace:*",
       },
       "devDependencies": {
         "@types/node": "^26.6.6",
@@ -17,17 +17,17 @@
       },
     },
     "shared": {
-      "name": "@atcoder-tools/shared",
+      "name": "@cp-tools/shared",
       "version": "0.1.0",
       "devDependencies": {
         "typescript": "^7.0.2",
       },
     },
     "userscripts": {
-      "name": "@atcoder-tools/userscripts",
+      "name": "@cp-tools/userscripts",
       "version": "0.1.0",
       "dependencies": {
-        "@atcoder-tools/shared": "workspace:*",
+        "@cp-tools/shared": "workspace:*",
         "turndown": "^7",
         "turndown-plugin-gfm": "^1",
       },
@@ -43,11 +43,11 @@
     },
   },
   "packages": {
-    "@atcoder-tools/runner": ["@atcoder-tools/runner@workspace:local-runner"],
+    "@cp-tools/runner": ["@cp-tools/runner@workspace:local-runner"],
 
-    "@atcoder-tools/shared": ["@atcoder-tools/shared@workspace:shared"],
+    "@cp-tools/shared": ["@cp-tools/shared@workspace:shared"],
 
-    "@atcoder-tools/userscripts": ["@atcoder-tools/userscripts@workspace:userscripts"],
+    "@cp-tools/userscripts": ["@cp-tools/userscripts@workspace:userscripts"],
 
     "@happy-dom/global-registrator": ["@happy-dom/global-registrator@21.0.4", "", { "dependencies": { "@types/node": ">=20.0.0", "happy-dom": "^21.0.4" } }, "sha512-Bbr0hW9hhDhBf3Jp0EyDlkCbFgbr0z2jd3BMKYOYW+fOkPM4Nx195GMXyCtRCGEgoNn6i09FabXrSkNFm2ONzg=="],
 

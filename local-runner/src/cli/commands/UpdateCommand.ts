@@ -1,3 +1,4 @@
+import {sleep} from "@cp-tools/shared";
 import fs from "node:fs";
 import path from "node:path";
 import {PROJECT_ROOT, SETTINGS} from "../../config";
@@ -28,7 +29,7 @@ async function stopServer(): Promise<void> {
 	const deadline = Date.now() + SERVER_STOP_WAIT_MS;
 	while (await getRunnerStatus(1000)) {
 		if (Date.now() > deadline) throw new Error("The Local Runner server did not stop. Stop it with lr stop and run lr update again.");
-		await new Promise((resolve) => setTimeout(resolve, 200));
+		await sleep(200);
 	}
 }
 

@@ -149,7 +149,7 @@ export async function startServer(): Promise<void> {
 		if (stopping) return;
 		// 同時に起動しても、先に待ち受けた Local Runner だけが準備を進める。
 		if (!server.listening && (error as NodeJS.ErrnoException).code === "EADDRINUSE"
-				&& await getRunnerStatus(config.SETTINGS.server.startTimeoutMs)) return;
+			&& await getRunnerStatus(config.SETTINGS.server.startTimeoutMs)) return;
 		const message = error instanceof Error ? error.message : String(error);
 		logging.logError(color.colorizeError(`[Bootstrap] ${message}`));
 		process.exit(1);

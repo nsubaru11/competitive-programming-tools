@@ -248,8 +248,7 @@ async function execute(source, input) {
 	};
 
 	channel.port1.onmessage = () => wake();
-	let idle = 0;
-	while (!exited && idle < 3) {
+	for (let idle = 0; !exited && idle < 3;) {
 		await tick();
 		if (exited) break;
 		if (deliver()) idle = 0;

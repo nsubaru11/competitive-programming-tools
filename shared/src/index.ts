@@ -11,3 +11,4 @@ export * from "./local-runner";
 export * from "./query";
 export * from "./types";
 export * from "./utils";
+export * from "./version";

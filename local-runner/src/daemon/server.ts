@@ -1,5 +1,5 @@
 import http from "node:http";
-import type {LocalRunnerCompilerInfo, LocalRunnerHeaderOption, LocalRunnerHeaderResponse} from "@atcoder-tools/shared";
+import type {LocalRunnerCompilerInfo, LocalRunnerHeaderOption, LocalRunnerHeaderResponse} from "@cp-tools/shared";
 import type {RunnerStatusInfo} from "../types";
 import * as config from "../config";
 import {loadedLibrarySource} from "../javaLibrary/prepare";

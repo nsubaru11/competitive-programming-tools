@@ -170,6 +170,7 @@ describe("WorkerTicker", () => {
 						if (failEarly) throw new Error("blocked");
 						super();
 					}
+
 					override postMessage(): void {
 						throw new Error("failed");
 					}

@@ -1,4 +1,4 @@
-import {buildQueryString} from "@atcoder-tools/shared";
+import {buildQueryString} from "@cp-tools/shared";
 
 const GOOGLE_CALENDAR_URL = "https://calendar.google.com/calendar/render";
 

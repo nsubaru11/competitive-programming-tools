@@ -1,6 +1,6 @@
 import type {IndexedBlock, SamplePair, SubmitForm, Task} from "../types";
 import type {SourceLanguage} from "./language";
-import * as shared from "@atcoder-tools/shared";
+import * as shared from "@cp-tools/shared";
 
 function decodeHtmlEntities(text: string) {
 	const named: Record<string, string> = {
@@ -128,8 +128,7 @@ export function extractLanguageOptionsFromSubmitPage(html: string, taskScreenNam
 	if (selectBody === undefined) return [];
 	const optionRegex = /<option\s+value=["']([^"']+)["'][^>]*>([\s\S]*?)<\/option>/gi;
 	const options: LanguageOption[] = [];
-	let m: RegExpExecArray | null;
-	while ((m = optionRegex.exec(selectBody)) !== null) {
+	for (const m of selectBody.matchAll(optionRegex)) {
 		options.push({
 			value: m[1].trim(),
 			label: decodeHtmlEntities(m[2]).replace(/\s+/g, " ").trim(),
@@ -221,8 +220,7 @@ export function extractSubmitForm(submitPageHtml: string, task: Task): SubmitFor
 
 	const formValues = new Map<string, string>();
 	const inputRegex = /<input\b([^>]*)>/gi;
-	let m: RegExpExecArray | null;
-	while ((m = inputRegex.exec(formHtml)) !== null) {
+	for (const m of formHtml.matchAll(inputRegex)) {
 		const attrs = m[1] || "";
 		if (/\sdisabled(?:\s|>|$)/i.test(attrs)) continue;
 		const nameMatch = attrs.match(/\sname=["']([^"']+)["']/i);
@@ -237,7 +235,7 @@ export function extractSubmitForm(submitPageHtml: string, task: Task): SubmitFor
 	}
 
 	const textareaRegex = /<textarea\b([^>]*)>([\s\S]*?)<\/textarea>/gi;
-	while ((m = textareaRegex.exec(formHtml)) !== null) {
+	for (const m of formHtml.matchAll(textareaRegex)) {
 		const attrs = m[1] || "";
 		if (/\sdisabled(?:\s|>|$)/i.test(attrs)) continue;
 		const nameMatch = attrs.match(/\sname=["']([^"']+)["']/i);
@@ -246,7 +244,7 @@ export function extractSubmitForm(submitPageHtml: string, task: Task): SubmitFor
 	}
 
 	const selectRegex = /<select\b([^>]*)>([\s\S]*?)<\/select>/gi;
-	while ((m = selectRegex.exec(formHtml)) !== null) {
+	for (const m of formHtml.matchAll(selectRegex)) {
 		const attrs = m[1] || "";
 		if (/\sdisabled(?:\s|>|$)/i.test(attrs)) continue;
 		const nameMatch = attrs.match(/\sname=["']([^"']+)["']/i);
@@ -337,10 +335,7 @@ function parseStatusLabelFromSnippet(html: string): string {
 function parseExecAndMemoryFromSnippet(html: string): {execTime: string; memory: string} {
 	const values: string[] = [];
 	const regex = /<td[^>]*class=["'][^"']*text-right[^"']*["'][^>]*>([\s\S]*?)<\/td>/gi;
-	let m: RegExpExecArray | null;
-	while ((m = regex.exec(html)) !== null) {
-		values.push(stripTags(m[1]));
-	}
+	for (const m of html.matchAll(regex)) values.push(stripTags(m[1]));
 	return {execTime: values[0] || "", memory: values[1] || ""};
 }
 

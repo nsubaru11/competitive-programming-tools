@@ -2,6 +2,7 @@
 // page.evaluate の中でだけ参照する。
 declare var __us: {sync: unknown; started: Record<string, unknown>; errors: Array<{id: string}>; gmxhr: unknown} | undefined;
 declare var __lt: {n: number; total: number; max?: number} | undefined;
+
 interface Window {
 	__us?: typeof __us;
 	__lt?: typeof __lt;

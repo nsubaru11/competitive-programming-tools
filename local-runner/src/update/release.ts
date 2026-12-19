@@ -1,3 +1,4 @@
+import {compareVersionNumbers, isPlainObject, parseVersion} from "@cp-tools/shared";
 import crypto from "node:crypto";
 import {VERSION} from "../version";
 
@@ -25,29 +26,16 @@ export type Release = {
 
 export type FetchFunction = (url: string, init?: {headers?: Record<string, string>; signal?: AbortSignal}) => Promise<Response>;
 
-/** `1.2.3` の形のバージョンを数の並びにする。ほかの形は null。 */
-function parseVersion(text: string): number[] | null {
-	return /^\d+(\.\d+)*$/.test(text) ? text.split(".").map(Number) : null;
-}
-
 /** a が b より新しければ正、古ければ負、同じなら 0。足りない桁は 0 として比べる。 */
 export function compareVersions(a: string, b: string): number {
 	const left = parseVersion(a);
 	const right = parseVersion(b);
 	if (left === null || right === null) throw new Error(`Not a version: ${left === null ? a : b}`);
-	for (let index = 0; index < Math.max(left.length, right.length); index++) {
-		const difference = (left[index] ?? 0) - (right[index] ?? 0);
-		if (difference !== 0) return difference;
-	}
-	return 0;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
+	return compareVersionNumbers(left, right);
 }
 
 function toAsset(value: unknown): ReleaseAsset | null {
-	if (!isRecord(value)) return null;
+	if (!isPlainObject(value)) return null;
 	const {name, size, browser_download_url: url, digest} = value;
 	if (typeof name !== "string" || typeof size !== "number" || typeof url !== "string") return null;
 	const sha256 = typeof digest === "string" ? /^sha256:([0-9a-f]{64})$/i.exec(digest)?.[1]?.toLowerCase() ?? null : null;
@@ -62,7 +50,7 @@ export function selectLatestRelease(payload: unknown): Release | null {
 	if (!Array.isArray(payload)) return null;
 	let latest: Release | null = null;
 	for (const item of payload) {
-		if (!isRecord(item) || item.draft === true || item.prerelease === true) continue;
+		if (!isPlainObject(item) || item.draft === true || item.prerelease === true) continue;
 		const tag = item.tag_name;
 		if (typeof tag !== "string" || !tag.startsWith(RELEASE_TAG_PREFIX)) continue;
 		const version = tag.slice(RELEASE_TAG_PREFIX.length);
@@ -100,9 +88,8 @@ export async function downloadAsset(asset: ReleaseAsset, progress: (received: nu
 	const response = await fetchImpl(asset.url, {headers: {"User-Agent": `local-runner/${VERSION}`}});
 	if (!response.ok || response.body === null) throw new Error(`Could not download ${asset.name} (status ${response.status}).`);
 	const chunks: Uint8Array[] = [];
-	let received = 0;
 	const reader = response.body.getReader();
-	for (; ;) {
+	for (let received = 0; ;) {
 		const {done, value} = await reader.read();
 		if (done) break;
 		chunks.push(value);

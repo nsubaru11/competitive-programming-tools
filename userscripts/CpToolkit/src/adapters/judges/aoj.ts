@@ -1,4 +1,4 @@
-import {safeJsonParse} from "@atcoder-tools/shared";
+import {safeJsonParse} from "@cp-tools/shared";
 import type {JudgeMounts, SampleBlockRef, SampleCase} from "@application/ports/judge-site";
 import type {HttpClient} from "@application/ports/services";
 import {watchDomChanges} from "@adapters/page/dom-changes";
@@ -92,11 +92,6 @@ export class AojSite extends SinglePageSite {
 		return element ? pageGlobals().ace?.edit(element) ?? null : null;
 	}
 
-	protected selectedLanguage(): {id: string; label: string} | null {
-		const value = document.querySelector<HTMLInputElement>(LANGUAGE_INPUT)?.value;
-		return value ? {id: value, label: LANGUAGE_LABELS[value] ?? value} : null;
-	}
-
 	override onLanguageChange(listener: () => void): void {
 		let previous = this.selectedLanguage()?.id;
 		const check = (): void => {
@@ -108,11 +103,6 @@ export class AojSite extends SinglePageSite {
 		super.onLanguageChange(check);
 		// ボタンでの切り替えや再読み込み時の復元では、選択肢のクリックが発生しない。
 		watchDomChanges(check);
-	}
-
-	protected viewElements(): readonly unknown[] {
-		const footer = document.querySelector(FOOTER);
-		return footer ? [location.pathname, footer, ...sampleHeadings()] : [];
 	}
 
 	sourceCode(): string {
@@ -138,6 +128,16 @@ export class AojSite extends SinglePageSite {
 			const heading = headings.length === samples.length ? headings[index] : undefined;
 			return {title: `Sample ${index + 1}`, input: sample.in, output: sample.out, anchors: heading ? [heading] : []};
 		});
+	}
+
+	protected selectedLanguage(): {id: string; label: string} | null {
+		const value = document.querySelector<HTMLInputElement>(LANGUAGE_INPUT)?.value;
+		return value ? {id: value, label: LANGUAGE_LABELS[value] ?? value} : null;
+	}
+
+	protected viewElements(): readonly unknown[] {
+		const footer = document.querySelector(FOOTER);
+		return footer ? [location.pathname, footer, ...sampleHeadings()] : [];
 	}
 
 	private fetchSamples(problemId: string): Promise<readonly ApiSample[]> {

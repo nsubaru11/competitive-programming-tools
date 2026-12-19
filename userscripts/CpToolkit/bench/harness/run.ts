@@ -54,9 +54,11 @@ const recorded = args.recording ? resolve(WORK, "results", args.recording, "fixt
 if (recorded && !existsSync(join(recorded, "index.json"))) throw new Error("録画がありません: " + recorded);
 const samplingSeconds = steps.reduce((sum, step) => sum + step.n * step.pages.length * step.conds.length
 	* ((step.throttle > 1 ? 6 : 3) + (step.mode === "idle" ? (step.idleMs ?? 15000) / 1000 : 0)), 0);
-const description = {profile, ref, before, steps, seed: Number(args.seed), out, trials, samplingSeconds,
+const description = {
+	profile, ref, before, steps, seed: Number(args.seed), out, trials, samplingSeconds,
 	...(recorded && {recording: args.recording}),
-	...(comparison && {suiteHash: comparison.hash}), ...(trace && {traceTrials: pages.length * conds.length})};
+	...(comparison && {suiteHash: comparison.hash}), ...(trace && {traceTrials: pages.length * conds.length})
+};
 console.log(JSON.stringify(description, null, 2));
 if (args.plan) process.exit(0);
 
@@ -99,6 +101,7 @@ function hashDirectory(directory: string): string {
 	visit(directory, "");
 	return hash.digest("hex");
 }
+
 const bun = execFileSync("bun", ["--version"], {encoding: "utf8"}).trim();
 const pinnedBun = (commit: string) => {
 	const pin = JSON.parse(git("show", commit + ":package.json")).packageManager;
@@ -133,6 +136,7 @@ const env = {
 	BENCH_EQUIVALENT_DIR: comparison ? independent : "",
 };
 const run = (entry: string, ...params: string[]) => execFileSync(process.execPath, [join(BENCH, "harness", entry), ...params], {env, stdio: "inherit"});
+
 function prepare(commit: string, output: string): void {
 	const needsSource = legacy || comparison !== null || trace;
 	const src = needsSource ? join(WORK, "src", commit) : BENCH;
@@ -142,6 +146,7 @@ function prepare(commit: string, output: string): void {
 	}
 	run("prepare-toolkit.ts", src, commit, output, ...(legacy || comparison ? ["--features"] : []), ...(trace ? ["--analysis"] : []));
 }
+
 if (!args.resume) {
 	prepare(ref, target);
 	if (before) prepare(before, beforePath);
@@ -156,9 +161,11 @@ if (!args.resume) {
 	if (recorded) cpSync(recorded, fixtures, {recursive: true});
 	run("measure.ts", "--mode", "record", "--n", "1", "--pages", pages.join(","), "--conds", conds.join(","), "--out", join(out, "record.jsonl"));
 	const provisional = stateFile + ".tmp";
-	writeFileSync(provisional, JSON.stringify({identity, fixtureHash: hashDirectory(fixtures),
+	writeFileSync(provisional, JSON.stringify({
+		identity, fixtureHash: hashDirectory(fixtures),
 		toolkitHash: hashDirectory(target), beforeHash: before ? hashDirectory(beforePath) : null,
-		...(comparison && {independentHash: hashDirectory(independent)})}, null, "\t"));
+		...(comparison && {independentHash: hashDirectory(independent)})
+	}, null, "\t"));
 	renameSync(provisional, stateFile);
 } else {
 	const prior = readJson(stateFile);
@@ -167,6 +174,7 @@ if (!args.resume) {
 		throw new Error("計測対象のファイルが前回と一致しません");
 	}
 }
+
 function runTrace() {
 	const trace = join(out, "trace.jsonl");
 	if (!hasCompleteTrace(trace, identity)) {
@@ -177,6 +185,7 @@ function runTrace() {
 		renameSync(pending, trace);
 	}
 }
+
 // 詳細比較では DOM の前提を先に確認し、数時間の実測後に失敗するのを避ける。
 if (profile === "equivalent-full") runTrace();
 run("tm-measure.ts", "--crx", extension, "--profiles", join(out, "profiles"), "--out", join(out, "tm"), "--seed", args.seed,

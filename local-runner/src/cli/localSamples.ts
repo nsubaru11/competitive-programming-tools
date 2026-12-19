@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type {SamplePair} from "../types";
-import * as shared from "@atcoder-tools/shared";
+import * as shared from "@cp-tools/shared";
 
 const INPUT_EXTS = [".in", ".txt", ".input"];
 const OUTPUT_EXTS = [".out", ".output", ".ans", ".expected"];
@@ -21,7 +21,7 @@ export function loadLocalSamples(sourceFilePath: string, testDir?: string): Loca
 	const tried: string[] = [];
 	for (const dir of candidateDirs) {
 		tried.push(dir);
-		if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) continue;
+		if (!fs.statSync(dir, {throwIfNoEntry: false})?.isDirectory()) continue;
 		const pairs = collectPairs(dir);
 		if (pairs.length > 0) return pairs;
 	}

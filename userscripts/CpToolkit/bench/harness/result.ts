@@ -7,6 +7,7 @@ import {unconfirmedFeatures, unconfirmedNotes, validActionRow, validOfflineRow} 
 import type {Condition, Conditions, Difference, Group, Identity, Metrics, ProcBucket, Step, SummaryRow, TrialRow} from "./types.ts";
 
 const read = (path: string): TrialRow[] => existsSync(path) ? readFileSync(path, "utf8").split("\n").filter((line) => line.trim()).map((line) => JSON.parse(line)) : [];
+
 export function missingTraceTrials(path: string, identity: Pick<Identity, "steps" | "profile">): string[] {
 	const pages = [...new Set(identity.steps.flatMap((step: Step) => step.pages))];
 	const conds = [...new Set(identity.steps.flatMap((step: Step) => step.conds))];
@@ -60,6 +61,7 @@ export function readValidatedRun(root: string, identity: Pick<Identity, "steps" 
 	}
 	return groups;
 }
+
 const median = (data: number[]) => {
 	const m = (data.length - 1) / 2;
 	return (data[Math.floor(m)] + data[Math.ceil(m)]) / 2;
@@ -91,12 +93,14 @@ const metricLabels: Record<string, string> = {
 	"idle-browser-cpu": "放置中にブラウザ全体が処理に使った時間（ms）",
 	"idle-extension-cpu": "放置中に拡張用のレンダラープロセスが処理に使った時間（ms）",
 };
+
 function processMetric(buckets: Record<string, ProcBucket> | null | undefined, field: "cpu_ms" | "uss_kb", extensionOnly = false): number | null {
 	if (!buckets || !Object.keys(buckets).length) return null;
 	const parts: Array<ProcBucket | undefined> = extensionOnly ? [buckets.extension] : Object.values(buckets);
 	const values = parts.map((part) => part?.[field]);
 	return values.every(Number.isFinite) ? (values as number[]).reduce((sum, value) => sum + value, 0) : null;
 }
+
 function metricValue(row: TrialRow, mode: string): number | null | undefined {
 	if (mode === "memory") return (row.afterGc as Metrics).JSHeapUsedSize / 1048576;
 	if (mode === "hover") return row.hoverMs;
@@ -192,13 +196,17 @@ export function writeSummary(root: string, identity: Identity, conditions: Condi
 			const data = (trials.map((row) => valueOf(row, mode)).filter(Number.isFinite) as number[]).sort((a, b) => a - b);
 			const scripts = [...new Set(trials.flatMap((row) => row.ran ?? []))].sort();
 			const checks = Object.keys(trials[0]?.offline ?? {});
-			return {cond, median: data.length ? median(data) : null, min: data[0] ?? null, max: data.at(-1) ?? null,
+			return {
+				cond, median: data.length ? median(data) : null, min: data[0] ?? null, max: data.at(-1) ?? null,
 				runs: trials.length, ...((equivalent || regression) && {observations: data.length}), ...(equivalent && {scripts}),
-				...(checks.length && {checks: Object.fromEntries(checks.map((name) => [name, trials.filter((row) => row.offline?.[name]).length]))})};
+				...(checks.length && {checks: Object.fromEntries(checks.map((name) => [name, trials.filter((row) => row.offline?.[name]).length]))})
+			};
 		});
 		const baseline = (stats.find((row) => row.cond === "A") as {median: number | null}).median;
-		return stats.map((row) => ({page, mode, ...(detail && {throttle: step.throttle}), ...row,
-			overhead: row.median === null || baseline === null ? null : row.median - baseline}));
+		return stats.map((row) => ({
+			page, mode, ...(detail && {throttle: step.throttle}), ...row,
+			overhead: row.median === null || baseline === null ? null : row.median - baseline
+		}));
 	})));
 	writeFileSync(join(root, "summary.json"), JSON.stringify(summary, null, "\t") + "\n");
 	const format = (value: number | null) => value === null ? "—" : value.toFixed(2);
@@ -206,7 +214,7 @@ export function writeSummary(root: string, identity: Identity, conditions: Condi
 		const lines = [
 			"# CP Toolkit の性能計測", "",
 			"対象コミット `" + identity.ref + "`。" + (identity.before ? "前の版のコミット `" + identity.before + "`。" : "")
-				+ "検証済み " + identity.trials + " 試行。", "",
+			+ "検証済み " + identity.trials + " 試行。", "",
 			"各値は観測した中央値、括弧内は最小値と最大値です。— は有効な値を観測できなかった条件を示します。",
 			"時間・メモリの表では、全機能を有効にした現行版の CP Toolkit の値が個別スクリプトより小さかった箇所を太字にしています。",
 			"起動時の処理時間はページが処理に使った時間です。読み込み完了までの時間には待ち時間も含まれます。",

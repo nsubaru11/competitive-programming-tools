@@ -44,10 +44,9 @@ function parseSubmissionPage(html: string): SubmissionPage {
 /** コンテスト後の提出も含めるため、得点のページではなく自分の提出一覧を全ページ読む。 */
 async function loadStatuses(site: HttpClient, contestId: string): Promise<TaskStatuses> {
 	const accepted = new Map<string, boolean>();
-	let lastPage = 1;
 	let complete = true;
 	// 通信が重ならないよう、ページは順に取得する
-	for (let page = 1; page <= lastPage; page++) {
+	for (let page = 1, lastPage = 1; page <= lastPage; page++) {
 		const response = await site.send({url: `/contests/${contestId}/submissions/me?page=${page}`});
 		if (response.status !== 200) {
 			complete = false;

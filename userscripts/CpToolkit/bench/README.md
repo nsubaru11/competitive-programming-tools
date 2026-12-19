@@ -65,10 +65,10 @@ bash run.sh --profile equivalent --pages offline-active,offline-standings,offlin
 
 [cptoolkit-bench](../../../.github/workflows/cptoolkit-bench.yml) は、配布物、計測コード、関連設定の変更時に型検査と集計のテストを実行します。PR と版のブランチ以外への push ではここまでです。性能を比べるときは、同じランナーでスクリプトなし・変更前・変更後の CPU とメモリを測ります。
 
-| 実行方法 | ページ | 各条件の回数 | 用途 |
-|---|---|---:|---|
-| `cp-toolkit/<版>` で対象ファイルを変更して push | top、task | 9 | 公開中の版との簡易比較 |
-| 手動実行 | top、contests、task、tessoku | 20 | 変更前後の詳細比較 |
+| 実行方法                                        | ページ                       | 各条件の回数 | 用途                   |
+|-------------------------------------------------|------------------------------|-------------:|------------------------|
+| `cp-toolkit/<版>` で対象ファイルを変更して push | top、task                    |            9 | 公開中の版との簡易比較 |
+| 手動実行                                        | top、contests、task、tessoku |           20 | 変更前後の詳細比較     |
 
 どちらも `regression` を使います。変更前後の配布物と版情報は Git から直接読みます。比較元の Bun の固定版が異なっても、配布物を再ビルドせずに比較できます。[個別スクリプトとの公開評価](../docs/development/performance.md#比較条件)は別に `equivalent-full` で実行します。
 
@@ -95,12 +95,12 @@ gh workflow run cptoolkit-bench.yml --ref cp-toolkit/<版> -f before=<コミッ�
 
 `regression` は CPU とメモリに加え、同じ CPU 計測の記録から次の時間をミリ秒で集計します。
 
-| 指標 | 内容 |
-|---|---|
-| `v8-compile` | ページ全体の V8 のコンパイル時間（`V8CompileDuration`） |
-| `manager-cpu` | CPU プロファイルで Tampermonkey に割り当てた時間 |
-| `toolkit-cpu` | CPU プロファイルで CP Toolkit に割り当てた時間 |
-| `layout` | ページ全体の配置とスタイルの再計算に使った時間（`LayoutDuration` と `RecalcStyleDuration` の合計） |
+| 指標          | 内容                                                                                               |
+|---------------|----------------------------------------------------------------------------------------------------|
+| `v8-compile`  | ページ全体の V8 のコンパイル時間（`V8CompileDuration`）                                            |
+| `manager-cpu` | CPU プロファイルで Tampermonkey に割り当てた時間                                                   |
+| `toolkit-cpu` | CPU プロファイルで CP Toolkit に割り当てた時間                                                     |
+| `layout`      | ページ全体の配置とスタイルの再計算に使った時間（`LayoutDuration` と `RecalcStyleDuration` の合計） |
 
 コンパイルや配置の時間と CPU プロファイルの時間は重なるので、足し合わせません。`summary.json` にページごとの値と有効な試行数を、`totals.json` に変更後と変更前の中央値の差をページごとに合計した値と95%区間を保存します。各ページで同じ巡の条件をまとめて復元抽出します。2回以上測り、全ページと全条件で値がそろった指標だけを合計します。GitHub Actions でも両方のファイルを取得できます。
 

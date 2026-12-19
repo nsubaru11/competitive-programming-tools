@@ -1,8 +1,9 @@
-import crypto from "node:crypto";
+import {isPlainObject} from "@cp-tools/shared";
 import fs from "node:fs";
 import schema from "../../settings.schema.json";
 import defaults from "./defaults.json";
-import {isPlainObject, joinSettingName, validateAgainstSchema} from "./schema";
+import {joinSettingName, validateAgainstSchema} from "./schema";
+import {md5} from "../utils/hash";
 
 /** 常駐する JVM で動かす Java。 */
 type JavaLanguageSettings = {
@@ -131,7 +132,7 @@ export function setSetting(user: UserSettings, keys: readonly string[], value: u
 		if (!isPlainObject(node[key])) node[key] = {};
 		node = node[key] as UserSettings;
 	}
-	node[keys[keys.length - 1]] = value;
+	node[keys.at(-1)!] = value;
 }
 
 /** 入れ子の項目を消す。空になった階層も消す。 */
@@ -219,5 +220,5 @@ export function describeSettings(settings: Settings): Array<{name: string; value
 /** サーバーが起動時に読む項目の要約。起動後に設定が変わったかを、CLI がこの値で調べる。 */
 export function serverSettingsDigest(settings: Settings): string {
 	const {server: {port, extraOrigins}, run, languages} = settings;
-	return crypto.createHash("md5").update(JSON.stringify({port, extraOrigins, run, languages})).digest("hex");
+	return md5(JSON.stringify({port, extraOrigins, run, languages}));
 }

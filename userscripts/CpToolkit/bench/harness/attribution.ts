@@ -82,10 +82,12 @@ export function writeAttribution(root: string, groups: Array<{step: Step; rows: 
 		}
 	}
 	writeFileSync(join(root, "attribution.json"), JSON.stringify({dom, breakdown}, null, "\t") + "\n");
-	const fields: Record<keyof DomNumbers, string> = {elements: "触れた要素数", operations: "要素の取得・読み書きなどの回数",
+	const fields: Record<keyof DomNumbers, string> = {
+		elements: "触れた要素数", operations: "要素の取得・読み書きなどの回数",
 		repeated: "同じ要素への同種の操作の繰り返し", queries: "DOM の検索回数", queryScope: "全件検索の対象範囲の要素数の合計",
 		shared: "複数の機能・スクリプトが触れた要素数", sharedWrites: "複数の機能・スクリプトが書き換えた要素数",
-		forced: "書き換え後に配置を読み取った回数（推定）", observers: "子孫を含む変更監視の登録回数"};
+		forced: "書き換え後に配置を読み取った回数（推定）", observers: "子孫を含む変更監視の登録回数"
+	};
 	const columns = Object.keys(conditions);
 	const lines = ["", "## DOM 操作の回数（計測用シム）", "",
 		"時間を測る試行とは別に、各ページ・各条件で1回計測しました。ユーザースクリプトに帰属できた操作の回数です。",

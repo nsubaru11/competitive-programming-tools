@@ -1,4 +1,4 @@
-import type {LocalRunnerHeaderOption} from "@atcoder-tools/shared";
+import type {LocalRunnerHeaderOption} from "@cp-tools/shared";
 import type {SampleDisplayOptions} from "../sampleJudge";
 import {isHeaderName} from "../../settings/settings";
 import {CliUsageError} from "./Command";

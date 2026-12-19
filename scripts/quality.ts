@@ -80,8 +80,8 @@ function distSize() {
 		if (name) {
 			area = name.endsWith(".css") ? "css"
 				: name.includes("node_modules") ? "libraries"
-				: name.includes("/data/") ? "data"
-				: /CpToolkit\/src\/(\w+)/.exec(name)?.[1] ?? "shared";
+					: name.includes("/data/") ? "data"
+						: /CpToolkit\/src\/(\w+)/.exec(name)?.[1] ?? "shared";
 		}
 		byArea[area] = (byArea[area] ?? 0) + Buffer.byteLength(line) + 1;
 	}

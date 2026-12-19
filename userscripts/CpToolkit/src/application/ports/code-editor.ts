@@ -12,9 +12,12 @@ export interface CodeEditor {
 
 	/** エディタが区別できる言語の種類。 */
 	languageFamily?(): string | null;
+
 	/** 言語の処理系は特定できない場合にも、共通のコメント記法を使えることがある。 */
 	commentFamily?(): string | null;
+
 	identity?(): object | null;
+
 	onLanguageChange?(listener: () => void): void;
 
 	isReadOnly(): boolean;

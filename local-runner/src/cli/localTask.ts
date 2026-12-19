@@ -10,8 +10,7 @@ const CONTEST_SLUG_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 
 /** cwd から上方向に辿り、原則として `src` の親フォルダ名をコンテストIDとして返す。 */
 export function detectContestId(startDir: string): string {
-	let dir = path.resolve(startDir);
-	for (; ;) {
+	for (let dir = path.resolve(startDir); ;) {
 		const name = path.basename(dir);
 		if (name.toLowerCase() === "src") {
 			const candidate = path.basename(path.dirname(dir));

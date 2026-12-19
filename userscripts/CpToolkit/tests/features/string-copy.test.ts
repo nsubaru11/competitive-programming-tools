@@ -112,7 +112,6 @@ describe("stringCopy", () => {
 		expect(write).toHaveBeenCalledTimes(2);
 	});
 
-
 	test("KaTeX の strut に続く単項負号を含めてコピーする", async () => {
 		document.body.innerHTML = `<div id="task-statement"><span class="katex-html">
 			<span class="base"><span class="strut"></span><span id="unary" class="mord">−</span><span id="negative" class="mord">1</span><span class="mord">2</span><span class="mord">3</span></span>

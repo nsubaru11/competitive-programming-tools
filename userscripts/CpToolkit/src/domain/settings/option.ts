@@ -1,4 +1,4 @@
-import {parseStoredObject} from "@atcoder-tools/shared";
+import {parseStoredObject} from "@cp-tools/shared";
 import {readModifierSetting, readShortcutSetting} from "./shortcut";
 
 type OptionBase<T, L extends string> = {

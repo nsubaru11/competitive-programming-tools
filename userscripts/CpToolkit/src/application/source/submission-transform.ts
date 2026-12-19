@@ -6,7 +6,7 @@ import {
 	rewriteDebugFlag,
 	transformJavaForSubmission,
 	unresolvedImports,
-} from "@atcoder-tools/shared";
+} from "@cp-tools/shared";
 import type {JudgeLanguage} from "@domain/execution/result";
 import {LocalRunnerError, type LocalRunnerClient} from "@application/execution/local-runner";
 
@@ -99,10 +99,12 @@ export async function transformSubmission(
 			}
 		} catch (error) {
 			if (!(error instanceof LocalRunnerError && error.status === 0)) {
-				return {sourceCode: code, via: "localRunner", failure: {
-					diagnostics: error instanceof Error ? error.message : String(error), items: [],
-					notify: !(error instanceof LocalRunnerError) || error.notify,
-				}};
+				return {
+					sourceCode: code, via: "localRunner", failure: {
+						diagnostics: error instanceof Error ? error.message : String(error), items: [],
+						notify: !(error instanceof LocalRunnerError) || error.notify,
+					}
+				};
 			}
 		}
 	}

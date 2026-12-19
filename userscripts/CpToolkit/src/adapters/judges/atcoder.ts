@@ -1,5 +1,5 @@
 import {atcoderSampleSelectors} from "@catalog/judges";
-import {atCoderSampleHeading} from "@atcoder-tools/shared";
+import {atCoderSampleHeading} from "@cp-tools/shared";
 import type {JudgeMounts, SampleCase} from "@application/ports/judge-site";
 import type {PageBridge} from "@application/ports/page-bridge";
 import type {HttpClient} from "@application/ports/services";

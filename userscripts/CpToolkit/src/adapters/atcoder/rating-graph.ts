@@ -1,4 +1,4 @@
-import {sleep} from "@atcoder-tools/shared";
+import {sleep} from "@cp-tools/shared";
 import {ratingScale} from "@catalog/tables";
 import {recentCount} from "@domain/rating/history";
 import {tierOf, tierProgress} from "@domain/rating/scale";
@@ -201,8 +201,7 @@ export class CreateJsRatingGraph implements RatingGraph {
 				if (xMax - xMin <= YEAR_SECONDS * years + MARGIN_X * 2) monthStep = years;
 			}
 			const axisLabel = {textAlign: "center", textBaseline: "top"} as const;
-			let isFirst = true;
-			for (let year = START_YEAR; year < 3000; year++) {
+			for (let year = START_YEAR, isFirst = true; year < 3000; year++) {
 				let finished = false;
 				for (let month = 0; month < 12; month += monthStep) {
 					const paddedMonth = String(month + 1).padStart(2, "0");

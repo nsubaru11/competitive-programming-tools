@@ -32,17 +32,21 @@ test("前後比較は同じ巡の CPU 記録から指標別に差と区間を求
 	try {
 		const steps = makePlan("regression", ["top", "task"], 2);
 		const conditions = fake<Conditions>(Object.fromEntries(steps[0].conds.map((cond) => [cond, {label: cond}])));
-		const groups = steps.map((step) => ({step, rows: step.pages.flatMap((page, index) =>
-			step.conds.flatMap((cond, version) => [0, 1].map((iteration) => {
-				const delta = version * (index + 1);
-				const base = 10 * iteration;
-				return {page, cond, iteration,
-					byBucket: {page: base, "(idle)": 50, tampermonkey: base + delta,
-						...(cond !== "A" && {"us:CpToolkit": 2 * delta})},
-					metrics: {V8CompileDuration: (base + 3 * delta) / 1000, LayoutDuration: delta / 1000, RecalcStyleDuration: 0.002},
-					afterGc: {JSHeapUsedSize: delta * 1048576},
-				};
-			}))),
+		const groups = steps.map((step) => ({
+			step, rows: step.pages.flatMap((page, index) =>
+				step.conds.flatMap((cond, version) => [0, 1].map((iteration) => {
+					const delta = version * (index + 1);
+					const base = 10 * iteration;
+					return {
+						page, cond, iteration,
+						byBucket: {
+							page: base, "(idle)": 50, tampermonkey: base + delta,
+							...(cond !== "A" && {"us:CpToolkit": 2 * delta})
+						},
+						metrics: {V8CompileDuration: (base + 3 * delta) / 1000, LayoutDuration: delta / 1000, RecalcStyleDuration: 0.002},
+						afterGc: {JSHeapUsedSize: delta * 1048576},
+					};
+				}))),
 		}));
 		const summarize = () => {
 			writeSummary(root, fake<Identity>({profile: "regression", ref: "new", before: "old", trials: 24}), conditions, fake<Group[]>(groups));
@@ -74,7 +78,8 @@ test("個別構成の集計は処理時間を分け、未完了の読み込み�
 	const root = mkdtempSync(join(tmpdir(), "cpt-bench-summary-"));
 	try {
 		const step = makePlan("equivalent", ["task"], 1)[0];
-		const rows = step.conds.map((cond) => ({cond, page: "task",
+		const rows = step.conds.map((cond) => ({
+			cond, page: "task",
 			byBucket: {page: 12, "(idle)": 190, tampermonkey: 5, "us:test": 3},
 			metrics: {LayoutDuration: 0.002, RecalcStyleDuration: 0.003},
 			page_: {load: cond === "A" ? 0 : cond === "C_all" ? 23 : 27},
@@ -172,8 +177,10 @@ test("オフラインの試行は架空のページに固定し、未再現の�
 	assert.equal(validOfflineRow(row, "cpu", condition), true);
 	assert.equal(validOfflineRow({...row, idleClarResponses: 0}, "idle", condition), false);
 	assert.equal(validOfflineRow({...row, idleClarResponses: 1}, "idle", condition), true);
-	const task = fake<TrialRow>({page: "offline-task", cond: "C_all",
-		offline: {reservation: true, languageButtons: true, sourceComments: false, easyTest: true}});
+	const task = fake<TrialRow>({
+		page: "offline-task", cond: "C_all",
+		offline: {reservation: true, languageButtons: true, sourceComments: false, easyTest: true}
+	});
 	assert.equal(validOfflineRow(task, "cpu", fake<Condition>({features: ["submission-timer", "source-comments"]})), false);
 	assert.equal(validOfflineRow(task, "cpu", fake<Condition>({features: ["submission-timer", "easy-test"]})), true);
 });
@@ -186,8 +193,10 @@ test("個別スクリプトで機能が動かなかった試行は欠測とし�
 			page: "offline-virtual", cond, iteration, afterGc: {JSHeapUsedSize: 1048576},
 			offline: {timer: cond === "C_all" || (cond === "B_independent" && iteration === 0)},
 		})));
-		const conditions = fake<Conditions>({A: {label: "なし"}, B_independent: {label: "個別", features: ["virtual-timer"]},
-			C_all: {label: "統合", features: ["virtual-timer"]}});
+		const conditions = fake<Conditions>({
+			A: {label: "なし"}, B_independent: {label: "個別", features: ["virtual-timer"]},
+			C_all: {label: "統合", features: ["virtual-timer"]}
+		});
 		const summary = writeSummary(root, fake<Identity>({profile: "equivalent", ref: "test", trials: 6}), conditions, [{step, rows: fake<TrialRow[]>(rows)}]) as SummaryRow[];
 		assert.deepEqual(summary.map(({observations}) => observations), [2, 1, 2]);
 		const markdown = readFileSync(join(root, "SUMMARY.md"), "utf8");
@@ -225,8 +234,10 @@ test("拡張のプロセスを採取できない試行は0ではなく欠測に�
 });
 
 test("DOM の操作と書き換えを機能ごとに残す", () => {
-	const trace = {callers: ["CpToolkit/main:1:1", "Other/main:2:2"], calls: [], forced: [],
-		ops: [["1|0|write:append", 3], ["1|0|read:textContent", 1], ["2|1|write:className", 2]]};
+	const trace = {
+		callers: ["CpToolkit/main:1:1", "Other/main:2:2"], calls: [], forced: [],
+		ops: [["1|0|write:append", 3], ["1|0|read:textContent", 1], ["2|1|write:className", 2]]
+	};
 	assert.deepEqual(summarizeDom(fake<DomTrace>(trace), () => "top-links").byOwner,
 		{"top-links": {operations: 4, writes: 3}, Other: {operations: 2, writes: 2}});
 });

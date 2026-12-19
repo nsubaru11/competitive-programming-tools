@@ -61,21 +61,12 @@ export class RunnerSelection {
 		return this.settings.external?.() === false ? this.current.filter(runner => this.allowed(runner.kind)) : this.current;
 	}
 
-	private allowed(kind: string): boolean {
-		return this.settings.external?.() !== false || FALLBACK.some(item => item === kind);
-	}
-
 	get external(): boolean {
 		return this.settings.external?.() !== false;
 	}
 
 	get retry(): boolean {
 		return this.settings.retry?.() !== false;
-	}
-
-	supported(source: string, all = this.ordered()): readonly CodeRunner[] {
-		const supported = all.filter(runner => runner.supports?.(source) !== false);
-		return supported.length ? supported : all;
 	}
 
 	/** 手動で指定した実行環境。候補の読み込みの前後で値が変わらないよう、保存した値と設定だけから決める。 */
@@ -91,14 +82,17 @@ export class RunnerSelection {
 		return saved;
 	}
 
-	/** 手動選択には全候補を残し、自動選択とその再試行だけを言語別設定で絞る。 */
-	private ordered(remaining = this.runners.failureDelays()): readonly CodeRunner[] {
-		const language = this.language();
-		return language ? this.runners.automatic(this.current, this.order(language), remaining) : [];
-	}
-
 	get automatic(): CodeRunner | undefined {
 		return this.supported(this.settings.source?.() ?? "")[0];
+	}
+
+	get stale(): boolean {
+		return this.requested !== this.signature();
+	}
+
+	supported(source: string, all = this.ordered()): readonly CodeRunner[] {
+		const supported = all.filter(runner => runner.supports?.(source) !== false);
+		return supported.length ? supported : all;
 	}
 
 	/** 事前コンパイルする実行環境。選んでいるのが連携サーバーのときだけで、ほかは undefined。 */
@@ -165,6 +159,21 @@ export class RunnerSelection {
 		this.state.set(RUNNER_SELECTION_KEY, next);
 	}
 
+	guard(): () => boolean {
+		const initial = this.requested;
+		return () => initial !== this.signature();
+	}
+
+	private allowed(kind: string): boolean {
+		return this.settings.external?.() !== false || FALLBACK.some(item => item === kind);
+	}
+
+	/** 手動選択には全候補を残し、自動選択とその再試行だけを言語別設定で絞る。 */
+	private ordered(remaining = this.runners.failureDelays()): readonly CodeRunner[] {
+		const language = this.language();
+		return language ? this.runners.automatic(this.current, this.order(language), remaining) : [];
+	}
+
 	private key({id}: JudgeLanguage): string {
 		return `${this.settings.site ?? ""}:${id}`;
 	}
@@ -182,15 +191,6 @@ export class RunnerSelection {
 				this.select(view);
 			});
 		}
-	}
-
-	get stale(): boolean {
-		return this.requested !== this.signature();
-	}
-
-	guard(): () => boolean {
-		const initial = this.requested;
-		return () => initial !== this.signature();
 	}
 
 	private signature(): string | undefined {

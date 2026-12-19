@@ -14,7 +14,12 @@ function report(index: number, status = "AC") {
 test("先頭が遅くても枠を再利用し、先読みを制限して番号順に表示する", async () => {
 	const release = Promise.withResolvers<void>();
 	const started: number[] = [], printed: number[] = [], progress: string[] = [];
-	const terminal = {isTTY: true, columns: 80, write(chunk: unknown) {progress.push(String(chunk)); return true;}};
+	const terminal = {
+		isTTY: true, columns: 80, write(chunk: unknown) {
+			progress.push(String(chunk));
+			return true;
+		}
+	};
 	using log = spyOn(console, "log").mockImplementation(() => {});
 	const done = reportCases([1, 2, 3, 4, 5, 6], 2, async index => {
 		started.push(index);

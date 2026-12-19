@@ -143,11 +143,13 @@ describe("3.0 への移行", () => {
 
 describe("3.6 への移行", () => {
 	test("分ける前の ON/OFF は、3.5 で機能が動いたサイトの値に写し、後から広げたサイトでは既定値にする", () => {
-		const migrated = parseSettings({version: 2, features: {
-			"easy-test": {enabled: true, options: {precompile: false}, sites: {codeforces: {enabled: false}}},
-			"wide-layout": {enabled: false},
-			"local-runner": {options: {url: "http://localhost:9000"}},
-		}});
+		const migrated = parseSettings({
+			version: 2, features: {
+				"easy-test": {enabled: true, options: {precompile: false}, sites: {codeforces: {enabled: false}}},
+				"wide-layout": {enabled: false},
+				"local-runner": {options: {url: "http://localhost:9000"}},
+			}
+		});
 		const easyTest = migrated.features["easy-test"];
 		expect(easyTest?.enabled).toBeUndefined();
 		expect(easyTest?.options).toEqual({precompile: false});

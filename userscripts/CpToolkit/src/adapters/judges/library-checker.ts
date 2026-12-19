@@ -45,19 +45,6 @@ export class LibraryCheckerSite extends SinglePageSite {
 		return editors.find((editor) => editor.getModel() && !editor.getRawOptions?.().readOnly && editor.getDomNode?.()?.closest("form")) ?? null;
 	}
 
-	protected selectedLanguage(): {id: string; label: string} | null {
-		const selected = submitForm()?.querySelector('[role="combobox"]');
-		const id = selected?.parentElement?.querySelector("input")?.value;
-		const label = selected?.textContent?.trim();
-		// 未選択のときは、欄に見出しの文字が出る
-		return id && label ? {id, label} : null;
-	}
-
-	protected viewElements(): readonly unknown[] {
-		const button = submitButton();
-		return button ? [location.pathname, button, ...sampleHeadings()] : [];
-	}
-
 	sourceCode(): string {
 		return this.editor?.getModel()?.getValue() ?? "";
 	}
@@ -72,5 +59,18 @@ export class LibraryCheckerSite extends SinglePageSite {
 
 	async samples(): Promise<readonly SampleCase[]> {
 		return samplesAfter(sampleHeadings(), nextPre);
+	}
+
+	protected selectedLanguage(): {id: string; label: string} | null {
+		const selected = submitForm()?.querySelector('[role="combobox"]');
+		const id = selected?.parentElement?.querySelector("input")?.value;
+		const label = selected?.textContent?.trim();
+		// 未選択のときは、欄に見出しの文字が出る
+		return id && label ? {id, label} : null;
+	}
+
+	protected viewElements(): readonly unknown[] {
+		const button = submitButton();
+		return button ? [location.pathname, button, ...sampleHeadings()] : [];
 	}
 }

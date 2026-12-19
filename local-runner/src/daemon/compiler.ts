@@ -1,7 +1,6 @@
-import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import type {LocalRunnerRunResponse} from "@atcoder-tools/shared";
+import type {LocalRunnerRunResponse} from "@cp-tools/shared";
 import type {CompileEntry} from "../types";
 import * as config from "../config";
 import * as formatter from "../utils/formatter";
@@ -11,6 +10,7 @@ import * as dispatcher from "./dispatcher";
 import {JAVA_ENV, JAVA_PATH, JAVA_VERSION} from "./javaTools";
 import {isProgramId, ProgramCache} from "./programCache";
 import {runCommand} from "./processRunner";
+import {md5} from "../utils/hash";
 
 /** 失敗した結果か、成功してクラスのファイルが残っている結果なら、そのまま使える。 */
 function hasClassFile(entry: CompileEntry): boolean {
@@ -24,7 +24,7 @@ const compileCache = new ProgramCache<CompileEntry>({
 });
 
 function hashCode(sourceCode: string) {
-	const digest = crypto.createHash("md5").update(`java=${JAVA_VERSION}\nencoding=UTF-8\n${sourceCode}`).digest("hex");
+	const digest = md5(`java=${JAVA_VERSION}\nencoding=UTF-8\n${sourceCode}`);
 	return `${sourceCode.length.toString(16)}-${digest}`;
 }
 

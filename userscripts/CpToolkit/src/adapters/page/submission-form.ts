@@ -23,6 +23,7 @@ export function findSubmitButton({submitButtons, labeledSubmit}: SubmissionTarge
 	}
 	return null;
 }
+
 import {problemHeading} from "./problem-heading";
 
 /** Codeforces の提出ページでは、選んだ問題の記号から問題の URL を作る。 */

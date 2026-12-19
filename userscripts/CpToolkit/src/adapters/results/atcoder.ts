@@ -1,4 +1,4 @@
-import {buildAtCoderSubmissionStatusJsonUrl, buildAtCoderSubmissionUrl, safeJsonParse} from "@atcoder-tools/shared";
+import {buildAtCoderSubmissionStatusJsonUrl, buildAtCoderSubmissionUrl, safeJsonParse} from "@cp-tools/shared";
 import {contestIdOf} from "@domain/page/route";
 import {isJudging} from "@domain/submission/status";
 import type {HttpClient} from "@application/ports/services";
