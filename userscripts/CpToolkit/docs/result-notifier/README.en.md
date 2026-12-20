@@ -39,7 +39,7 @@ The same AC and WA notifications in the three designs (the images show replaced 
 | Setting                                                    | Default                |
 |------------------------------------------------------------|------------------------|
 | Use desktop notifications while you are away from the site | On                     |
-| On-page notifications                                      | Use the common setting |
+| Notification position                                      | Use the common setting |
 | Notification size                                          | Use the common setting |
 | Notification design (Badge, Tile, Band)                    | Badge                  |
 

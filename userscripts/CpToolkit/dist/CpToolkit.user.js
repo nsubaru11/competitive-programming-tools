@@ -19,8 +19,7 @@
 // @match          https://m3.codeforces.com/*
 // @match          https://judge.yosupo.jp/*
 // @match          https://paiza.jp/*
-// @match          https://yukicoder.me/problems/*
-// @match          https://yukicoder.me/submissions/*
+// @match          https://yukicoder.me/*
 // @grant          unsafeWindow
 // @grant          GM_getValue
 // @grant          GM_setValue
@@ -3540,6 +3539,25 @@ button:hover {
 }
 `;
 
+	// CpToolkit/src/ui/toast/open-menus.ts
+	var OPEN_MENU = ".open > .dropdown-menu";
+
+	function openMenuRects() {
+		return [...document.querySelectorAll(OPEN_MENU)]
+			.map((menu) => menu.getBoundingClientRect())
+			.filter(({width, height}) => width > 0 && height > 0);
+	}
+
+	function overlaps(a, b) {
+		return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+	}
+
+	function watchMenus(onChange) {
+		const observer = new MutationObserver(onChange);
+		observer.observe(document.body, {attributes: true, attributeFilter: ["class"], subtree: true});
+		return () => observer.disconnect();
+	}
+
 	// CpToolkit/src/ui/toast/sound.ts
 	var audio;
 
@@ -3641,6 +3659,11 @@ button:hover {
 	color: var(--cp-text);
 	cursor: pointer;
 	animation: toast-in 150ms ease-out;
+}
+
+/* サイトのドロップダウンが開いている間は、重なる通知を隠す。隠した通知は、操作もドロップダウンに通る */
+.toast[data-behind] {
+	visibility: hidden;
 }
 
 .toast[data-size="small"] {
@@ -3884,6 +3907,7 @@ button:hover {
 	var regions = new Map();
 	var blockers = new Set();
 	var waiting = [];
+	var stopWatchingMenus = null;
 
 	function configureToasts(next) {
 		configuration = next;
@@ -3908,7 +3932,20 @@ ${verdict_default}`,
 		document.body.append(element);
 		const region = {host: element, list};
 		regions.set(position, region);
+		stopWatchingMenus ??= watchMenus(avoidOpenMenus);
 		return region;
+	}
+
+	function avoidOpenMenus() {
+		const menus = openMenuRects();
+		for (const {list} of regions.values()) {
+			for (const toast of list.querySelectorAll(".toast")) {
+				toast.toggleAttribute(
+					"data-behind",
+					menus.some((menu) => overlaps(menu, toast.getBoundingClientRect())),
+				);
+			}
+		}
 	}
 
 	function syncVisibility({host, list}) {
@@ -4000,6 +4037,7 @@ ${verdict_default}`,
 		region.list.setAttribute("aria-label", configuration.region);
 		region.list.append(toast);
 		syncVisibility(region);
+		avoidOpenMenus();
 		start();
 		if (tone !== "info" && (tone === "success" ? settings.successSound : settings.errorSound)) {
 			playToastSound(tone === "success" ? "success" : "warning");
@@ -6928,10 +6966,10 @@ ${page_button_places_default}`;
 	var yukicoder_default = {
 		id: "yukicoder",
 		name: "yukicoder",
-		matches: ["https://yukicoder.me/problems/*", "https://yukicoder.me/submissions/*"],
+		matches: ["https://yukicoder.me/*"],
 		routes: {
+			page: "^/",
 			problem: "^/problems/",
-			submission: "^/submissions/\\d+",
 		},
 		variables: ["url", "task", "title", "date"],
 		navigationLists: [],
@@ -7011,7 +7049,7 @@ ${page_button_places_default}`;
 		"category.rating": "Results",
 		"category.execution": "Testing and submission tools",
 		"category.notification": "Notifications",
-		"toast.place": "On-page notifications",
+		"toast.place": "Notification position",
 		"toast.inherit": "Use the common setting",
 		"toast.topLeft": "Show at top left",
 		"toast.topRight": "Show at top right",
@@ -7479,7 +7517,7 @@ ${page_button_places_default}`;
 		"category.rating": "成績",
 		"category.execution": "実行・提出の補助",
 		"category.notification": "通知",
-		"toast.place": "画面内の通知",
+		"toast.place": "通知の表示位置",
 		"toast.inherit": "共通の設定に従う",
 		"toast.topLeft": "左上に表示",
 		"toast.topRight": "右上に表示",
@@ -18209,7 +18247,7 @@ ${efficient_layout_default}`);
 		description: "notificationDesign.description",
 		category: "category.submission",
 		defaultEnabled: false,
-		routes: ["codeforces:page", "yukicoder:problem", "yukicoder:submission"],
+		routes: ["codeforces:page", "yukicoder:page"],
 		phase: "ready",
 		options: {...announceOptions, notification: replacedToastPlaceOption},
 		live: true,

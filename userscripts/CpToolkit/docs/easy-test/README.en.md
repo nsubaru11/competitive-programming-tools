@@ -197,7 +197,7 @@ The last code you ran is kept for each task, for the latest 10 tasks by default.
 | Precompile edited code on the linked server             | On                                                         |
 | Number of tasks to keep code for                        | `10`                                                       |
 | Allowed error                                           | `1e-6`                                                     |
-| On-page notifications                                   | Use the common setting                                     |
+| Notification position                                   | Use the common setting                                     |
 
 ## Pages
 

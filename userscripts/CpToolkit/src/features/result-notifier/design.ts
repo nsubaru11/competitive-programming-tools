@@ -10,7 +10,8 @@ export const notificationDesign = defineFeature({
 	category: "category.submission",
 	// サイトがもともと出す通知を変えるので、選んだ人だけに適用する
 	defaultEnabled: false,
-	routes: ["codeforces:page", "yukicoder:problem", "yukicoder:submission"],
+	// yukicoder は、判定が出るまでに別のページへ移っても通知を置き換えられるよう、全ページで動かす
+	routes: ["codeforces:page", "yukicoder:page"],
 	phase: "ready",
 	// 位置を「サイトの通知のまま」にしても、デスクトップ通知は使える
 	options: {...announceOptions, notification: replacedToastPlaceOption},

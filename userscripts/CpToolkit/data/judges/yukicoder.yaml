@@ -2,12 +2,11 @@ id: yukicoder
 name: yukicoder
 
 matches:
-  - https://yukicoder.me/problems/*
-  - https://yukicoder.me/submissions/*
+  - https://yukicoder.me/*
 
 routes:
+  page: '^/'
   problem: '^/problems/'
-  submission: '^/submissions/\d+'
 
 # テンプレートなどで置き換える変数
 variables: [url, task, title, date]

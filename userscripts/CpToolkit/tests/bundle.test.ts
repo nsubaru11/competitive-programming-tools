@@ -77,7 +77,7 @@ describe("配布物", () => {
 
 	test("メタデータに生成した @match と @connect、実行タイミングを含む", () => {
 		const metadata = code.slice(0, code.indexOf("// ==/UserScript=="));
-		for (const pattern of ["https://atcoder.jp/*", "https://yukicoder.me/problems/*", "https://paiza.jp/*"]) {
+		for (const pattern of ["https://atcoder.jp/*", "https://yukicoder.me/*", "https://paiza.jp/*"]) {
 			expect(metadata).toContain(pattern);
 		}
 		expect(metadata).toMatch(/@connect\s+localhost/);

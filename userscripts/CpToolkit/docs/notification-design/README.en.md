@@ -13,7 +13,7 @@
 - The notification appears right away, and the task name, running time and memory are added once they are known. If they cannot be read, what the site's notification said stays. Desktop notifications are sent after the details have been read.
 - Notifications it cannot read, such as announcements, are left as the site shows them.
 - If the site shows the same notification in several tabs, a tab you are not using may send a desktop notification.
-- Setting “On-page notifications” to “Keep the site's notification” leaves the site's notification visible and shows no CP Toolkit notification on the page. The same applies with “Use the common setting” while the common setting is “Do not show”. Desktop notifications have their own setting.
+- Setting “Notification position” to “Keep the site's notification” leaves the site's notification visible and shows no CP Toolkit notification on the page. The same applies with “Use the common setting” while the common setting is “Do not show”. Desktop notifications have their own setting.
 
 ## Notification designs
 
@@ -35,7 +35,7 @@
 | Setting                                                    | Default                |
 |------------------------------------------------------------|------------------------|
 | Use desktop notifications while you are away from the site | On                     |
-| On-page notifications                                      | Use the common setting |
+| Notification position                                      | Use the common setting |
 | Notification size                                          | Use the common setting |
 | Notification design (Badge, Tile, Band)                    | Badge                  |
 
@@ -44,4 +44,4 @@
 ## Pages
 
 - All Codeforces pages
-- Problem and submission pages on yukicoder
+- All yukicoder pages

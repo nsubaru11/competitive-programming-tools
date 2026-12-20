@@ -75,7 +75,7 @@ The header is added by [Templates, header and footer](../source-comments/README.
 | Debug variable to set to false without a linked server     | (empty)                |
 | Package of the Java library that the linked server expands | (empty)                |
 | Fold the outermost blocks and comments after pasting       | Off                    |
-| On-page notifications                                      | Use the common setting |
+| Notification position                                      | Use the common setting |
 
 ## Pages
 

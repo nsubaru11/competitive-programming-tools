@@ -50,7 +50,7 @@ category.contest: Contest
 category.rating: Results
 category.execution: Testing and submission tools
 category.notification: Notifications
-toast.place: On-page notifications
+toast.place: Notification position
 toast.inherit: Use the common setting
 toast.topLeft: Show at top left
 toast.topRight: Show at top right

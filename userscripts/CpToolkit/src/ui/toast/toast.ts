@@ -1,5 +1,6 @@
 import {h} from "@ui/element";
 import themeCss from "@ui/theme.css" with {type: "text"};
+import {openMenuRects, overlaps, watchMenus} from "./open-menus";
 import {playToastSound} from "./sound";
 import toastCss from "./toast.css" with {type: "text"};
 import verdictCss from "./verdict.css" with {type: "text"};
@@ -75,6 +76,7 @@ let configuration = DEFAULT_CONFIGURATION;
 const regions = new Map<ToastPosition, Region>();
 const blockers = new Set<() => boolean>();
 const waiting: ToastEntry[] = [];
+let stopWatchingMenus: (() => void) | null = null;
 
 /** 表示中と待たせている通知、待たせる条件、文言の設定を捨てる。テストで、前のテストの状態を持ち越さないために使う。 */
 export function clearToasts(): void {
@@ -82,6 +84,8 @@ export function clearToasts(): void {
 	regions.clear();
 	blockers.clear();
 	waiting.length = 0;
+	stopWatchingMenus?.();
+	stopWatchingMenus = null;
 	configuration = DEFAULT_CONFIGURATION;
 }
 
@@ -103,7 +107,19 @@ function ensureRegion(position: ToastPosition): Region {
 	document.body.append(element);
 	const region = {host: element, list};
 	regions.set(position, region);
+	stopWatchingMenus ??= watchMenus(avoidOpenMenus);
 	return region;
+}
+
+/** サイトのドロップダウンが開いている間は、重なる通知を隠して、ドロップダウンを前面に見せる。 */
+function avoidOpenMenus(): void {
+	const menus = openMenuRects();
+	for (const {list} of regions.values()) {
+		for (const toast of list.querySelectorAll<HTMLElement>(".toast")) {
+			// 隠す前の位置で測るので、隠した通知も同じ条件で戻る
+			toast.toggleAttribute("data-behind", menus.some((menu) => overlaps(menu, toast.getBoundingClientRect())));
+		}
+	}
 }
 
 /** 通知が1つでもあれば領域を表示し、無くなったら隠す。popover は、表示するまで描画されない。 */
@@ -204,6 +220,7 @@ function present(placed: PlacedToast): (changes: ToastUpdate) => void {
 	region.list.setAttribute("aria-label", configuration.region);
 	region.list.append(toast);
 	syncVisibility(region);
+	avoidOpenMenus();
 	start();
 	if (tone !== "info" && (tone === "success" ? settings.successSound : settings.errorSound)) {
 		void playToastSound(tone === "success" ? "success" : "warning");

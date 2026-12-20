@@ -164,4 +164,30 @@ describe("通知", () => {
 		more!.querySelector("summary")!.click();
 		expect(toasts().length).toBe(1);
 	});
+
+	test("サイトのドロップダウンが開いている間は、重なる通知だけを隠す", async () => {
+		const item = document.createElement("li");
+		const menu = document.createElement("ul");
+		menu.className = "dropdown-menu";
+		menu.getBoundingClientRect = () => new DOMRect(400, 100, 200, 300);
+		item.append(menu);
+		document.body.append(item);
+		showToast(base);
+		showToast({...base, title: "far"});
+		const [near, far] = toasts();
+		near!.getBoundingClientRect = () => new DOMRect(20, 120, 400, 60);
+		far!.getBoundingClientRect = () => new DOMRect(20, 500, 400, 60);
+		item.classList.add("open");
+		await wait();
+		expect([near!.hasAttribute("data-behind"), far!.hasAttribute("data-behind")]).toEqual([true, false]);
+		// 接しているだけなら重ならない
+		near!.getBoundingClientRect = () => new DOMRect(0, 120, 400, 60);
+		item.classList.remove("open");
+		await wait();
+		item.classList.add("open");
+		await wait();
+		expect(near!.hasAttribute("data-behind")).toBe(false);
+		item.classList.remove("open");
+		item.remove();
+	});
 });

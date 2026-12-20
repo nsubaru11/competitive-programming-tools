@@ -17,6 +17,9 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 2026-12-21
 
+- While an AtCoder dropdown is open, on-page notifications that overlap it are now hidden. They used to appear in front of the dropdown and could block its options. They show again when the dropdown closes.
+- The on-page notification setting is now named “Notification position” instead of “On-page notifications”.
+- Submission notification design on yukicoder now works on every page. It used to work only on problem and submission pages, so the site's own notification stayed as it was elsewhere. Tampermonkey may ask you to approve the new yukicoder access when it updates.
 - Easy Test+ now shows a Compiler Explorer added by URL as “ACL supported” in the C++ runner list. It was shown as “Check ACL” before, although the required headers are already sent with the code.
 - In the C++ list, the AtCoder custom test now shows cLay as “ACL supported” and C++ IOI-Style as “No ACL”. Both showed “Check ACL” before.
 - In the C++ list, the linked server and a Judge0 added by URL now show “ACL unknown” instead of “Check ACL”, because ACL support depends on your own server.

@@ -86,6 +86,11 @@ describe("他のサイトのルート", () => {
 		expect(routesOf("https://codeforces.com/blog")).not.toContain("codeforces:problem");
 	});
 
+	test("yukicoder は、問題以外のページにも page のルートで対応する", () => {
+		expect(routesOf("https://yukicoder.me/contests")).toEqual(["yukicoder:page"]);
+		expect(routesOf("https://yukicoder.me/problems/no/1")).toEqual(["yukicoder:page", "yukicoder:problem"]);
+	});
+
 	test("提出補助の対象サイトを判定する", () => {
 		expect(matchPage(judges, "https://paiza.jp/works")?.judge.submission?.editor).toBe("ace");
 		expect(matchPage(judges, "https://judge.yosupo.jp/problem/aplusb")?.judge.submission?.editor).toBe("monaco");

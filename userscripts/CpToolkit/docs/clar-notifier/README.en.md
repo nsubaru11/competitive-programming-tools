@@ -14,7 +14,7 @@
 | Setting                                                   | Default                |
 |-----------------------------------------------------------|------------------------|
 | Use desktop notifications while you are away from AtCoder | On                     |
-| On-page notifications                                     | Use the common setting |
+| Notification position                                     | Use the common setting |
 
 <p><img src="clar-notifier.png" alt="Clarification notification settings"><br><sub>The detailed settings of clarification notifications.</sub></p>
 

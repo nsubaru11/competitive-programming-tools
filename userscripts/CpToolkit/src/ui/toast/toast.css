@@ -60,6 +60,11 @@
 	animation: toast-in 150ms ease-out;
 }
 
+/* サイトのドロップダウンが開いている間は、重なる通知を隠す。隠した通知は、操作もドロップダウンに通る */
+.toast[data-behind] {
+	visibility: hidden;
+}
+
 .toast[data-size="small"] {
 	--toast-width: 360px;
 	--toast-title-size: 14px;

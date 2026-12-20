@@ -31,13 +31,13 @@ Click a number or variable to copy it. For example, click `12800000` in `√(x(1
 | Format for numbers in formulas                      | Decimal           |
 | Format for powers with a base other than 10         | Formula notation  |
 | Suffix for integers outside the signed 32-bit range | Empty             |
-| On-page notifications                               | Do not show       |
+| Notification position                               | Do not show       |
 
 Choose Custom to set the text before and after inline code.
 
 Decimal and grouped formats expand powers of 10 with exponents from −100 to 100. Set the suffix for integers outside the signed 32-bit range to `L` to copy, for example, `10^18` as `1000000000000000000L`.
 
-Enable “On-page notifications” to see what you copied.
+Choose a “Notification position” to see what you copied.
 
 ## Pages
 

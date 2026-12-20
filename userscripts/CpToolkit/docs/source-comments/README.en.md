@@ -109,7 +109,7 @@ They are included in "Back up settings to a file" on the settings screen. "Reset
 |------------------------------------------------------------|------------------------|
 | Where to put the linked server header                      | Above the task header  |
 | Linked server header name (empty for the language default) | (empty)                |
-| On-page notifications                                      | Use the common setting |
+| Notification position                                      | Use the common setting |
 
 ## Pages
 
