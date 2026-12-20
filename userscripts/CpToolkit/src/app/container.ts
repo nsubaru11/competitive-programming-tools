@@ -27,7 +27,6 @@ import {UnsafeWindowPageBridge} from "@adapters/page/page-bridge";
 import {SameOriginHttpClient} from "@adapters/page/same-origin-http-client";
 import {WorkerTicker} from "@adapters/page/worker-ticker";
 import {createEndpointRunner, PublicServerRunnerProvider} from "@adapters/runners/endpoint";
-import {AclProbe} from "@application/execution/acl-probe";
 import {RunnerFailures} from "@application/execution/runner-failures";
 import {AtCoderRunnerProvider} from "@adapters/runners/atcoder-custom-test";
 import {PyodideRunnerProvider} from "@adapters/runners/pyodide";
@@ -148,7 +147,7 @@ export function createServices(
 		localRunner,
 		runners: new RunnerCatalogService(getProviders, runnerCatalog.order, runnerCatalog.maxRetry,
 			(target, language) => createEndpointRunner(http, target, language),
-			family => defaultRunnerOrder(family, page?.judge.id), new RunnerFailures(state), new AclProbe(state)),
+			family => defaultRunnerOrder(family, page?.judge.id), new RunnerFailures(state)),
 		storedOptions: featureId => settings.storedOptions(featureId),
 		judgeSite: getJudgeSite,
 		submissionForm: getSubmissionForm,

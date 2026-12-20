@@ -1,6 +1,6 @@
 import type {MessageKey} from "@catalog/messages";
 import {parseAllowableError, type RunOptions, type RunResult, type TestCase} from "@domain/execution/result";
-import {runnerPolicy} from "@domain/execution/runner-order";
+import {aclSupport, runnerPolicy} from "@domain/execution/runner-order";
 import {option} from "@domain/settings/option";
 import {featureToastPlaceOption} from "@domain/settings/toast-place";
 import type {CodeRunner} from "@application/execution/runner-catalog";
@@ -200,18 +200,10 @@ class EasyTest {
 		const t = this.context.translate;
 		const reason = explicit ? t("easyTest.manual") : skipped ? t("easyTest.skipped") : t("easyTest.preferred");
 		const cpp = this.site.language()?.family === "cpp";
-		const probe = this.context.runners.acl;
-		const support = (runner: CodeRunner) => (cpp ? probe.support(runner.kind, runner.label) : null);
 		const acl = (runner: CodeRunner) => {
-			const value = support(runner);
-			return value ? t(`easyTest.acl.${value}`) : "";
+			const support = cpp ? aclSupport(runner.kind, runner.label) : null;
+			return support ? t(`easyTest.acl.${support}`) : "";
 		};
-		// 対応が分からない実行先は、確認用のコードを実行して調べ、分かったら表示を更新する
-		if (cpp) {
-			for (const runner of [...candidates, ...(automatic ? [automatic] : [])]) {
-				void probe.check(runner).then(known => known && this.selection.select(this.environmentView));
-			}
-		}
 		const options = candidates.filter(item => !item.backgroundList && !(item.resolve && item.kind === "wandbox")).map(item => {
 			const remaining = state.remaining(item);
 			const status = remaining > 0 ? t("easyTest.later").replace("{minutes}", String(Math.ceil(remaining / 60_000)))

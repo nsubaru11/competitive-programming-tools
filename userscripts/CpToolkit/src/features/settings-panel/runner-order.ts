@@ -1,11 +1,11 @@
 import type {Translate} from "@catalog/messages";
 import {defaultRunnerOrder, languageCatalog, runnerCatalog} from "@catalog/tables";
-import {type AclSupport, aclSupport, builtins, type Endpoint, isActive, readRunnerOrders, runnerOrder, type RunnerKey, type RunnerTarget, SERVER_NAMES, targetKey} from "@domain/execution/runner-order";
+import {aclSupport, builtins, type Endpoint, isActive, readRunnerOrders, runnerOrder, type RunnerTarget, SERVER_NAMES, targetKey} from "@domain/execution/runner-order";
 import {browserLanguage, endpointVersion} from "@application/execution/runner-versions";
 import {h} from "@ui/element";
 import {endpointForm} from "./endpoint";
 
-type Targets = {acl?: (key: RunnerKey) => AclSupport | null; check?: (target: Endpoint, family: string) => Promise<string | undefined>; latest?: () => unknown; url?: string; host: string; enabled: boolean; judge: string | null; site?: string | null};
+type Targets = {check?: (target: Endpoint, family: string) => Promise<string | undefined>; latest?: () => unknown; url?: string; host: string; enabled: boolean; judge: string | null; site?: string | null};
 
 export function createRunnerOrder(value: unknown, translate: Translate, commit: (value: string) => void, targets: Targets): HTMLElement {
 	let orders = readRunnerOrders(value) ?? {};
@@ -188,7 +188,7 @@ export function createRunnerOrder(value: unknown, translate: Translate, commit: 
 			const detail = typeof kind !== "string" ? (kind.api === "local" ? translate("easyTest.addedServer") : kind.url)
 				: kind === "local" ? translate("easyTest.linkedServer") : kind === "judge" ? translate("easyTest.customTest")
 					: kind === "browser" ? translate("easyTest.onDevice") : translate("easyTest.external");
-			const acl = key === "cpp" ? (targets.acl ?? aclSupport)(targetKey(kind)) : null;
+			const acl = key === "cpp" ? aclSupport(targetKey(kind)) : null;
 			const info = h("div", {}, h("strong", {textContent: name}),
 				h("small", {textContent: [versionOf(kind, key), detail, acl && translate(`easyTest.acl.${acl}`)].filter(Boolean).join(" · ")}));
 			if (typeof kind !== "string") {

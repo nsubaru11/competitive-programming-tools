@@ -13,7 +13,3 @@ export function aclPaths(source: string): string[] {
 export function usesBoost(source: string): boolean {
 	return BOOST_INCLUDE.test(source);
 }
-
-/** 実行環境が ACL を使えるかを確かめる固定のコード。利用者のコードは送らない。 */
-export const ACL_PROBE_SOURCE = "#include <atcoder/modint>\n#include <iostream>\nint main() {\n\tstd::cout << (atcoder::modint998244353(2) * 3).val() << '\\n';\n}\n";
-export const ACL_PROBE_OUTPUT = "6";

@@ -1,6 +1,6 @@
 import {usesAcl} from "@domain/execution/cpp-libraries";
 import type {RunnerKind} from "@catalog/tables";
-import {type Builtin, type Endpoint, type RunnerTarget, targetKey} from "@domain/execution/runner-order";
+import {aclSupport, type Builtin, type Endpoint, type RunnerTarget, targetKey} from "@domain/execution/runner-order";
 import {labelDistance} from "@domain/execution/language";
 import {
 	type JudgeLanguage,
@@ -9,7 +9,6 @@ import {
 	type RunResult,
 	type TestCase
 } from "@domain/execution/result";
-import {AclProbe} from "./acl-probe";
 import {cannotRetry, RunnerQueue, SampleBatch} from "./sample-batch";
 import {RunnerFailures} from "./runner-failures";
 
@@ -79,8 +78,6 @@ export class RunnerCatalogService {
 	private readonly defaults: (family: string | null) => readonly RunnerTarget[];
 	/** 内部エラーになった実行先。自動選択では後ろに回す。 */
 	private readonly failures: RunnerFailures;
-	/** サーバーの構成で決まる ACL の対応を、確認用のコードで調べた結果。 */
-	readonly acl: AclProbe;
 
 	constructor(
 		providers: () => readonly RunnerProvider[],
@@ -89,7 +86,6 @@ export class RunnerCatalogService {
 		createEndpoint?: EndpointFactory,
 		defaults: (family: string | null) => readonly RunnerTarget[] = () => order,
 		failures = new RunnerFailures(),
-		acl = new AclProbe(),
 	) {
 		this.providers = providers;
 		this.order = order;
@@ -97,7 +93,6 @@ export class RunnerCatalogService {
 		this.createEndpoint = createEndpoint;
 		this.defaults = defaults;
 		this.failures = failures;
-		this.acl = acl;
 	}
 
 	/** 言語ごとの設定が無いときの優先順。 */
@@ -216,8 +211,7 @@ export class RunnerCatalogService {
 			} catch (error) {
 				result = {status: "IE", input: testCase.input, error: String(error)};
 			}
-			this.acl.observe(runner.kind, sourceCode, result);
-			const missingAcl = result.status === "CE" && this.acl.support(runner.kind) === "unsupported"
+			const missingAcl = result.status === "CE" && aclSupport(runner.kind) === "unsupported"
 				&& usesAcl(sourceCode);
 			result = {...result, runnerLabel: label, switched: runner.id !== firstRunnerId, ...(missingAcl && {aclUnsupported: true})};
 			if (options.cancelled?.()) return {status: "CANCEL", input: testCase.input};
