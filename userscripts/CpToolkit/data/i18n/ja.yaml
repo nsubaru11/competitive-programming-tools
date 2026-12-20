@@ -449,7 +449,7 @@ easyTest.noSamples: サンプルが見つかりませんでした。テストと
 easyTest.noSource: ソースコードが空なので、実行していません。
 easyTest.acl.supported: "ACL 対応"
 easyTest.acl.unsupported: "ACL 非対応"
-easyTest.acl.unknown: "ACL 要確認"
+easyTest.acl.unknown: "ACL 不明"
 easyTest.aclError: "この実行環境は AtCoder Library（ACL）に対応していません。実行環境の一覧から「ACL 対応」の環境を選び直してください。"
 easyTest.noDiagnostic: "コンパイルに失敗しました。実行先から診断メッセージが返りませんでした。"
 easyTest.internalError: 実行環境でエラーが起きたので、コードを実行できませんでした。少し待ってやり直すか、実行環境を選び直してください。

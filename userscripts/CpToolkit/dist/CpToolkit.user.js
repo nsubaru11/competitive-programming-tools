@@ -2,7 +2,7 @@
 // @name           CP Toolkit
 // @name:en        CP Toolkit
 // @namespace      https://github.com/nsubaru11
-// @version        3.6.3
+// @version        3.7.0
 // @description    入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
 // @description:en 34 individually configurable features for competitive programming, primarily on AtCoder, including side-by-side samples, verdict notifications and a Tasks dropdown.
 // @description:ja 入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
@@ -4329,6 +4329,7 @@ ${css}`,
 
 	function aclSupport(kind, label) {
 		if (kind === "godbolt" || kind === "wandbox" || kind.startsWith("url:godbolt:")) return "supported";
+		if (kind === "local" || kind.startsWith("url:local:")) return null;
 		if (kind === "judge" && (!label || /^C\+\+\d+\b/.test(label))) return "supported";
 		if (kind === "judge0" || kind === "paiza") return "unsupported";
 		return "unknown";
@@ -5064,16 +5065,13 @@ ${css}`,
 									: kind === "browser"
 										? translate("easyTest.onDevice")
 										: translate("easyTest.external");
+					const acl = key === "cpp" ? (targets.acl ?? aclSupport)(targetKey(kind)) : null;
 					const info = h(
 						"div",
 						{},
 						h("strong", {textContent: name}),
 						h("small", {
-							textContent: [
-								versionOf(kind, key),
-								detail,
-								key === "cpp" && translate(`easyTest.acl.${aclSupport(targetKey(kind))}`),
-							]
+							textContent: [versionOf(kind, key), detail, acl && translate(`easyTest.acl.${acl}`)]
 								.filter(Boolean)
 								.join(" · "),
 						}),
@@ -5652,7 +5650,7 @@ dialog {
 			translate,
 			(value) => settings.setOption(feature.id, "runnerOrder", value),
 			{
-				...(runners && {check: runners.checkEndpoint.bind(runners)}),
+				...(runners && {check: runners.checkEndpoint.bind(runners), acl: (key) => runners.acl.support(key)}),
 				latest,
 				url: String(url),
 				host: URL.canParse(String(url)) ? new URL(String(url)).host : translate("settings.invalidValue"),
@@ -7408,7 +7406,7 @@ ${page_button_places_default}`;
 		"easyTest.noSource": "The source code is empty, so nothing was run.",
 		"easyTest.acl.supported": "ACL supported",
 		"easyTest.acl.unsupported": "No ACL",
-		"easyTest.acl.unknown": "Check ACL",
+		"easyTest.acl.unknown": "ACL unknown",
 		"easyTest.aclError":
 			"This runner does not support AtCoder Library (ACL). Choose a runner marked “ACL supported”.",
 		"easyTest.noDiagnostic": "Compilation failed. The runner returned no diagnostic message.",
@@ -7865,7 +7863,7 @@ ${page_button_places_default}`;
 		"easyTest.noSource": "ソースコードが空なので、実行していません。",
 		"easyTest.acl.supported": "ACL 対応",
 		"easyTest.acl.unsupported": "ACL 非対応",
-		"easyTest.acl.unknown": "ACL 要確認",
+		"easyTest.acl.unknown": "ACL 不明",
 		"easyTest.aclError":
 			"この実行環境は AtCoder Library（ACL）に対応していません。実行環境の一覧から「ACL 対応」の環境を選び直してください。",
 		"easyTest.noDiagnostic": "コンパイルに失敗しました。実行先から診断メッセージが返りませんでした。",
@@ -8279,6 +8277,14 @@ ${reason}`
 		return BOOST_INCLUDE.test(source);
 	}
 
+	var ACL_PROBE_SOURCE = `#include <atcoder/modint>
+#include <iostream>
+int main() {
+	std::cout << (atcoder::modint998244353(2) * 3).val() << '\\n';
+}
+`;
+	var ACL_PROBE_OUTPUT = "6";
+
 	// CpToolkit/src/domain/execution/result.ts
 	function parseAllowableError(text) {
 		if (!/^\s*(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?\s*$/.test(text)) return null;
@@ -8291,6 +8297,53 @@ ${reason}`
 		if (result.status !== "OK") return {...result, expectedOutput: expected};
 		const judged = evaluateEasyTestOutput({status: result.status, output: result.output ?? ""}, expected, options);
 		return {...result, ...judged};
+	}
+
+	// CpToolkit/src/application/execution/acl-probe.ts
+	var STORE_KEY = "easy-test:acl-probe";
+	var DAY_MS2 = 24 * 60 * 60 * 1000;
+	var PROBED = "url:judge0:";
+	var isEntries = isRecordOf(isObjectOf({supported: isBoolean, checkedAt: isNumber}));
+
+	class AclProbe {
+		state;
+		memory = {};
+		attempted = new Set();
+
+		constructor(state) {
+			this.state = state;
+		}
+
+		support(kind, label) {
+			const fixed = aclSupport(kind, label);
+			if (fixed !== "unknown") return fixed;
+			const entry = this.entries()[kind];
+			if (!entry || Date.now() - entry.checkedAt >= DAY_MS2) return "unknown";
+			return entry.supported ? "supported" : "unsupported";
+		}
+
+		async check(runner) {
+			const {kind} = runner;
+			if (!kind.startsWith(PROBED) || this.support(kind) !== "unknown" || this.attempted.has(kind)) return false;
+			this.attempted.add(kind);
+			let supported;
+			try {
+				const result = await runner.run(ACL_PROBE_SOURCE, "", {});
+				if (result.status === "OK" && result.output?.trim() === ACL_PROBE_OUTPUT) supported = true;
+				else if (result.status === "CE" && /atcoder/i.test(result.error ?? "")) supported = false;
+				else return false;
+			} catch {
+				return false;
+			}
+			const next = {...this.entries(), [kind]: {supported, checkedAt: Date.now()}};
+			this.memory = next;
+			this.state?.set(STORE_KEY, next);
+			return true;
+		}
+
+		entries() {
+			return this.state ? readStored(this.state, STORE_KEY, isEntries, {}) : this.memory;
+		}
 	}
 
 	// CpToolkit/src/application/execution/sample-batch.ts
@@ -8462,6 +8515,7 @@ ${reason}`
 		createEndpoint;
 		defaults;
 		failures;
+		acl;
 
 		constructor(
 			providers,
@@ -8470,6 +8524,7 @@ ${reason}`
 			createEndpoint,
 			defaults = () => order,
 			failures = new RunnerFailures(),
+			acl = new AclProbe(),
 		) {
 			this.providers = providers;
 			this.order = order;
@@ -8477,6 +8532,7 @@ ${reason}`
 			this.createEndpoint = createEndpoint;
 			this.defaults = defaults;
 			this.failures = failures;
+			this.acl = acl;
 		}
 
 		defaultOrder({family}) {
@@ -8614,7 +8670,7 @@ ${reason}`
 					result = {status: "IE", input: testCase.input, error: String(error)};
 				}
 				const missingAcl =
-					result.status === "CE" && aclSupport(runner.kind) === "unsupported" && usesAcl(sourceCode);
+					result.status === "CE" && this.acl.support(runner.kind) === "unsupported" && usesAcl(sourceCode);
 				result = {
 					...result,
 					runnerLabel: label,
@@ -14348,6 +14404,7 @@ ${inner}
 				(target, language) => createEndpointRunner(http, target, language),
 				(family) => defaultRunnerOrder(family, page?.judge.id),
 				new RunnerFailures(state),
+				new AclProbe(state),
 			),
 			storedOptions: (featureId) => settings.storedOptions(featureId),
 			judgeSite: getJudgeSite,
@@ -16326,7 +16383,17 @@ ${tooltip_default}`,
 			const t = this.context.translate;
 			const reason = explicit ? t("easyTest.manual") : skipped ? t("easyTest.skipped") : t("easyTest.preferred");
 			const cpp = this.site.language()?.family === "cpp";
-			const acl = (runner) => (cpp ? t(`easyTest.acl.${aclSupport(runner.kind, runner.label)}`) : "");
+			const probe = this.context.runners.acl;
+			const support = (runner) => (cpp ? probe.support(runner.kind, runner.label) : null);
+			const acl = (runner) => {
+				const value = support(runner);
+				return value ? t(`easyTest.acl.${value}`) : "";
+			};
+			if (cpp) {
+				for (const runner of [...candidates, ...(automatic ? [automatic] : [])]) {
+					probe.check(runner).then((known) => known && this.selection.select(this.environmentView));
+				}
+			}
 			const options = candidates
 				.filter((item) => !item.backgroundList && !(item.resolve && item.kind === "wandbox"))
 				.map((item) => {

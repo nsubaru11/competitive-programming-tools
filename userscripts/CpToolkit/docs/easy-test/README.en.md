@@ -136,7 +136,7 @@ The default order puts runners with the same or a newer version than the judge f
 - TypeScript in the browser is not type-checked, so type errors do not produce `CE`.
 - Printing arrays or objects directly with `console.log` may look different from Node.js.
 - ruby.wasm computes more slowly than Ruby on AtCoder.
-- The C++ runner list and priority settings show AtCoder Library (ACL) support. “Check ACL” means support depends on the server's implementation: a linked server or an added Judge0 URL. Compiler Explorer (including added URLs) and Wandbox receive the required headers.
+- The C++ runner list and priority settings show AtCoder Library (ACL) support. Compiler Explorer (including added URLs) and Wandbox receive the required headers. Support of a Judge0 added by URL depends on the server, so a fixed test program that uses ACL runs once when the runner appears in the C++ list, and the result is kept for 24 hours. Until it is known, the list shows “ACL unknown”. The linked server shows no ACL status.
 - “Automatic” prefers compatible runners for code using ACL. If only Judge0 or PaizaIO is available, you can still run the code. A compile error (CE) does not trigger a switch. Check standard error and choose a different runner if needed.
 - With “Automatic”, C++ that uses Boost runs on the AtCoder custom test or the linked server. On sites where neither is available, it may fail to compile.
 - A runner you chose manually is not replaced when it lacks a library; the compile error is shown. Servers you added are assumed to have the libraries.
@@ -159,7 +159,7 @@ Runners in the priority list receive code and input during execution and retries
 
 Custom servers use the [Local Runner protocol](../local-runner/README.en.md). Easy Test+ selects a matching compiler from `list` and executes with `run`. For self-hosted Judge0 and Compiler Explorer, include the compiler in the URL, such as `https://example.org/languages/91` or `https://example.org/api/compiler/g152/compile`, respectively.
 
-Servers you added that answer `list` are contacted when loading the runner list or when needed. Easy Test+ contacts Judge0 and Compiler Explorer URLs only when code runs. Added URLs are never used for precompilation. Wandbox saves Java as `prog.java`, so the copy sent there omits `public` on top-level types. The editor and submission source stay unchanged.
+Servers you added that answer `list` are contacted when loading the runner list or when needed. Easy Test+ contacts Judge0 and Compiler Explorer URLs when code runs. For an added Judge0 it also sends the fixed ACL test program. Added URLs are never used for precompilation. Wandbox saves Java as `prog.java`, so the copy sent there omits `public` on top-level types. The editor and submission source stay unchanged.
 
 The configured server appears as a host and port, such as `localhost:8080`. AtCoder custom tests appear only on AtCoder. Pyodide, Browser and ruby.wasm run on this device. Text treats the source as literal output.
 

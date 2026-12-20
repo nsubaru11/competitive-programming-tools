@@ -13,11 +13,13 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 ## 3.x
 
-### 3.6.3
+### 3.7.0
 
 2026-12-21
 
-- Easy Test+ now shows a Compiler Explorer added by URL as “ACL supported” in the C++ runner list. It was shown as “Check ACL” before, although the required headers are already sent with the code.
+- Easy Test+ now checks AtCoder Library (ACL) support of a Judge0 added by URL by running a fixed test program. It runs once when the runner appears in the C++ list, and the result is kept for 24 hours. Until it is known, the list shows “ACL unknown”. Only the fixed program is sent, never the code in the editor.
+- Easy Test+ now shows a Compiler Explorer added by URL as “ACL supported” in the C++ list. It was shown as “Check ACL” before, although the required headers are already sent with the code.
+- The linked server no longer shows an ACL status.
 
 ### 3.6.2
 

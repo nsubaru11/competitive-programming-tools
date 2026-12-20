@@ -1,5 +1,5 @@
 import type {RunnerCatalogService} from "@application/execution/runner-catalog";
-import {storedOrderValue} from "@domain/execution/runner-order";
+import {type RunnerKey, storedOrderValue} from "@domain/execution/runner-order";
 import {isOptionOnSite, normalizeOptions} from "@domain/settings/option";
 import {localRunnerSettings as localRunner} from "@domain/settings/local-runner";
 import {createModal} from "@ui/dialog/modal";
@@ -21,7 +21,7 @@ export function openEasyTestSettings(params: FeatureRowParams, siteName: string,
 	const {url} = normalizeOptions(localRunner.options, settings.storedOptions(localRunner.id));
 	const latest = () => storedOrderValue(settings.storedOptions(feature.id));
 	const editor = createRunnerOrder(latest(), translate, value => settings.setOption(feature.id, "runnerOrder", value), {
-		...(runners && {check: runners.checkEndpoint.bind(runners)}),
+		...(runners && {check: runners.checkEndpoint.bind(runners), acl: (key: RunnerKey) => runners.acl.support(key)}),
 		latest, url: String(url),
 		host: URL.canParse(String(url)) ? new URL(String(url)).host : translate("settings.invalidValue"),
 		enabled: settings.isEnabled(localRunner.id, localRunner.defaultEnabled),
