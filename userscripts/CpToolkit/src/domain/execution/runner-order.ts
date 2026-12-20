@@ -19,9 +19,12 @@ export type RunnerKey = Builtin | `url:${string}`;
 /** 保存した指定がすべて読めないときに使う。外したかもしれない外部サービスには送らない。 */
 export const FALLBACK: readonly RunnerTarget[] = ["local", "judge", "browser"];
 
-/** C++ の ACL 対応。利用者のサーバーや特殊な処理系の構成は推測しない。 */
+/**
+ * C++ の ACL 対応。サーバーの実装で決まる環境は推測しない。
+ * Compiler Explorer の API には、サーバーによらず使うヘッダーを添えて送るので、追加した URL でも対応にする。
+ */
 export function aclSupport(kind: RunnerKey, label?: string): "supported" | "unsupported" | "unknown" {
-	if (kind === "godbolt" || kind === "wandbox") return "supported";
+	if (kind === "godbolt" || kind === "wandbox" || kind.startsWith("url:godbolt:")) return "supported";
 	if (kind === "judge" && (!label || /^C\+\+\d+\b/.test(label))) return "supported";
 	if (kind === "judge0" || kind === "paiza") return "unsupported";
 	return "unknown";

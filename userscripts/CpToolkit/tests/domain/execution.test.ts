@@ -1,4 +1,4 @@
-import {readRunnerOrders, runnerOrder} from "@domain/execution/runner-order";
+import {aclSupport, readRunnerOrders, runnerOrder} from "@domain/execution/runner-order";
 import {describe, expect, test} from "bun:test";
 import {languageCatalog} from "@catalog/tables";
 import {isLanguageOption, labelDistance, resolveFamily} from "@domain/execution/language";
@@ -116,4 +116,20 @@ test("言語ごとに読み、誤った指定があっても、ほかの言語�
 		expect(readRunnerOrders(JSON.stringify({java: [{api: "local", url, compiler: ""}]}))!.java).toEqual(["local", "judge", "browser"]);
 	}
 	expect(readRunnerOrders('{"":["judge"],"java":["paiza"]}')).toEqual({java: ["paiza"]});
+});
+
+describe("ACL の対応状況", () => {
+	test("Compiler Explorer は、追加した URL でもヘッダーを添えて送るので対応になる", () => {
+		expect(aclSupport("godbolt")).toBe("supported");
+		expect(aclSupport("wandbox")).toBe("supported");
+		expect(aclSupport("url:godbolt:g152:https://example.org")).toBe("supported");
+	});
+
+	test("Judge0 と PaizaIO は非対応、サーバーの実装で決まる環境は要確認になる", () => {
+		expect(aclSupport("judge0")).toBe("unsupported");
+		expect(aclSupport("paiza")).toBe("unsupported");
+		expect(aclSupport("url:judge0:91:https://example.org")).toBe("unknown");
+		expect(aclSupport("url:local::https://example.org")).toBe("unknown");
+		expect(aclSupport("local")).toBe("unknown");
+	});
 });

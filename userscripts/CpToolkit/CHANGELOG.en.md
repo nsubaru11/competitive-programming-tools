@@ -13,6 +13,12 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 ## 3.x
 
+### 3.6.3
+
+2026-12-21
+
+- Easy Test+ now shows a Compiler Explorer added by URL as “ACL supported” in the C++ runner list. It was shown as “Check ACL” before, although the required headers are already sent with the code.
+
 ### 3.6.2
 
 2026-12-19

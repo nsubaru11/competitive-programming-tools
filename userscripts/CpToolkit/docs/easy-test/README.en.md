@@ -136,7 +136,7 @@ The default order puts runners with the same or a newer version than the judge f
 - TypeScript in the browser is not type-checked, so type errors do not produce `CE`.
 - Printing arrays or objects directly with `console.log` may look different from Node.js.
 - ruby.wasm computes more slowly than Ruby on AtCoder.
-- The C++ runner list and priority settings show AtCoder Library (ACL) support. “Check ACL” means the configuration is unknown, for example on a linked server or an added URL. Compiler Explorer and Wandbox receive the required headers.
+- The C++ runner list and priority settings show AtCoder Library (ACL) support. “Check ACL” means support depends on the server's implementation: a linked server or an added Judge0 URL. Compiler Explorer (including added URLs) and Wandbox receive the required headers.
 - “Automatic” prefers compatible runners for code using ACL. If only Judge0 or PaizaIO is available, you can still run the code. A compile error (CE) does not trigger a switch. Check standard error and choose a different runner if needed.
 - With “Automatic”, C++ that uses Boost runs on the AtCoder custom test or the linked server. On sites where neither is available, it may fail to compile.
 - A runner you chose manually is not replaced when it lacks a library; the compile error is shown. Servers you added are assumed to have the libraries.
