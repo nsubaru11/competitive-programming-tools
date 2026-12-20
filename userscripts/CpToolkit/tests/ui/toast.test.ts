@@ -165,29 +165,37 @@ describe("通知", () => {
 		expect(toasts().length).toBe(1);
 	});
 
-	test("サイトのドロップダウンが開いている間は、重なる通知だけを隠す", async () => {
+	test("サイトのドロップダウンが開いている間は、重なる通知の領域を最前面の層から戻して、ドロップダウンの後ろに回す", async () => {
+		const proto = HTMLElement.prototype as {showPopover?: (() => void) | undefined; hidePopover?: (() => void) | undefined};
+		const original = {show: proto.showPopover, hide: proto.hidePopover};
+		proto.showPopover = () => undefined;
+		proto.hidePopover = () => undefined;
 		const item = document.createElement("li");
 		const menu = document.createElement("ul");
 		menu.className = "dropdown-menu";
 		menu.getBoundingClientRect = () => new DOMRect(400, 100, 200, 300);
 		item.append(menu);
 		document.body.append(item);
-		showToast(base);
-		showToast({...base, title: "far"});
-		const [near, far] = toasts();
-		near!.getBoundingClientRect = () => new DOMRect(20, 120, 400, 60);
-		far!.getBoundingClientRect = () => new DOMRect(20, 500, 400, 60);
-		item.classList.add("open");
-		await wait();
-		expect([near!.hasAttribute("data-behind"), far!.hasAttribute("data-behind")]).toEqual([true, false]);
-		// 接しているだけなら重ならない
-		near!.getBoundingClientRect = () => new DOMRect(0, 120, 400, 60);
-		item.classList.remove("open");
-		await wait();
-		item.classList.add("open");
-		await wait();
-		expect(near!.hasAttribute("data-behind")).toBe(false);
-		item.classList.remove("open");
-		item.remove();
+		try {
+			showToast(base);
+			const host = document.body.querySelector<HTMLElement>("[data-position]")!;
+			const [toast] = toasts();
+			toast!.getBoundingClientRect = () => new DOMRect(20, 120, 400, 60);
+			item.classList.add("open");
+			await wait();
+			expect([host.hasAttribute("data-behind"), host.hasAttribute("popover")]).toEqual([true, false]);
+			item.classList.remove("open");
+			await wait();
+			expect([host.hasAttribute("data-behind"), host.getAttribute("popover")]).toEqual([false, "manual"]);
+			// 接しているだけなら重ならない
+			toast!.getBoundingClientRect = () => new DOMRect(0, 120, 400, 60);
+			item.classList.add("open");
+			await wait();
+			expect(host.hasAttribute("data-behind")).toBe(false);
+		} finally {
+			proto.showPopover = original.show;
+			proto.hidePopover = original.hide;
+			item.remove();
+		}
 	});
 });

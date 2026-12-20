@@ -111,14 +111,30 @@ function ensureRegion(position: ToastPosition): Region {
 	return region;
 }
 
-/** サイトのドロップダウンが開いている間は、重なる通知を隠して、ドロップダウンを前面に見せる。 */
+/**
+ * 通知の領域を、最前面の層に置くか、サイトの重なりの中に戻すかを切り替える。
+ * 最前面の層に置いた要素は、サイトのどの要素よりも前に出るので、開いたドロップダウンにかぶってしまう。
+ * 戻した間は、CSS の z-index でドロップダウンの後ろに出す。
+ */
+function setBehind(region: Region, behind: boolean): void {
+	const {host} = region;
+	if (typeof host.showPopover !== "function" || host.hasAttribute("data-behind") === behind) return;
+	host.toggleAttribute("data-behind", behind);
+	if (behind) {
+		if (host.matches(":popover-open")) host.hidePopover();
+		host.removeAttribute("popover");
+	} else {
+		host.setAttribute("popover", "manual");
+		syncVisibility(region);
+	}
+}
+
+/** サイトのドロップダウンが開いている間は、重なる通知をドロップダウンの後ろに回す。 */
 function avoidOpenMenus(): void {
 	const menus = openMenuRects();
-	for (const {list} of regions.values()) {
-		for (const toast of list.querySelectorAll<HTMLElement>(".toast")) {
-			// 隠す前の位置で測るので、隠した通知も同じ条件で戻る
-			toast.toggleAttribute("data-behind", menus.some((menu) => overlaps(menu, toast.getBoundingClientRect())));
-		}
+	for (const region of regions.values()) {
+		const toasts = [...region.list.querySelectorAll<HTMLElement>(".toast")];
+		setBehind(region, menus.some((menu) => toasts.some((toast) => overlaps(menu, toast.getBoundingClientRect()))));
 	}
 }
 

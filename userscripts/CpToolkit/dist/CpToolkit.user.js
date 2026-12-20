@@ -3661,9 +3661,9 @@ button:hover {
 	animation: toast-in 150ms ease-out;
 }
 
-/* サイトのドロップダウンが開いている間は、重なる通知を隠す。隠した通知は、操作もドロップダウンに通る */
-.toast[data-behind] {
-	visibility: hidden;
+/* サイトのドロップダウンが開いている間は、その後ろに出す(Bootstrap のドロップダウンは z-index が 1000) */
+:host([data-behind]) {
+	z-index: 999;
 }
 
 .toast[data-size="small"] {
@@ -3936,15 +3936,27 @@ ${verdict_default}`,
 		return region;
 	}
 
+	function setBehind(region, behind) {
+		const {host} = region;
+		if (typeof host.showPopover !== "function" || host.hasAttribute("data-behind") === behind) return;
+		host.toggleAttribute("data-behind", behind);
+		if (behind) {
+			if (host.matches(":popover-open")) host.hidePopover();
+			host.removeAttribute("popover");
+		} else {
+			host.setAttribute("popover", "manual");
+			syncVisibility(region);
+		}
+	}
+
 	function avoidOpenMenus() {
 		const menus = openMenuRects();
-		for (const {list} of regions.values()) {
-			for (const toast of list.querySelectorAll(".toast")) {
-				toast.toggleAttribute(
-					"data-behind",
-					menus.some((menu) => overlaps(menu, toast.getBoundingClientRect())),
-				);
-			}
+		for (const region of regions.values()) {
+			const toasts = [...region.list.querySelectorAll(".toast")];
+			setBehind(
+				region,
+				menus.some((menu) => toasts.some((toast) => overlaps(menu, toast.getBoundingClientRect()))),
+			);
 		}
 	}
 
