@@ -4329,7 +4329,6 @@ ${css}`,
 
 	function aclSupport(kind, label) {
 		if (kind === "godbolt" || kind === "wandbox" || kind.startsWith("url:godbolt:")) return "supported";
-		if (kind === "local" || kind.startsWith("url:local:")) return null;
 		if (kind === "judge" && (!label || /^C\+\+\d+\b/.test(label))) return "supported";
 		if (kind === "judge0" || kind === "paiza") return "unsupported";
 		return "unknown";
@@ -5065,13 +5064,16 @@ ${css}`,
 									: kind === "browser"
 										? translate("easyTest.onDevice")
 										: translate("easyTest.external");
-					const acl = key === "cpp" ? aclSupport(targetKey(kind)) : null;
 					const info = h(
 						"div",
 						{},
 						h("strong", {textContent: name}),
 						h("small", {
-							textContent: [versionOf(kind, key), detail, acl && translate(`easyTest.acl.${acl}`)]
+							textContent: [
+								versionOf(kind, key),
+								detail,
+								key === "cpp" && translate(`easyTest.acl.${aclSupport(targetKey(kind))}`),
+							]
 								.filter(Boolean)
 								.join(" · "),
 						}),
@@ -16324,10 +16326,7 @@ ${tooltip_default}`,
 			const t = this.context.translate;
 			const reason = explicit ? t("easyTest.manual") : skipped ? t("easyTest.skipped") : t("easyTest.preferred");
 			const cpp = this.site.language()?.family === "cpp";
-			const acl = (runner) => {
-				const support = cpp ? aclSupport(runner.kind, runner.label) : null;
-				return support ? t(`easyTest.acl.${support}`) : "";
-			};
+			const acl = (runner) => (cpp ? t(`easyTest.acl.${aclSupport(runner.kind, runner.label)}`) : "");
 			const options = candidates
 				.filter((item) => !item.backgroundList && !(item.resolve && item.kind === "wandbox"))
 				.map((item) => {

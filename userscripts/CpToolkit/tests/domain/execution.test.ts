@@ -125,11 +125,11 @@ describe("ACL の対応状況", () => {
 		expect(aclSupport("url:godbolt:g152:https://example.org")).toBe("supported");
 	});
 
-	test("Judge0 と PaizaIO は非対応、追加した Judge0 は不明、連携サーバーは表示しない", () => {
+	test("Judge0 と PaizaIO は非対応、連携サーバーと追加した Judge0 は不明", () => {
 		expect(aclSupport("judge0")).toBe("unsupported");
 		expect(aclSupport("paiza")).toBe("unsupported");
 		expect(aclSupport("url:judge0:91:https://example.org")).toBe("unknown");
-		expect(aclSupport("url:local::https://example.org")).toBeNull();
-		expect(aclSupport("local")).toBeNull();
+		expect(aclSupport("url:local::https://example.org")).toBe("unknown");
+		expect(aclSupport("local")).toBe("unknown");
 	});
 });
