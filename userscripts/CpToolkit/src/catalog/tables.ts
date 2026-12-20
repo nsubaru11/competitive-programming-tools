@@ -49,6 +49,7 @@ export type RunnerCatalog = {
 		readonly listUrl: string;
 		readonly compileUrl: string;
 		readonly cacheHours: number;
+		readonly cppStandard: string;
 		readonly aclBaseUrl: string;
 	};
 	readonly pyodide: {readonly name: string; readonly baseUrl: string; readonly integrity: string};

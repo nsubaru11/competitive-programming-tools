@@ -46,6 +46,14 @@ const isCompilerCache = isObjectOf<CompilerCache>({
 const CACHE_KEY = "easy-test:wandbox-compilers";
 const HOUR_MS = 60 * 60 * 1000;
 
+/** 規格を指定できる版のとき、C++ の規格のオプションを返す。古い版は、指定できないので既定のままにする。 */
+function cppStandard(compiler: string): string | undefined {
+	const match = /^(gcc|clang)-(?:(\d+)|head)/.exec(compiler);
+	if (!match) return undefined;
+	const major = match[2] === undefined ? Infinity : Number(match[2]);
+	return major >= (match[1] === "gcc" ? 11 : 13) ? runnerCatalog.wandbox.cppStandard : undefined;
+}
+
 class WandboxRunner implements CodeRunner {
 	readonly kind = "wandbox";
 	readonly id: string;
@@ -92,7 +100,8 @@ class WandboxRunner implements CodeRunner {
 				stdin: input,
 				options: this.optimization,
 				...(usesAcl ? {
-					"compiler-option-raw": "-I.",
+					// Wandbox は、複数のオプションを改行で区切る
+					"compiler-option-raw": [cppStandard(this.compiler.name), "-I."].filter(Boolean).join("\n"),
 					codes: [...files].map(([file, code]) => ({file, code})),
 				} : {}),
 			}),

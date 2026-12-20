@@ -2890,6 +2890,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 			listUrl: "https://wandbox.org/api/list.json",
 			compileUrl: "https://wandbox.org/api/compile.json",
 			cacheHours: 24,
+			cppStandard: "-std=gnu++2b",
 			aclBaseUrl: "https://cdn.jsdelivr.net/gh/atcoder/ac-library@864245a00b00dd008d1abfdc239618fdb7d139da/",
 		},
 		browser: {
@@ -12842,6 +12843,13 @@ self.onmessage = async ({data}) => {
 	var CACHE_KEY2 = "easy-test:wandbox-compilers";
 	var HOUR_MS2 = 60 * 60 * 1000;
 
+	function cppStandard(compiler) {
+		const match = /^(gcc|clang)-(?:(\d+)|head)/.exec(compiler);
+		if (!match) return;
+		const major = match[2] === undefined ? Infinity : Number(match[2]);
+		return major >= (match[1] === "gcc" ? 11 : 13) ? runnerCatalog.wandbox.cppStandard : undefined;
+	}
+
 	class WandboxRunner {
 		kind = "wandbox";
 		id;
@@ -12893,7 +12901,8 @@ self.onmessage = async ({data}) => {
 					options: this.optimization,
 					...(usesAcl
 						? {
-								"compiler-option-raw": "-I.",
+								"compiler-option-raw": [cppStandard(this.compiler.name), "-I."].filter(Boolean).join(`
+`),
 								codes: [...files].map(([file, code]) => ({file, code})),
 							}
 						: {}),

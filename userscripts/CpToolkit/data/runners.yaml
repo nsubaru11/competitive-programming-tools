@@ -170,6 +170,8 @@ wandbox:
   listUrl: https://wandbox.org/api/list.json
   compileUrl: https://wandbox.org/api/compile.json
   cacheHours: 24
+  # C++ のコンパイラに渡す規格。AtCoder の C++23 に合わせる。未指定だと GCC 13 は C++17 になり、C++20 以降のコードが通らない
+  cppStandard: -std=gnu++2b
   # C++ の提出で使う AtCoder Library の取得元。v1.6 のコミットに固定する
   aclBaseUrl: https://cdn.jsdelivr.net/gh/atcoder/ac-library@864245a00b00dd008d1abfdc239618fdb7d139da/
 
