@@ -216,6 +216,7 @@ export class RunnerCatalogService {
 			} catch (error) {
 				result = {status: "IE", input: testCase.input, error: String(error)};
 			}
+			this.acl.observe(runner.kind, sourceCode, result);
 			const missingAcl = result.status === "CE" && this.acl.support(runner.kind) === "unsupported"
 				&& usesAcl(sourceCode);
 			result = {...result, runnerLabel: label, switched: runner.id !== firstRunnerId, ...(missingAcl && {aclUnsupported: true})};

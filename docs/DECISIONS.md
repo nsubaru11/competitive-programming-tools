@@ -168,7 +168,7 @@ tools で作者が決めた事項と、調べて分かった事実の記録で�
 - 決定（2026-12-14）：PaizaIO と Judge0 は、既定の順に残す。PaizaIO は旧版（v1、v2）の Easy Test でも使っている。paiza の利用規約は私的利用に限り、日本に住む人を対象にし、Judge0 の公開サーバーは利用条件を公開していないことは、README と文書に書いたうえで受け入れる。
 - 決定（2026-12-14）：接続先の機能の名前は「連携サーバー」にする。同じ API に対応するサーバーなら使え、手元で動かすものに限らないため。「Local Runner」は、このリポジトリの製品を指すときだけ使う。機能の ID `local-runner` は、保存した設定を引き継ぐために変えない。
 - 決定（2026-12-14）：ACL に非対応でも実行を禁止しない。選択前に対応状況を表示し、コンパイルエラーの診断を残す。実行環境を選び直すのは利用者に任せる。
-- 決定（2026-12-21）：ACL の対応が構成で決まる環境は、「要確認」と書かず、固定の確認用コードを実行して調べる。対象は URL で追加した Judge0 だけで、C++ の一覧に出たときに1回、結果を24時間保存する（[AclProbe](../userscripts/CpToolkit/src/application/execution/acl-probe.ts)）。送るのは固定のコードだけで、編集中のコードは送らない。追加した Compiler Explorer はヘッダーを必ず添えるので対応とし、連携サーバーには表示しない。確認できないうちは「ACL 不明」と表示する。
+- 決定（2026-12-21）：ACL の対応が構成で決まる環境は、「要確認」と書かず、固定の確認用コードを実行して調べる。対象は URL で追加した Judge0 だけで、C++ の一覧に出たときに1回、結果を保存する。保存した結果は、ACL を使うコードを実行した結果が食い違ったときに書き換える。期限は設けない（[AclProbe](../userscripts/CpToolkit/src/application/execution/acl-probe.ts)）。送るのは固定のコードだけで、編集中のコードは送らない。追加した Compiler Explorer はヘッダーを必ず添えるので対応とし、連携サーバーには表示しない。確認できないうちは「ACL 不明」と表示する。
 - 決定（2026-12-15）：「テストを中止」はショートカットで重ねた通常の全サンプル実行をまとめて止める。「提出を中止」は提出予定と、そのためのテストだけを止める。両方を同時に使えるため、[TestSession](../userscripts/CpToolkit/src/application/execution/test-session.ts) で中止対象を分ける。
 - 決定（2026-12-15）：Wandbox の `CE` は推定なので、同じコードでもほかのサンプルへ流用しない。警告が出た後、プログラムが標準出力・標準エラーへの出力も終了シグナルもなく異常終了すると、コンパイル失敗と区別できないため。判定は [WandboxRunner](../userscripts/CpToolkit/src/adapters/runners/wandbox.ts)、共有の可否は [SampleBatch](../userscripts/CpToolkit/src/application/execution/sample-batch.ts) で扱う。
 - Wandbox の Java はファイル名が `prog.java` になるため、送信用のコピーで最上位の型の `public` だけを外す（[1.1.4](../userscripts/CpToolkit/CHANGELOG.md#114)、`51a8097`、`a43b18d`）。入れ子の型、編集欄、提出用のコードには適用しない。

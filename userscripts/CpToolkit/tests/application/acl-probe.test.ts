@@ -50,10 +50,20 @@ describe("ACL の対応の確認", () => {
 		}
 	});
 
-	test("24時間たった結果は使わない", async () => {
+	test("ACL を使うコードの実行結果で、保存した結果を書き換える", () => {
 		const state = new MemoryStore();
-		state.set("easy-test:acl-probe", {[KIND]: {supported: true, checkedAt: Date.now() - 25 * 60 * 60 * 1000}});
-		expect(new AclProbe(state).support(KIND)).toBe("unknown");
+		const probe = new AclProbe(state);
+		const source = "#include <atcoder/dsu>\nint main() {}\n";
+		const missing: RunResult = {status: "CE", input: "", error: "fatal error: atcoder/dsu: No such file or directory"};
+		expect(probe.observe(KIND, source, {status: "OK", input: ""})).toBe(true);
+		expect(probe.support(KIND)).toBe("supported");
+		expect(probe.observe(KIND, source, {status: "OK", input: ""})).toBe(false);
+		expect(probe.observe(KIND, source, missing)).toBe(true);
+		expect(new AclProbe(state).support(KIND)).toBe("unsupported");
+		expect(probe.observe(KIND, source, {status: "CE", input: "", error: "syntax error"})).toBe(false);
+		expect(probe.observe(KIND, "int main() {}\n", {status: "OK", input: ""})).toBe(false);
+		expect(probe.observe("judge0", source, missing)).toBe(false);
+		expect(probe.support(KIND)).toBe("unsupported");
 	});
 
 	test("確認が要らない実行先には何も送らない", async () => {

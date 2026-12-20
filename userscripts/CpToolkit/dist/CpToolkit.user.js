@@ -8301,9 +8301,12 @@ int main() {
 
 	// CpToolkit/src/application/execution/acl-probe.ts
 	var STORE_KEY = "easy-test:acl-probe";
-	var DAY_MS2 = 24 * 60 * 60 * 1000;
 	var PROBED = "url:judge0:";
-	var isEntries = isRecordOf(isObjectOf({supported: isBoolean, checkedAt: isNumber}));
+	var isEntries = isRecordOf(isBoolean);
+
+	function missingHeader({status, error}) {
+		return status === "CE" && /atcoder/i.test(error ?? "");
+	}
 
 	class AclProbe {
 		state;
@@ -8317,28 +8320,37 @@ int main() {
 		support(kind, label) {
 			const fixed = aclSupport(kind, label);
 			if (fixed !== "unknown") return fixed;
-			const entry = this.entries()[kind];
-			if (!entry || Date.now() - entry.checkedAt >= DAY_MS2) return "unknown";
-			return entry.supported ? "supported" : "unsupported";
+			const supported = this.entries()[kind];
+			return supported === undefined ? "unknown" : supported ? "supported" : "unsupported";
 		}
 
 		async check(runner) {
 			const {kind} = runner;
 			if (!kind.startsWith(PROBED) || this.support(kind) !== "unknown" || this.attempted.has(kind)) return false;
 			this.attempted.add(kind);
-			let supported;
 			try {
 				const result = await runner.run(ACL_PROBE_SOURCE, "", {});
-				if (result.status === "OK" && result.output?.trim() === ACL_PROBE_OUTPUT) supported = true;
-				else if (result.status === "CE" && /atcoder/i.test(result.error ?? "")) supported = false;
+				if (result.status === "OK" && result.output?.trim() === ACL_PROBE_OUTPUT) this.save(kind, true);
+				else if (missingHeader(result)) this.save(kind, false);
 				else return false;
+				return true;
 			} catch {
 				return false;
 			}
-			const next = {...this.entries(), [kind]: {supported, checkedAt: Date.now()}};
+		}
+
+		observe(kind, source, result) {
+			if (!kind.startsWith(PROBED) || !usesAcl(source)) return false;
+			const supported = result.status === "OK" ? true : missingHeader(result) ? false : undefined;
+			if (supported === undefined || this.entries()[kind] === supported) return false;
+			this.save(kind, supported);
+			return true;
+		}
+
+		save(kind, supported) {
+			const next = {...this.entries(), [kind]: supported};
 			this.memory = next;
 			this.state?.set(STORE_KEY, next);
-			return true;
 		}
 
 		entries() {
@@ -8669,6 +8681,7 @@ int main() {
 				} catch (error) {
 					result = {status: "IE", input: testCase.input, error: String(error)};
 				}
+				this.acl.observe(runner.kind, sourceCode, result);
 				const missingAcl =
 					result.status === "CE" && this.acl.support(runner.kind) === "unsupported" && usesAcl(sourceCode);
 				result = {
