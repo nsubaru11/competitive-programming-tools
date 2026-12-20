@@ -125,6 +125,14 @@ describe("ACL の対応状況", () => {
 		expect(aclSupport("url:godbolt:g152:https://example.org")).toBe("supported");
 	});
 
+	test("AtCoder のコードテストは、C++23 と cLay が対応、C++ IOI-Style が非対応", () => {
+		expect(aclSupport("judge")).toBe("supported");
+		expect(aclSupport("judge", "C++23 (GCC 15.2.0) [AtCoder]")).toBe("supported");
+		expect(aclSupport("judge", "C++23 (Clang 21.1.0) [AtCoder]")).toBe("supported");
+		expect(aclSupport("judge", "cLay (cLay 20250308-1 (GCC 15.2.0)) [AtCoder]")).toBe("supported");
+		expect(aclSupport("judge", "C++ IOI-Style(GNU++20) (GCC 14.2.0) [AtCoder]")).toBe("unsupported");
+	});
+
 	test("Judge0 と PaizaIO は非対応、連携サーバーと追加した Judge0 は不明", () => {
 		expect(aclSupport("judge0")).toBe("unsupported");
 		expect(aclSupport("paiza")).toBe("unsupported");

@@ -26,7 +26,8 @@ export const FALLBACK: readonly RunnerTarget[] = ["local", "judge", "browser"];
  */
 export function aclSupport(kind: RunnerKey, label?: string): "supported" | "unsupported" | "unknown" {
 	if (kind === "godbolt" || kind === "wandbox" || kind.startsWith("url:godbolt:")) return "supported";
-	if (kind === "judge" && (!label || /^C\+\+\d+\b/.test(label))) return "supported";
+	// AtCoder のコードテスト。C++ IOI-Style だけが ACL を持たない
+	if (kind === "judge") return label && /^C\+\+ IOI-Style/.test(label) ? "unsupported" : !label || /^(C\+\+\d+|cLay)\b/.test(label) ? "supported" : "unknown";
 	if (kind === "judge0" || kind === "paiza") return "unsupported";
 	return "unknown";
 }

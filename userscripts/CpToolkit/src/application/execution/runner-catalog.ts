@@ -211,7 +211,7 @@ export class RunnerCatalogService {
 			} catch (error) {
 				result = {status: "IE", input: testCase.input, error: String(error)};
 			}
-			const missingAcl = result.status === "CE" && aclSupport(runner.kind) === "unsupported"
+			const missingAcl = result.status === "CE" && aclSupport(runner.kind, runner.label) === "unsupported"
 				&& usesAcl(sourceCode);
 			result = {...result, runnerLabel: label, switched: runner.id !== firstRunnerId, ...(missingAcl && {aclUnsupported: true})};
 			if (options.cancelled?.()) return {status: "CANCEL", input: testCase.input};

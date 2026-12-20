@@ -18,6 +18,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 2026-12-21
 
 - Easy Test+ now shows a Compiler Explorer added by URL as “ACL supported” in the C++ runner list. It was shown as “Check ACL” before, although the required headers are already sent with the code.
+- In the C++ list, the AtCoder custom test now shows cLay as “ACL supported” and C++ IOI-Style as “No ACL”. Both showed “Check ACL” before.
 - In the C++ list, the linked server and a Judge0 added by URL now show “ACL unknown” instead of “Check ACL”, because ACL support depends on your own server.
 
 ### 3.6.2

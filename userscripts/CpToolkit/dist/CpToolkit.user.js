@@ -4329,7 +4329,12 @@ ${css}`,
 
 	function aclSupport(kind, label) {
 		if (kind === "godbolt" || kind === "wandbox" || kind.startsWith("url:godbolt:")) return "supported";
-		if (kind === "judge" && (!label || /^C\+\+\d+\b/.test(label))) return "supported";
+		if (kind === "judge")
+			return label && /^C\+\+ IOI-Style/.test(label)
+				? "unsupported"
+				: !label || /^(C\+\+\d+|cLay)\b/.test(label)
+					? "supported"
+					: "unknown";
 		if (kind === "judge0" || kind === "paiza") return "unsupported";
 		return "unknown";
 	}
@@ -8614,7 +8619,9 @@ ${reason}`
 					result = {status: "IE", input: testCase.input, error: String(error)};
 				}
 				const missingAcl =
-					result.status === "CE" && aclSupport(runner.kind) === "unsupported" && usesAcl(sourceCode);
+					result.status === "CE" &&
+					aclSupport(runner.kind, runner.label) === "unsupported" &&
+					usesAcl(sourceCode);
 				result = {
 					...result,
 					runnerLabel: label,
