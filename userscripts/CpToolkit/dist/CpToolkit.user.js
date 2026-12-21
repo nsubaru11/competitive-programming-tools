@@ -5394,7 +5394,7 @@ dialog {
 	gap: 8px 16px;
 }
 
-.toast-fields > .field-select {
+.toast-fields > :is(.field-select, .field-number, .field-text) {
 	flex: 0 0 100%;
 	min-width: 0;
 }
