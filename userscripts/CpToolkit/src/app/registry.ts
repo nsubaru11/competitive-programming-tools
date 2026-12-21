@@ -68,8 +68,8 @@ export const features: readonly Feature[] = [
 	latestContests,
 	ratingGraph,
 	easyTest,
-	submissionHelper,
 	keyboardShortcuts,
+	submissionHelper,
 	paizaLanguage,
 	// ほかの機能の付属なので、最後に並べる
 	localRunner,

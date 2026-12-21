@@ -275,12 +275,12 @@ All features are enabled from the start, except those marked <sub>off by default
 <td>Choose and rank automatic runners per language, run samples or your own input on the task page, and submit when all samples pass.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/submission-helper/README.en.md"><strong>Submission helper</strong></a> <sub>off by default</sub>&emsp;</td>
-<td>Prepare pasted code for submission.</td>
-</tr>
-<tr>
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/keyboard-shortcuts/README.en.md"><strong>Keyboard shortcuts</strong></a>&emsp;</td>
 <td>Submit, copy samples, switch tasks, open pages and more with keys you choose.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/submission-helper/README.en.md"><strong>Submission helper</strong></a> <sub>off by default</sub>&emsp;</td>
+<td>Prepare pasted code for submission.</td>
 </tr>
 <tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/paiza-language/README.en.md"><strong>paiza language selection</strong></a>&emsp;</td>

@@ -21787,8 +21787,8 @@ ${wide_layout_default}`);
 		latestContests,
 		ratingGraph,
 		easyTest,
-		submissionHelper,
 		keyboardShortcuts,
+		submissionHelper,
 		paizaLanguage,
 		localRunner,
 	];
