@@ -17546,7 +17546,7 @@ ${efficient_layout_default}`);
 		routes: SUBMISSION_ROUTES,
 		phase: "ready",
 		options: {
-			renameMain: sharedAcrossSites(option.boolean(true, "submissionHelper.renameMain")),
+			foldOnPaste: option.boolean(false, "submissionHelper.foldOnPaste"),
 			debugFlag: sharedAcrossSites(
 				option.text("", "submissionHelper.debugFlag", {
 					validate: (value) => value === "" || isIdentifier(value),
@@ -17554,6 +17554,7 @@ ${efficient_layout_default}`);
 					placeholder: "DEBUG",
 				}),
 			),
+			renameMain: sharedAcrossSites(option.boolean(true, "submissionHelper.renameMain")),
 			libraryPackage: sharedAcrossSites(
 				option.text("", "submissionHelper.libraryPackage", {
 					validate: (value) => value === "" || isJavaQualifiedName(value),
@@ -17561,7 +17562,6 @@ ${efficient_layout_default}`);
 					placeholder: "mylib",
 				}),
 			),
-			foldOnPaste: option.boolean(false, "submissionHelper.foldOnPaste"),
 			notification: featureToastPlaceOption,
 		},
 		async start(services) {

@@ -72,13 +72,13 @@ The header is added by [Templates, header and footer](../source-comments/README.
 
 | Setting                                                                    | Default                |
 |----------------------------------------------------------------------------|------------------------|
-| In the basic transform, remove the package declaration and rename to Main  | On                     |
-| Debug variable to set to false in the basic transform                      | (empty)                |
-| Java library package that the basic transform cannot expand                | (empty)                |
 | Fold the outermost blocks and comments after pasting                       | Off                    |
+| Debug variable to set to false in the basic transform                      | (empty)                |
+| In the basic transform, remove the package declaration and rename to Main  | On                     |
+| Java library package that the basic transform cannot expand                | (empty)                |
 | Notification position                                                      | Use the common setting |
 
-The first three settings apply only to the browser's basic transform. The linked server follows its own settings.
+The second to fourth settings apply only to the browser's basic transform. The linked server follows its own settings.
 
 ## Pages
 
