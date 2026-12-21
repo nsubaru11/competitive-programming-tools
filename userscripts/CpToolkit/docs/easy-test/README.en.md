@@ -54,7 +54,7 @@ Results appear in tabs such as “#1 Run”. Close a result tab with “×” or
 > **⚠️ Important: Easy Test+ sends your code and input to external services without any extra setup.**
 > The default automatic priority includes [Compiler Explorer](https://godbolt.org/), [Judge0](https://ce.judge0.com/), [PaizaIO](https://paiza.io/) and [Wandbox](https://wandbox.org/). Turn off “Allow code to be sent to public services and added URLs” in Easy Test+ settings to block these destinations for all languages on this site. The linked server and AtCoder custom tests are separate.
 
-Depending on the site and language, you can choose the linked server, AtCoder custom tests, Python, JavaScript, TypeScript or Ruby in the browser, Compiler Explorer, Judge0, PaizaIO, Wandbox and others. C++ on Wandbox supports AtCoder Library.
+Depending on the site and language, you can choose the linked server, AtCoder custom tests, Python, JavaScript, TypeScript or Ruby in the browser, Compiler Explorer, Judge0, PaizaIO, Wandbox and others. C++ on Wandbox supports AtCoder Library. Easy Test+ requests C++23 for GCC 11 and later and Clang 13 and later, including development builds. Older versions use the compiler’s default standard.
 
 <p><img src="easy-test-runners.png" alt="List of execution environments"><br><sub>The open environment list, with columns for the language, compiler version and runner. <code>localhost:8080</code> in this example is the linked server.</sub></p>
 
@@ -137,6 +137,7 @@ The default order puts runners with the same or a newer version than the judge f
 - Printing arrays or objects directly with `console.log` may look different from Node.js.
 - ruby.wasm computes more slowly than Ruby on AtCoder.
 - The C++ runner list and priority settings show AtCoder Library (ACL) support. Compiler Explorer (including added URLs) and Wandbox receive the required headers, so they show “ACL supported”; Judge0 and PaizaIO show “No ACL”. The linked server and a Judge0 added by URL show “ACL unknown”, because ACL support depends on your own server.
+- In the AtCoder custom test list, C++23 and cLay show “ACL supported”. C++ IOI-Style shows “No ACL”.
 - “Automatic” prefers compatible runners for code using ACL. If only Judge0 or PaizaIO is available, you can still run the code. A compile error (CE) does not trigger a switch. Check standard error and choose a different runner if needed.
 - With “Automatic”, C++ that uses Boost runs on the AtCoder custom test or the linked server. On sites where neither is available, it may fail to compile.
 - A runner you chose manually is not replaced when it lacks a library; the compile error is shown. Servers you added are assumed to have the libraries.

@@ -45,6 +45,7 @@ export function bootstrap(): void {
 	const services = createServices(page, siteSettings, target => panel?.open(target));
 	configureToasts({
 		region: host.name,
+		menuSelector: page?.judge.menuSelector ?? "",
 		close: () => services.translate("settings.close"),
 		settings: () => readToastSettings(siteSettings.storedOptions(TOAST_SETTINGS_ID)),
 	});

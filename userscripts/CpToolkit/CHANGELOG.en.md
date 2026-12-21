@@ -13,21 +13,21 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 ## 3.x
 
-### 3.6.3
+### 3.7.0
 
 2026-12-21
 
-- Added a notification duration to the Notifications section of the settings. It defaults to 5 seconds, and warnings and announcements stay twice as long. Notifications used to stay for 10 seconds for results, 15 for warnings, 20 for update notices and 30 for Clar, so the defaults are now shorter. Brief confirmations such as copy notices stay at 2 seconds.
+- In Notifications, you can now set the duration for each site to a whole number from 1 to 60 seconds. Verdict notifications now default to 5 seconds, down from 10. Transform errors, update notices and clarifications stay twice as long as the setting. They now default to 10 seconds each, down from 15, 20 and 30 seconds respectively. Brief notifications such as copy confirmations now all last 2 seconds.
 - The submission helper settings are now worded to show that they apply to the browser's basic transform. The linked server follows its own settings. Examples now appear as placeholder text in the empty input instead of in the label.
 - Added a submission helper setting that turns the Java package removal and the rename to `Main` on or off. It is on by default, so behavior is unchanged. When off, the basic transform only rewrites the debug variable.
-- While an AtCoder dropdown is open, on-page notifications now sit behind it. They used to appear in front of the dropdown and could block its options. They move to the front again when the dropdown closes.
+- On AtCoder, notifications now sit behind the Next contests menu and contest dropdowns when they overlap. They used to appear in front of the dropdown and could block its options. They move to the front again when the dropdown closes.
 - The on-page notification setting is now named “Notification position” instead of “On-page notifications”.
 - The features in the settings are now ordered Easy Test+, Keyboard shortcuts, then Submission helper.
 - Submission notification design on yukicoder now works on every page. It used to work only on problem and submission pages, so the site's own notification stayed as it was elsewhere. Tampermonkey may ask you to approve the new yukicoder access when it updates.
 - Easy Test+ now shows a Compiler Explorer added by URL as “ACL supported” in the C++ runner list. It was shown as “Check ACL” before, although the required headers are already sent with the code.
 - In the C++ list, the AtCoder custom test now shows cLay as “ACL supported” and C++ IOI-Style as “No ACL”. Both showed “Check ACL” before.
 - In the C++ list, the linked server and a Judge0 added by URL now show “ACL unknown” instead of “Check ACL”, because ACL support depends on your own server.
-- Easy Test+ now compiles C++ on Wandbox as C++23. It used the default C++17 of GCC 13, so code using C++20 or later features failed to compile.
+- Easy Test+ now requests C++23 on Wandbox for GCC 11 and later and Clang 13 and later, including development builds. Older versions keep their default standard. Previously, GCC 13 defaulted to C++17, so code using C++20 or later features failed to compile.
 
 ### 3.6.2
 

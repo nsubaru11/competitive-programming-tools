@@ -54,7 +54,7 @@
 > **⚠️ 重要：Easy Test+ は、設定を変えなくても、コードと入力を外部のサービスへ送ります。**
 > 自動選択の既定の優先順には、[Compiler Explorer](https://godbolt.org/)、[Judge0](https://ce.judge0.com/)、[PaizaIO](https://paiza.io/)、[Wandbox](https://wandbox.org/) が含まれます。「Easy Test+ の設定」で「公開サービスと追加 URL へのコード送信を許可する」をオフにすると、そのサイトの全言語でこれらの送信先を使いません。連携サーバーと AtCoder のコードテストは対象外です。
 
-サイトと提出言語に応じて、連携サーバー、AtCoder のコードテスト、ブラウザ内の Python、JavaScript、TypeScript、Ruby、Compiler Explorer、Judge0、PaizaIO、Wandbox などから選べます。Wandbox の C++ では AtCoder Library を使えます。
+サイトと提出言語に応じて、連携サーバー、AtCoder のコードテスト、ブラウザ内の Python、JavaScript、TypeScript、Ruby、Compiler Explorer、Judge0、PaizaIO、Wandbox などから選べます。Wandbox の C++ では AtCoder Library を使えます。GCC 11 以降と Clang 13 以降（開発版を含む）では C++23 を指定し、古い版ではコンパイラの既定の規格を使います。
 
 <p><img src="easy-test-runners.png" alt="実行環境の一覧"><br><sub>実行環境の選択欄を開いた一覧。言語、処理系とバージョン、実行先を列に分けて表示します。この例の <code>localhost:8080</code> は連携サーバーです。</sub></p>
 
@@ -137,6 +137,7 @@
 - 配列やオブジェクトをそのまま `console.log` した形は、Node.js と違うことがあります。
 - ruby.wasm は、AtCoder の Ruby より計算が遅くなります。
 - C++ の一覧と優先順に AtCoder Library（ACL）の対応状況を表示します。Compiler Explorer（追加した URL を含む）と Wandbox は、使用するヘッダーを添えて送るので「ACL 対応」、Judge0 と PaizaIO は「ACL 非対応」です。連携サーバーと、URL で追加した Judge0 は、ACL に対応するかが利用者のサーバーで決まるので「ACL 不明」です。
+- AtCoder のコードテストでは、C++23 と cLay は「ACL 対応」、C++ IOI-Style は「ACL 非対応」です。
 - 「自動」では、ACL を使うコードは対応が見込める環境を優先します。候補が「ACL 非対応」の Judge0 や PaizaIO だけでも実行できます。コンパイルエラー（CE）では自動で切り替わりません。結果の標準エラー欄を確認し、必要に応じて実行環境を選び直してください。
 - 「自動」で Boost を使う C++ は、AtCoder のコードテストか連携サーバーで実行します。どちらも使えないサイトでは、コンパイルエラーになることがあります。
 - 手動で選んだ実行先は、ライブラリが無くても切り替えず、そのままコンパイルエラーになります。自分で追加したサーバーは、ライブラリがあるものとして扱います。

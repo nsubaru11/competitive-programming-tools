@@ -78,7 +78,7 @@ The header is added by [Templates, header and footer](../source-comments/README.
 | Java library package that the basic transform cannot expand                | (empty)                |
 | Notification position                                                      | Use the common setting |
 
-The second to fourth settings apply only to the browser's basic transform. The linked server follows its own settings.
+The debug variable name, the option to remove the Java package declaration and rename the class to Main, and the library package are shared across all sites. They apply only to the browser’s basic transform. The linked server follows its own settings.
 
 ## Pages
 

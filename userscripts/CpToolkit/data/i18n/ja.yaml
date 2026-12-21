@@ -63,7 +63,7 @@ toast.size: 通知のサイズ
 toast.small: 小
 toast.normal: 標準
 toast.large: 大
-toast.duration: 通知の表示秒数（警告やお知らせは2倍）
+toast.duration: 通知の表示秒数（1〜60秒。変換エラーや更新通知、Clar などは2倍）
 toast.successSound: 成功時に通知音を鳴らす
 toast.errorSound: エラー時に通知音を鳴らす
 

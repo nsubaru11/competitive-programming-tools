@@ -60,7 +60,7 @@
 	animation: toast-in 150ms ease-out;
 }
 
-/* サイトのドロップダウンが開いている間は、その後ろに出す(Bootstrap のドロップダウンは z-index が 1000) */
+/* 重なったときだけ、メニュー（z-index: 1000）の後ろに出す */
 :host([data-behind]) {
 	z-index: 999;
 }

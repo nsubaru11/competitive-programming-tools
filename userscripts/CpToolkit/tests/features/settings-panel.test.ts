@@ -90,6 +90,17 @@ describe("設定画面", () => {
 		expect(settings.storedOptions("toast")).toEqual({place: "off", size: "large", successSound: false, errorSound: true});
 	});
 
+	test("通知の表示秒数は既定が5秒で、1〜60の整数だけを保存する", async () => {
+		const root = await openPanel([liveFeature]);
+		const input = query<HTMLInputElement>(root, ".toast-settings input[type=number]");
+		expect(input.valueAsNumber).toBe(5);
+		for (const [value, saved] of [[1, 1], [60, 60], [7, 7], [0, 7], [61, 7], [1.5, 7]] as const) {
+			input.value = String(value);
+			input.dispatchEvent(new Event("change"));
+			expect(settings.storedOptions("toast")).toEqual({durationSeconds: saved});
+		}
+	});
+
 	test("コピー機能の詳細設定の最後に、共通の通知先を非表示の既定値で出す", async () => {
 		const root = await openPanel([stringCopy]);
 		const field = root.querySelector(".feature-fields")?.lastElementChild;

@@ -62,7 +62,7 @@ toast.size: Notification size
 toast.small: Small
 toast.normal: Standard
 toast.large: Large
-toast.duration: Notification duration in seconds (warnings and announcements stay twice as long)
+toast.duration: Notification duration in seconds (1–60, doubled for transform errors, updates and clarifications)
 toast.successSound: Play a notification sound on success
 toast.errorSound: Play a notification sound on error
 

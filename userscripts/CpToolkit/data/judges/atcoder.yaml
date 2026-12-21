@@ -32,6 +32,9 @@ navigationLists:
   - '#navbar-collapse .navbar-right'  # コンテストのページ
   - '#header .header-page'            # それ以外のページ
 
+# コンテストのメニューと「次のコンテスト」を通知より前に出す
+menuSelector: '.dropdown-menu, .cp-latest-menu'
+
 submission:
   # 問題名を持つ見出し
   problemTitle: '#main-container span.h2'

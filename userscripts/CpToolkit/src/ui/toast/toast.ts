@@ -1,6 +1,6 @@
 import {h} from "@ui/element";
 import themeCss from "@ui/theme.css" with {type: "text"};
-import {openMenuRects, overlaps, watchMenus} from "./open-menus";
+import {watchMenuOverlap} from "./open-menus";
 import {playToastSound} from "./sound";
 import toastCss from "./toast.css" with {type: "text"};
 import verdictCss from "./verdict.css" with {type: "text"};
@@ -26,7 +26,7 @@ export type Toast = {
 	/** 提出の判定。指定すると、アイコンの代わりに判定の文字を、選んだ配置で表示する。 */
 	readonly verdict?: {readonly status: string; readonly design: VerdictDesign};
 	readonly href?: string;
-	/** 表示する長さ。brief は確認の一言で固定、normal は全体の設定の秒数、long は警告やお知らせでその2倍。 */
+	/** 表示する長さ。brief は確認の一言で固定、normal は全体の設定の秒数、long は変換エラーや更新のお知らせなどでその2倍。 */
 	readonly duration: "brief" | "normal" | "long";
 	/** 閉じた状態で添える詳しい内容。開くと全文を読める。 */
 	readonly more?: {readonly label: string; readonly text: string};
@@ -47,6 +47,8 @@ export function showActionWarning(warning: Omit<Toast, "duration" | "tone">): vo
 }
 
 type ToastConfiguration = {
+	/** 通知より前に出すメニューのセレクタ。対象サイトだけで指定する。 */
+	readonly menuSelector?: string;
 	/** 通知の領域の名前。支援技術が読み上げる。 */
 	readonly region: string;
 	/** 閉じるボタンの名前。ページの言語が決まってから求めるので、関数で受け取る。 */
@@ -62,7 +64,7 @@ type ToastConfiguration = {
 	};
 };
 
-type Region = {readonly host: HTMLElement; readonly list: HTMLElement};
+type Region = {readonly host: HTMLElement; readonly list: HTMLElement; stopWatching?: () => void};
 type PlacedToast = Toast & {readonly place: ToastPosition};
 /** 表示を待っている通知。表示した後は、rewrite で書き換える。 */
 type ToastEntry = {placed: PlacedToast; rewrite: ((changes: ToastUpdate) => void) | null};
@@ -88,16 +90,16 @@ let configuration = DEFAULT_CONFIGURATION;
 const regions = new Map<ToastPosition, Region>();
 const blockers = new Set<() => boolean>();
 const waiting: ToastEntry[] = [];
-let stopWatchingMenus: (() => void) | null = null;
 
 /** 表示中と待たせている通知、待たせる条件、文言の設定を捨てる。テストで、前のテストの状態を持ち越さないために使う。 */
 export function clearToasts(): void {
-	for (const {host} of regions.values()) host.remove();
+	for (const {host, stopWatching} of regions.values()) {
+		stopWatching?.();
+		host.remove();
+	}
 	regions.clear();
 	blockers.clear();
 	waiting.length = 0;
-	stopWatchingMenus?.();
-	stopWatchingMenus = null;
 	configuration = DEFAULT_CONFIGURATION;
 }
 
@@ -129,33 +131,15 @@ function ensureRegion(position: ToastPosition): Region {
  */
 function setBehind(region: Region, behind: boolean): void {
 	const {host} = region;
-	if (typeof host.showPopover !== "function" || host.hasAttribute("data-behind") === behind) return;
+	if (host.hasAttribute("data-behind") === behind) return;
 	host.toggleAttribute("data-behind", behind);
+	if (typeof host.showPopover !== "function") return;
 	if (behind) {
 		if (host.matches(":popover-open")) host.hidePopover();
 		host.removeAttribute("popover");
 	} else {
 		host.setAttribute("popover", "manual");
 		syncVisibility(region);
-	}
-}
-
-/** サイトのドロップダウンが開いている間は、重なる通知をドロップダウンの後ろに回す。 */
-function avoidOpenMenus(): void {
-	const menus = openMenuRects();
-	for (const region of regions.values()) {
-		const toasts = [...region.list.querySelectorAll<HTMLElement>(".toast")];
-		setBehind(region, menus.some((menu) => toasts.some((toast) => overlaps(menu, toast.getBoundingClientRect()))));
-	}
-}
-
-/** 通知がある間だけ、サイトのドロップダウンの開閉を見張る。 */
-function syncMenuWatch(): void {
-	if ([...regions.values()].some(({list}) => list.childElementCount > 0)) {
-		stopWatchingMenus ??= watchMenus(avoidOpenMenus);
-	} else {
-		stopWatchingMenus?.();
-		stopWatchingMenus = null;
 	}
 }
 
@@ -222,7 +206,11 @@ function present(placed: PlacedToast): (changes: ToastUpdate) => void {
 		clearTimeout(timer);
 		toast.remove();
 		syncVisibility(region);
-		syncMenuWatch();
+		if (!region.list.childElementCount && region.stopWatching) {
+			region.stopWatching();
+			delete region.stopWatching;
+			setBehind(region, false);
+		}
 	};
 	const start = (): void => {
 		startedAt = Date.now();
@@ -258,8 +246,9 @@ function present(placed: PlacedToast): (changes: ToastUpdate) => void {
 	region.list.setAttribute("aria-label", configuration.region);
 	region.list.append(toast);
 	syncVisibility(region);
-	syncMenuWatch();
-	avoidOpenMenus();
+	if (configuration.menuSelector) {
+		region.stopWatching ??= watchMenuOverlap(region.list, configuration.menuSelector, behind => setBehind(region, behind));
+	}
 	start();
 	if (tone !== "info" && (tone === "success" ? settings.successSound : settings.errorSound)) {
 		void playToastSound(tone === "success" ? "success" : "warning");

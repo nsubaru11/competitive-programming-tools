@@ -2,7 +2,7 @@
 // @name           CP Toolkit
 // @name:en        CP Toolkit
 // @namespace      https://github.com/nsubaru11
-// @version        3.6.3
+// @version        3.7.0
 // @description    入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
 // @description:en 34 individually configurable features for competitive programming, primarily on AtCoder, including side-by-side samples, verdict notifications and a Tasks dropdown.
 // @description:ja 入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
@@ -3545,22 +3545,52 @@ button:hover {
 `;
 
 	// CpToolkit/src/ui/toast/open-menus.ts
-	var OPEN_MENU = ".open > .dropdown-menu";
-
-	function openMenuRects() {
-		return [...document.querySelectorAll(OPEN_MENU)]
-			.map((menu) => menu.getBoundingClientRect())
-			.filter(({width, height}) => width > 0 && height > 0);
-	}
-
-	function overlaps(a, b) {
-		return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-	}
-
-	function watchMenus(onChange) {
-		const observer = new MutationObserver(onChange);
-		observer.observe(document.body, {attributes: true, attributeFilter: ["class"], subtree: true});
-		return () => observer.disconnect();
+	function watchMenuOverlap(list, selector, setBehind) {
+		const menus = document.querySelectorAll(selector);
+		if (!menus.length)
+			return () => {
+				return;
+			};
+		const open = new Set();
+		const update = () => {
+			const a = list.getBoundingClientRect();
+			for (const menu of open) {
+				const b = menu.getBoundingClientRect();
+				if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) {
+					setBehind(true);
+					return;
+				}
+			}
+			setBehind(false);
+		};
+		const stopListening = () => {
+			window.removeEventListener("scroll", update);
+			window.removeEventListener("resize", update);
+		};
+		const observer = new ResizeObserver((entries) => {
+			const wasOpen = open.size > 0;
+			for (const {target, contentRect} of entries) {
+				if (target === list) continue;
+				if (contentRect.width && contentRect.height) open.add(target);
+				else open.delete(target);
+			}
+			if (!open.size) {
+				if (wasOpen) stopListening();
+				setBehind(false);
+				return;
+			}
+			if (!wasOpen) {
+				window.addEventListener("scroll", update);
+				window.addEventListener("resize", update);
+			}
+			update();
+		});
+		for (const menu of menus) observer.observe(menu);
+		observer.observe(list);
+		return () => {
+			observer.disconnect();
+			stopListening();
+		};
 	}
 
 	// CpToolkit/src/ui/toast/sound.ts
@@ -3666,7 +3696,7 @@ button:hover {
 	animation: toast-in 150ms ease-out;
 }
 
-/* サイトのドロップダウンが開いている間は、その後ろに出す(Bootstrap のドロップダウンは z-index が 1000) */
+/* 重なったときだけ、メニュー（z-index: 1000）の後ろに出す */
 :host([data-behind]) {
 	z-index: 999;
 }
@@ -3925,7 +3955,6 @@ button:hover {
 	var regions = new Map();
 	var blockers = new Set();
 	var waiting = [];
-	var stopWatchingMenus = null;
 
 	function configureToasts(next) {
 		configuration = next;
@@ -3955,34 +3984,15 @@ ${verdict_default}`,
 
 	function setBehind(region, behind) {
 		const {host} = region;
-		if (typeof host.showPopover !== "function" || host.hasAttribute("data-behind") === behind) return;
+		if (host.hasAttribute("data-behind") === behind) return;
 		host.toggleAttribute("data-behind", behind);
+		if (typeof host.showPopover !== "function") return;
 		if (behind) {
 			if (host.matches(":popover-open")) host.hidePopover();
 			host.removeAttribute("popover");
 		} else {
 			host.setAttribute("popover", "manual");
 			syncVisibility(region);
-		}
-	}
-
-	function avoidOpenMenus() {
-		const menus = openMenuRects();
-		for (const region of regions.values()) {
-			const toasts = [...region.list.querySelectorAll(".toast")];
-			setBehind(
-				region,
-				menus.some((menu) => toasts.some((toast) => overlaps(menu, toast.getBoundingClientRect()))),
-			);
-		}
-	}
-
-	function syncMenuWatch() {
-		if ([...regions.values()].some(({list}) => list.childElementCount > 0)) {
-			stopWatchingMenus ??= watchMenus(avoidOpenMenus);
-		} else {
-			stopWatchingMenus?.();
-			stopWatchingMenus = null;
 		}
 	}
 
@@ -4044,7 +4054,11 @@ ${verdict_default}`,
 			clearTimeout(timer);
 			toast.remove();
 			syncVisibility(region);
-			syncMenuWatch();
+			if (!region.list.childElementCount && region.stopWatching) {
+				region.stopWatching();
+				delete region.stopWatching;
+				setBehind(region, false);
+			}
 		};
 		const start = () => {
 			startedAt = Date.now();
@@ -4076,8 +4090,11 @@ ${verdict_default}`,
 		region.list.setAttribute("aria-label", configuration.region);
 		region.list.append(toast);
 		syncVisibility(region);
-		syncMenuWatch();
-		avoidOpenMenus();
+		if (configuration.menuSelector) {
+			region.stopWatching ??= watchMenuOverlap(region.list, configuration.menuSelector, (behind) =>
+				setBehind(region, behind),
+			);
+		}
 		start();
 		if (tone !== "info" && (tone === "success" ? settings.successSound : settings.errorSound)) {
 			playToastSound(tone === "success" ? "success" : "warning");
@@ -6864,6 +6881,7 @@ ${page_button_places_default}`;
 		},
 		variables: ["url", "task", "contest", "title", "date"],
 		navigationLists: ["#navbar-collapse .navbar-right", "#header .header-page"],
+		menuSelector: ".dropdown-menu, .cp-latest-menu",
 		submission: {
 			problemTitle: "#main-container span.h2",
 			editor: "ace",
@@ -7099,7 +7117,8 @@ ${page_button_places_default}`;
 		"toast.small": "Small",
 		"toast.normal": "Standard",
 		"toast.large": "Large",
-		"toast.duration": "Notification duration in seconds (warnings and announcements stay twice as long)",
+		"toast.duration":
+			"Notification duration in seconds (1–60, doubled for transform errors, updates and clarifications)",
 		"toast.successSound": "Play a notification sound on success",
 		"toast.errorSound": "Play a notification sound on error",
 		"wideLayout.title": "Wider page",
@@ -7570,7 +7589,7 @@ ${page_button_places_default}`;
 		"toast.small": "小",
 		"toast.normal": "標準",
 		"toast.large": "大",
-		"toast.duration": "通知の表示秒数（警告やお知らせは2倍）",
+		"toast.duration": "通知の表示秒数（1〜60秒。変換エラーや更新通知、Clar などは2倍）",
 		"toast.successSound": "成功時に通知音を鳴らす",
 		"toast.errorSound": "エラー時に通知音を鳴らす",
 		"wideLayout.title": "ページ幅の拡張",
@@ -21827,6 +21846,7 @@ ${wide_layout_default}`);
 		const services = createServices(page, siteSettings, (target) => panel?.open(target));
 		configureToasts({
 			region: host.name,
+			menuSelector: page?.judge.menuSelector ?? "",
 			close: () => services.translate("settings.close"),
 			settings: () => readToastSettings(siteSettings.storedOptions(TOAST_SETTINGS_ID)),
 		});

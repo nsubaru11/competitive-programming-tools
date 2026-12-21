@@ -1,4 +1,5 @@
-import {beforeEach, describe, expect, test} from "bun:test";
+import {beforeEach, describe, expect, mock, test} from "bun:test";
+import {judges} from "@catalog/judges";
 import {readToastSettings} from "@domain/settings/toast-place";
 import {configureToasts, holdToastsWhile, showToast, type Toast, type ToastPlace} from "@ui/toast/toast";
 import {wait} from "../support/dom";
@@ -131,8 +132,8 @@ describe("通知", () => {
 		expect(toasts()).toEqual([]);
 	});
 
-	test("表示の長さは、通常が設定の秒数、警告やお知らせがその2倍、確認の一言が2秒", () => {
-		configureToasts({region: "CP Toolkit", close: () => "閉じる", settings: () => ({...readToastSettings({durationSeconds: 5}), place: "top-left"})});
+	test("表示の長さは、通常が設定の秒数、長い通知がその2倍、確認の一言が2秒", () => {
+		configureToasts({region: "CP Toolkit", close: () => "閉じる", settings: () => readToastSettings({durationSeconds: 7})});
 		const delays: number[] = [];
 		const original = globalThis.setTimeout;
 		globalThis.setTimeout = ((handler: TimerHandler, delay?: number, ...args: unknown[]) => {
@@ -144,7 +145,7 @@ describe("通知", () => {
 		} finally {
 			globalThis.setTimeout = original;
 		}
-		expect(delays).toEqual([5000, 10000, 2000]);
+		expect(delays).toEqual([7000, 14000, 2000]);
 	});
 
 	test("時間が経つと消える。カーソルやフォーカスがある間は消えない", async () => {
@@ -182,37 +183,66 @@ describe("通知", () => {
 		expect(toasts().length).toBe(1);
 	});
 
-	test("サイトのドロップダウンが開いている間は、重なる通知の領域を最前面の層から戻して、ドロップダウンの後ろに回す", async () => {
+	test.each([true, false])("開いたメニューと通知枠が重なるときだけ背面に回す（Popover API: %s）", (popover) => {
 		const proto = HTMLElement.prototype as {showPopover?: (() => void) | undefined; hidePopover?: (() => void) | undefined};
-		const original = {show: proto.showPopover, hide: proto.hidePopover};
-		proto.showPopover = () => undefined;
-		proto.hidePopover = () => undefined;
-		const item = document.createElement("li");
+		const original = {show: proto.showPopover, hide: proto.hidePopover, observer: globalThis.ResizeObserver};
+		const observed = new Set<Element>();
+		let resize: (target: Element, height: number) => void;
+		// テストの DOM はレイアウトしないので、表示・非表示や内容の変更によるサイズの変化を知らせる。
+		globalThis.ResizeObserver = class implements ResizeObserver {
+			constructor(callback: ResizeObserverCallback) {
+				resize = (target, height) => callback([{target, contentRect: new DOMRect(0, 0, 200, height)} as ResizeObserverEntry], this);
+			}
+			observe(target: Element) { observed.add(target); }
+			unobserve(target: Element) { observed.delete(target); }
+			disconnect() { observed.clear(); }
+		};
+		proto.showPopover = popover ? () => undefined : undefined;
+		proto.hidePopover = popover ? () => undefined : undefined;
 		const menu = document.createElement("ul");
-		menu.className = "dropdown-menu";
-		menu.getBoundingClientRect = () => new DOMRect(400, 100, 200, 300);
-		item.append(menu);
-		document.body.append(item);
+		menu.className = popover ? "dropdown-menu" : "cp-latest-menu";
+		document.body.append(menu);
 		try {
-			showToast(base);
+			const menuSelector = judges.find(judge => judge.id === "atcoder")!.menuSelector!;
+			configureToasts({region: "CP Toolkit", menuSelector, close: () => "閉じる", settings: () => readToastSettings(undefined)});
+			const handle = showToast(base);
 			const host = document.body.querySelector<HTMLElement>("[data-position]")!;
-			const [toast] = toasts();
-			toast!.getBoundingClientRect = () => new DOMRect(20, 120, 400, 60);
-			item.classList.add("open");
-			await wait();
-			expect([host.hasAttribute("data-behind"), host.hasAttribute("popover")]).toEqual([true, false]);
-			item.classList.remove("open");
-			await wait();
-			expect([host.hasAttribute("data-behind"), host.getAttribute("popover")]).toEqual([false, "manual"]);
-			// 接しているだけなら重ならない
-			toast!.getBoundingClientRect = () => new DOMRect(0, 120, 400, 60);
-			item.classList.add("open");
-			await wait();
-			expect(host.hasAttribute("data-behind")).toBe(false);
+			const list = toastRegion()!;
+			expect(observed.has(menu) && observed.has(list)).toBe(true);
+			let top = 180;
+			menu.getBoundingClientRect = () => new DOMRect(400, top, 200, 300);
+			const bounds = mock(() => new DOMRect(20, 120, 400, list.textContent?.includes("詳細") ? 100 : 60));
+			list.getBoundingClientRect = bounds;
+			const behind = () => host.hasAttribute("data-behind");
+			resize!(list, 60);
+			window.dispatchEvent(new Event("scroll"));
+			expect(bounds).not.toHaveBeenCalled();
+			resize!(menu, 300);
+			expect(behind()).toBe(false); // 接しているだけ
+			handle.update({title: "詳細", detail: "12 ms"});
+			resize!(list, 100);
+			expect(behind()).toBe(true);
+			expect(host.hasAttribute("popover")).toBe(false);
+			top = 300;
+			window.dispatchEvent(new Event("scroll"));
+			expect(behind()).toBe(false);
+			top = 140;
+			window.dispatchEvent(new Event("resize"));
+			expect(behind()).toBe(true);
+			resize!(menu, 0);
+			expect(behind()).toBe(false);
+			expect(host.hasAttribute("popover")).toBe(popover);
+			resize!(menu, 300);
+			toasts()[0]!.click();
+			expect(observed.size).toBe(0);
+			bounds.mockClear();
+			window.dispatchEvent(new Event("scroll"));
+			expect(bounds).not.toHaveBeenCalled();
 		} finally {
+			globalThis.ResizeObserver = original.observer;
 			proto.showPopover = original.show;
 			proto.hidePopover = original.hide;
-			item.remove();
+			menu.remove();
 		}
 	});
 });

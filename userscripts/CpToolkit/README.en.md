@@ -35,7 +35,9 @@ On the current site’s tab, each switch shows the feature’s status. “Not on
 
 ### 2.2 Notifications
 
-Under “Notifications” at the bottom of settings, choose the position and size of on-page notifications for each site. The default size is Standard. You can also set how many seconds they stay; the default is 5, and warnings and announcements stay twice as long. A feature’s options can override its position. Click or middle-click a notification to dismiss it. Hiding notifications also hides errors that explain why a test or submission did not start.
+Under “Notifications” at the bottom of settings, choose the position and size of on-page notifications for each site. The default size is Standard. Set the duration to a whole number from 1 to 60 seconds. The default is 5 seconds. Transform errors, update notices and clarifications stay twice as long. Brief notifications such as copy confirmations always last 2 seconds.
+
+A feature’s options can override its position. Click or middle-click a notification to dismiss it. Hiding notifications also hides errors that explain why a test or submission did not start.
 
 Sounds for on-page success and error notifications can be enabled separately. Both are off by default. Depending on your browser’s autoplay settings, sounds may start working after you interact with the page.
 
@@ -46,7 +48,7 @@ Sounds for on-page success and error notifications can be enabled separately. Bo
 - “Open the changelog” at the bottom of settings shows the changes in your installed version.
 - The result of “Check for updates” appears above the buttons. If a new version is available, “Update to” there opens the Tampermonkey update screen.
 
-<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/settings-panel/settings-backup.png" alt="Notification and backup settings" width="640"><br><sub>Notification position, size and sounds, and settings backup.</sub></p>
+<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/settings-panel/settings-backup.png" alt="Notification and backup settings" width="640"><br><sub>Notification position, size, duration and sounds, and settings backup.</sub></p>
 
 ## 3. Supported sites
 

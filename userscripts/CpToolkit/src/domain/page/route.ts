@@ -29,6 +29,8 @@ export type JudgeDefinition = {
 	readonly routes: Readonly<Record<string, string>>;
 	/** 設定画面へのリンクを追加するメニューのセレクタ。上から順に探す。 */
 	readonly navigationLists: readonly string[];
+	/** 画面内の通知より前に出すドロップダウン。 */
+	readonly menuSelector?: string;
 	/** テンプレートなどで置き換える変数。省略したサイトではテンプレートとヘッダー・フッターを使わない。 */
 	readonly variables?: readonly VariableName[];
 	readonly submission?: SubmissionTarget;
