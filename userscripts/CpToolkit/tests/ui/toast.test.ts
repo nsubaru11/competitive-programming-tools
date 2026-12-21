@@ -193,8 +193,11 @@ describe("通知", () => {
 			constructor(callback: ResizeObserverCallback) {
 				resize = (target, height) => callback([{target, contentRect: new DOMRect(0, 0, 200, height)} as ResizeObserverEntry], this);
 			}
+
 			observe(target: Element) { observed.add(target); }
+
 			unobserve(target: Element) { observed.delete(target); }
+
 			disconnect() { observed.clear(); }
 		};
 		proto.showPopover = popover ? () => undefined : undefined;
