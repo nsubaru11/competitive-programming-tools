@@ -2,7 +2,6 @@ import type {Translate} from "@catalog/messages";
 import type {UpdateStatus} from "@application/update/update-checker";
 import {showToast} from "@ui/toast/toast";
 
-
 /** 新しいバージョンがあることを、画面の隅に知らせる。題名を押すと入手先が開く。 */
 export function notifyUpdate(scriptName: string, status: UpdateStatus, translate: Translate): void {
 	if (status.latest === null || status.downloadUrl === null) return;

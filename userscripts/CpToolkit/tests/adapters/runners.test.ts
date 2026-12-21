@@ -219,19 +219,22 @@ describe("実行環境", () => {
 	});
 
 	test("Wandbox の C++ は、規格を指定できる版にだけ C++23 を指定する", async () => {
-		const compilers = ["gcc-13.2.0", "gcc-head", "clang-17.0.1", "gcc-9.3.0", "clang-12.0.0"]
+		const supported = ["gcc-13.2.0", "gcc-11.1.0", "gcc-head", "clang-17.0.1", "clang-13.0.0", "clang-head"];
+		const older = ["gcc-9.3.0", "clang-12.0.0"];
+		const compilers = [...supported, ...older]
 			.map(name => ({name, language: "C++", version: name.split("-")[1]!, switches: []}));
 		const http = new FakeHttpClient(({url}) => ({status: 200, text: JSON.stringify(url.endsWith("list.json") ? compilers : {status: 0})}));
 		const runners = await new WandboxRunnerProvider(http, new MemoryStore()).runnersFor({id: "2", label: "C++ 23", family: "cpp"});
 		const sentOptions = async (name: string) => {
-			await runners.find(({id}) => id === `wandbox:${name}`)?.run("int main() {}", "", {});
+			const runner = runners.find(({id}) => id === `wandbox:${name}`);
+			expect(runner).toBeDefined();
+			await runner!.run("int main() {}", "", {});
 			return (JSON.parse(http.requests.at(-1)?.body ?? "{}") as {"compiler-option-raw"?: string})["compiler-option-raw"];
 		};
-		expect(await sentOptions("gcc-13.2.0")).toBe("-std=gnu++2b\n-I.");
-		expect(await sentOptions("gcc-head")).toBe("-std=gnu++2b\n-I.");
-		expect(await sentOptions("clang-17.0.1")).toBe("-std=gnu++2b\n-I.");
-		expect(await sentOptions("gcc-9.3.0")).toBe("-I.");
-		expect(await sentOptions("clang-12.0.0")).toBe("-I.");
+		for (const name of supported) {
+			expect(await sentOptions(name)).toBe("-std=gnu++2b\n-I.");
+		}
+		for (const name of older) expect(await sentOptions(name)).toBe("-I.");
 	});
 
 	test("Local Runner は同じ言語のコンパイラだけを候補にする", async () => {

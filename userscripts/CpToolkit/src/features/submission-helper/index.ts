@@ -88,7 +88,6 @@ export const submissionHelper = defineFeature({
 			const language = form.language(editor);
 			return language?.family ? {...language, family: language.family} : null;
 		};
-		const fallbackOptions: FallbackOptions = {renameMain: options.renameMain, debugFlag: options.debugFlag.trim(), libraryPackage: options.libraryPackage.trim()};
 		const lookup = {delayMs: EDITOR_SETUP_DELAY_MS};
 		void editors.locate(target, lookup).then((editor) => {
 			if (editor) form.observe(editor);
@@ -101,9 +100,9 @@ export const submissionHelper = defineFeature({
 				if (!isWholeCode(original, pasted)) return code;
 				const language = languageOf(editor);
 				if (!language) return code;
-				const result = await transformSubmission(code, language, localRunner, fallbackOptions);
+				const result = await transformSubmission(code, language, localRunner, options);
 				if (!isCurrent()) return code;
-				notifyTransformProblem(code, language, result, fallbackOptions, translate, options.notification);
+				notifyTransformProblem(code, language, result, options, translate, options.notification);
 				if (result.failure) throw new Error(result.failure.diagnostics);
 				// ヘッダー・フッターの機能が無いサイトでは、Local Runner のヘッダーをここで付ける
 				if (usesSnippets(judge)) return result.sourceCode;

@@ -5400,7 +5400,7 @@ dialog {
 	gap: 8px 16px;
 }
 
-.toast-fields > :is(.field-select, .field-number, .field-text) {
+.toast-fields > :is(.field-select, .field-number) {
 	flex: 0 0 100%;
 	min-width: 0;
 }
@@ -12924,19 +12924,13 @@ self.onmessage = async ({data}) => {
 	var CACHE_KEY2 = "easy-test:wandbox-compilers";
 	var HOUR_MS2 = 60 * 60 * 1000;
 
-	function cppStandard(compiler) {
-		const match = /^(gcc|clang)-(?:(\d+)|head)/.exec(compiler);
-		if (!match) return;
-		const major = match[2] === undefined ? Infinity : Number(match[2]);
-		return major >= (match[1] === "gcc" ? 11 : 13) ? runnerCatalog.wandbox.cppStandard : undefined;
-	}
-
 	class WandboxRunner {
 		kind = "wandbox";
 		id;
 		label;
 		preference;
 		guessesCompileError = true;
+		cppOptions;
 		optimization;
 		http;
 		compiler;
@@ -12944,19 +12938,27 @@ self.onmessage = async ({data}) => {
 		constructor(http, compiler, label) {
 			this.http = http;
 			this.compiler = compiler;
-			const usesAcl = compiler.language === "C++";
+			const isCpp = compiler.language === "C++";
 			const wanted = /\b(gcc|clang)\s*(\d+)/i.exec(label);
-			const actual = /^(gcc|clang)-(\d+)/i.exec(compiler.name);
-			this.preference = !usesAcl
+			const actual = /^(gcc|clang)-(\d+|head)/i.exec(compiler.name);
+			const family = actual?.[1]?.toLowerCase();
+			const major = Number(actual?.[2]);
+			this.preference = !isCpp
 				? 0
-				: !actual
+				: !Number.isFinite(major)
 					? 1e4
 					: wanted
-						? (wanted[1].toLowerCase() === actual[1].toLowerCase() ? 0 : 1000) +
-							Math.abs(Number(wanted[2]) - Number(actual[2]))
-						: -Number(actual[2]);
+						? (wanted[1].toLowerCase() === family ? 0 : 1000) + Math.abs(Number(wanted[2]) - major)
+						: -major;
+			if (isCpp) {
+				const supported = actual?.[2] === "head" || major >= (family === "gcc" ? 11 : 13);
+				this.cppOptions = supported
+					? `${runnerCatalog.wandbox.cppStandard}
+-I.`
+					: "-I.";
+			}
 			this.id = `wandbox:${compiler.name}`;
-			this.label = `${compiler.language} ${compiler.name}${usesAcl ? " + ACL" : ""} [Wandbox]`;
+			this.label = `${compiler.language} ${compiler.name}${isCpp ? " + ACL" : ""} [Wandbox]`;
 			this.optimization = compiler.switches.find((item) => item["display-name"] === "Optimization")?.name;
 		}
 
@@ -12965,8 +12967,7 @@ self.onmessage = async ({data}) => {
 		}
 
 		async run(sourceCode, input, options) {
-			const usesAcl = this.compiler.language === "C++";
-			const files = usesAcl ? await collectAclFiles(this.http, sourceCode) : new Map();
+			const files = this.cppOptions ? await collectAclFiles(this.http, sourceCode) : null;
 			const code = this.compiler.language === "Java" ? withoutPublicTypes(sourceCode) : sourceCode;
 			const startedAt = Date.now();
 			if (options.cancelled?.()) return {status: "CANCEL", input};
@@ -12980,10 +12981,9 @@ self.onmessage = async ({data}) => {
 					code,
 					stdin: input,
 					options: this.optimization,
-					...(usesAcl
+					...(files
 						? {
-								"compiler-option-raw": [cppStandard(this.compiler.name), "-I."].filter(Boolean).join(`
-`),
+								"compiler-option-raw": this.cppOptions,
 								codes: [...files].map(([file, code]) => ({file, code})),
 							}
 						: {}),
@@ -17600,11 +17600,6 @@ ${efficient_layout_default}`);
 				const language = form.language(editor);
 				return language?.family ? {...language, family: language.family} : null;
 			};
-			const fallbackOptions = {
-				renameMain: options.renameMain,
-				debugFlag: options.debugFlag.trim(),
-				libraryPackage: options.libraryPackage.trim(),
-			};
 			const lookup = {delayMs: EDITOR_SETUP_DELAY_MS};
 			editors.locate(target, lookup).then((editor) => {
 				if (editor) form.observe(editor);
@@ -17616,9 +17611,9 @@ ${efficient_layout_default}`);
 					if (!isWholeCode(original, pasted)) return code;
 					const language = languageOf(editor);
 					if (!language) return code;
-					const result = await transformSubmission(code, language, localRunner, fallbackOptions);
+					const result = await transformSubmission(code, language, localRunner, options);
 					if (!isCurrent()) return code;
-					notifyTransformProblem(code, language, result, fallbackOptions, translate, options.notification);
+					notifyTransformProblem(code, language, result, options, translate, options.notification);
 					if (result.failure) throw new Error(result.failure.diagnostics);
 					if (usesSnippets(judge)) return result.sourceCode;
 					let header;

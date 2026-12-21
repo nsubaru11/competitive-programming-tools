@@ -38,6 +38,9 @@ export type TextOption<L extends string = string> = OptionBase<string, L> & {
 	/** 空欄のときに薄く表示する、書き方の例。 */
 	readonly placeholder?: string;
 };
+type TextOptionParams<L extends string> = Pick<TextOption<L>, "invalidMessage" | "paired" | "placeholder"> & {
+	readonly validate?: (value: string) => boolean;
+};
 export type ColorOption<L extends string = string> = OptionBase<string, L> & {readonly kind: "color"};
 export type NumberOption<L extends string = string> = OptionBase<number, L> & {
 	readonly kind: "number";
@@ -102,7 +105,7 @@ export const option = {
 	text<L extends string>(
 		defaultValue: string,
 		label: L,
-		{validate, invalidMessage, paired, placeholder}: {validate?: (value: string) => boolean; invalidMessage?: L; paired?: boolean; placeholder?: string} = {},
+		{validate, invalidMessage, paired, placeholder}: TextOptionParams<L> = {},
 	): TextOption<L> {
 		return {
 			kind: "text",

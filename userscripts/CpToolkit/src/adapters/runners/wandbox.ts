@@ -46,20 +46,13 @@ const isCompilerCache = isObjectOf<CompilerCache>({
 const CACHE_KEY = "easy-test:wandbox-compilers";
 const HOUR_MS = 60 * 60 * 1000;
 
-/** 規格を指定できる版のとき、C++ の規格のオプションを返す。`-std=gnu++2b` は GCC 11 と Clang 13 から使えるので、それより古い版は既定のままにする。 */
-function cppStandard(compiler: string): string | undefined {
-	const match = /^(gcc|clang)-(?:(\d+)|head)/.exec(compiler);
-	if (!match) return undefined;
-	const major = match[2] === undefined ? Infinity : Number(match[2]);
-	return major >= (match[1] === "gcc" ? 11 : 13) ? runnerCatalog.wandbox.cppStandard : undefined;
-}
-
 class WandboxRunner implements CodeRunner {
 	readonly kind = "wandbox";
 	readonly id: string;
 	readonly label: string;
 	readonly preference: number;
 	readonly guessesCompileError = true;
+	private readonly cppOptions?: string;
 	private readonly optimization: string | undefined;
 	private readonly http: HttpClient;
 	private readonly compiler: WandboxCompiler;
@@ -67,15 +60,22 @@ class WandboxRunner implements CodeRunner {
 	constructor(http: HttpClient, compiler: WandboxCompiler, label: string) {
 		this.http = http;
 		this.compiler = compiler;
-		const usesAcl = compiler.language === "C++";
+		const isCpp = compiler.language === "C++";
 		// C++ は提出先の処理系とメジャー版を優先し、指定がなければ新しい安定版から使う。
 		const wanted = /\b(gcc|clang)\s*(\d+)/i.exec(label);
-		const actual = /^(gcc|clang)-(\d+)/i.exec(compiler.name);
-		this.preference = !usesAcl ? 0 : !actual ? 10000
-			: wanted ? (wanted[1]!.toLowerCase() === actual[1]!.toLowerCase() ? 0 : 1000) + Math.abs(Number(wanted[2]) - Number(actual[2]))
-				: -Number(actual[2]);
+		const actual = /^(gcc|clang)-(\d+|head)/i.exec(compiler.name);
+		const family = actual?.[1]?.toLowerCase();
+		const major = Number(actual?.[2]);
+		this.preference = !isCpp ? 0 : !Number.isFinite(major) ? 10000
+			: wanted ? (wanted[1]!.toLowerCase() === family ? 0 : 1000) + Math.abs(Number(wanted[2]) - major)
+				: -major;
+		if (isCpp) {
+			// GCC 11、Clang 13 以降と開発版に規格を指定する。Wandbox はオプションを改行で区切る。
+			const supported = actual?.[2] === "head" || major >= (family === "gcc" ? 11 : 13);
+			this.cppOptions = supported ? `${runnerCatalog.wandbox.cppStandard}\n-I.` : "-I.";
+		}
 		this.id = `wandbox:${compiler.name}`;
-		this.label = `${compiler.language} ${compiler.name}${usesAcl ? " + ACL" : ""} [Wandbox]`;
+		this.label = `${compiler.language} ${compiler.name}${isCpp ? " + ACL" : ""} [Wandbox]`;
 		this.optimization = compiler.switches.find((item) => item["display-name"] === "Optimization")?.name;
 	}
 
@@ -84,8 +84,7 @@ class WandboxRunner implements CodeRunner {
 	}
 
 	async run(sourceCode: string, input: string, options: RunOptions): Promise<RunResult> {
-		const usesAcl = this.compiler.language === "C++";
-		const files = usesAcl ? await collectAclFiles(this.http, sourceCode) : new Map<string, string>();
+		const files = this.cppOptions ? await collectAclFiles(this.http, sourceCode) : null;
 		// Wandbox は Java を prog.java として保存するので、public な型はコンパイルできない
 		const code = this.compiler.language === "Java" ? withoutPublicTypes(sourceCode) : sourceCode;
 		const startedAt = Date.now();
@@ -99,9 +98,8 @@ class WandboxRunner implements CodeRunner {
 				code,
 				stdin: input,
 				options: this.optimization,
-				...(usesAcl ? {
-					// Wandbox は、複数のオプションを改行で区切る
-					"compiler-option-raw": [cppStandard(this.compiler.name), "-I."].filter(Boolean).join("\n"),
+				...(files ? {
+					"compiler-option-raw": this.cppOptions,
 					codes: [...files].map(([file, code]) => ({file, code})),
 				} : {}),
 			}),

@@ -72,10 +72,10 @@ describe("submissionHelper", () => {
 		expect(editor.getValue()).not.toContain("package a;");
 	});
 
-	test("Local Runner があればその変換結果を使う", async () => {
+	test("簡易変換の改名が OFF でも、Local Runner があればその変換結果を使う", async () => {
 		const {editor, paste} = createEditor(source);
-		const http = runnerWithTransform({status: "success", sourceCode: "// transformed\n"});
-		await submissionHelper.run({foldOnPaste: false}, createFakeServices({
+		const http = runnerWithTransform({status: "success", sourceCode: "public class Main {}\n"});
+		await submissionHelper.run({renameMain: false}, createFakeServices({
 			judge,
 			localRunner: new LocalRunnerClient(http, () => "http://localhost:8080"),
 			...editorServices(editor),
@@ -83,7 +83,7 @@ describe("submissionHelper", () => {
 		await wait();
 		paste();
 		await wait();
-		expect(editor.getValue()).toBe("// transformed\n");
+		expect(editor.getValue()).toBe("public class Main {}\n");
 	});
 
 	/** ヘッダー・フッターの機能が無いサイト(paiza)で、Java のコードを貼り付ける。 */
