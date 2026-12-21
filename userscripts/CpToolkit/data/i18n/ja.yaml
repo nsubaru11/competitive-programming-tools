@@ -363,9 +363,9 @@ submissionHelper.unresolvedImports: 見つからない import があります
 submissionHelper.transformFailed: 連携サーバーで変換できませんでした
 submissionHelper.diagnostics: 診断の全文
 submissionHelper.renameMain: 簡易変換で、Java の package 宣言を削除し、クラス名を Main にする
-submissionHelper.debugFlag: 簡易変換で false にするデバッグ用の変数の名前（例：DEBUG。空欄なら変えない）
+submissionHelper.debugFlag: 簡易変換で false にするデバッグ用の変数の名前（空欄なら変えない）
 submissionHelper.debugFlagInvalid: 英字か _ で始まり、英数字と _ だけを使う名前を書いてください（例：DEBUG）。
-submissionHelper.libraryPackage: 簡易変換では展開できない Java のライブラリのパッケージ（例：mylib。import があれば警告し、空欄なら警告しない）
+submissionHelper.libraryPackage: 簡易変換では展開できないため、import があれば警告する Java のライブラリのパッケージ（空欄なら警告しない）
 submissionHelper.libraryPackageInvalid: Java のパッケージ名を書いてください（例：mylib、mylib.io）。
 submissionHelper.foldOnPaste: 貼り付け後に、いちばん外側のブロックとコメントを折りたたむ
 

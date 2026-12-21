@@ -35,6 +35,8 @@ export type TextOption<L extends string = string> = OptionBase<string, L> & {
 	readonly kind: "text";
 	/** 前後の文字列など、組で使う入力欄を横に並べる。 */
 	readonly paired?: boolean;
+	/** 空欄のときに薄く表示する、書き方の例。 */
+	readonly placeholder?: string;
 };
 export type ColorOption<L extends string = string> = OptionBase<string, L> & {readonly kind: "color"};
 export type NumberOption<L extends string = string> = OptionBase<number, L> & {
@@ -100,7 +102,7 @@ export const option = {
 	text<L extends string>(
 		defaultValue: string,
 		label: L,
-		{validate, invalidMessage, paired}: {validate?: (value: string) => boolean; invalidMessage?: L; paired?: boolean} = {},
+		{validate, invalidMessage, paired, placeholder}: {validate?: (value: string) => boolean; invalidMessage?: L; paired?: boolean; placeholder?: string} = {},
 	): TextOption<L> {
 		return {
 			kind: "text",
@@ -108,6 +110,7 @@ export const option = {
 			label,
 			...(invalidMessage !== undefined && {invalidMessage}),
 			...(paired && {paired}),
+			...(placeholder !== undefined && {placeholder}),
 			normalize(value) {
 				if (typeof value !== "string") return undefined;
 				const text = value.trim();

@@ -3342,13 +3342,14 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 				normalize: (value) => (typeof value === "boolean" ? value : undefined),
 			};
 		},
-		text(defaultValue, label, {validate, invalidMessage, paired} = {}) {
+		text(defaultValue, label, {validate, invalidMessage, paired, placeholder} = {}) {
 			return {
 				kind: "text",
 				defaultValue,
 				label,
 				...(invalidMessage !== undefined && {invalidMessage}),
 				...(paired && {paired}),
+				...(placeholder !== undefined && {placeholder}),
 				normalize(value) {
 					if (typeof value !== "string") return;
 					const text = value.trim();
@@ -4562,6 +4563,8 @@ ${css}`,
 			case "color":
 			case "text": {
 				const input = h("input", {type: definition.kind, value: String(value)});
+				if (definition.kind === "text" && definition.placeholder !== undefined)
+					input.placeholder = definition.placeholder;
 				input.addEventListener("input", () => validate(input.value));
 				input.addEventListener("change", () => commit(input.value));
 				return input;
@@ -7375,12 +7378,11 @@ ${page_button_places_default}`;
 		"submissionHelper.diagnostics": "Full diagnostics",
 		"submissionHelper.renameMain":
 			"In the basic transform, remove the Java package declaration and rename the class to Main",
-		"submissionHelper.debugFlag":
-			"Debug variable to set to false in the basic transform (e.g. DEBUG; leave empty to keep it)",
+		"submissionHelper.debugFlag": "Debug variable to set to false in the basic transform (empty to keep it)",
 		"submissionHelper.debugFlagInvalid":
 			"Use a name that starts with a letter or _ and contains only letters, digits and _ (for example, DEBUG).",
 		"submissionHelper.libraryPackage":
-			"Java library package that the basic transform cannot expand (e.g. mylib; warns on import, empty to disable)",
+			"Java library package to warn about on import, since the basic transform cannot expand it (empty to disable)",
 		"submissionHelper.libraryPackageInvalid": "Write a Java package name (for example, mylib or mylib.io).",
 		"submissionHelper.foldOnPaste": "Fold the outermost blocks and comments after pasting",
 		"easyTest.submitChanged":
@@ -7833,11 +7835,11 @@ ${page_button_places_default}`;
 		"submissionHelper.transformFailed": "連携サーバーで変換できませんでした",
 		"submissionHelper.diagnostics": "診断の全文",
 		"submissionHelper.renameMain": "簡易変換で、Java の package 宣言を削除し、クラス名を Main にする",
-		"submissionHelper.debugFlag": "簡易変換で false にするデバッグ用の変数の名前（例：DEBUG。空欄なら変えない）",
+		"submissionHelper.debugFlag": "簡易変換で false にするデバッグ用の変数の名前（空欄なら変えない）",
 		"submissionHelper.debugFlagInvalid":
 			"英字か _ で始まり、英数字と _ だけを使う名前を書いてください（例：DEBUG）。",
 		"submissionHelper.libraryPackage":
-			"簡易変換では展開できない Java のライブラリのパッケージ（例：mylib。import があれば警告し、空欄なら警告しない）",
+			"簡易変換では展開できないため、import があれば警告する Java のライブラリのパッケージ（空欄なら警告しない）",
 		"submissionHelper.libraryPackageInvalid": "Java のパッケージ名を書いてください（例：mylib、mylib.io）。",
 		"submissionHelper.foldOnPaste": "貼り付け後に、いちばん外側のブロックとコメントを折りたたむ",
 		"easyTest.submitChanged":
@@ -17549,12 +17551,14 @@ ${efficient_layout_default}`);
 				option.text("", "submissionHelper.debugFlag", {
 					validate: (value) => value === "" || isIdentifier(value),
 					invalidMessage: "submissionHelper.debugFlagInvalid",
+					placeholder: "DEBUG",
 				}),
 			),
 			libraryPackage: sharedAcrossSites(
 				option.text("", "submissionHelper.libraryPackage", {
 					validate: (value) => value === "" || isJavaQualifiedName(value),
 					invalidMessage: "submissionHelper.libraryPackageInvalid",
+					placeholder: "mylib",
 				}),
 			),
 			foldOnPaste: option.boolean(false, "submissionHelper.foldOnPaste"),

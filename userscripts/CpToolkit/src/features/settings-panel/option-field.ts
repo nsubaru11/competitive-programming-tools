@@ -49,6 +49,7 @@ function createControl(
 		case "color":
 		case "text": {
 			const input = h("input", {type: definition.kind, value: String(value)});
+			if (definition.kind === "text" && definition.placeholder !== undefined) input.placeholder = definition.placeholder;
 			input.addEventListener("input", () => validate(input.value));
 			input.addEventListener("change", () => commit(input.value));
 			return input;

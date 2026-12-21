@@ -17,7 +17,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 2026-12-21
 
-- The submission helper settings are now worded to show that they apply to the browser's basic transform. The linked server follows its own settings.
+- The submission helper settings are now worded to show that they apply to the browser's basic transform. The linked server follows its own settings. Examples now appear as placeholder text in the empty input instead of in the label.
 - Added a submission helper setting that turns the Java package removal and the rename to `Main` on or off. It is on by default, so behavior is unchanged. When off, the basic transform only rewrites the debug variable.
 - While an AtCoder dropdown is open, on-page notifications now sit behind it. They used to appear in front of the dropdown and could block its options. They move to the front again when the dropdown closes.
 - The on-page notification setting is now named “Notification position” instead of “On-page notifications”.
