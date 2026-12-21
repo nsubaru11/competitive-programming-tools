@@ -355,16 +355,17 @@ keyboardShortcuts.sampleOutput: "Sample output {number}"
 keyboardShortcuts.sampleCopied: "Copied {sample}"
 keyboardShortcuts.sampleMissing: "{sample} was not found"
 submissionHelper.title: Submission helper
-submissionHelper.description: Prepare pasted code for submission.
+submissionHelper.description: Prepare pasted code for submission. Without a linked server, the browser's basic transform is used.
 submissionHelper.localRunnerRequired: "Expanding {package}.* needs a linked server"
 submissionHelper.localRunnerGuide: Could not connect to the linked server, so only the basic transform was applied. Submitting this code will cause a compile error. See the link for setup instructions.
 submissionHelper.unresolvedImports: Some imports could not be found
 submissionHelper.transformFailed: The linked server could not transform the code
 submissionHelper.diagnostics: Full diagnostics
-submissionHelper.debugFlag: "Debug variable to set to false without a linked server (e.g. DEBUG; leave empty to keep it)"
+submissionHelper.renameMain: "In the basic transform, remove the Java package declaration and rename the class to Main"
+submissionHelper.debugFlag: "Debug variable to set to false in the basic transform (e.g. DEBUG; leave empty to keep it)"
 submissionHelper.debugFlagInvalid: "Use a name that starts with a letter or _ and contains only letters, digits and _ (for example, DEBUG)."
-submissionHelper.libraryPackage: Package of the Java library that the linked server expands (e.g. lib; empty to skip the check)
-submissionHelper.libraryPackageInvalid: "Write a Java package name (for example, lib or lib.io)."
+submissionHelper.libraryPackage: "Java library package that the basic transform cannot expand (e.g. mylib; warns on import, empty to disable)"
+submissionHelper.libraryPackageInvalid: "Write a Java package name (for example, mylib or mylib.io)."
 submissionHelper.foldOnPaste: "Fold the outermost blocks and comments after pasting"
 
 easyTest.submitChanged: Submission canceled because the source, task, language or runner changed. The test results are still available.

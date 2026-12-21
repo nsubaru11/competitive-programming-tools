@@ -1197,6 +1197,8 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	}
 
 	function transformJavaForSubmission(originalCode, options = {}) {
+		const renameMain = options.renameMain !== false;
+		if (!renameMain && !options.debugFlag) return {sourceCode: originalCode, issue: null};
 		const source = normalizeNewlines(originalCode);
 		const {tokens, complete} = scanJava(source);
 		const failure = (issue) => ({sourceCode: originalCode, issue});
@@ -1211,16 +1213,17 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 				if (!declaration || declaration.name.endsWith(".*")) return failure("unsupportedSyntax");
 				packageName = declaration.name;
 				const end = tokens[declaration.end].end;
-				edits.push({
-					start: tokens[i].start,
-					end:
-						source[end] ===
-						`
+				if (renameMain)
+					edits.push({
+						start: tokens[i].start,
+						end:
+							source[end] ===
+							`
 `
-							? end + 1
-							: end,
-					text: "",
-				});
+								? end + 1
+								: end,
+						text: "",
+					});
 			}
 			if (word === "import") {
 				const declaration = qualifiedName(tokens, i + (tokens[i + 1]?.text === "static" ? 2 : 1));
@@ -1236,7 +1239,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 				? candidates[0]
 				: candidates.find(({nameIndex}) => tokens[nameIndex].text === "Main");
 		if (!type) return failure(candidates.length === 0 ? "mainNotFound" : "ambiguousMain");
-		const issue = addRenameEdits(tokens, type, packageName, edits);
+		const issue = renameMain ? addRenameEdits(tokens, type, packageName, edits) : null;
 		if (issue) return failure(issue);
 		if (options.debugFlag) addDebugEdit(tokens, type, options.debugFlag, edits);
 		const result = [];
@@ -7362,20 +7365,23 @@ ${page_button_places_default}`;
 		"keyboardShortcuts.sampleCopied": "Copied {sample}",
 		"keyboardShortcuts.sampleMissing": "{sample} was not found",
 		"submissionHelper.title": "Submission helper",
-		"submissionHelper.description": "Prepare pasted code for submission.",
+		"submissionHelper.description":
+			"Prepare pasted code for submission. Without a linked server, the browser's basic transform is used.",
 		"submissionHelper.localRunnerRequired": "Expanding {package}.* needs a linked server",
 		"submissionHelper.localRunnerGuide":
 			"Could not connect to the linked server, so only the basic transform was applied. Submitting this code will cause a compile error. See the link for setup instructions.",
 		"submissionHelper.unresolvedImports": "Some imports could not be found",
 		"submissionHelper.transformFailed": "The linked server could not transform the code",
 		"submissionHelper.diagnostics": "Full diagnostics",
+		"submissionHelper.renameMain":
+			"In the basic transform, remove the Java package declaration and rename the class to Main",
 		"submissionHelper.debugFlag":
-			"Debug variable to set to false without a linked server (e.g. DEBUG; leave empty to keep it)",
+			"Debug variable to set to false in the basic transform (e.g. DEBUG; leave empty to keep it)",
 		"submissionHelper.debugFlagInvalid":
 			"Use a name that starts with a letter or _ and contains only letters, digits and _ (for example, DEBUG).",
 		"submissionHelper.libraryPackage":
-			"Package of the Java library that the linked server expands (e.g. lib; empty to skip the check)",
-		"submissionHelper.libraryPackageInvalid": "Write a Java package name (for example, lib or lib.io).",
+			"Java library package that the basic transform cannot expand (e.g. mylib; warns on import, empty to disable)",
+		"submissionHelper.libraryPackageInvalid": "Write a Java package name (for example, mylib or mylib.io).",
 		"submissionHelper.foldOnPaste": "Fold the outermost blocks and comments after pasting",
 		"easyTest.submitChanged":
 			"Submission canceled because the source, task, language or runner changed. The test results are still available.",
@@ -7818,20 +7824,21 @@ ${page_button_places_default}`;
 		"keyboardShortcuts.sampleCopied": "{sample} をコピーしました",
 		"keyboardShortcuts.sampleMissing": "{sample} が見つかりません",
 		"submissionHelper.title": "提出補助",
-		"submissionHelper.description": "貼り付けたコードを提出用に変換します。",
+		"submissionHelper.description":
+			"貼り付けたコードを提出用に変換します。連携サーバーがないときは、ブラウザ内の簡易変換を使います。",
 		"submissionHelper.localRunnerRequired": "{package}.* の展開には連携サーバーが必要です",
 		"submissionHelper.localRunnerGuide":
-			"連携サーバーに接続できなかったので、簡易の変換だけを行いました。このまま提出するとコンパイルエラーになります。リンクから導入方法を確認できます。",
+			"連携サーバーに接続できなかったので、簡易変換だけを行いました。このまま提出するとコンパイルエラーになります。リンクから導入方法を確認できます。",
 		"submissionHelper.unresolvedImports": "見つからない import があります",
 		"submissionHelper.transformFailed": "連携サーバーで変換できませんでした",
 		"submissionHelper.diagnostics": "診断の全文",
-		"submissionHelper.debugFlag":
-			"連携サーバーがないときに false にするデバッグ用の変数の名前（例：DEBUG。空欄なら変えない）",
+		"submissionHelper.renameMain": "簡易変換で、Java の package 宣言を削除し、クラス名を Main にする",
+		"submissionHelper.debugFlag": "簡易変換で false にするデバッグ用の変数の名前（例：DEBUG。空欄なら変えない）",
 		"submissionHelper.debugFlagInvalid":
 			"英字か _ で始まり、英数字と _ だけを使う名前を書いてください（例：DEBUG）。",
 		"submissionHelper.libraryPackage":
-			"連携サーバーで展開する Java のライブラリのパッケージ（例：lib。空欄なら確かめない）",
-		"submissionHelper.libraryPackageInvalid": "Java のパッケージ名を書いてください（例：lib、lib.io）。",
+			"簡易変換では展開できない Java のライブラリのパッケージ（例：mylib。import があれば警告し、空欄なら警告しない）",
+		"submissionHelper.libraryPackageInvalid": "Java のパッケージ名を書いてください（例：mylib、mylib.io）。",
 		"submissionHelper.foldOnPaste": "貼り付け後に、いちばん外側のブロックとコメントを折りたたむ",
 		"easyTest.submitChanged":
 			"テスト中に提出内容または実行環境が変わったため、提出を取り消しました。結果はテスト欄で確認できます。",
@@ -17403,7 +17410,7 @@ ${efficient_layout_default}`);
 	var LANGUAGE_SUPPORT = {
 		...Object.fromEntries(DEBUG_FLAG_FAMILIES.map((family) => [family, debugFlagSupport(family)])),
 		java: {
-			fallback: (code, {debugFlag}) => transformJavaForSubmission(code, {debugFlag}),
+			fallback: (code, {debugFlag, renameMain}) => transformJavaForSubmission(code, {debugFlag, renameMain}),
 			needsLocalRunner: (code, {libraryPackage}) => libraryPackage !== "" && importsPackage(code, libraryPackage),
 			unresolvedImports,
 		},
@@ -17537,6 +17544,7 @@ ${efficient_layout_default}`);
 		routes: SUBMISSION_ROUTES,
 		phase: "ready",
 		options: {
+			renameMain: sharedAcrossSites(option.boolean(true, "submissionHelper.renameMain")),
 			debugFlag: sharedAcrossSites(
 				option.text("", "submissionHelper.debugFlag", {
 					validate: (value) => value === "" || isIdentifier(value),
@@ -17569,6 +17577,7 @@ ${efficient_layout_default}`);
 				return language?.family ? {...language, family: language.family} : null;
 			};
 			const fallbackOptions = {
+				renameMain: options.renameMain,
 				debugFlag: options.debugFlag.trim(),
 				libraryPackage: options.libraryPackage.trim(),
 			};

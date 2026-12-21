@@ -356,16 +356,17 @@ keyboardShortcuts.sampleOutput: "出力例 {number}"
 keyboardShortcuts.sampleCopied: "{sample} をコピーしました"
 keyboardShortcuts.sampleMissing: "{sample} が見つかりません"
 submissionHelper.title: 提出補助
-submissionHelper.description: 貼り付けたコードを提出用に変換します。
+submissionHelper.description: 貼り付けたコードを提出用に変換します。連携サーバーがないときは、ブラウザ内の簡易変換を使います。
 submissionHelper.localRunnerRequired: "{package}.* の展開には連携サーバーが必要です"
-submissionHelper.localRunnerGuide: 連携サーバーに接続できなかったので、簡易の変換だけを行いました。このまま提出するとコンパイルエラーになります。リンクから導入方法を確認できます。
+submissionHelper.localRunnerGuide: 連携サーバーに接続できなかったので、簡易変換だけを行いました。このまま提出するとコンパイルエラーになります。リンクから導入方法を確認できます。
 submissionHelper.unresolvedImports: 見つからない import があります
 submissionHelper.transformFailed: 連携サーバーで変換できませんでした
 submissionHelper.diagnostics: 診断の全文
-submissionHelper.debugFlag: 連携サーバーがないときに false にするデバッグ用の変数の名前（例：DEBUG。空欄なら変えない）
+submissionHelper.renameMain: 簡易変換で、Java の package 宣言を削除し、クラス名を Main にする
+submissionHelper.debugFlag: 簡易変換で false にするデバッグ用の変数の名前（例：DEBUG。空欄なら変えない）
 submissionHelper.debugFlagInvalid: 英字か _ で始まり、英数字と _ だけを使う名前を書いてください（例：DEBUG）。
-submissionHelper.libraryPackage: 連携サーバーで展開する Java のライブラリのパッケージ（例：lib。空欄なら確かめない）
-submissionHelper.libraryPackageInvalid: Java のパッケージ名を書いてください（例：lib、lib.io）。
+submissionHelper.libraryPackage: 簡易変換では展開できない Java のライブラリのパッケージ（例：mylib。import があれば警告し、空欄なら警告しない）
+submissionHelper.libraryPackageInvalid: Java のパッケージ名を書いてください（例：mylib、mylib.io）。
 submissionHelper.foldOnPaste: 貼り付け後に、いちばん外側のブロックとコメントを折りたたむ
 
 easyTest.submitChanged: テスト中に提出内容または実行環境が変わったため、提出を取り消しました。結果はテスト欄で確認できます。

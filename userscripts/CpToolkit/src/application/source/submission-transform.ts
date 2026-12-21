@@ -10,8 +10,10 @@ import {
 import type {JudgeLanguage} from "@domain/execution/result";
 import {LocalRunnerError, type LocalRunnerClient} from "@application/execution/local-runner";
 
-/** Local Runner がないときの変換の設定。 */
+/** Local Runner がないときの、ブラウザ内の簡易変換の設定。 */
 export type FallbackOptions = {
+	/** Java の package 宣言を削除し、起動する型を Main に改める。 */
+	readonly renameMain: boolean;
 	/** false にする変数の名前。空なら変えない。 */
 	readonly debugFlag: string;
 	/** Local Runner で展開する Java のライブラリのパッケージ。空なら確かめない。 */
@@ -49,7 +51,7 @@ const LANGUAGE_SUPPORT: Readonly<Record<string, LanguageSupport>> = {
 	// Local Runner の debugFlag と同じ書き換えを、Local Runner がないときにも行う
 	...Object.fromEntries(DEBUG_FLAG_FAMILIES.map((family) => [family, debugFlagSupport(family)])),
 	java: {
-		fallback: (code, {debugFlag}) => transformJavaForSubmission(code, {debugFlag}),
+		fallback: (code, {debugFlag, renameMain}) => transformJavaForSubmission(code, {debugFlag, renameMain}),
 		needsLocalRunner: (code, {libraryPackage}) => libraryPackage !== "" && importsPackage(code, libraryPackage),
 		unresolvedImports,
 	},

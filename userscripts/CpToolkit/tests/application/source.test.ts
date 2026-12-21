@@ -96,7 +96,7 @@ describe("PastePipeline", () => {
 describe("transformSubmission の Local Runner がないときの変換", () => {
 	const offline = new LocalRunnerClient(new FakeHttpClient(() => ({status: 500, text: ""})), () => null);
 	const python = {id: "1", label: "Python", family: "python3"};
-	const options = {debugFlag: "DEBUG", libraryPackage: ""};
+	const options = {renameMain: true, debugFlag: "DEBUG", libraryPackage: ""};
 
 	test("Java 以外の言語でも、デバッグ用の変数を false にする", async () => {
 		const result = await transformSubmission("DEBUG = True\nprint(1)\n", python, offline, options);
@@ -113,5 +113,15 @@ describe("transformSubmission の Local Runner がないときの変換", () => 
 	test("名前を設定しなければ変えない", async () => {
 		const code = "DEBUG = True\n";
 		expect((await transformSubmission(code, python, offline, {...options, debugFlag: ""})).sourceCode).toBe(code);
+	});
+
+	test("Java の改名を OFF にすると、package 宣言とクラス名を変えず、デバッグ用の変数だけを false にする", async () => {
+		const java = {id: "2", label: "Java", family: "java"};
+		const code = "package a;\npublic class Solution {\n\tstatic boolean DEBUG = true;\n\tpublic static void main(String[] args) {}\n}\n";
+		const result = await transformSubmission(code, java, offline, {...options, renameMain: false});
+		expect(result.sourceCode).toContain("package a;");
+		expect(result.sourceCode).toContain("class Solution");
+		expect(result.sourceCode).toContain("DEBUG = false");
+		expect((await transformSubmission(code, java, offline, {...options, renameMain: false, debugFlag: ""})).sourceCode).toBe(code);
 	});
 });

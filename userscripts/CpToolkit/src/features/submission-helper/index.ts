@@ -63,6 +63,7 @@ export const submissionHelper = defineFeature({
 	routes: SUBMISSION_ROUTES,
 	phase: "ready",
 	options: {
+		renameMain: sharedAcrossSites(option.boolean(true, "submissionHelper.renameMain")),
 		debugFlag: sharedAcrossSites(option.text("", "submissionHelper.debugFlag", {
 			validate: (value) => value === "" || isIdentifier(value),
 			invalidMessage: "submissionHelper.debugFlagInvalid",
@@ -85,7 +86,7 @@ export const submissionHelper = defineFeature({
 			const language = form.language(editor);
 			return language?.family ? {...language, family: language.family} : null;
 		};
-		const fallbackOptions: FallbackOptions = {debugFlag: options.debugFlag.trim(), libraryPackage: options.libraryPackage.trim()};
+		const fallbackOptions: FallbackOptions = {renameMain: options.renameMain, debugFlag: options.debugFlag.trim(), libraryPackage: options.libraryPackage.trim()};
 		const lookup = {delayMs: EDITOR_SETUP_DELAY_MS};
 		void editors.locate(target, lookup).then((editor) => {
 			if (editor) form.observe(editor);

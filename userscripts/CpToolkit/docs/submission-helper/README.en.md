@@ -44,14 +44,14 @@ If the server reports a transform error, the editor keeps the original code and 
 
 ### Basic transform
 
-The browser transforms the code itself when the linked server feature is off, the server is unreachable, or no compiler matches the language.
+The browser transforms the code itself when the linked server feature is off, the server is unreachable, or no compiler matches the language. It works on tokens, so it can be wrong more often than the server, and it keeps the original code when it cannot decide. The settings in this section do not apply when the server is used.
 
 **Debug variable**: if you enter its name in the detailed settings, it is set to `false`.
 
 - In Java, the target is a `boolean name = true` declaration directly in the class that runs.
 - In Python, C, C++, Go and Rust, it is rewritten when exactly one declaration or assignment exists outside blocks. If there are two or more, the original code is kept and a notification tells you so.
 
-**Java class name**: the package declaration is removed, and the top-level type that declares `main` is renamed to `Main`.
+**Java class name**: the package declaration is removed, and the top-level type that declares `main` is renamed to `Main`. Turn this off in the detailed settings to keep both the package declaration and the class name.
 
 - An entry type already named `Main` keeps its name.
 - The transform works on tokens, so it can also rename variables with the same name as the type. It preserves comments and strings.
@@ -62,7 +62,7 @@ The browser transforms the code itself when the linked server feature is off, th
 - Use ordinary whitespace and line breaks.
 - If the file declares a type or type parameter named `String`, or imports a different `String`, write the `main` parameter as `java.lang.String[]` or `java.lang.String...`.
 
-**Libraries**: if you set the library package (e.g. `lib`) in the detailed settings, pasting code that imports it shows a notification with a link to the setup steps. Submitting that code as it is causes a compile error.
+**Libraries**: if you set the library package (e.g. `mylib`) in the detailed settings, pasting code that imports it shows a notification with a link to the setup steps. Submitting that code as it is causes a compile error.
 
 ## Submission header
 
@@ -70,12 +70,15 @@ The header is added by [Templates, header and footer](../source-comments/README.
 
 ## Detailed settings
 
-| Setting                                                    | Default                |
-|------------------------------------------------------------|------------------------|
-| Debug variable to set to false without a linked server     | (empty)                |
-| Package of the Java library that the linked server expands | (empty)                |
-| Fold the outermost blocks and comments after pasting       | Off                    |
-| Notification position                                      | Use the common setting |
+| Setting                                                                    | Default                |
+|----------------------------------------------------------------------------|------------------------|
+| In the basic transform, remove the package declaration and rename to Main  | On                     |
+| Debug variable to set to false in the basic transform                      | (empty)                |
+| Java library package that the basic transform cannot expand                | (empty)                |
+| Fold the outermost blocks and comments after pasting                       | Off                    |
+| Notification position                                                      | Use the common setting |
+
+The first three settings apply only to the browser's basic transform. The linked server follows its own settings.
 
 ## Pages
 

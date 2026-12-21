@@ -1,7 +1,11 @@
 import {JAVA_IDENTIFIER, type JavaToken, qualifiedName, scanJava} from "./java-lex";
 import {normalizeNewlines} from "./utils";
 
-export type TransformOptions = {debugFlag?: string};
+export type TransformOptions = {
+	debugFlag?: string;
+	/** false なら、package 宣言の削除と起動する型の Main への改名を行わない。省略すると行う。 */
+	renameMain?: boolean;
+};
 export type JavaTransformIssue = "mainNotFound" | "ambiguousMain" | "nameCollision" | "ambiguousReference" | "unsupportedSyntax";
 export type JavaFallbackResult = {sourceCode: string; issue: JavaTransformIssue | null};
 
@@ -192,6 +196,8 @@ function addDebugEdit(tokens: JavaToken[], type: JavaType, flag: string, edits: 
 
 /** 判定に失敗したときは package を含む元のコードを返す。成功時は LF に正規化した同一ソース上の編集をまとめて適用する。 */
 export function transformJavaForSubmission(originalCode: string, options: TransformOptions = {}): JavaFallbackResult {
+	const renameMain = options.renameMain !== false;
+	if (!renameMain && !options.debugFlag) return {sourceCode: originalCode, issue: null};
 	const source = normalizeNewlines(originalCode);
 	const {tokens, complete} = scanJava(source);
 	const failure = (issue: JavaTransformIssue): JavaFallbackResult => ({sourceCode: originalCode, issue});
@@ -206,7 +212,7 @@ export function transformJavaForSubmission(originalCode: string, options: Transf
 			if (!declaration || declaration.name.endsWith(".*")) return failure("unsupportedSyntax");
 			packageName = declaration.name;
 			const end = tokens[declaration.end].end;
-			edits.push({start: tokens[i].start, end: source[end] === "\n" ? end + 1 : end, text: ""});
+			if (renameMain) edits.push({start: tokens[i].start, end: source[end] === "\n" ? end + 1 : end, text: ""});
 		}
 		if (word === "import") {
 			const declaration = qualifiedName(tokens, i + (tokens[i + 1]?.text === "static" ? 2 : 1));
@@ -217,7 +223,7 @@ export function transformJavaForSubmission(originalCode: string, options: Transf
 	const candidates = topLevelTypes(tokens).filter((type) => declaresMain(tokens, type, stringShadowed));
 	const type = candidates.length === 1 ? candidates[0] : candidates.find(({nameIndex}) => tokens[nameIndex].text === "Main");
 	if (!type) return failure(candidates.length === 0 ? "mainNotFound" : "ambiguousMain");
-	const issue = addRenameEdits(tokens, type, packageName, edits);
+	const issue = renameMain ? addRenameEdits(tokens, type, packageName, edits) : null;
 	if (issue) return failure(issue);
 	if (options.debugFlag) addDebugEdit(tokens, type, options.debugFlag, edits);
 	const result: string[] = [];
