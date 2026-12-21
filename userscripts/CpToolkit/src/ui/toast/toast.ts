@@ -69,7 +69,7 @@ type ToastEntry = {placed: PlacedToast; rewrite: ((changes: ToastUpdate) => void
 
 const BRIEF_DURATION_MS = 2_000;
 /** 設定を受け取る前の、normal の通知の表示秒数。 */
-const DEFAULT_DURATION_SECONDS = 7;
+const DEFAULT_DURATION_SECONDS = 5;
 
 /** 通知の表示時間(ミリ秒)。 */
 function durationMs(duration: Toast["duration"], seconds: number): number {

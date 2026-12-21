@@ -22,7 +22,7 @@ const SIZES = [
 type ToastSize = (typeof SIZES)[number]["value"];
 
 /** 通知の表示秒数の既定値。 */
-const DEFAULT_DURATION_SECONDS = 7;
+const DEFAULT_DURATION_SECONDS = 5;
 
 /** 全体の設定。 */
 const toastPlaceOption = option.select<ToastPlace, (typeof PLACES)[number]["label"] | "toast.place">("top-left", "toast.place", PLACES);

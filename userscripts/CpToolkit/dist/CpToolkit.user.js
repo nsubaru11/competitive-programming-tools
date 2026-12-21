@@ -3438,7 +3438,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		{value: "normal", label: "toast.normal"},
 		{value: "large", label: "toast.large"},
 	];
-	var DEFAULT_DURATION_SECONDS = 7;
+	var DEFAULT_DURATION_SECONDS = 5;
 	var toastPlaceOption = option.select("top-left", "toast.place", PLACES);
 	var featureToastPlaceOption = option.select("inherit", "toast.place", [
 		{value: "inherit", label: "toast.inherit"},
@@ -3904,7 +3904,7 @@ button:hover {
 	}
 
 	var BRIEF_DURATION_MS = 2000;
-	var DEFAULT_DURATION_SECONDS2 = 7;
+	var DEFAULT_DURATION_SECONDS2 = 5;
 
 	function durationMs(duration, seconds) {
 		if (duration === "brief") return BRIEF_DURATION_MS;

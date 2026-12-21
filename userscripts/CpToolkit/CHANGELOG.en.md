@@ -17,7 +17,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 2026-12-21
 
-- Added a notification duration to the Notifications section of the settings. It defaults to 7 seconds, and warnings and announcements stay twice as long. Notifications used to stay for 10 seconds for results, 15 for warnings, 20 for update notices and 30 for Clar, so the defaults are now shorter. Brief confirmations such as copy notices stay at 2 seconds.
+- Added a notification duration to the Notifications section of the settings. It defaults to 5 seconds, and warnings and announcements stay twice as long. Notifications used to stay for 10 seconds for results, 15 for warnings, 20 for update notices and 30 for Clar, so the defaults are now shorter. Brief confirmations such as copy notices stay at 2 seconds.
 - The submission helper settings are now worded to show that they apply to the browser's basic transform. The linked server follows its own settings. Examples now appear as placeholder text in the empty input instead of in the label.
 - Added a submission helper setting that turns the Java package removal and the rename to `Main` on or off. It is on by default, so behavior is unchanged. When off, the basic transform only rewrites the debug variable.
 - While an AtCoder dropdown is open, on-page notifications now sit behind it. They used to appear in front of the dropdown and could block its options. They move to the front again when the dropdown closes.

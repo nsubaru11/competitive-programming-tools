@@ -35,7 +35,7 @@ On the current site’s tab, each switch shows the feature’s status. “Not on
 
 ### 2.2 Notifications
 
-Under “Notifications” at the bottom of settings, choose the position and size of on-page notifications for each site. The default size is Standard. You can also set how many seconds they stay; the default is 7, and warnings and announcements stay twice as long. A feature’s options can override its position. Click or middle-click a notification to dismiss it. Hiding notifications also hides errors that explain why a test or submission did not start.
+Under “Notifications” at the bottom of settings, choose the position and size of on-page notifications for each site. The default size is Standard. You can also set how many seconds they stay; the default is 5, and warnings and announcements stay twice as long. A feature’s options can override its position. Click or middle-click a notification to dismiss it. Hiding notifications also hides errors that explain why a test or submission did not start.
 
 Sounds for on-page success and error notifications can be enabled separately. Both are off by default. Depending on your browser’s autoplay settings, sounds may start working after you interact with the page.
 
