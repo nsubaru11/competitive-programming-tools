@@ -3438,7 +3438,6 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		{value: "normal", label: "toast.normal"},
 		{value: "large", label: "toast.large"},
 	];
-	var DEFAULT_DURATION_SECONDS = 5;
 	var toastPlaceOption = option.select("top-left", "toast.place", PLACES);
 	var featureToastPlaceOption = option.select("inherit", "toast.place", [
 		{value: "inherit", label: "toast.inherit"},
@@ -3456,7 +3455,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	var toastSettingsOptions = {
 		place: toastPlaceOption,
 		size: option.select("normal", "toast.size", SIZES),
-		durationSeconds: option.number(DEFAULT_DURATION_SECONDS, "toast.duration", {min: 1, max: 60, integer: true}),
+		durationSeconds: option.number(5, "toast.duration", {min: 1, max: 60, integer: true}),
 		successSound: option.boolean(false, "toast.successSound"),
 		errorSound: option.boolean(false, "toast.errorSound"),
 	};
@@ -3904,7 +3903,6 @@ button:hover {
 	}
 
 	var BRIEF_DURATION_MS = 2000;
-	var DEFAULT_DURATION_SECONDS2 = 5;
 
 	function durationMs(duration, seconds) {
 		if (duration === "brief") return BRIEF_DURATION_MS;
@@ -3918,7 +3916,7 @@ button:hover {
 		settings: () => ({
 			place: "top-left",
 			size: "normal",
-			durationSeconds: DEFAULT_DURATION_SECONDS2,
+			durationSeconds: 5,
 			successSound: false,
 			errorSound: false,
 		}),
@@ -3952,7 +3950,6 @@ ${verdict_default}`,
 		document.body.append(element);
 		const region = {host: element, list};
 		regions.set(position, region);
-		stopWatchingMenus ??= watchMenus(avoidOpenMenus);
 		return region;
 	}
 
@@ -3977,6 +3974,15 @@ ${verdict_default}`,
 				region,
 				menus.some((menu) => toasts.some((toast) => overlaps(menu, toast.getBoundingClientRect()))),
 			);
+		}
+	}
+
+	function syncMenuWatch() {
+		if ([...regions.values()].some(({list}) => list.childElementCount > 0)) {
+			stopWatchingMenus ??= watchMenus(avoidOpenMenus);
+		} else {
+			stopWatchingMenus?.();
+			stopWatchingMenus = null;
 		}
 	}
 
@@ -4038,6 +4044,7 @@ ${verdict_default}`,
 			clearTimeout(timer);
 			toast.remove();
 			syncVisibility(region);
+			syncMenuWatch();
 		};
 		const start = () => {
 			startedAt = Date.now();
@@ -4069,6 +4076,7 @@ ${verdict_default}`,
 		region.list.setAttribute("aria-label", configuration.region);
 		region.list.append(toast);
 		syncVisibility(region);
+		syncMenuWatch();
 		avoidOpenMenus();
 		start();
 		if (tone !== "info" && (tone === "success" ? settings.successSound : settings.errorSound)) {
@@ -4400,12 +4408,10 @@ ${css}`,
 
 	function aclSupport(kind, label) {
 		if (kind === "godbolt" || kind === "wandbox" || kind.startsWith("url:godbolt:")) return "supported";
-		if (kind === "judge")
-			return label && /^C\+\+ IOI-Style/.test(label)
-				? "unsupported"
-				: !label || /^(C\+\+\d+|cLay)\b/.test(label)
-					? "supported"
-					: "unknown";
+		if (kind === "judge") {
+			if (!label || /^(C\+\+\d+|cLay)\b/.test(label)) return "supported";
+			return /^C\+\+ IOI-Style/.test(label) ? "unsupported" : "unknown";
+		}
 		if (kind === "judge0" || kind === "paiza") return "unsupported";
 		return "unknown";
 	}

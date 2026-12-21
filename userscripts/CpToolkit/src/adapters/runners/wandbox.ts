@@ -46,7 +46,7 @@ const isCompilerCache = isObjectOf<CompilerCache>({
 const CACHE_KEY = "easy-test:wandbox-compilers";
 const HOUR_MS = 60 * 60 * 1000;
 
-/** 規格を指定できる版のとき、C++ の規格のオプションを返す。古い版は、指定できないので既定のままにする。 */
+/** 規格を指定できる版のとき、C++ の規格のオプションを返す。`-std=gnu++2b` は GCC 11 と Clang 13 から使えるので、それより古い版は既定のままにする。 */
 function cppStandard(compiler: string): string | undefined {
 	const match = /^(gcc|clang)-(?:(\d+)|head)/.exec(compiler);
 	if (!match) return undefined;

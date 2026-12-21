@@ -68,8 +68,6 @@ type PlacedToast = Toast & {readonly place: ToastPosition};
 type ToastEntry = {placed: PlacedToast; rewrite: ((changes: ToastUpdate) => void) | null};
 
 const BRIEF_DURATION_MS = 2_000;
-/** 設定を受け取る前の、normal の通知の表示秒数。 */
-const DEFAULT_DURATION_SECONDS = 5;
 
 /** 通知の表示時間(ミリ秒)。 */
 function durationMs(duration: Toast["duration"], seconds: number): number {
@@ -82,7 +80,8 @@ const TONE_ICONS = {success: "✓", warning: "!", neutral: "-", info: "i"} as co
 const DEFAULT_CONFIGURATION: ToastConfiguration = {
 	region: "Notifications",
 	close: () => "Close",
-	settings: () => ({place: "top-left", size: "normal", durationSeconds: DEFAULT_DURATION_SECONDS, successSound: false, errorSound: false}),
+	// 設定を受け取る前の値。durationSeconds は、domain の通知の設定の既定値と同じにする（ui は domain を参照できない）
+	settings: () => ({place: "top-left", size: "normal", durationSeconds: 5, successSound: false, errorSound: false}),
 };
 
 let configuration = DEFAULT_CONFIGURATION;
@@ -120,7 +119,6 @@ function ensureRegion(position: ToastPosition): Region {
 	document.body.append(element);
 	const region = {host: element, list};
 	regions.set(position, region);
-	stopWatchingMenus ??= watchMenus(avoidOpenMenus);
 	return region;
 }
 
@@ -148,6 +146,16 @@ function avoidOpenMenus(): void {
 	for (const region of regions.values()) {
 		const toasts = [...region.list.querySelectorAll<HTMLElement>(".toast")];
 		setBehind(region, menus.some((menu) => toasts.some((toast) => overlaps(menu, toast.getBoundingClientRect()))));
+	}
+}
+
+/** 通知がある間だけ、サイトのドロップダウンの開閉を見張る。 */
+function syncMenuWatch(): void {
+	if ([...regions.values()].some(({list}) => list.childElementCount > 0)) {
+		stopWatchingMenus ??= watchMenus(avoidOpenMenus);
+	} else {
+		stopWatchingMenus?.();
+		stopWatchingMenus = null;
 	}
 }
 
@@ -214,6 +222,7 @@ function present(placed: PlacedToast): (changes: ToastUpdate) => void {
 		clearTimeout(timer);
 		toast.remove();
 		syncVisibility(region);
+		syncMenuWatch();
 	};
 	const start = (): void => {
 		startedAt = Date.now();
@@ -249,6 +258,7 @@ function present(placed: PlacedToast): (changes: ToastUpdate) => void {
 	region.list.setAttribute("aria-label", configuration.region);
 	region.list.append(toast);
 	syncVisibility(region);
+	syncMenuWatch();
 	avoidOpenMenus();
 	start();
 	if (tone !== "info" && (tone === "success" ? settings.successSound : settings.errorSound)) {
