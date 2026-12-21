@@ -7,7 +7,7 @@ function toasts(): HTMLElement[] {
 	return [...document.body.children].flatMap((host) => [...host.shadowRoot?.querySelectorAll<HTMLElement>(".toast") ?? []]);
 }
 
-const base: Toast = {title: "AC: A - Problem", detail: "12 ms", tone: "success", durationMs: 10_000, place: "inherit"};
+const base: Toast = {title: "AC: A - Problem", detail: "12 ms", tone: "success", duration: "normal", place: "inherit"};
 
 beforeEach(() => {
 	configureToasts({region: "CP Toolkit", close: () => "閉じる", settings: () => readToastSettings(undefined)});

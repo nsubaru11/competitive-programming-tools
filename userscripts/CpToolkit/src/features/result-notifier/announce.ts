@@ -7,7 +7,6 @@ import type {Notifier} from "@application/ports/services";
 import type {SubmissionResult} from "@application/submission/result-source";
 import {showToast, type ToastUpdate, type VerdictDesign} from "@ui/toast/toast";
 
-const TOAST_DURATION_MS = 10_000;
 const TONES = {accepted: "success", rejected: "warning", other: "neutral"} as const satisfies Record<VerdictKind, string>;
 
 export const announceOptions = {
@@ -36,7 +35,7 @@ export function showResultToast(result: SubmissionResult, options: AnnounceOptio
 		...toastContent(result),
 		tone: TONES[verdictKind(result.verdict)],
 		verdict: {status: result.verdict, design: options.design},
-		durationMs: TOAST_DURATION_MS,
+		duration: "normal",
 	});
 	return (next) => toast.update(toastContent(next));
 }

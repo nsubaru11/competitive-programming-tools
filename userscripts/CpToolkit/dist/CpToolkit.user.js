@@ -3438,6 +3438,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		{value: "normal", label: "toast.normal"},
 		{value: "large", label: "toast.large"},
 	];
+	var DEFAULT_DURATION_SECONDS = 7;
 	var toastPlaceOption = option.select("top-left", "toast.place", PLACES);
 	var featureToastPlaceOption = option.select("inherit", "toast.place", [
 		{value: "inherit", label: "toast.inherit"},
@@ -3455,6 +3456,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	var toastSettingsOptions = {
 		place: toastPlaceOption,
 		size: option.select("normal", "toast.size", SIZES),
+		durationSeconds: option.number(DEFAULT_DURATION_SECONDS, "toast.duration", {min: 1, max: 60, integer: true}),
 		successSound: option.boolean(false, "toast.successSound"),
 		errorSound: option.boolean(false, "toast.errorSound"),
 	};
@@ -3898,14 +3900,28 @@ button:hover {
 
 	// CpToolkit/src/ui/toast/toast.ts
 	function showActionWarning(warning) {
-		showToast({...warning, tone: "warning", durationMs: 15000});
+		showToast({...warning, tone: "warning", duration: "long"});
+	}
+
+	var BRIEF_DURATION_MS = 2000;
+	var DEFAULT_DURATION_SECONDS2 = 7;
+
+	function durationMs(duration, seconds) {
+		if (duration === "brief") return BRIEF_DURATION_MS;
+		return (duration === "long" ? 2 : 1) * seconds * 1000;
 	}
 
 	var TONE_ICONS = {success: "✓", warning: "!", neutral: "-", info: "i"};
 	var DEFAULT_CONFIGURATION = {
 		region: "Notifications",
 		close: () => "Close",
-		settings: () => ({place: "top-left", size: "normal", successSound: false, errorSound: false}),
+		settings: () => ({
+			place: "top-left",
+			size: "normal",
+			durationSeconds: DEFAULT_DURATION_SECONDS2,
+			successSound: false,
+			errorSound: false,
+		}),
 	};
 	var configuration = DEFAULT_CONFIGURATION;
 	var regions = new Map();
@@ -3988,7 +4004,7 @@ ${verdict_default}`,
 	}
 
 	function present(placed) {
-		const {tone, urgent, durationMs, more, place, verdict} = placed;
+		const {tone, urgent, duration, more, place, verdict} = placed;
 		const settings = configuration.settings();
 		const titleElement = h("div", {className: "toast-title"});
 		const detailElement = h("div", {className: "toast-detail"});
@@ -4013,7 +4029,7 @@ ${verdict_default}`,
 		toast.dataset.size = placed.size === undefined || placed.size === "inherit" ? settings.size : placed.size;
 		if (verdict) toast.dataset.design = verdict.design;
 		toast.setAttribute("role", tone === "warning" || tone === "neutral" || urgent ? "alert" : "status");
-		let remainingMs = durationMs;
+		let remainingMs = durationMs(duration, settings.durationSeconds);
 		let startedAt = 0;
 		let timer;
 		let holds = 0;
@@ -6399,8 +6415,6 @@ a:focus > .cp-settings-entry {
 	}
 
 	// CpToolkit/src/features/settings-panel/update-notice.ts
-	var NOTICE_DURATION_MS = 20000;
-
 	function notifyUpdate(scriptName, status, translate) {
 		if (status.latest === null || status.downloadUrl === null) return;
 		showToast({
@@ -6409,7 +6423,7 @@ a:focus > .cp-settings-entry {
 			detail: translate("update.notice"),
 			tone: "info",
 			href: status.downloadUrl,
-			durationMs: NOTICE_DURATION_MS,
+			duration: "long",
 		});
 	}
 
@@ -7079,6 +7093,7 @@ ${page_button_places_default}`;
 		"toast.small": "Small",
 		"toast.normal": "Standard",
 		"toast.large": "Large",
+		"toast.duration": "Notification duration in seconds (warnings and announcements stay twice as long)",
 		"toast.successSound": "Play a notification sound on success",
 		"toast.errorSound": "Play a notification sound on error",
 		"wideLayout.title": "Wider page",
@@ -7549,6 +7564,7 @@ ${page_button_places_default}`;
 		"toast.small": "小",
 		"toast.normal": "標準",
 		"toast.large": "大",
+		"toast.duration": "通知の表示秒数（警告やお知らせは2倍）",
 		"toast.successSound": "成功時に通知音を鳴らす",
 		"toast.errorSound": "エラー時に通知音を鳴らす",
 		"wideLayout.title": "ページ幅の拡張",
@@ -14536,7 +14552,6 @@ ${inner}
 	var START_DELAY_MS = 5 * 60 * 1000;
 	var START_SPREAD_MS = 60 * 1000;
 	var MAX_CONTEST_MS = 30 * 24 * 60 * 60 * 1000;
-	var TOAST_DURATION_MS = 30 * 1000;
 	var clarNotifier = defineFeature({
 		id: "clar-notifier",
 		title: "clarNotifier.title",
@@ -14578,7 +14593,7 @@ ${inner}
 					tone: "info",
 					urgent: true,
 					href: url,
-					durationMs: TOAST_DURATION_MS,
+					duration: "long",
 				});
 				if (options.desktop && !document.hasFocus())
 					notifier.notify({title, text, url, tag: `clar-notifier:${contestId}:${count}`});
@@ -17123,7 +17138,6 @@ ${efficient_layout_default}`);
 
 	// CpToolkit/src/features/keyboard-shortcuts/index.ts
 	var SHARE_URL = "https://x.com/intent/post";
-	var NOTICE_DURATION_MS2 = 2000;
 	var SAMPLE_NUMBERS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 	var TASK_LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 	var SAMPLE_ROUTES = ["atcoder:task", "atcoder:submit", "codeforces:problem", "yukicoder:problem"];
@@ -17224,7 +17238,7 @@ ${efficient_layout_default}`);
 		start(services) {
 			const {options, judge, openSettings, shortcuts, isOnRoute, translate} = services;
 			const notice = (title, tone) => {
-				showToast({place: options.notification, title, detail: "", tone, durationMs: NOTICE_DURATION_MS2});
+				showToast({place: options.notification, title, detail: "", tone, duration: "brief"});
 			};
 			const handlers = {};
 			const prefixHandlers = {};
@@ -18225,7 +18239,6 @@ ${efficient_layout_default}`);
 	}
 
 	// CpToolkit/src/features/result-notifier/announce.ts
-	var TOAST_DURATION_MS2 = 1e4;
 	var TONES = {accepted: "success", rejected: "warning", other: "neutral"};
 	var announceOptions = {
 		desktop: option.boolean(true, "resultNotifier.desktop"),
@@ -18249,7 +18262,7 @@ ${efficient_layout_default}`);
 			...toastContent(result),
 			tone: TONES[verdictKind(result.verdict)],
 			verdict: {status: result.verdict, design: options.design},
-			durationMs: TOAST_DURATION_MS2,
+			duration: "normal",
 		});
 		return (next) => toast.update(toastContent(next));
 	}
@@ -19292,7 +19305,6 @@ dialog {
 		header: "sourceComments.tabHeader",
 		footer: "sourceComments.tabFooter",
 	};
-	var TOAST_DURATION_MS3 = 1e4;
 
 	function createCommentPanel(options) {
 		const {translate, task, site: currentSite} = options;
@@ -19330,7 +19342,7 @@ dialog {
 						title: translate("sourceComments.notInserted"),
 						detail: translate("sourceComments.unsupported"),
 						tone: "warning",
-						durationMs: TOAST_DURATION_MS3,
+						duration: "normal",
 					});
 				}
 				warning.hidden = !unsupported;
@@ -19435,7 +19447,7 @@ ${source_comments_default}`,
 					title: translate("sourceComments.savedCopy"),
 					detail: translate("sourceComments.conflict"),
 					tone: "warning",
-					durationMs: TOAST_DURATION_MS3,
+					duration: "normal",
 				});
 			}
 			const {snippets} = result;
@@ -20490,7 +20502,6 @@ ${statement_highlight_default}`);
 	var CLASS = "cp-string";
 	var COPIED_CLASS = "cp-string-copied";
 	var COPIED_MS = 500;
-	var NOTICE_DURATION_MS3 = 1500;
 	var CHOICES = [
 		{value: "none", label: "stringCopy.none"},
 		{value: "single", label: "stringCopy.single"},
@@ -20564,7 +20575,7 @@ ${statement_highlight_default}`);
 					title: translate("stringCopy.copied"),
 					detail: text,
 					tone: "success",
-					durationMs: NOTICE_DURATION_MS3,
+					duration: "brief",
 				});
 			};
 			const rules = {

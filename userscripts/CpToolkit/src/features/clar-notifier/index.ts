@@ -14,7 +14,6 @@ const START_DELAY_MS = 5 * 60 * 1000;
 const START_SPREAD_MS = 60 * 1000;
 /** 常設のコンテストでは確認し続けない。 */
 const MAX_CONTEST_MS = 30 * 24 * 60 * 60 * 1000;
-const TOAST_DURATION_MS = 30 * 1000;
 
 export const clarNotifier = defineFeature({
 	id: "clar-notifier",
@@ -51,7 +50,7 @@ export const clarNotifier = defineFeature({
 			const url = buildAtCoderClarificationsUrl(contestId);
 			const title = translate("clarNotifier.arrived").replace("{count}", String(added));
 			const text = document.querySelector(".contest-title")?.textContent?.trim() ?? contestId;
-			showToast({place: options.notification, title, detail: text, tone: "info", urgent: true, href: url, durationMs: TOAST_DURATION_MS});
+			showToast({place: options.notification, title, detail: text, tone: "info", urgent: true, href: url, duration: "long"});
 			if (options.desktop && !document.hasFocus()) notifier.notify({title, text, url, tag: `clar-notifier:${contestId}:${count}`});
 		};
 

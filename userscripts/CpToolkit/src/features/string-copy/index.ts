@@ -12,7 +12,6 @@ const CODES = "#task-statement code";
 const CLASS = "cp-string";
 const COPIED_CLASS = "cp-string-copied";
 const COPIED_MS = 500;
-const NOTICE_DURATION_MS = 1500;
 
 const CHOICES = [
 	{value: "none", label: "stringCopy.none"},
@@ -80,7 +79,7 @@ export const stringCopy = defineFeature({
 				title: translate("stringCopy.copied"),
 				detail: text,
 				tone: "success",
-				durationMs: NOTICE_DURATION_MS,
+				duration: "brief",
 			});
 		};
 		const rules = {

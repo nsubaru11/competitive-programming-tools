@@ -13,7 +13,6 @@ import {showToast} from "@ui/toast/toast";
 import {addTooltip} from "@ui/tooltip/tooltip";
 
 const SHARE_URL = "https://x.com/intent/post";
-const NOTICE_DURATION_MS = 2_000;
 const SAMPLE_NUMBERS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 const TASK_LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 /** 入出力例のある問題のページ。提出ページは、Easy Test+ と同じく問題のページから読む。 */
@@ -100,7 +99,7 @@ export const keyboardShortcuts = defineFeature({
 	start(services) {
 		const {options, judge, openSettings, shortcuts, isOnRoute, translate} = services;
 		const notice = (title: string, tone: "success" | "warning"): void => {
-			showToast({place: options.notification, title, detail: "", tone, durationMs: NOTICE_DURATION_MS});
+			showToast({place: options.notification, title, detail: "", tone, duration: "brief"});
 		};
 		const handlers: Partial<Record<Exclude<OptionName, PrefixOption>, ShortcutHandler>> = {};
 		const prefixHandlers: Partial<Record<PrefixOption, {keys: readonly string[]; handler: (key: string) => boolean}>> = {};

@@ -19,7 +19,6 @@ const TAB_LABELS: Readonly<Record<SnippetKind, MessageKey>> = {
 	header: "sourceComments.tabHeader",
 	footer: "sourceComments.tabFooter",
 };
-const TOAST_DURATION_MS = 10_000;
 
 type PanelOptions = {
 	readonly store: SnippetStore;
@@ -78,7 +77,7 @@ export function createCommentPanel(options: PanelOptions): CommentPanel {
 					title: translate("sourceComments.notInserted"),
 					detail: translate("sourceComments.unsupported"),
 					tone: "warning",
-					durationMs: TOAST_DURATION_MS,
+					duration: "normal",
 				});
 			}
 			warning.hidden = !unsupported;
@@ -168,7 +167,7 @@ function createDialog(options: PanelOptions, warning: HTMLElement, updateButton:
 				title: translate("sourceComments.savedCopy"),
 				detail: translate("sourceComments.conflict"),
 				tone: "warning",
-				durationMs: TOAST_DURATION_MS,
+				duration: "normal",
 			});
 		}
 		const {snippets} = result;

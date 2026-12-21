@@ -26,7 +26,8 @@ export type Toast = {
 	/** 提出の判定。指定すると、アイコンの代わりに判定の文字を、選んだ配置で表示する。 */
 	readonly verdict?: {readonly status: string; readonly design: VerdictDesign};
 	readonly href?: string;
-	readonly durationMs: number;
+	/** 表示する長さ。brief は確認の一言で固定、normal は全体の設定の秒数、long は警告やお知らせでその2倍。 */
+	readonly duration: "brief" | "normal" | "long";
 	/** 閉じた状態で添える詳しい内容。開くと全文を読める。 */
 	readonly more?: {readonly label: string; readonly text: string};
 };
@@ -41,8 +42,8 @@ export type ToastHandle = {
 };
 
 /** 設定や変換の失敗など、利用者の対処が要る警告を長めに表示する。 */
-export function showActionWarning(warning: Omit<Toast, "durationMs" | "tone">): void {
-	showToast({...warning, tone: "warning", durationMs: 15_000});
+export function showActionWarning(warning: Omit<Toast, "duration" | "tone">): void {
+	showToast({...warning, tone: "warning", duration: "long"});
 }
 
 type ToastConfiguration = {
@@ -54,6 +55,8 @@ type ToastConfiguration = {
 	readonly settings: () => {
 		readonly place: ToastPlace;
 		readonly size: ToastSize;
+		/** normal の通知の表示秒数。 */
+		readonly durationSeconds: number;
 		readonly successSound: boolean;
 		readonly errorSound: boolean;
 	};
@@ -64,12 +67,22 @@ type PlacedToast = Toast & {readonly place: ToastPosition};
 /** 表示を待っている通知。表示した後は、rewrite で書き換える。 */
 type ToastEntry = {placed: PlacedToast; rewrite: ((changes: ToastUpdate) => void) | null};
 
+const BRIEF_DURATION_MS = 2_000;
+/** 設定を受け取る前の、normal の通知の表示秒数。 */
+const DEFAULT_DURATION_SECONDS = 7;
+
+/** 通知の表示時間(ミリ秒)。 */
+function durationMs(duration: Toast["duration"], seconds: number): number {
+	if (duration === "brief") return BRIEF_DURATION_MS;
+	return (duration === "long" ? 2 : 1) * seconds * 1000;
+}
+
 const TONE_ICONS = {success: "✓", warning: "!", neutral: "-", info: "i"} as const;
 
 const DEFAULT_CONFIGURATION: ToastConfiguration = {
 	region: "Notifications",
 	close: () => "Close",
-	settings: () => ({place: "top-left", size: "normal", successSound: false, errorSound: false}),
+	settings: () => ({place: "top-left", size: "normal", durationSeconds: DEFAULT_DURATION_SECONDS, successSound: false, errorSound: false}),
 };
 
 let configuration = DEFAULT_CONFIGURATION;
@@ -160,7 +173,7 @@ function markElement({tone, verdict}: PlacedToast): HTMLElement {
 
 /** 通知を表示し、内容を書き換える関数を返す。 */
 function present(placed: PlacedToast): (changes: ToastUpdate) => void {
-	const {tone, urgent, durationMs, more, place, verdict} = placed;
+	const {tone, urgent, duration, more, place, verdict} = placed;
 	const settings = configuration.settings();
 	const titleElement = h("div", {className: "toast-title"});
 	const detailElement = h("div", {className: "toast-detail"});
@@ -192,7 +205,7 @@ function present(placed: PlacedToast): (changes: ToastUpdate) => void {
 	// 追加した時点で読み上げさせる。注意を促すものは、読み上げ中の内容に割り込ませる
 	toast.setAttribute("role", tone === "warning" || tone === "neutral" || urgent ? "alert" : "status");
 
-	let remainingMs = durationMs;
+	let remainingMs = durationMs(duration, settings.durationSeconds);
 	let startedAt = 0;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let holds = 0;

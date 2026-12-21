@@ -21,7 +21,7 @@ function placed(): string[] {
 		.map((title) => `${(host as HTMLElement).dataset.position} ${title.textContent}`));
 }
 
-const base: Toast = {title: "AC: A - Problem", detail: "12 ms", tone: "success", durationMs: 10_000, place: "inherit"};
+const base: Toast = {title: "AC: A - Problem", detail: "12 ms", tone: "success", duration: "normal", place: "inherit"};
 let defaultPlace: ToastPlace = "top-left";
 
 beforeEach(() => {
@@ -131,8 +131,25 @@ describe("通知", () => {
 		expect(toasts()).toEqual([]);
 	});
 
+	test("表示の長さは、通常が設定の秒数、警告やお知らせがその2倍、確認の一言が2秒", () => {
+		configureToasts({region: "CP Toolkit", close: () => "閉じる", settings: () => ({...readToastSettings({durationSeconds: 5}), place: "top-left"})});
+		const delays: number[] = [];
+		const original = globalThis.setTimeout;
+		globalThis.setTimeout = ((handler: TimerHandler, delay?: number, ...args: unknown[]) => {
+			delays.push(delay ?? 0);
+			return original(handler, delay, ...args);
+		}) as typeof setTimeout;
+		try {
+			for (const duration of ["normal", "long", "brief"] as const) showToast({...base, duration});
+		} finally {
+			globalThis.setTimeout = original;
+		}
+		expect(delays).toEqual([5000, 10000, 2000]);
+	});
+
 	test("時間が経つと消える。カーソルやフォーカスがある間は消えない", async () => {
-		showToast({...base, durationMs: 40});
+		configureToasts({region: "CP Toolkit", close: () => "閉じる", settings: () => ({...readToastSettings(undefined), durationSeconds: 0.04})});
+		showToast({...base});
 		const [toast] = toasts();
 		toast!.dispatchEvent(new Event("pointerenter"));
 		toast!.dispatchEvent(new Event("focusin"));
