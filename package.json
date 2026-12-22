@@ -5,7 +5,8 @@
 	"workspaces": [
 		"shared",
 		"local-runner",
-		"userscripts"
+		"userscripts",
+		"site"
 	],
 	"scripts": {
 		"typecheck:userscripts": "bun run --cwd userscripts typecheck",
@@ -15,6 +16,9 @@
 		"typecheck:shared": "bun run --cwd shared typecheck",
 		"typecheck:bench": "bun run --cwd userscripts/CpToolkit/bench typecheck",
 		"test:runner": "bun run --cwd local-runner test:unit && bun run --cwd local-runner test:java",
+		"typecheck:site": "bun run --cwd site typecheck",
+		"test:site": "bun run --cwd site test",
+		"build:site": "bun run --cwd site build",
 		"quality": "bun scripts/quality.ts",
 		"check:docs": "bun scripts/check-docs.ts"
 	}

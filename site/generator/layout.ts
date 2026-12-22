@@ -1,0 +1,71 @@
+import type {Link, SiteInfo} from "./config";
+import {html, type Html} from "./html";
+import {messagesOf, type Language} from "./messages";
+
+/** どのページにも共通の部分。 */
+export type Frame = {
+	readonly info: SiteInfo;
+	/** トップページ、CSS、アイコンの URL。 */
+	readonly home: string;
+	readonly style: string;
+	readonly icon: string;
+	/** サイトでの URL に直したリンク。 */
+	readonly footer: readonly Link[];
+};
+
+/** ブラウザで動くページで読み込むものと、通信を許す相手。 */
+export type Program = {readonly script: string; readonly style: string; readonly connect: readonly string[]};
+
+export type PageContent = {
+	readonly language: Language;
+	/** トップページからの道のり。最後が今のページで、トップページでは空にする。 */
+	readonly trail: readonly {readonly title: Html; readonly url: string}[];
+	readonly description: string | null;
+	readonly program: Program | null;
+	readonly main: Html;
+};
+
+/** 読み込むものと通信先を、このサイトと、許した相手だけにする。応答ヘッダーを変えられないので、HTML の中に書く。 */
+function contentSecurityPolicy(program: Program | null): string {
+	return [
+		"default-src 'none'",
+		"style-src 'self'",
+		"img-src 'self'",
+		...(program ? ["script-src 'self'", `connect-src ${program.connect.join(" ")}`] : []),
+		"base-uri 'none'",
+		"form-action 'none'",
+	].join("; ");
+}
+
+/** 共通の枠に、ページの中身を入れる。 */
+export function renderPage({info, home, style, icon, footer}: Frame, {language, trail, description, program, main}: PageContent): string {
+	const messages = messagesOf(language);
+	const title = [...trail.map(step => step.title).toReversed(), html`${info.name}`];
+	return html`<!DOCTYPE html>
+<html lang="${language}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(program)}">
+<title>${title.map((part, i) => i === 0 ? part : html` - ${part}`)}</title>
+${description === null ? null : html`<meta name="description" content="${description}">\n`}<link rel="icon" href="${icon}">
+<link rel="stylesheet" href="${style}">
+${program && html`<link rel="stylesheet" href="${program.style}">
+<script type="module" src="${program.script}"></script>
+`}</head>
+<body>
+<a class="skip" href="#main">${messages.skip}</a>
+<header class="site-header">
+<a class="site-name" href="${home}">${info.name}</a>
+${trail.length > 0 ? html`<nav class="trail" aria-label="${messages.trail}"><ol>
+${trail.map(({title, url}, i) => html`<li>${i === trail.length - 1 ? html`<span aria-current="page">${title}</span>` : html`<a href="${url}">${title}</a>`}</li>\n`)}</ol></nav>
+` : null}<a class="repository" href="${info.repository}">GitHub</a>
+</header>
+${main}
+<footer class="site-footer">
+${footer.map(({label, href}) => html`<a href="${href}">${label}</a>\n`)}</footer>
+</body>
+</html>
+`.text;
+}

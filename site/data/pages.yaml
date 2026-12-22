@@ -1,0 +1,18 @@
+# 説明ページ。source は元の Markdown（リポジトリのルートからのパス）、path はサイトの中の場所。
+# 先頭がツールの説明になる。* を使うと、当てはまるファイルをまとめて足し、先頭のページでリンクしている順に並べる
+- tool: cp-toolkit
+  lang: ja
+  pages:
+    - {source: userscripts/CpToolkit/README.md, path: cp-toolkit/}
+    - {source: userscripts/CpToolkit/docs/*/README.md, path: cp-toolkit/*/}
+- tool: atcoder-rival-ac-notifier
+  lang: ja
+  pages:
+    - {source: userscripts/AtCoderRivalACNotifier/README.md, path: atcoder-rival-ac-notifier/}
+- tool: local-runner
+  lang: ja
+  pages:
+    - {source: local-runner/README.md, path: local-runner/}
+    - {source: local-runner/docs/SETTINGS.md, path: local-runner/settings/}
+    - {source: local-runner/docs/GEN_JSON.md, path: local-runner/gen-json/}
+    - {source: local-runner/docs/SUBMISSION_SOURCE.md, path: local-runner/submission-source/}

@@ -1,0 +1,12 @@
+{
+	"extends": "../tsconfig.layer.json",
+	"compilerOptions": {
+		"lib": ["ES2024"],
+		"types": ["bun-types"]
+	},
+	"include": ["./**/*.ts"],
+	"references": [
+		{"path": "../../shared"},
+		{"path": "../generator"}
+	]
+}

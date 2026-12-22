@@ -1,0 +1,9 @@
+{
+	"extends": "../tsconfig.layer.json",
+	"compilerOptions": {
+		"lib": ["ES2024"],
+		"types": ["bun-types"]
+	},
+	"include": ["./**/*.ts", "../build.ts", "../dev.ts"],
+	"references": [{"path": "../../shared"}]
+}

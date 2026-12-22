@@ -1,0 +1,28 @@
+# トップページに並べるツール。src、href、folder は、リポジトリのルートからのパスか URL で書く。
+# links の先頭は、目立つボタンになる。app を書くと、そのフォルダから <id>/ のページを作る
+- title: インストールして使うツール
+  tools:
+    - id: cp-toolkit
+      name: CP Toolkit
+      kind: UserScript
+      summary: AtCoder を中心に使える補助機能を、1本にまとめた UserScript です。
+      image: {src: userscripts/CpToolkit/docs/efficient-layout/efficient-layout.png, alt: 入出力例を横に並べた問題のページ}
+      links:
+        - {label: Greasy Fork からインストール, href: https://greasyfork.org/scripts/603262-cp-toolkit}
+        - {label: 説明, href: userscripts/CpToolkit/README.md}
+    - id: atcoder-rival-ac-notifier
+      name: AtCoder Rival AC Notifier
+      kind: UserScript
+      summary: お気に入りの人が問題を AC すると通知する UserScript です。
+      image: {src: userscripts/AtCoderRivalACNotifier/docs/notifications.png, alt: お気に入りの人の AC を知らせる通知}
+      links:
+        - {label: インストールの手順, href: userscripts/AtCoderRivalACNotifier/README.md#1-インストール}
+        - {label: 説明, href: userscripts/AtCoderRivalACNotifier/README.md}
+    - id: local-runner
+      name: Local Runner
+      kind: コマンドライン
+      summary: 解答を手元で実行、判定、提出するためのコマンドとサーバーです。
+      image: {src: userscripts/CpToolkit/docs/local-runner/local-runner.png, alt: CP Toolkit で Local Runner につないだ設定画面}
+      links:
+        - {label: 導入の手順, href: local-runner/README.md#導入}
+        - {label: 説明, href: local-runner/README.md}

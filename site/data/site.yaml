@@ -1,0 +1,10 @@
+# サイト全体の設定。href は、リポジトリのルートからのパスか URL で書く
+name: CP Tools
+heading: 競技プログラミングの補助ツール
+description: 解答の実行と提出を助けるツールを公開しています。
+url: https://nsubaru11.github.io/competitive-programming-tools/
+repository: https://github.com/nsubaru11/competitive-programming-tools
+footer:
+  - {label: ソースコード, href: https://github.com/nsubaru11/competitive-programming-tools}
+  - {label: 不具合と要望, href: https://github.com/nsubaru11/competitive-programming-tools/issues}
+  - {label: 外部との通信, href: site/data/top.md#外部との通信}

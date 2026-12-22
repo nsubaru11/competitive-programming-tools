@@ -7,7 +7,7 @@
     },
     "local-runner": {
       "name": "@cp-tools/runner",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "dependencies": {
         "@cp-tools/shared": "workspace:*",
       },
@@ -20,6 +20,17 @@
       "name": "@cp-tools/shared",
       "version": "0.1.0",
       "devDependencies": {
+        "typescript": "^7.0.2",
+      },
+    },
+    "site": {
+      "name": "@cp-tools/site",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cp-tools/shared": "workspace:*",
+      },
+      "devDependencies": {
+        "bun-types": "^1.4.4",
         "typescript": "^7.0.2",
       },
     },
@@ -46,6 +57,8 @@
     "@cp-tools/runner": ["@cp-tools/runner@workspace:local-runner"],
 
     "@cp-tools/shared": ["@cp-tools/shared@workspace:shared"],
+
+    "@cp-tools/site": ["@cp-tools/site@workspace:site"],
 
     "@cp-tools/userscripts": ["@cp-tools/userscripts@workspace:userscripts"],
 
