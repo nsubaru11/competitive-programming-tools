@@ -79,6 +79,7 @@ CP Toolkit 3.6.0 の公開前（2026年12月14日）に、Easy Test+ の実行�
 
 ## 検証の手順
 
-1. TypeScript を変更したら、tools のルートで `bun run typecheck:userscripts`、`bun run typecheck:runner`、`bun run typecheck:shared` を実行します。UserScript は `bun run build:userscripts` の後に `bun run test:userscripts` を実行します。文書は `bun run check:docs` で確認します。配布物は直接編集しません。
-2. 最後の実装変更後に `bun run --cwd userscripts build:dev` を実行します。`@connect` に `ce.judge0.com` と `godbolt.org` を追加したので、古い開発用ローダーを使っている場合は `dist-dev/CpToolkit.dev.user.js` のヘッダーも更新します。[ブラウザでの確認](../../../README.md#ブラウザでの確認) に従います。
-3. 外部との通信には専用の確認用コードだけを使います。終了後は一時設定、手動指定、編集欄、開いたタブを元に戻します。
+コマンド、開発版の更新、実ページでの確認は [AGENTS.md の「検証」](../../../../AGENTS.md#検証) に従います。実行先を変更したときは、次の点も守ります。
+
+- `@connect` に `ce.judge0.com` と `godbolt.org` を追加したので、古い開発用ローダーを使っている場合は `dist-dev/CpToolkit.dev.user.js` のヘッダーも更新します。
+- 外部との通信には専用の確認用コードだけを使います。終了後は一時設定、手動指定、編集欄、開いたタブを元に戻します。

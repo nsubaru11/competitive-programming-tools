@@ -152,31 +152,31 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/result-notifier/README.md"><strong>提出結果の通知</strong></a>&emsp;</td>
 <td>判定が終わると、提出結果を通知します。AtCoder 以外では既定で OFF です。</td>
 </tr>
-<tr>
+<tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/notification-design/README.md"><strong>提出結果の通知デザイン</strong></a> <sub>既定で OFF</sub>&emsp;</td>
 <td>Codeforces と yukicoder がもともと出す判定の通知を、CP Toolkit のデザインに置き換えます。</td>
 </tr>
-<tr style="background-color: rgba(128, 128, 128, 0.1)">
+<tr>
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/language-buttons/README.md"><strong>言語の切り替えボタン</strong></a>&emsp;</td>
 <td>よく使う提出言語を登録し、ボタンひとつで切り替えられます。</td>
 </tr>
-<tr>
+<tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/source-comments/README.md"><strong>テンプレートとヘッダー・フッター</strong></a>&emsp;</td>
 <td>登録したテンプレートを挿入し、貼り付けたコードの先頭と末尾に登録した文を追加します。</td>
 </tr>
-<tr style="background-color: rgba(128, 128, 128, 0.1)">
+<tr>
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/submission-shortcuts/README.md"><strong>AC 提出へのボタン</strong></a>&emsp;</td>
 <td>問題ページから、実行時間順やコード長順などで AC 提出の一覧を開けます。</td>
 </tr>
-<tr>
+<tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/submission-query/README.md"><strong>提出一覧の検索条件の保持</strong></a>&emsp;</td>
 <td>「すべての提出」と「自分の提出」を切り替えても、検索条件を引き継ぎます。</td>
 </tr>
-<tr style="background-color: rgba(128, 128, 128, 0.1)">
+<tr>
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/average-result/README.md"><strong>テストケースの平均</strong></a>&emsp;</td>
 <td>提出の詳細に、テストケースの平均実行時間と平均メモリ使用量を表示します。</td>
 </tr>
-<tr>
+<tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/submission-timer/README.md"><strong>提出の予約</strong></a> <sub>既定で OFF</sub>&emsp;</td>
 <td>指定した時間後に、エディタにあるコードを提出します。</td>
 </tr>
@@ -262,7 +262,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 
 ### 4.6 実行・提出の補助
 
-> **⚠️ 重要：Easy Test+ は、設定を変えなくても、コードと入力を外部のサービスへ送ります。**
+> **⚠️ 重要：Easy Test+ を有効にすると、実行先の設定を変えなくても、コードと入力を外部のサービスへ送ります。**
 > 自動選択の既定の優先順には、[Compiler Explorer](https://godbolt.org/)、[Judge0](https://ce.judge0.com/)、[PaizaIO](https://paiza.io/)、[Wandbox](https://wandbox.org/) が含まれます。「Easy Test+ の設定」で「公開サービスと追加 URL へのコード送信を許可する」をオフにすると、そのサイトの全言語でこれらの送信先を使いません。連携サーバーと AtCoder のコードテストは対象外です。
 
 <table>
@@ -300,7 +300,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 
 ## 6. 外部との通信
 
-> **⚠️ 重要：Easy Test+ は、設定を変えなくても、コードと入力を外部のサービスへ送ります。**
+> **⚠️ 重要：Easy Test+ を有効にすると、実行先の設定を変えなくても、コードと入力を外部のサービスへ送ります。**
 > 自動選択の既定の優先順には、[Compiler Explorer](https://godbolt.org/)、[Judge0](https://ce.judge0.com/)、[PaizaIO](https://paiza.io/)、[Wandbox](https://wandbox.org/) が含まれます。「Easy Test+ の設定」で「公開サービスと追加 URL へのコード送信を許可する」をオフにすると、そのサイトの全言語でこれらの送信先を使いません。連携サーバーと AtCoder のコードテストは対象外です。
 
 このスクリプトは、作者のサーバーへ情報を送りません。AtCoder などの表示中のサイトのほかに、次の場合だけ外部と通信します。

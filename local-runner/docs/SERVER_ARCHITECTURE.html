@@ -732,7 +732,7 @@
 		</thead>
 		<tbody>
 		<tr>
-			<td>src/settings/defaults.json、settings.ts、settings.schema.json</td>
+			<td>src/settings/defaults.json、settings.ts、settings.schema.json、src/config.ts</td>
 			<td>言語の引数、準備処理、上限の既定値と、設定値の検証を定義します。利用者の設定で配列を上書きできます。</td>
 		</tr>
 		<tr>
@@ -760,12 +760,16 @@
 			<td>要求の振り分け、解析タスクとファイルの寿命、検証済みタスクの再利用と出力の検査を分担します。</td>
 		</tr>
 		<tr>
-			<td>src/daemon/server.ts、src/cli/ensureServer.ts、src/cli/commands/StatusCommand.ts</td>
+			<td>src/daemon/server.ts、src/types/index.ts、src/cli/ensureServer.ts、src/cli/commands/StatusCommand.ts</td>
 			<td>サーバーの有効枠数を CLI に伝え、lr status に表示します。</td>
 		</tr>
 		<tr>
 			<td>src/cli/commands/source.ts、CrossCheck.ts、src/cli/sampleJudge.ts、localSamples.ts、reportCases.ts</td>
 			<td>再準備の共有、参照解の成功判定、実行時の入力読み込み、番号順の出力と集計を担当します。</td>
+		</tr>
+		<tr>
+			<td>java/test/ProgramRunnerTest.java、src/daemon/commandEngine.test.ts、languages.test.ts、src/settings/settings.test.ts、src/cli/commands/source.test.ts、src/cli/reportCases.test.ts</td>
+			<td>検証後の本文の一致・不一致、復元の共有と出力の分離、GCC の環境・設定の境界、設定値、実プロセスの同時実行数とファイル分離、失効時の再準備、表示順・先読み・通信失敗時の回収を確認します。</td>
 		</tr>
 		</tbody>
 	</table>

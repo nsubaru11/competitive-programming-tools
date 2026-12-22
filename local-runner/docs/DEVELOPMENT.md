@@ -36,7 +36,8 @@ local-runner/
 ├── bin/               # lr、lr.cmd、起動スクリプト
 ├── scripts/           # package.ts（配布物を作る）、generate-atcoder-task-exceptions.ts（data/ の JSON を作る）
 ├── release/           # README.md（配布物の README）
-├── docs/              # SETTINGS.md（設定の説明）、GEN_JSON.md（ランダムテストの入力の形式）、DEVELOPMENT.md（この文書）、
+├── docs/              # SETTINGS.md（設定の説明）、SUBMISSION_SOURCE.md（提出用ソースの仕様）、
+│                      # GEN_JSON.md（ランダムテストの入力の形式）、DEVELOPMENT.md（この文書）、
 │                      # SERVER_ARCHITECTURE.html（サーバーの処理と実測）、ATCODER_TASK_URLS.md（AtCoder の URL の復元）
 ├── native/            # launcher.c（解答のプロセスを起動して計測するプログラム）
 └── java/              # Dispatcher など常駐 JVM のクラス、PROTOCOL.md、WarmUp.java
@@ -56,7 +57,7 @@ Java の提出用ソースは、常駐 JVM の Java Compiler API（`JavacTask`�
 
 ライブラリの通常の import で見えていた入れ子の型には、展開後の所有型の名前を付けます。トップレベルの型どうしが同名のときや、パッケージを外す参照位置で別の宣言が型名を隠すときは、完全修飾名や連番を使います。`var` やラムダの引数に対して `javac` が補った型は推論に任せ、ソースに書かれた名前だけを編集します。展開で名前解決が変わり得る場合は、`Main.java` を再解析して参照先を照合します。
 
-展開の不具合を検証するときは、元の解答と登録ライブラリを元のパッケージ構成でコンパイルし、同じ JDK・入力・デバッグ設定で提出用ソースの出力と比較します。[対応範囲](../README.md#解答とライブラリの書き方)に含まれるコードでは、元の宣言への参照を保ちます。クラス名を含む文字列など、実行時に決まる参照は静的な照合の対象外です。
+展開の不具合を検証するときは、元の解答と登録ライブラリを元のパッケージ構成でコンパイルし、同じ JDK・入力・デバッグ設定で提出用ソースの出力と比較します。[対応範囲](SUBMISSION_SOURCE.md#java-の解答とライブラリの書き方)に含まれるコードでは、元の宣言への参照を保ちます。クラス名を含む文字列など、実行時に決まる参照は静的な照合の対象外です。
 
 起動、要求と応答、キャッシュの境界、言語ごとの実測は[サーバーの処理と実測](SERVER_ARCHITECTURE.html)にまとめています。
 
@@ -207,6 +208,13 @@ Easy Test+ は最後のエディタの変更から 180ms 後に `precompile` を
 
 環境変数は設定に使いません。Local Runner の動作を変える変数は次の4つだけです。ほかに、処理系を探すときに `PATH` を、`~` を展開するときに `HOME` と `USERPROFILE` を読みます。以前の版の文書に載せていた変数（`ATCODER_SESSION` など）が残っていると、起動時に警告します。
 
+| 変数                         | 用途                                                                                          |
+|------------------------------|-----------------------------------------------------------------------------------------------|
+| `LOCAL_RUNNER_SETTINGS_FILE` | 設定ファイルの場所。テストが、利用者の設定を読まないようにするために使います。                |
+| `LOCAL_RUNNER_PROJECT_ROOT`  | `local-runner` フォルダの親のフォルダの場所。CLI が、自分でサーバーを起動するときに渡します。 |
+| `NO_COLOR`                   | 色付きの表示を止めます。                                                                      |
+| `FORCE_COLOR`                | `1` でCLIの色付き表示を強制します。`0` は無効。`NO_COLOR` を優先します。                      |
+
 保存形式の移行が必要な更新ではメジャーバージョンを上げ、`src/migration/settingsFile.ts` に移行元の形式番号に応じた処理を追加します。形式番号が無く、1.x にしか無い項目（`librarySourceRoot`、`headerFiles`、`debugRewrite`）を持つファイルを形式 1 として読みます。利用者は変えたい項目だけを手で書き、形式番号を書かないことがあるためです。変換した設定を一時ファイルで検証し、旧形式のバックアップを保存してから置き換えます。
 
 以前のバージョンからの後始末は `src/migration/` にまとめます。古い環境変数の警告（`environment.ts`）、以前の形式の設定ファイルの書き換え（`settingsFile.ts`）、以前のバージョンが作ったファイルの削除（`files.ts`）です。名前や置き場所を変えたときは、古いものをここに足し、本体には互換の分岐を残しません。
@@ -214,13 +222,6 @@ Easy Test+ は最後のエディタの変更から 180ms 後に `precompile` を
 - 警告と削除は `migration/index.ts` の `migrateFromEarlierVersions` が行います。CLI（`daemon` 以外）とサーバーの起動時に呼びます。旧ファイルは Windows と WSL の両方にあるためです。
 - 消すものが無ければ何も出さず、消したときだけ1行出します。消せなければ、次の起動でまた試します。
 - 設定ファイルの書き換えは、設定を読む前に要るので、`config.ts` が設定を読む直前に呼びます。
-
-| 変数                         | 用途                                                                                          |
-|------------------------------|-----------------------------------------------------------------------------------------------|
-| `LOCAL_RUNNER_SETTINGS_FILE` | 設定ファイルの場所。テストが、利用者の設定を読まないようにするために使います。                |
-| `LOCAL_RUNNER_PROJECT_ROOT`  | `local-runner` フォルダの親のフォルダの場所。CLI が、自分でサーバーを起動するときに渡します。 |
-| `NO_COLOR`                   | 色付きの表示を止めます。                                                                      |
-| `FORCE_COLOR`                | `1` でCLIの色付き表示を強制します。`0` は無効。`NO_COLOR` を優先します。                      |
 
 サーバーは、常駐 JVM へ設定の値を環境変数（`LOCAL_RUNNER_JAVAC_RELEASE`、`LOCAL_RUNNER_RUN_STACK_BYTES`、`LOCAL_RUNNER_CAPTURE_LIMIT_BYTES`、`LOCAL_RUNNER_LIBRARY_LAST`）で渡します。これらは起動のたびにサーバーが決めるので、利用者が設定しても使われません。
 

@@ -40,6 +40,7 @@ Results appear in tabs such as “#1 Run”. Close a result tab with “×” or
 
 ## Reading the results
 
+- The results for all samples show milliseconds from the action to the final verdict. This excludes preloading completed before the action.
 - When Local Runner truncates the output at its limit, the result is `OLE` even if the beginning matches.
 - When Local Runner transforms the code and line numbers in errors are shifted from the editor (for example, by imports added for a Java library), the error field starts with the number of shifted lines. This also applies to compile errors.
 
@@ -51,23 +52,35 @@ Results appear in tabs such as “#1 Run”. Close a result tab with “×” or
 
 ## Execution environments
 
-> **⚠️ Important: Easy Test+ sends your code and input to external services without any extra setup.**
+> **⚠️ Important: Once turned on, Easy Test+ sends your code and input to external services without any extra setup.**
 > The default automatic priority includes [Compiler Explorer](https://godbolt.org/), [Judge0](https://ce.judge0.com/), [PaizaIO](https://paiza.io/) and [Wandbox](https://wandbox.org/). Turn off “Allow code to be sent to public services and added URLs” in Easy Test+ settings to block these destinations for all languages on this site. The linked server and AtCoder custom tests are separate.
 
 Depending on the site and language, you can choose the linked server, AtCoder custom tests, Python, JavaScript, TypeScript or Ruby in the browser, Compiler Explorer, Judge0, PaizaIO, Wandbox and others. C++ on Wandbox supports AtCoder Library. Easy Test+ requests C++23 for GCC 11 and later and Clang 13 and later, including development builds. Older versions use the compiler’s default standard.
 
 <p><img src="easy-test-runners.png" alt="List of execution environments"><br><sub>The open environment list, with columns for the language, compiler version and runner. <code>localhost:8080</code> in this example is the linked server.</sub></p>
 
-- The list shows the language version and the runner name. For the linked server, it shows the name the server returns.
-- “Automatic” picks the first available runner in priority order. A runner in the browser starts loading its runtime as soon as it is selected.
+- The closed list shows the language version and the runner name. The open list separates language, compiler version and runner into columns. For the linked server, it shows the name the server returns.
 - Tests reuse the list. It refreshes when you change languages or return to the window in automatic mode. Choose “Refresh runners” to check again after starting the linked server.
-- To use Wandbox manually, choose “Load Wandbox compilers” and then select a compiler. When a higher-priority runner is available, “Automatic” waits to load the list until it needs Wandbox, including during retries.
-- The list separates language, compiler version and runner into columns and shows how long failed runners will stay at lower priority.
-- After “Stop tests” or “Cancel Submission”, samples without a result show `CANCEL`. The connection to the linked server is closed, so Local Runner 3.1.0 or later also stops the running code. On other runners, work already sent may continue. Tests using the same browser runtime run in sequence. After cancellation, the runtime may need to reload.
-- A manual choice is saved per site and language. It alone is used, whatever the result. If it is not available, for example because it cannot be reached, nothing runs and you are told. Removing an added URL from the priority list clears that choice and returns to “Automatic”.
-- With “Automatic”, when a runner returns an internal error (such as a failed connection), the run is retried on the other runners on that language’s list until one works. If a different runner supplies the result, “Test & Submit” cancels submission.
-- With “Automatic”, for 10 minutes after an internal error, that runner is tried only when every other one fails. Choose “Refresh runners” to restore the order right away.
+- A manual choice is saved per site and language. It alone is used, whatever the result. When it lacks a library your code uses, the compile error is shown and it is not replaced. If it is not available, for example because it cannot be reached, nothing runs and you are told. Removing an added URL from the priority list clears that choice and returns to “Automatic”.
+- To use Wandbox manually, choose “Load Wandbox compilers” and then select a compiler.
+- After “Stop tests” or “Cancel Submission”, samples without a result show `CANCEL`. The connection to the linked server is closed, so Local Runner 3.1.0 or later also stops the running code. On other runners, work already sent may continue.
+- Tests using the same browser runtime run in sequence. After cancellation, the runtime may need to reload.
 - AtCoder custom tests run one at a time. In browsers with Web Locks, tests started in other tabs also wait their turn.
+- Each public service handles up to two concurrent runs per page, including overlapping tests. After a rate limit or network timeout, pending samples in the same group skip that runner.
+
+### How “Automatic” picks a runner
+
+“Automatic” picks the first available runner in [priority order](#runner-order-for-automatic).
+
+- A runner in the browser starts loading its runtime as soon as it is selected.
+- When a higher-priority runner is available, the Wandbox list is not loaded until Wandbox is needed, including during retries.
+- When a runner returns an internal error (such as a failed connection), the run is retried on the other runners on that language’s list until one works. If a different runner supplies the result, “Test & Submit” cancels submission.
+- For 10 minutes after an internal error, that runner is tried only when every other one fails. The list shows how long it will stay at lower priority. Choose “Refresh runners” to restore the order right away.
+- Turn off “Try another automatic runner after an internal error” in the detailed settings to limit retries to the same runner.
+- A compile error (CE) does not trigger a switch. Check standard error and choose a different runner if needed.
+- Code using AtCoder Library (ACL) prefers compatible runners. If only Judge0 or PaizaIO, which show “No ACL”, is available, you can still run the code.
+- C++ that uses Boost runs on the AtCoder custom test or the linked server. On sites where neither is available, it may fail to compile.
+- Servers you added are assumed to have the libraries.
 
 ### Services
 
@@ -138,9 +151,6 @@ The default order puts runners with the same or a newer version than the judge f
 - ruby.wasm computes more slowly than Ruby on AtCoder.
 - The C++ runner list and priority settings show AtCoder Library (ACL) support. Compiler Explorer (including added URLs) and Wandbox receive the required headers, so they show “ACL supported”; Judge0 and PaizaIO show “No ACL”. The linked server and a Judge0 added by URL show “ACL unknown”, because ACL support depends on your own server.
 - In the AtCoder custom test list, C++23 and cLay show “ACL supported”. C++ IOI-Style shows “No ACL”.
-- “Automatic” prefers compatible runners for code using ACL. If only Judge0 or PaizaIO is available, you can still run the code. A compile error (CE) does not trigger a switch. Check standard error and choose a different runner if needed.
-- With “Automatic”, C++ that uses Boost runs on the AtCoder custom test or the linked server. On sites where neither is available, it may fail to compile.
-- A runner you chose manually is not replaced when it lacks a library; the compile error is shown. Servers you added are assumed to have the libraries.
 
 ### Runner order for “Automatic”
 
@@ -154,8 +164,6 @@ The default order puts runners with the same or a newer version than the judge f
 6. With “Automatic” selected as the runner, the next run uses the new order.
 7. For servers using the linked server protocol, “Check connection” looks up matching compilers without sending code or input. Use “+” to reuse a URL from another language.
 
-Turn off “Try another automatic runner after an internal error” to limit retries to the same runner. After a rate limit or network timeout, pending samples in the same group skip that runner. Each public service handles up to two concurrent runs per page, including overlapping tests.
-
 Runners in the priority list receive code and input during execution and retries after internal errors. Add only servers you trust. Tampermonkey may request permission on first use. Problem pages and APIs requiring authentication are unsupported.
 
 Custom servers use the [Local Runner protocol](../local-runner/README.en.md). Easy Test+ selects a matching compiler from `list` and executes with `run`. For self-hosted Judge0 and Compiler Explorer, include the compiler in the URL, such as `https://example.org/languages/91` or `https://example.org/api/compiler/g152/compile`, respectively.
@@ -164,9 +172,7 @@ Servers you added that answer `list` are contacted when loading the runner list 
 
 The configured server appears as a host and port, such as `localhost:8080`. AtCoder custom tests appear only on AtCoder. Pyodide, Browser and ruby.wasm run on this device. Text treats the source as literal output.
 
-Variants share an order. For example, Python3 covers CPython, PyPy and Codon. The browser runs Pyodide, ruby.wasm and so on. Select a runner manually to match your submission environment.
-
-The results for all samples show milliseconds from the action to the final verdict. This excludes preloading completed before the action.
+Variants share an order. For example, Python3 covers CPython, PyPy and Codon. Select a runner manually to match your submission environment.
 
 ### Linked server
 

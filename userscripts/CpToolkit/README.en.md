@@ -152,31 +152,31 @@ All features are enabled from the start, except those marked <sub>off by default
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/result-notifier/README.en.md"><strong>Submission notifications</strong></a>&emsp;</td>
 <td>Receive a notification when judging finishes. Off by default except on AtCoder.</td>
 </tr>
-<tr>
+<tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/notification-design/README.en.md"><strong>Submission notification design</strong></a> <sub>off by default</sub>&emsp;</td>
 <td>Replace the verdict notification Codeforces and yukicoder show themselves with the CP Toolkit design.</td>
 </tr>
-<tr style="background-color: rgba(128, 128, 128, 0.1)">
+<tr>
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/language-buttons/README.en.md"><strong>Language switch buttons</strong></a>&emsp;</td>
 <td>Pin frequently used submission languages and switch between them with one click.</td>
 </tr>
-<tr>
+<tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/source-comments/README.en.md"><strong>Templates, header and footer</strong></a>&emsp;</td>
 <td>Insert your saved templates, and add your saved header and footer when you paste a complete solution.</td>
 </tr>
-<tr style="background-color: rgba(128, 128, 128, 0.1)">
+<tr>
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/submission-shortcuts/README.en.md"><strong>AC submission buttons</strong></a>&emsp;</td>
 <td>Open accepted submissions for a task sorted by runtime, code size, submission time or memory.</td>
 </tr>
-<tr>
+<tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/submission-query/README.en.md"><strong>Keep submission filters</strong></a>&emsp;</td>
 <td>Keep search filters when switching between All Submissions and My Submissions.</td>
 </tr>
-<tr style="background-color: rgba(128, 128, 128, 0.1)">
+<tr>
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/average-result/README.en.md"><strong>Test case averages</strong></a>&emsp;</td>
 <td>Show average runtime and memory usage across test cases on the submission details page.</td>
 </tr>
-<tr>
+<tr style="background-color: rgba(128, 128, 128, 0.1)">
 <td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/submission-timer/README.en.md"><strong>Delayed submission</strong></a> <sub>off by default</sub>&emsp;</td>
 <td>Submit the code in the editor after a delay you specify.</td>
 </tr>
@@ -262,7 +262,7 @@ All features are enabled from the start, except those marked <sub>off by default
 
 ### 4.6 Testing and submission tools
 
-> **⚠️ Important: Easy Test+ sends your code and input to external services without any extra setup.**
+> **⚠️ Important: Once turned on, Easy Test+ sends your code and input to external services without any extra setup.**
 > The default automatic priority includes [Compiler Explorer](https://godbolt.org/), [Judge0](https://ce.judge0.com/), [PaizaIO](https://paiza.io/) and [Wandbox](https://wandbox.org/). Turn off “Allow code to be sent to public services and added URLs” in Easy Test+ settings to block these destinations for all languages on this site. The linked server and AtCoder custom tests are separate.
 
 <table>
@@ -300,7 +300,7 @@ The full list is in [COMPATIBILITY.md](https://github.com/nsubaru11/competitive-
 
 ## 6. Network access
 
-> **⚠️ Important: Easy Test+ sends your code and input to external services without any extra setup.**
+> **⚠️ Important: Once turned on, Easy Test+ sends your code and input to external services without any extra setup.**
 > The default automatic priority includes [Compiler Explorer](https://godbolt.org/), [Judge0](https://ce.judge0.com/), [PaizaIO](https://paiza.io/) and [Wandbox](https://wandbox.org/). Turn off “Allow code to be sent to public services and added URLs” in Easy Test+ settings to block these destinations for all languages on this site. The linked server and AtCoder custom tests are separate.
 
 This script sends nothing to the author's servers. Besides the site you are viewing, it connects to other services only in these cases:
