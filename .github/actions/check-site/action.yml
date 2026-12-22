@@ -1,0 +1,11 @@
+name: Check Site
+description: Verify the site and write it to out/site before testing or publishing.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        bun install --frozen-lockfile
+        bun run typecheck:site
+        bun run test:site
+        bun run build:site

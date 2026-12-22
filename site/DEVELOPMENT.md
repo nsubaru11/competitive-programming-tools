@@ -1,6 +1,6 @@
 # サイトの開発
 
-ツールの案内サイトを変更する人向けの文書です。作りを決めた理由は [D-15](../docs/DECISIONS.md#d-15-案内サイトの作り)、solve-times の仕様は [solve-times の開発](apps/solve-times/DEVELOPMENT.md)にあります。サイトはまだ公開していません。残りの作業は[サイトの計画](../docs/SITE_PLAN.md)にあります。
+[案内サイト](https://nsubaru11.github.io/competitive-programming-tools/)を変更する人向けの文書です。作りを決めた理由は [D-15](../docs/DECISIONS.md#d-15-案内サイトの作り)、solve-times の仕様は [solve-times の開発](apps/solve-times/DEVELOPMENT.md)、残りの作業は[サイトの計画](../docs/SITE_PLAN.md)にあります。
 
 ## コマンド
 
@@ -59,6 +59,13 @@ YAML の項目が足りないときと、知らない項目があるときは、
 - Markdown の変換に使う `Bun.markdown` は、変更の可能性がある API です。使う場所を `generator/markdown.ts` だけにしています。
 
 ビルドは、出来上がったページを読み直し、無いページや見出しへのリンク、重なった ID、外から読み込むファイルがあれば失敗します。ほかのサイトへのリンクがつながるかどうかは確かめません。
+
+## 公開
+
+`main` に push すると、[pages](../.github/workflows/pages.yml) がサイトを検査して公開します。作業ブランチへの push と PR では、CI の `site` が[同じ検査](../.github/actions/check-site/action.yml)だけをします。
+
+- 検査に失敗したときは公開されず、前のサイトがそのまま残ります。
+- 公開をやり直すときは、GitHub の Actions で `pages` を手動で実行します。公開できるのは `main` だけです。
 
 ## GitHub Pages の制約
 

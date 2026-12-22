@@ -304,6 +304,7 @@ tools で作者が決めた事項と、調べて分かった事実の記録。�
     - Action をコミット SHA で固定する。`permissions: contents: read`。checkout は `persist-credentials: false`。`dependabot.yml`（github-actions、月1回、1つにまとめる）。
     - secret scanning と push protection、Dependabot alerts を有効にした。security updates（自動 PR）は無効のまま。
     - ruleset で、既定ブランチの削除と force push を禁止した。bypass は無し。直接の push はできる。
+- 適用済み（2026-12-23）：Pages の公開元を「GitHub Actions」にした。環境（`github-pages`）の設定で、公開できるブランチは `main` だけ。
 - 残る隙：`setup-java` は JDK 24 の最新を取る。`ubuntu-24.04` もランナーのイメージは更新される。
 - ruleset のために force push が必要になったら、作者が一時的に無効にする。
 
@@ -321,6 +322,7 @@ tools で作者が決めた事項と、調べて分かった事実の記録。�
 ### S-04 検査・性能計測・配布の分離
 
 - 決定（2026-12-17）：通常の CI、性能計測、配布を別の workflow にする。配布用の検査は通常の CI と共有し、Release の下書きを作るジョブだけに書き込み権限を付ける。詳細は[開発手順](DEVELOPMENT.md#github-actions)に置く。
+- 追加（2026-12-23）：サイトの公開も別の workflow にする。検査は通常の CI と共有し、公開のジョブだけに Pages への書き込み権限を付ける。
 - 理由：検査の変更を配布にも反映し、計測のやり直しや検査のキャンセルを配布から切り離す。
 - 再検討の条件：配布と開発で検査内容を分ける必要が生じたとき。
 
