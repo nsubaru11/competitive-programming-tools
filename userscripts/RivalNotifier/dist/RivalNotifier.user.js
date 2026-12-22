@@ -113,6 +113,7 @@
 	}
 
 	// RivalNotifier/src/storage.ts
+	var DEFAULT_PEER_GAP = 100;
 	var SETTINGS_KEY = "settings";
 	var MAX_RATING = 4000;
 
@@ -133,6 +134,7 @@
 			virtual: stored.virtual !== false,
 			desktop: stored.desktop !== false,
 			peerRating: isRating(stored.peerRating) ? stored.peerRating : null,
+			peerGap: isRating(stored.peerGap) ? stored.peerGap : DEFAULT_PEER_GAP,
 			muted: Array.isArray(stored.muted) ? stored.muted.filter((name) => typeof name === "string") : [],
 		};
 	}
@@ -265,12 +267,10 @@
 	}
 
 	// RivalNotifier/src/standings.ts
-	function sliceStandings(raw, {names, peerRating}) {
+	function sliceStandings(raw, {names, peerRange}) {
 		const AC_STATUS = 1;
 		const NANOSECONDS_PER_MS = 1e6;
 		const MIN_COMPETITIONS = 10;
-		const MAX_RATING_GAP = 200;
-		const MAX_PEERS = 50;
 		const toParticipant = (row) => {
 			const results = Object.entries(row.TaskResults);
 			const solved = results.flatMap(([id, {Status, Elapsed, Penalty}]) => {
@@ -280,18 +280,16 @@
 		};
 		const wanted = new Set(names);
 		const rows = raw.StandingsData.filter((row) => !row.IsTeam);
-		const gap = (row) => Math.abs(row.OldRating - (peerRating ?? 0));
 		const peers =
-			peerRating === null
+			peerRange === null
 				? []
 				: rows
 						.filter(
-							(row) =>
-								row.OldRating > 0 && row.Competitions >= MIN_COMPETITIONS && gap(row) <= MAX_RATING_GAP,
+							(row) => row.OldRating > 0 && Math.abs(row.OldRating - peerRange.rating) <= peerRange.gap,
 						)
-						.filter((row) => Object.keys(row.TaskResults).length > 0)
-						.sort((a, b) => gap(a) - gap(b))
-						.slice(0, MAX_PEERS);
+						.filter(
+							(row) => row.Competitions >= MIN_COMPETITIONS && Object.keys(row.TaskResults).length > 0,
+						);
 		return {
 			tasks: raw.TaskInfo.map((task) => ({id: task.TaskScreenName, label: task.Assignment, name: task.TaskName})),
 			people: rows.filter((row) => wanted.has(row.UserScreenName)).map(toParticipant),
@@ -487,6 +485,11 @@ label {
 	overflow-wrap: anywhere;
 }
 
+.fields {
+	display: flex;
+	gap: 8px;
+}
+
 input[type="checkbox"] {
 	margin: 0;
 	accent-color: var(--rn-accent);
@@ -594,15 +597,21 @@ input[aria-invalid="true"] {
 		);
 	}
 
-	function createRating({value, onChange}) {
-		const input = h("input", {type: "text", inputMode: "numeric", value, placeholder: "例：1200"});
+	function createNumberFields(fields) {
 		const error = h("p", {className: "error", textContent: "1〜4000 の整数を入力してください。", hidden: true});
-		input.addEventListener("change", () => {
-			const saved = onChange(input.value);
-			input.setAttribute("aria-invalid", String(!saved));
-			error.hidden = saved;
+		const invalid = new Set();
+		const labels = fields.map(({label, value, placeholder, onChange}) => {
+			const input = h("input", {type: "text", inputMode: "numeric", value, placeholder});
+			input.addEventListener("change", () => {
+				const saved = onChange(input.value);
+				if (saved) invalid.delete(input);
+				else invalid.add(input);
+				input.setAttribute("aria-invalid", String(!saved));
+				error.hidden = invalid.size === 0;
+			});
+			return h("label", {}, label, input);
 		});
-		return [h("label", {}, "レート", input), error];
+		return [h("div", {className: "fields"}, ...labels), error];
 	}
 
 	function openSettingsDialog({people, toggles, rating}) {
@@ -615,9 +624,10 @@ input[aria-invalid="true"] {
 			createPeople(people),
 			h("h3", {textContent: "指定したレートの相手（バーチャル参加だけ）"}),
 			h("p", {
-				textContent: "コンテスト前のレートが近い参加者の、半数が AC した時刻に通知します。空欄なら作りません。",
+				textContent:
+					"コンテスト前のレートがこの範囲の参加者の、半数が AC した時刻に通知します。レートが空欄なら作りません。",
 			}),
-			...createRating(rating),
+			...createNumberFields(rating),
 			h("h3", {textContent: "通知する場面"}),
 			...toggles.map(createToggle),
 		);
@@ -664,6 +674,14 @@ input[aria-invalid="true"] {
 		return true;
 	}
 
+	function peerRangeOf({peerRating, peerGap}) {
+		return peerRating === null ? null : {rating: peerRating, gap: peerGap};
+	}
+
+	function isSameRange(a, b) {
+		return a?.rating === b?.rating && a?.gap === b?.gap;
+	}
+
 	function randomInterval() {
 		return MIN_INTERVAL_MS + Math.random() * (MAX_INTERVAL_MS - MIN_INTERVAL_MS);
 	}
@@ -707,7 +725,8 @@ input[aria-invalid="true"] {
 			if (!timeline) return;
 			const enabled = new Set(favorites().filter((name) => !settings.muted.includes(name)));
 			const rivals = preferOfficial(timeline.official, timeline.virtual).filter(({name}) => enabled.has(name));
-			const peers = timeline.peer && timeline.peerRating === settings.peerRating ? [timeline.peer] : [];
+			const peers =
+				timeline.peer && isSameRange(timeline.peerRange, peerRangeOf(settings)) ? [timeline.peer] : [];
 			const elapsedMs = session.kind === "live" ? Infinity : now - session.startMs;
 			const known = new Set(seen);
 			const fresh = solvesUntil(elapsedMs, [...rivals, ...peers], timeline.tasks).filter(
@@ -721,13 +740,13 @@ input[aria-invalid="true"] {
 		async update(now, settings) {
 			const {session, favorites} = this.options;
 			const names = favorites();
-			const peerRating = session.kind === "virtual" ? settings.peerRating : null;
-			if (names.length === 0 && peerRating === null) return;
+			const peerRange = session.kind === "virtual" ? peerRangeOf(settings) : null;
+			if (names.length === 0 && !peerRange) return;
 			this.reading = true;
 			this.save(now, {nextReadAt: now + randomInterval()});
 			try {
 				if (session.kind === "live") await this.readOfficial(names, null, now);
-				else await this.readBoth(names, peerRating, now);
+				else await this.readBoth(names, peerRange, now);
 				this.failures = 0;
 				if (session.kind === "live" && now >= session.endMs + FINAL_READ_DELAY_MS)
 					this.save(now, {finished: true});
@@ -740,32 +759,35 @@ input[aria-invalid="true"] {
 			}
 		}
 
-		async readOfficial(names, peerRating, now) {
+		async readOfficial(names, peerRange, now) {
 			const {session, read, onPeerUnavailable} = this.options;
-			const {tasks, people, peers} = await read(session.contestId, "official", {names, peerRating});
-			const peer = peerRating === null ? null : createPeer(peerRating, peers, tasks);
-			if (peerRating !== null && !peer) onPeerUnavailable(peerRating);
+			const {tasks, people, peers} = await read(session.contestId, "official", {names, peerRange});
+			const peer = peerRange && createPeer(peerRange.rating, peers, tasks);
+			if (peerRange && !peer) onPeerUnavailable(peerRange);
 			const timeline = {
 				tasks,
 				official: people,
 				virtual: this.state().timeline?.virtual ?? [],
 				peer,
 				names,
-				peerRating,
+				peerRange,
 			};
 			this.save(now, {timeline});
 			return timeline;
 		}
 
-		async readBoth(names, peerRating, now) {
+		async readBoth(names, peerRange, now) {
 			const {session, read} = this.options;
 			const stored = this.state().timeline;
-			const reusable = stored?.peerRating === peerRating && names.every((name) => stored.names.includes(name));
-			const timeline = reusable ? stored : await this.readOfficial(names, peerRating, now);
+			const reusable =
+				stored &&
+				isSameRange(stored.peerRange, peerRange) &&
+				names.every((name) => stored.names.includes(name));
+			const timeline = reusable ? stored : await this.readOfficial(names, peerRange, now);
 			const entered = new Set(timeline.official.filter(({submitted}) => submitted).map(({name}) => name));
 			const others = names.filter((name) => !entered.has(name));
 			if (others.length === 0) return;
-			const {people} = await read(session.contestId, "virtual", {names: others, peerRating: null});
+			const {people} = await read(session.contestId, "virtual", {names: others, peerRange: null});
 			this.save(now, {timeline: {...timeline, virtual: people}});
 		}
 	}
@@ -779,6 +801,17 @@ input[aria-invalid="true"] {
 			label,
 			checked: settings[key],
 			onChange: (checked) => changeSettings(() => ({[key]: checked})),
+		});
+		const numberField = (label, value, placeholder, toChanges) => ({
+			label,
+			value: String(value ?? ""),
+			placeholder,
+			onChange(text) {
+				const parsed = parseRating(text);
+				if (parsed === undefined) return false;
+				changeSettings(() => toChanges(parsed));
+				return true;
+			},
 		});
 		openSettingsDialog({
 			people: readFavorites().map((name) => ({
@@ -795,15 +828,12 @@ input[aria-invalid="true"] {
 				toggle("バーチャル参加中", "virtual"),
 				toggle("コンテストのページを操作していないときは、デスクトップ通知も出す", "desktop"),
 			],
-			rating: {
-				value: String(settings.peerRating ?? ""),
-				onChange(text) {
-					const peerRating = parseRating(text);
-					if (peerRating === undefined) return false;
-					changeSettings(() => ({peerRating}));
-					return true;
-				},
-			},
+			rating: [
+				numberField("レート", settings.peerRating, "例：1200", (value) => ({peerRating: value})),
+				numberField("±", settings.peerGap, String(DEFAULT_PEER_GAP), (value) => ({
+					peerGap: value ?? DEFAULT_PEER_GAP,
+				})),
+			],
 		});
 	}
 
@@ -837,10 +867,10 @@ input[aria-invalid="true"] {
 			settings: loadSettings,
 			favorites: readFavorites,
 			onSolved: (solves) => notify(contestId, solves),
-			onPeerUnavailable: (rating) =>
+			onPeerUnavailable: ({rating, gap}) =>
 				showToast({
 					title: `レート ${rating} の相手を作れません`,
-					detail: "このコンテストには、レートの近い参加者が10人以上いません。",
+					detail: `レートが ±${gap} の範囲の参加者が10人に足りません。設定で幅を広げると、作れることがあります。`,
 					tone: "notice",
 				}),
 		});

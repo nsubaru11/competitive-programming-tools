@@ -1,7 +1,7 @@
 import {desktopMessage, pageMessages, type Solve} from "./rivals";
 import {contestIdOf, contestPeriod, currentUser, findVirtualStart, readFavorites, serverNow} from "./site";
 import {readStandings} from "./standings";
-import {changeSettings, loadSettings, parseRating} from "./storage";
+import {changeSettings, DEFAULT_PEER_GAP, loadSettings, parseRating, type Settings} from "./storage";
 import {openSettingsDialog, showToast} from "./ui";
 import {findSession, RivalWatcher} from "./watcher";
 import {startTicker} from "./worker";
@@ -15,6 +15,17 @@ function openSettings(): void {
 		label,
 		checked: settings[key],
 		onChange: (checked: boolean) => changeSettings(() => ({[key]: checked})),
+	});
+	const numberField = (label: string, value: number | null, placeholder: string, toChanges: (value: number | null) => Partial<Settings>) => ({
+		label,
+		value: String(value ?? ""),
+		placeholder,
+		onChange(text: string): boolean {
+			const parsed = parseRating(text);
+			if (parsed === undefined) return false;
+			changeSettings(() => toChanges(parsed));
+			return true;
+		},
 	});
 	openSettingsDialog({
 		people: readFavorites().map(name => ({
@@ -30,15 +41,10 @@ function openSettings(): void {
 			toggle("バーチャル参加中", "virtual"),
 			toggle("コンテストのページを操作していないときは、デスクトップ通知も出す", "desktop"),
 		],
-		rating: {
-			value: String(settings.peerRating ?? ""),
-			onChange(text) {
-				const peerRating = parseRating(text);
-				if (peerRating === undefined) return false;
-				changeSettings(() => ({peerRating}));
-				return true;
-			},
-		},
+		rating: [
+			numberField("レート", settings.peerRating, "例：1200", value => ({peerRating: value})),
+			numberField("±", settings.peerGap, String(DEFAULT_PEER_GAP), value => ({peerGap: value ?? DEFAULT_PEER_GAP})),
+		],
 	});
 }
 
@@ -77,9 +83,9 @@ async function start(): Promise<void> {
 		settings: loadSettings,
 		favorites: readFavorites,
 		onSolved: solves => notify(contestId, solves),
-		onPeerUnavailable: rating => showToast({
+		onPeerUnavailable: ({rating, gap}) => showToast({
 			title: `レート ${rating} の相手を作れません`,
-			detail: "このコンテストには、レートの近い参加者が10人以上いません。",
+			detail: `レートが ±${gap} の範囲の参加者が10人に足りません。設定で幅を広げると、作れることがあります。`,
 			tone: "notice",
 		}),
 	});

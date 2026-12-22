@@ -26,11 +26,17 @@ export type Participant = {
 	readonly solved: Readonly<Record<string, TaskResult>>;
 };
 
+/** 仮想の相手のもとにする参加者の、コンテスト前のレートの範囲（rating ± gap）。 */
+export type PeerRange = {
+	readonly rating: number;
+	readonly gap: number;
+};
+
 /** 順位表から読み取る範囲。 */
 export type StandingsQuery = {
 	readonly names: readonly string[];
-	/** 指定すると、コンテスト前のレートがこの値に近い参加者も読む。 */
-	readonly peerRating: number | null;
+	/** 指定すると、レートがこの範囲に入る参加者も読む。 */
+	readonly peerRange: PeerRange | null;
 };
 
 /** 順位表のうち、通知に使う部分。 */
@@ -38,7 +44,7 @@ export type StandingsSlice = {
 	readonly tasks: readonly Task[];
 	/** query.names のうち、順位表に載っている人。 */
 	readonly people: readonly Participant[];
-	/** レートの近い参加者。近い順に並ぶ。 */
+	/** レートが query.peerRange に入る参加者。 */
 	readonly peers: readonly Participant[];
 };
 
@@ -60,13 +66,11 @@ export type RawStandings = {
  * 順位表の JSON から、通知に使う部分だけを取り出す。
  * 関数の文字列を別スレッドで動かすので（readStandings）、この関数の外にある値を使わない。
  */
-export function sliceStandings(raw: RawStandings, {names, peerRating}: StandingsQuery): StandingsSlice {
+export function sliceStandings(raw: RawStandings, {names, peerRange}: StandingsQuery): StandingsSlice {
 	const AC_STATUS = 1;
 	const NANOSECONDS_PER_MS = 1_000_000;
 	// 参加回数が少ない人のレートは、実力より低く出る
 	const MIN_COMPETITIONS = 10;
-	const MAX_RATING_GAP = 200;
-	const MAX_PEERS = 50;
 
 	const toParticipant = (row: RawRow): Participant => {
 		const results = Object.entries(row.TaskResults);
@@ -77,12 +81,9 @@ export function sliceStandings(raw: RawStandings, {names, peerRating}: Standings
 	};
 	const wanted = new Set(names);
 	const rows = raw.StandingsData.filter(row => !row.IsTeam);
-	const gap = (row: RawRow): number => Math.abs(row.OldRating - (peerRating ?? 0));
-	const peers = peerRating === null ? [] : rows
-		.filter(row => row.OldRating > 0 && row.Competitions >= MIN_COMPETITIONS && gap(row) <= MAX_RATING_GAP)
-		.filter(row => Object.keys(row.TaskResults).length > 0)
-		.sort((a, b) => gap(a) - gap(b))
-		.slice(0, MAX_PEERS);
+	const peers = peerRange === null ? [] : rows
+		.filter(row => row.OldRating > 0 && Math.abs(row.OldRating - peerRange.rating) <= peerRange.gap)
+		.filter(row => row.Competitions >= MIN_COMPETITIONS && Object.keys(row.TaskResults).length > 0);
 	return {
 		tasks: raw.TaskInfo.map(task => ({id: task.TaskScreenName, label: task.Assignment, name: task.TaskName})),
 		people: rows.filter(row => wanted.has(row.UserScreenName)).map(toParticipant),

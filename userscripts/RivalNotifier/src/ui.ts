@@ -18,15 +18,20 @@ export type Toggle = {
 	readonly onChange: (checked: boolean) => void;
 };
 
+export type NumberField = {
+	readonly label: string;
+	readonly value: string;
+	readonly placeholder: string;
+	/** 保存できたら true、数として読めなければ false を返す。 */
+	readonly onChange: (text: string) => boolean;
+};
+
 export type SettingsDialogContent = {
 	/** 通知する相手。空なら、お気に入りの登録を案内する。 */
 	readonly people: readonly Toggle[];
 	readonly toggles: readonly Toggle[];
-	readonly rating: {
-		readonly value: string;
-		/** 保存できたら true、レートとして読めなければ false を返す。 */
-		readonly onChange: (text: string) => boolean;
-	};
+	/** 仮想の相手のレートと、その幅。 */
+	readonly rating: readonly NumberField[];
 };
 
 const TOAST_DURATION_MS = 10_000;
@@ -117,15 +122,22 @@ function createPeople(people: readonly Toggle[]): HTMLElement {
 	);
 }
 
-function createRating({value, onChange}: SettingsDialogContent["rating"]): HTMLElement[] {
-	const input = h("input", {type: "text", inputMode: "numeric", value, placeholder: "例：1200"});
+/** 数の入力欄を横に並べる。読めない値があれば、下に理由を表示する。 */
+function createNumberFields(fields: readonly NumberField[]): HTMLElement[] {
 	const error = h("p", {className: "error", textContent: "1〜4000 の整数を入力してください。", hidden: true});
-	input.addEventListener("change", () => {
-		const saved = onChange(input.value);
-		input.setAttribute("aria-invalid", String(!saved));
-		error.hidden = saved;
+	const invalid = new Set<HTMLElement>();
+	const labels = fields.map(({label, value, placeholder, onChange}) => {
+		const input = h("input", {type: "text", inputMode: "numeric", value, placeholder});
+		input.addEventListener("change", () => {
+			const saved = onChange(input.value);
+			if (saved) invalid.delete(input);
+			else invalid.add(input);
+			input.setAttribute("aria-invalid", String(!saved));
+			error.hidden = invalid.size === 0;
+		});
+		return h("label", {}, label, input);
 	});
-	return [h("label", {}, "レート", input), error];
+	return [h("div", {className: "fields"}, ...labels), error];
 }
 
 /** 設定の画面を開く。変えた内容はすぐに保存し、閉じると画面を片付ける。 */
@@ -138,8 +150,8 @@ export function openSettingsDialog({people, toggles, rating}: SettingsDialogCont
 		h("h3", {textContent: "通知する相手"}),
 		createPeople(people),
 		h("h3", {textContent: "指定したレートの相手（バーチャル参加だけ）"}),
-		h("p", {textContent: "コンテスト前のレートが近い参加者の、半数が AC した時刻に通知します。空欄なら作りません。"}),
-		...createRating(rating),
+		h("p", {textContent: "コンテスト前のレートがこの範囲の参加者の、半数が AC した時刻に通知します。レートが空欄なら作りません。"}),
+		...createNumberFields(rating),
 		h("h3", {textContent: "通知する場面"}),
 		...toggles.map(createToggle),
 	);

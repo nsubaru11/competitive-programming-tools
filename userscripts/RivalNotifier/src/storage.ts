@@ -7,9 +7,14 @@ export type Settings = {
 	readonly desktop: boolean;
 	/** バーチャル参加で作る仮想の相手のレート。null なら作らない。 */
 	readonly peerRating: number | null;
+	/** 仮想の相手のもとにする参加者の、レートの差の上限。 */
+	readonly peerGap: number;
 	/** 通知しない人。お気に入りに足した人にはすぐ通知するよう、OFF にした人だけを持つ。 */
 	readonly muted: readonly string[];
 };
+
+/** 上位のレートでも人数がそろいやすく、時刻が大きくずれない幅。 */
+export const DEFAULT_PEER_GAP = 100;
 
 const SETTINGS_KEY = "settings";
 const MAX_RATING = 4000;
@@ -18,7 +23,7 @@ function isRating(value: unknown): value is number {
 	return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= MAX_RATING;
 }
 
-/** 入力欄の文字を読む。空なら null（相手を作らない）、レートとして読めなければ undefined。 */
+/** レートと幅の入力欄の文字を読む。空なら null、範囲の外か整数でなければ undefined。 */
 export function parseRating(text: string): number | null | undefined {
 	if (text.trim() === "") return null;
 	const value = Number(text);
@@ -33,6 +38,7 @@ export function loadSettings(): Settings {
 		virtual: stored.virtual !== false,
 		desktop: stored.desktop !== false,
 		peerRating: isRating(stored.peerRating) ? stored.peerRating : null,
+		peerGap: isRating(stored.peerGap) ? stored.peerGap : DEFAULT_PEER_GAP,
 		muted: Array.isArray(stored.muted) ? stored.muted.filter(name => typeof name === "string") : [],
 	};
 }

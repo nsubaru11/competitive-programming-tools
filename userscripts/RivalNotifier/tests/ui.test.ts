@@ -39,7 +39,7 @@ describe("showToast", () => {
 
 describe("openSettingsDialog", () => {
 	const open = (content: Partial<SettingsDialogContent> = {}): HTMLDialogElement => {
-		openSettingsDialog({people: [], toggles: [], rating: {value: "", onChange: () => true}, ...content});
+		openSettingsDialog({people: [], toggles: [], rating: [], ...content});
 		return shadow().querySelector("dialog")!;
 	};
 
@@ -56,15 +56,19 @@ describe("openSettingsDialog", () => {
 		expect(open().querySelector("a")?.href).toBe("https://atcoder.jp/settings/fav");
 	});
 
-	test("レートとして読めなければ、理由を表示する", () => {
-		const dialog = open({rating: {value: "", onChange: text => text === "1200"}});
-		const input = dialog.querySelector<HTMLInputElement>("input[type=text]")!;
+	test("数として読めない欄が残る間は、理由を表示する", () => {
+		const field = {value: "", placeholder: "", onChange: (text: string) => text === "100"};
+		const dialog = open({rating: [{...field, label: "レート"}, {...field, label: "±"}]});
+		const [rating, gap] = dialog.querySelectorAll<HTMLInputElement>("input[type=text]");
 		const error = dialog.querySelector<HTMLElement>(".error")!;
-		input.value = "abc";
-		input.dispatchEvent(new Event("change"));
+		const enter = (input: HTMLInputElement | undefined, value: string): void => {
+			input!.value = value;
+			input!.dispatchEvent(new Event("change"));
+		};
+		enter(rating, "abc");
+		enter(gap, "100");
 		expect(error.hidden).toBe(false);
-		input.value = "1200";
-		input.dispatchEvent(new Event("change"));
+		enter(rating, "100");
 		expect(error.hidden).toBe(true);
 	});
 

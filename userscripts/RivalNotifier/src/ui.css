@@ -155,6 +155,11 @@ label {
 	overflow-wrap: anywhere;
 }
 
+.fields {
+	display: flex;
+	gap: 8px;
+}
+
 input[type="checkbox"] {
 	margin: 0;
 	accent-color: var(--rn-accent);

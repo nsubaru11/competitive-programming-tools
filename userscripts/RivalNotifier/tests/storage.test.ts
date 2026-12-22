@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, test} from "bun:test";
 import {changeSettings, loadSettings, parseRating, Records} from "../src/storage";
 
-const DEFAULTS = {live: true, virtual: true, desktop: true, peerRating: null, muted: []};
+const DEFAULTS = {live: true, virtual: true, desktop: true, peerRating: null, peerGap: 100, muted: []};
 const stored = new Map<string, unknown>();
 
 Object.assign(globalThis, {
@@ -14,19 +14,19 @@ beforeEach(() => stored.clear());
 describe("設定", () => {
 	test("保存値が無いときと形が違うときは、既定値にする", () => {
 		expect(loadSettings()).toEqual(DEFAULTS);
-		stored.set("settings", {live: "no", peerRating: -5, muted: "alice"});
+		stored.set("settings", {live: "no", peerRating: -5, peerGap: 0, muted: "alice"});
 		expect(loadSettings()).toEqual(DEFAULTS);
 	});
 
 	test("一部だけを変え、ほかの値は残す", () => {
-		changeSettings(() => ({live: false, peerRating: 1200}));
+		changeSettings(() => ({live: false, peerRating: 1200, peerGap: 50}));
 		changeSettings(({muted}) => ({muted: [...muted, "alice"]}));
-		expect(loadSettings()).toEqual({...DEFAULTS, live: false, peerRating: 1200, muted: ["alice"]});
+		expect(loadSettings()).toEqual({...DEFAULTS, live: false, peerRating: 1200, peerGap: 50, muted: ["alice"]});
 	});
 });
 
 describe("parseRating", () => {
-	test("空欄は相手を作らず、範囲の外と数字でない文字は受け付けない", () => {
+	test("空欄は null にし、範囲の外と数字でない文字は受け付けない", () => {
 		expect(parseRating(" ")).toBeNull();
 		expect(parseRating("1200")).toBe(1200);
 		for (const text of ["0", "4001", "12.5", "abc"]) expect(parseRating(text)).toBeUndefined();

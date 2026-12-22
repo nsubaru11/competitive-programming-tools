@@ -155,5 +155,16 @@ describe("配布物", () => {
 		person!.checked = false;
 		person!.dispatchEvent(new Event("change"));
 		expect(stored).toMatchObject({settings: {muted: ["alice"]}});
+
+		const [rating, gap] = document.body.lastElementChild!.shadowRoot!.querySelectorAll<HTMLInputElement>("input[type=text]");
+		for (const [input, value] of [[rating, "1200"], [gap, "50"]] as const) {
+			input!.value = value;
+			input!.dispatchEvent(new Event("change"));
+		}
+		expect(stored).toMatchObject({settings: {muted: ["alice"], peerRating: 1200, peerGap: 50}});
+		// 幅を空欄にすると、既定に戻る
+		gap!.value = "";
+		gap!.dispatchEvent(new Event("change"));
+		expect(stored).toMatchObject({settings: {peerRating: 1200, peerGap: 100}});
 	});
 });

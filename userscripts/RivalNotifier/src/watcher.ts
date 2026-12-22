@@ -1,6 +1,6 @@
 import {createPeer, preferOfficial, type Solve, solveKey, solvesUntil} from "./rivals";
 import type {ContestPeriod} from "./site";
-import type {Participant, readStandings, Task} from "./standings";
+import type {Participant, PeerRange, readStandings, Task} from "./standings";
 import {Records, type Settings} from "./storage";
 
 /** 通知を出す1回の参加。本番の時間中か、自分のバーチャル参加中。 */
@@ -22,7 +22,7 @@ type Timeline = {
 	readonly peer: Participant | null;
 	/** 読み取りに使った条件。変わったら読み直す。 */
 	readonly names: readonly string[];
-	readonly peerRating: number | null;
+	readonly peerRange: PeerRange | null;
 };
 
 type SessionState = {
@@ -54,7 +54,7 @@ export type WatcherOptions = {
 	/** 相手の AC を知らせる。 */
 	readonly onSolved: (solves: readonly Solve[]) => void;
 	/** 参加者が少なく、指定したレートの相手を作れなかったことを知らせる。 */
-	readonly onPeerUnavailable: (rating: number) => void;
+	readonly onPeerUnavailable: (range: PeerRange) => void;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -106,6 +106,14 @@ export function holdLease(id: string, tab: string, now: number, focused: boolean
 	return true;
 }
 
+function peerRangeOf({peerRating, peerGap}: Settings): PeerRange | null {
+	return peerRating === null ? null : {rating: peerRating, gap: peerGap};
+}
+
+function isSameRange(a: PeerRange | null, b: PeerRange | null): boolean {
+	return a?.rating === b?.rating && a?.gap === b?.gap;
+}
+
 function randomInterval(): number {
 	return MIN_INTERVAL_MS + Math.random() * (MAX_INTERVAL_MS - MIN_INTERVAL_MS);
 }
@@ -155,7 +163,7 @@ export class RivalWatcher {
 		if (!timeline) return;
 		const enabled = new Set(favorites().filter(name => !settings.muted.includes(name)));
 		const rivals = preferOfficial(timeline.official, timeline.virtual).filter(({name}) => enabled.has(name));
-		const peers = timeline.peer && timeline.peerRating === settings.peerRating ? [timeline.peer] : [];
+		const peers = timeline.peer && isSameRange(timeline.peerRange, peerRangeOf(settings)) ? [timeline.peer] : [];
 		const elapsedMs = session.kind === "live" ? Infinity : now - session.startMs;
 		const known = new Set(seen);
 		const fresh = solvesUntil(elapsedMs, [...rivals, ...peers], timeline.tasks).filter(solve => !known.has(solveKey(solve)));
@@ -168,14 +176,14 @@ export class RivalWatcher {
 	private async update(now: number, settings: Settings): Promise<void> {
 		const {session, favorites} = this.options;
 		const names = favorites();
-		const peerRating = session.kind === "virtual" ? settings.peerRating : null;
-		if (names.length === 0 && peerRating === null) return;
+		const peerRange = session.kind === "virtual" ? peerRangeOf(settings) : null;
+		if (names.length === 0 && !peerRange) return;
 		this.reading = true;
 		// 読んでいる間に別のタブが担当になっても、重ねて読まないように、先に次の時刻を決める
 		this.save(now, {nextReadAt: now + randomInterval()});
 		try {
 			if (session.kind === "live") await this.readOfficial(names, null, now);
-			else await this.readBoth(names, peerRating, now);
+			else await this.readBoth(names, peerRange, now);
 			this.failures = 0;
 			// 最後の読み取りの結果は、次の tick で知らせてから止まる
 			if (session.kind === "live" && now >= session.endMs + FINAL_READ_DELAY_MS) this.save(now, {finished: true});
@@ -190,12 +198,12 @@ export class RivalWatcher {
 	}
 
 	/** 本番の順位表を読む。 */
-	private async readOfficial(names: readonly string[], peerRating: number | null, now: number): Promise<Timeline> {
+	private async readOfficial(names: readonly string[], peerRange: PeerRange | null, now: number): Promise<Timeline> {
 		const {session, read, onPeerUnavailable} = this.options;
-		const {tasks, people, peers} = await read(session.contestId, "official", {names, peerRating});
-		const peer = peerRating === null ? null : createPeer(peerRating, peers, tasks);
-		if (peerRating !== null && !peer) onPeerUnavailable(peerRating);
-		const timeline = {tasks, official: people, virtual: this.state().timeline?.virtual ?? [], peer, names, peerRating};
+		const {tasks, people, peers} = await read(session.contestId, "official", {names, peerRange});
+		const peer = peerRange && createPeer(peerRange.rating, peers, tasks);
+		if (peerRange && !peer) onPeerUnavailable(peerRange);
+		const timeline = {tasks, official: people, virtual: this.state().timeline?.virtual ?? [], peer, names, peerRange};
 		this.save(now, {timeline});
 		return timeline;
 	}
@@ -205,15 +213,15 @@ export class RivalWatcher {
 	 * 本番の結果はもう変わらないので1回だけ読む。バーチャルは、いま同時に参加している人の AC が増えるので毎回読む。
 	 * 本番に参加した人は本番の結果を使うので、全員が参加していればバーチャルは読まない。
 	 */
-	private async readBoth(names: readonly string[], peerRating: number | null, now: number): Promise<void> {
+	private async readBoth(names: readonly string[], peerRange: PeerRange | null, now: number): Promise<void> {
 		const {session, read} = this.options;
 		const stored = this.state().timeline;
-		const reusable = stored?.peerRating === peerRating && names.every(name => stored.names.includes(name));
-		const timeline = reusable ? stored : await this.readOfficial(names, peerRating, now);
+		const reusable = stored && isSameRange(stored.peerRange, peerRange) && names.every(name => stored.names.includes(name));
+		const timeline = reusable ? stored : await this.readOfficial(names, peerRange, now);
 		const entered = new Set(timeline.official.filter(({submitted}) => submitted).map(({name}) => name));
 		const others = names.filter(name => !entered.has(name));
 		if (others.length === 0) return;
-		const {people} = await read(session.contestId, "virtual", {names: others, peerRating: null});
+		const {people} = await read(session.contestId, "virtual", {names: others, peerRange: null});
 		this.save(now, {timeline: {...timeline, virtual: people}});
 	}
 }
