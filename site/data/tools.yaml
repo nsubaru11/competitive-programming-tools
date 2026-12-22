@@ -26,3 +26,13 @@
       links:
         - {label: 導入の手順, href: local-runner/README.md#導入}
         - {label: 説明, href: local-runner/README.md}
+- title: Web で使えるツール
+  tools:
+    - id: solve-times
+      name: solve-times
+      kind: Web
+      summary: AtCoder のコンテストで AC するまでの時間の推移を、問題ごとのグラフで表示します。
+      image: {src: site/data/images/solve-times.png, alt: D 問題のラップタイムの推移を表す折れ線グラフ}
+      links:
+        - {label: 開く, href: site/apps/solve-times}
+      app: {folder: site/apps/solve-times, connect: [https://kenkoooo.com]}

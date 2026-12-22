@@ -1,0 +1,9 @@
+{
+	"extends": "../../tsconfig.layer.json",
+	"compilerOptions": {
+		"lib": ["ES2024", "DOM", "DOM.Iterable"],
+		"types": []
+	},
+	"include": ["./*.ts", "adapters/**/*.ts", "ui/**/*.ts"],
+	"references": [{"path": "domain"}]
+}

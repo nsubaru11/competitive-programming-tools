@@ -1,0 +1,9 @@
+{
+	"firstStart": "2026-02-09T20:00:00+09:00",
+	"minutes": 60,
+	"exceptions": [
+		{"from": 1, "to": 5, "every": 1, "minutes": 90},
+		{"from": 100, "to": null, "every": 50, "minutes": 150}
+	],
+	"daysOff": []
+}

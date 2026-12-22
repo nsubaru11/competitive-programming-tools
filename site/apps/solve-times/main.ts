@@ -1,0 +1,66 @@
+import {createProblemsApi} from "./adapters/problems-api";
+import {openStorage} from "./adapters/storage";
+import {createUserStore} from "./adapters/user-store";
+import {scheduleEdition} from "./domain/awc";
+import type {UserRecords} from "./domain/record";
+import {isUserId} from "./domain/user-id";
+import {loadUser, type Progress} from "./load-user";
+import {checkText, failureText, INVALID_USER, readingText, resultText, startText} from "./ui/messages";
+import {createResults} from "./ui/results";
+import {createSearchForm} from "./ui/search-form";
+import {createStatus} from "./ui/status";
+
+const api = createProblemsApi();
+const store = createUserStore(openStorage(), scheduleEdition());
+const status = createStatus();
+const results = createResults();
+const form = createSearchForm({onSearch: user => void search(user), onInvalid: () => status.show(INVALID_USER, true)});
+
+let running = new AbortController();
+let shown: UserRecords | null = null;
+
+function show(data: UserRecords | null, isComplete: boolean): void {
+	shown = data;
+	results.show(data, isComplete);
+}
+
+function showProgress({data, reading}: Progress): void {
+	show(data, false);
+	if (!reading) status.show(checkText(data));
+	// 1回で読み終えるときに、バーが一瞬だけ出ないようにする
+	else if (reading.ratio < 1) status.progress(readingText(reading.until), reading.ratio);
+}
+
+/** 記録を読んで表示する。前の検索がまだ終わっていなければ、やめて切り替える。 */
+async function search(user: string): Promise<void> {
+	running.abort();
+	running = new AbortController();
+	const {signal} = running;
+	// 開き直しても同じ人を表示できるようにする。# の後ろは、サーバーに送られない
+	history.replaceState(null, "", `#user=${user}`);
+	if (shown?.user.toLowerCase() !== user.toLowerCase()) show(null, false);
+	status.progress(startText(user), null);
+	try {
+		const data = await loadUser(user, {api, store, signal, onProgress: showProgress});
+		show(data, true);
+		status.show(resultText(data));
+		form.suggest(store.users());
+	} catch (error) {
+		if (signal.aborted) return;
+		show(shown, true);
+		status.show(failureText(error, shown !== null), true);
+	}
+}
+
+/** URL に ID があれば、その人を表示する。 */
+function openLinkedUser(): void {
+	const user = new URLSearchParams(location.hash.slice(1)).get("user");
+	if (user === null || !isUserId(user)) return;
+	form.fill(user);
+	void search(user);
+}
+
+document.querySelector("#app")!.append(form.element, status.element, results.element);
+form.suggest(store.users());
+addEventListener("hashchange", openLinkedUser);
+openLinkedUser();

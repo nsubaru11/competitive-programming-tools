@@ -2,6 +2,8 @@
 	"files": [],
 	"references": [
 		{"path": "generator"},
+		{"path": "apps/solve-times"},
+		{"path": "apps/solve-times/scripts"},
 		{"path": "tests"}
 	]
 }

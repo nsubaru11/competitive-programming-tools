@@ -8,6 +8,7 @@ export * from "./java-imports";
 export {decodeUnicodeEscapes, firstDeclarationLine, isJavaQualifiedName, type JavaToken, scanJava} from "./java-lex";
 export * from "./java-transform";
 export * from "./json";
+export * from "./laps";
 export * from "./local-runner";
 export * from "./query";
 export * from "./types";

@@ -10,7 +10,8 @@
 		"build": "bun build.ts",
 		"dev": "bun --watch dev.ts",
 		"typecheck": "tsc -b",
-		"test": "bun test tests"
+		"test": "bun test tests",
+		"check:awc": "bun apps/solve-times/scripts/check-awc.ts"
 	},
 	"devDependencies": {
 		"bun-types": "^1.4.4",

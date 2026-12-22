@@ -1,12 +1,14 @@
 {
 	"extends": "../tsconfig.layer.json",
 	"compilerOptions": {
-		"lib": ["ES2024"],
+		"lib": ["ES2024", "DOM", "DOM.Iterable"],
 		"types": ["bun-types"]
 	},
 	"include": ["./**/*.ts"],
 	"references": [
 		{"path": "../../shared"},
-		{"path": "../generator"}
+		{"path": "../generator"},
+		{"path": "../apps/solve-times"},
+		{"path": "../apps/solve-times/domain"}
 	]
 }
