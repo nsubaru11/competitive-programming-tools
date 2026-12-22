@@ -18,7 +18,8 @@ function summaryOf({user, records}: UserRecords): string {
 		.map(kind => ({kind, count: selectRecords(solved, {kind, ratedOnly: false, recent: null}).length}))
 		.filter(({count}) => count > 0)
 		.map(({kind, count}) => `${kind} ${count}回`);
-	return `${user} さん：${counts.join("、")}（${dateOf(first.start)}〜${dateOf(last.start)}）`;
+	// 狭い画面で日付の途中で折り返さないように、期間は前のほうに書く
+	return `${user} さん（${dateOf(first.start)}〜${dateOf(last.start)}）：${counts.join("、")}`;
 }
 
 /** 記録がまだ無いユーザーを読み始めたとき。 */

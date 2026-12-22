@@ -51,15 +51,15 @@ const user = (...records: readonly ContestRecord[]): UserRecords => ({user: "som
 
 test("読み終えたら、種類ごとの回数と期間を伝える", () => {
 	const data = user(record("abc300", at("2023-04-29T21:00"), true), record("arc160", at("2023-05-14T21:00"), true), record("abc301", at("2023-05-13T21:00"), false), record("abc302", at("2023-05-20T21:00"), true));
-	expect(resultText(data)).toBe("someone さん：ABC 2回、ARC 1回（2023-04-29〜2023-05-20）");
-	expect(checkText(data)).toBe("someone さん：ABC 2回、ARC 1回（2023-04-29〜2023-05-20） 新しい回を確かめています…");
+	expect(resultText(data)).toBe("someone さん（2023-04-29〜2023-05-20）：ABC 2回、ARC 1回");
+	expect(checkText(data)).toBe("someone さん（2023-04-29〜2023-05-20）：ABC 2回、ARC 1回 新しい回を確かめています…");
 	expect(readingText(at("2023-05-20T21:00"))).toBe("2023年5月の提出まで読みました…");
 });
 
 test("終わったばかりで AC が無い回は、反映を待っている可能性を伝える", () => {
 	const solved = record("abc300", at("2023-04-29T21:00"), true);
 	expect(resultText(user(solved, record("abc437", now - 3 * 60 * 60, false)))).toEndWith("ABC437 の提出は、まだ反映されていない可能性があります。");
-	expect(resultText(user(solved, record("abc437", now - 30 * 60 * 60, false)))).toEndWith("（2023-04-29〜2023-04-29）");
+	expect(resultText(user(solved, record("abc437", now - 30 * 60 * 60, false)))).toEndWith("：ABC 1回");
 });
 
 test("記録が無いときは、理由に合わせて案内する", () => {
