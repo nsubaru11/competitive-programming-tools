@@ -8,9 +8,10 @@ Bun のワークスペースで管理しています。
 
 ```text
 competitive-programming-tools/
-├── shared/         # Local Runner と CP Toolkit の共通コード
+├── shared/         # ツールの共通コード
 ├── userscripts/    # UserScript
-└── local-runner/   # CLI と Local Runner サーバー
+├── local-runner/   # CLI と Local Runner サーバー
+└── site/           # 案内サイトと、ブラウザで動くツール
 ```
 
 | 対象                      | 文書                                                                                                                                   |
@@ -19,6 +20,8 @@ competitive-programming-tools/
 | UserScript                | [userscripts/README.md](../userscripts/README.md)                                                                                      |
 | AtCoder Rival AC Notifier | [userscripts/AtCoderRivalACNotifier/DEVELOPMENT.md](../userscripts/AtCoderRivalACNotifier/DEVELOPMENT.md)                              |
 | Local Runner              | [local-runner/docs/DEVELOPMENT.md](../local-runner/docs/DEVELOPMENT.md)、[local-runner/java/README.md](../local-runner/java/README.md) |
+| 案内サイト                | [site/DEVELOPMENT.md](../site/DEVELOPMENT.md)                                                                                          |
+| solve-times               | [site/apps/solve-times/DEVELOPMENT.md](../site/apps/solve-times/DEVELOPMENT.md)                                                        |
 | 共通コード                | [shared/README.md](../shared/README.md)                                                                                                |
 
 Easy Test+ の実行先を変更する場合は、[開発メモ](../userscripts/CpToolkit/docs/development/easy-test-handoff.md) に、確認済みの挙動、未検証の項目、検証の手順があります。
@@ -55,10 +58,10 @@ import は間を空けずに、次の順に並べます。同じ組の中は、�
 
 ### ファイル名
 
-| 場所                                  | 書き方                                                                             |
-|---------------------------------------|------------------------------------------------------------------------------------|
-| `local-runner/src/`                   | キャメルケース（`runResponse.ts`）です。コマンドのクラスはパスカルケースにします。 |
-| `userscripts/`、`shared/`、`scripts/` | ケバブケース（`runner-order.ts`）                                                  |
+| 場所                                           | 書き方                                                                             |
+|------------------------------------------------|------------------------------------------------------------------------------------|
+| `local-runner/src/`                            | キャメルケース（`runResponse.ts`）です。コマンドのクラスはパスカルケースにします。 |
+| `userscripts/`、`shared/`、`site/`、`scripts/` | ケバブケース（`runner-order.ts`）                                                  |
 
 ### Java
 
@@ -87,11 +90,11 @@ import は間を空けずに、次の順に並べます。同じ組の中は、�
 
 | ワークフロー                                                          | 役割                                                                                                                                                                                                               |
 |-----------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [CI](../.github/workflows/ci.yml)                                     | ブランチへの push と PR で文書と Bun の設定を検査し、変更に関係するツールを検証します。手動実行では両方を検証します。                                                                                              |
+| [CI](../.github/workflows/ci.yml)                                     | ブランチへの push と PR で文書、Bun の設定、サイトを検査し、変更に関係するツールを検証します。手動実行では、どちらのツールも検証します。                                                                           |
 | [cptoolkit-bench](../.github/workflows/cptoolkit-bench.yml)           | 配布物、計測コード、関連設定の変更時に、計測コードを型検査してテストします。`cp-toolkit/**` への push と手動実行では[変更前後の比較](../userscripts/CpToolkit/bench/README.md#github-actions-での比較)も行います。 |
 | [local-runner-release](../.github/workflows/local-runner-release.yml) | タグを検査し、[配布用の zip と Release の下書き](../local-runner/docs/DEVELOPMENT.md#配布)を作ります。                                                                                                             |
 
-[検査対象の判定](../.github/scripts/select-checks.sh)では、作業ブランチは既定ブランチとの分岐点、PR はマージ先、既定ブランチは push 直前の状態と比べます。共通コード、依存設定、言語一覧（`languages.yaml`）を変えると両方の検査が動きます。文書だけの変更ではツールのビルドを省きます。
+[検査対象の判定](../.github/scripts/select-checks.sh)では、作業ブランチは既定ブランチとの分岐点、PR はマージ先、既定ブランチは push 直前の状態と比べます。共通コード、依存設定、言語一覧（`languages.yaml`）を変えると両方の検査が動きます。文書だけの変更ではツールのビルドを省きます。サイトは README から作るので、変更の内容によらず検査します。
 
 Local Runner は通常の CI と配布で[同じ検査](../.github/actions/check-local-runner/action.yml)を使います。UserScript はビルド後の `dist` に未追跡のファイル、変更、削除があると検査に失敗します。
 

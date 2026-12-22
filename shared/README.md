@@ -1,6 +1,6 @@
 # shared
 
-`local-runner` と `userscripts` の両方から使う TypeScript 共通ライブラリです。ワークスペース名は `@cp-tools/shared` です。
+`local-runner`、`userscripts`、`site` から使う TypeScript 共通ライブラリです。ワークスペース名は `@cp-tools/shared` です。
 
 ## モジュール一覧
 
@@ -16,6 +16,8 @@
 | `debug-flag.ts`      | デバッグ用の変数の書き換え（`rewriteDebugFlag`）                         |
 | `json.ts`            | `safeJsonParse`、`parseStoredObject`                                     |
 | `query.ts`           | `buildQueryString`                                                       |
+| `heading-anchor.ts`  | GitHub と同じ見出しのアンカー（`headingAnchor`）                         |
+| `laps.ts`            | 経過時間の表記とラップタイム（`formatElapsed`、`lapTimes`）              |
 | `utils.ts`           | `normalizeNewlines`、`isIdentifier`、`isPlainObject`                     |
 | `version.ts`         | バージョンの解析と比較（`parseVersion`、`compareVersionNumbers`）        |
 | `async.ts`           | `sleep`                                                                  |
@@ -36,7 +38,7 @@ import {
 
 ## 設計方針
 
-- **ここに置くもの**：Local Runner と userscript の両方が必要とするロジック（URL、ジャッジ、Local Runner プロトコル、Java 変換、設定 JSON）
+- **ここに置くもの**：2つ以上のワークスペースが必要とするロジック（URL、ジャッジ、Local Runner プロトコル、Java 変換、設定 JSON、ラップタイム）
 - **ここに置かないもの**：DOM 操作、Tampermonkey UI、CLI のログ表示、JVM 常駐プロセスなど環境依存の処理
 
-`userscripts` と `local-runner` は、どちらも workspace 依存の `@cp-tools/shared` として import します。`userscripts` のビルドは、使っているコードを配布物に含めます。`userscripts/CpToolkit` はプロジェクト参照で利用するので、`tsconfig.json` の `composite` は外さないでください。
+`userscripts`、`local-runner`、`site` は、どれも workspace 依存の `@cp-tools/shared` として import します。`userscripts` のビルドは、使っているコードを配布物に含めます。`userscripts/CpToolkit` と `site` はプロジェクト参照で利用するので、`tsconfig.json` の `composite` は外さないでください。
