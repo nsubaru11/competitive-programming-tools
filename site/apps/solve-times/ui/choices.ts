@@ -1,11 +1,11 @@
+import type {TaskLevel} from "@cp-tools/shared";
 import {h, setAttributes, setChildren} from "./dom";
-import type {Level} from "./level";
 
 export type Choice<T> = {
 	readonly value: T;
 	readonly name: string;
 	/** 選択肢に付ける色。 */
-	readonly level: Level | null;
+	readonly level: TaskLevel | null;
 };
 
 /** 1つだけ選ぶ、横並びの選択肢。中身はラジオボタンなので、キーボードでも選べる。 */

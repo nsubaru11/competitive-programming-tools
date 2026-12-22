@@ -1,21 +1,12 @@
 import {expect, test} from "bun:test";
-import {KINDS, type Kind} from "../../apps/solve-times/domain/contest";
+import {KINDS} from "../../apps/solve-times/domain/contest";
 import type {ContestRecord, UserRecords} from "../../apps/solve-times/domain/record";
 import {isUserId} from "../../apps/solve-times/domain/user-id";
 import {dateOf, letterName, monthLabel, monthOf} from "../../apps/solve-times/ui/format";
-import {levelOf} from "../../apps/solve-times/ui/level";
 import {checkText, failureText, readingText, resultText} from "../../apps/solve-times/ui/messages";
 import {timeScale} from "../../apps/solve-times/ui/scale";
 
 const at = (text: string): number => Date.parse(`${text}+09:00`) / 1000;
-
-test("問題の色は、種類ごとに決めた記号から、難しさの順に並べる", () => {
-	const levels = (kind: Kind, letters: string) => [...letters].map(letter => levelOf(kind, letter)).join(" ");
-	expect(levels("ABC", "ABCDEFGH")).toBe("black gray brown green cyan blue yellow orange");
-	expect(levels("ARC", "ABCDEFGHI")).toBe("green cyan blue yellow orange red bronze silver gold");
-	expect(levels("AGC", "ABCDEF")).toBe("yellow orange red bronze silver gold");
-	expect(levels("AWC", "ABCDEFGHIJKLMNO")).toBe("black gray brown green cyan blue yellow orange red bronze silver gold gold gold gold");
-});
 
 test("日付は日本時間で書く", () => {
 	const midnight = at("2026-12-23T00:00");

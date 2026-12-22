@@ -1,9 +1,9 @@
+import {taskLevelOf} from "@cp-tools/shared";
 import type {Contest, Kind} from "../domain/contest";
 import {formatTime, summarize, type Measure, type Point, type Summary} from "../domain/series";
 import {createChart, type Chart} from "./chart";
 import {h, setAttributes} from "./dom";
 import {contestName, dateOf, letterName, MEASURE_NAMES} from "./format";
-import {levelOf} from "./level";
 import {contestLink, createRecords} from "./records";
 
 export type PanelContent = {
@@ -54,7 +54,7 @@ export function createPanel(kind: Kind, letter: string, onSelect: (order: number
 	// 矢印キーで回を選べるように、グラフ全体をスライダーとして扱う。読み上げでは、選んだ回の値が読まれる
 	const plot = h("div", {class: "plot", role: "slider", tabindex: 0});
 	const records = createRecords();
-	const element = h("section", {class: "panel", "data-level": levelOf(kind, letter), "aria-label": `${name} 問題`},
+	const element = h("section", {class: "panel", "data-level": taskLevelOf(kind, letter), "aria-label": `${name} 問題`},
 		h("header", {}, h("h2", {}, name), stats),
 		readout,
 		plot,

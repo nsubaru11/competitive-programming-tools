@@ -11,6 +11,7 @@ export * from "./json";
 export * from "./laps";
 export * from "./local-runner";
 export * from "./query";
+export * from "./task-level";
 export * from "./types";
 export * from "./utils";
 export * from "./version";

@@ -18,6 +18,7 @@
 | `query.ts`           | `buildQueryString`                                                       |
 | `heading-anchor.ts`  | GitHub と同じ見出しのアンカー（`headingAnchor`）                         |
 | `laps.ts`            | 経過時間の表記とラップタイム（`formatElapsed`、`lapTimes`）              |
+| `task-level.ts`      | 問題の記号から決める、難しさの目安の色（`taskLevelOf`）                  |
 | `utils.ts`           | `normalizeNewlines`、`isIdentifier`、`isPlainObject`                     |
 | `version.ts`         | バージョンの解析と比較（`parseVersion`、`compareVersionNumbers`）        |
 | `async.ts`           | `sleep`                                                                  |

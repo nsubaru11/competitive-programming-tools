@@ -1,9 +1,9 @@
+import {taskLevelOf} from "@cp-tools/shared";
 import {KINDS, type Kind} from "../domain/contest";
 import type {Filter, Measure} from "../domain/series";
 import {createChoices} from "./choices";
 import {h} from "./dom";
 import {letterName, MEASURE_NAMES} from "./format";
-import {levelOf} from "./level";
 import {createRecent} from "./recent";
 
 /** 表示する条件。letter は表示する問題で、null はすべて。 */
@@ -35,7 +35,7 @@ export function createFilters(onChange: (changes: Partial<Conditions>) => void):
 			recents.update(recent);
 			problems.update([
 				{value: null, name: "すべて", level: null},
-				...letters.map(value => ({value, name: letterName(kind, value), level: levelOf(kind, value)})),
+				...letters.map(value => ({value, name: letterName(kind, value), level: taskLevelOf(kind, value)})),
 			], letter);
 		},
 	};
