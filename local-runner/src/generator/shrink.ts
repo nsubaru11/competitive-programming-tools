@@ -8,7 +8,7 @@ const NAME = /^[A-Za-z]+$/;
 
 const clone = (nodes: Node[]) => structuredClone(nodes);
 
-/** ある場所(全体か、1回分のテストケースやクエリ)の項目と値。 */
+/** ある場所（全体か、1回分のテストケースやクエリ）の項目と値。 */
 type Scope = {items: readonly Item[]; nodes: Node[]};
 
 function scopes(spec: Spec, nodes: Node[]): Scope[] {

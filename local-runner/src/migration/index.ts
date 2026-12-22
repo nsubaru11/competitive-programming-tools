@@ -4,7 +4,7 @@ import {legacyEnvironmentWarnings} from "./environment";
 import {legacyFiles, legacyWrappers, removeLegacyFiles} from "./files";
 
 // 以前のバージョンからの後始末。名前や置き場所を変えたときは、古いものをこのフォルダに足し、本体には互換の分岐を残さない。
-// 設定ファイルの書き換え(settingsFile.ts)だけは、設定を読む前に要るので config.ts から呼ぶ。
+// 設定ファイルの書き換え（settingsFile.ts）だけは、設定を読む前に要るので config.ts から呼ぶ。
 
 export type MigrationReporter = {
 	warn(message: string): void;

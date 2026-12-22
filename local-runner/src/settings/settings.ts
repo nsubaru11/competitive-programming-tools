@@ -69,7 +69,7 @@ export type Settings = {
 	update: {
 		/** サーバーの起動時に、新しいバージョンがあるかを配布元へ確かめる。 */
 		check: boolean;
-		/** 配布元の GitHub のリポジトリ(`所有者/名前`)。 */
+		/** 配布元の GitHub のリポジトリ（`所有者/名前`）。 */
 		repository: string;
 	};
 };

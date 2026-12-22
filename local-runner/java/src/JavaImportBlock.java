@@ -57,7 +57,7 @@ final class JavaImportBlock {
 		return block.toString();
 	}
 
-	/** import 欄の1件。{@code text} は、書き出す文字列(コメントを含む)。 */
+	/** import 欄の1件。{@code text} は、書き出す文字列（コメントを含む）。 */
 	record Line(String name, boolean isStatic, boolean commented, String text) {
 		static Line added(final String name, final boolean isStatic) {
 			return new Line(name, isStatic, false, "import " + (isStatic ? "static " : "") + name + ";");

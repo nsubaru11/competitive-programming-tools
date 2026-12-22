@@ -10,7 +10,7 @@ type OptionBase<T, L extends string> = {
 	normalize(value: unknown): T | undefined;
 	/** 設定画面に表示するサイト。省略すると、機能が動くすべてのサイトで表示する。 */
 	readonly sites?: readonly string[];
-	/** 全サイトで同じ値を使う(Local Runner の URL など)。省略するとサイトごとに値を持つ。 */
+	/** 全サイトで同じ値を使う（Local Runner の URL など）。省略するとサイトごとに値を持つ。 */
 	readonly shared?: boolean;
 	/** 同じ機能の別の項目がこの値のときだけ、設定画面に表示する。省略すると常に表示する。 */
 	readonly shownWhen?: OptionCondition;
@@ -46,7 +46,7 @@ export type NumberOption<L extends string = string> = OptionBase<number, L> & {
 	readonly kind: "number";
 	readonly min?: number;
 	readonly max?: number;
-	/** 整数だけを受け付けるか(件数など)。 */
+	/** 整数だけを受け付けるか（件数など）。 */
 	readonly integer?: boolean;
 };
 /** 設定画面でショートカットキーをまとめる見出し。 */

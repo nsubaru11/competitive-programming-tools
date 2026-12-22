@@ -34,7 +34,7 @@ export function samplesAfter(inputHeadings: readonly Element[], outputOf: (input
 }
 
 /**
- * ページを読み込み直さずに問題が切り替わるサイト(AOJ、Library Checker)の、共通の操作。
+ * ページを読み込み直さずに問題が切り替わるサイト（AOJ、Library Checker）の、共通の操作。
  * 画面もエディタも作り直されるので、要素は持たず、使うたびに探す。
  */
 export abstract class SinglePageSite implements JudgeSite {

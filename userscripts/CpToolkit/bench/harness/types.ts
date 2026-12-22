@@ -1,6 +1,6 @@
 // 計測の各ファイルが共有する型。実行時の挙動は持たない。
 
-/** 計測の1工程(モードごとの回数、ページ、条件) */
+/** 計測の1工程（モードごとの回数、ページ、条件） */
 export interface Step {
 	mode: string;
 	n: number;
@@ -10,7 +10,7 @@ export interface Step {
 	idleMs?: number;
 }
 
-/** 計画の元になる工程の定義(ページと条件はプロファイルから決まる) */
+/** 計画の元になる工程の定義（ページと条件はプロファイルから決まる） */
 export interface StepSpec {
 	mode: string;
 	n: number;
@@ -29,9 +29,9 @@ export interface TrialKey {
 /** /proc から読んだ1プロセスの情報 */
 export interface ProcStat {
 	ppid: number;
-	/** utime + stime(クロック数) */
+	/** utime + stime（クロック数） */
 	ticks: number;
-	/** 起動時刻(クロック数) */
+	/** 起動時刻（クロック数） */
 	start: number;
 }
 
@@ -49,7 +49,7 @@ export interface ProcBucket {
 	n: number;
 }
 
-/** 比較の対応表(suites/equivalent.json)の1項目。ダウンロード元と SHA-256 を持つ */
+/** 比較の対応表（suites/equivalent.json）の1項目。ダウンロード元と SHA-256 を持つ */
 export interface SuiteEntry {
 	id: string;
 	url: string;
@@ -80,7 +80,7 @@ export interface LockRequire {
 	sha256: string;
 }
 
-/** 数値の指標(Performance.getMetrics など) */
+/** 数値の指標（Performance.getMetrics など） */
 export type Metrics = Record<string, number>;
 
 /** ページの中で集めた DOM 操作の記録 */
@@ -131,7 +131,7 @@ export interface HeapNode {
 	children: HeapNode[];
 }
 
-/** 計測した1試行(JSONL の1行) */
+/** 計測した1試行（JSONL の1行） */
 export interface TrialRow extends TrialKey {
 	mode: string;
 	throttle: number;
@@ -161,7 +161,7 @@ export interface TrialRow extends TrialKey {
 	page_?: PageInfo;
 }
 
-/** 比較する1つの条件(どのスクリプトを入れるか) */
+/** 比較する1つの条件（どのスクリプトを入れるか） */
 export interface Condition {
 	label: string;
 	scripts: Userscript[];
@@ -172,13 +172,13 @@ export interface Condition {
 
 export type Conditions = Record<string, Condition>;
 
-/** 1つの工程の結果(工程と、その試行の行) */
+/** 1つの工程の結果（工程と、その試行の行） */
 export interface Group {
 	step: Step;
 	rows: TrialRow[];
 }
 
-/** ページごとの中央値の差の合計(ブートストラップの95%区間つき) */
+/** ページごとの中央値の差の合計（ブートストラップの95%区間つき） */
 export interface Difference {
 	compared: string;
 	reference: string;
@@ -187,7 +187,7 @@ export interface Difference {
 	high: number;
 }
 
-/** summary.json の1行(ページ・指標・条件ごとの集計) */
+/** summary.json の1行（ページ・指標・条件ごとの集計） */
 export interface SummaryRow {
 	page: string;
 	mode: string;

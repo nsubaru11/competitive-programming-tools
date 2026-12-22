@@ -5,13 +5,13 @@ import {pageGlobals} from "@adapters/page/globals";
 import {CODEFORCES_LANGUAGE_SELECT} from "./codeforces";
 import {languagesOf} from "./languages";
 
-/** AOJ の選択欄の部品(Vue)。選択肢の一覧と、項目を選ぶ処理を持つ。 */
+/** AOJ の選択欄の部品（Vue）。選択肢の一覧と、項目を選ぶ処理を持つ。 */
 type VueSelect = {
 	readonly options: readonly {readonly value: string; readonly currentLabel: string}[];
 	handleOptionSelect(option: object, byClick: boolean): void;
 };
 
-/** Library Checker の選択欄の部品(React)の引数。選択肢は子の要素として持つ。 */
+/** Library Checker の選択欄の部品（React）の引数。選択肢は子の要素として持つ。 */
 type ReactSelectProps = {
 	readonly children?: unknown;
 	onChange?(event: {readonly target: {readonly value: string}}, child: null): void;
@@ -25,7 +25,7 @@ type Finder = {
 	listen?(report: () => void): () => void;
 };
 
-/** 標準の選択欄を持つサイト(Codeforces、yukicoder)。 */
+/** 標準の選択欄を持つサイト（Codeforces、yukicoder）。 */
 function nativeSelect(selector: string): Finder {
 	const watched = new WeakSet<Element>();
 	let notify = (): void => {};
@@ -134,7 +134,7 @@ const FINDERS: Readonly<Record<string, () => Finder>> = {
 
 /**
  * サイトの言語の選択欄を、画面や選択が変わるたびに知らせる。AtCoder は JudgeSite で扱うので含めない。
- * サイトの操作(JudgeSite)は Codeforces の画面に入力欄を足すので、ここでは作らない。
+ * サイトの操作（JudgeSite）は Codeforces の画面に入力欄を足すので、ここでは作らない。
  */
 export function watchLanguagePicker(
 	judgeId: string | undefined,

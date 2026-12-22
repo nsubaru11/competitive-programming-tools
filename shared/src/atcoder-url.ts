@@ -79,9 +79,9 @@ export function buildAtCoderSubmissionUrl(contestId: string, submissionId: strin
 
 /**
  * 提出一覧ページが内部で叩くジャッジ状況取得用 JSON API の URL を組み立てる。
- * 提出詳細ページ(/submissions/<id>)は WAF により 403 で機械アクセスが弾かれるため、
- * 結果ポーリングはこちらを使う。要ログイン(自分の提出のみ)。
- * レスポンスはジャッジ中のみ Interval(推奨ポーリング間隔ms)を含み、確定すると消える。
+ * 提出詳細ページ（/submissions/<id>）は WAF により 403 で機械アクセスが弾かれるため、
+ * 結果ポーリングはこちらを使う。要ログイン（自分の提出のみ）。
+ * レスポンスはジャッジ中のみ Interval（推奨ポーリング間隔ms）を含み、確定すると消える。
  */
 export function buildAtCoderSubmissionStatusJsonUrl(
 	contestId: string,

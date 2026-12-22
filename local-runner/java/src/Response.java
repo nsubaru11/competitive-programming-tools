@@ -87,13 +87,13 @@ record SourceTransformResult(int exitCode, String sourceCode, String diagnostics
 /**
  * 変換で元のソースから変えたことの要約。利用者に、何が変わったかを示すために使う。
  *
- * @param entryName      起動クラスの元の名前(提出では Main にする)
+ * @param entryName      起動クラスの元の名前（提出では Main にする）
  * @param debugFlag      書き換えた DEBUG の名前。宣言が無ければ null
  * @param debugValue     DEBUG の変換後の値
- * @param debugLine      DEBUG の宣言の行(元のソース、1 から)
+ * @param debugLine      DEBUG の宣言の行（元のソース、1 から）
  * @param packageRemoved package 宣言を消したら true
- * @param addedImports   生成したソースに追加した import の名前(java.io.* など)
- * @param bundledFiles   展開したライブラリのファイル(パッケージ階層に沿ったパス。配置が異なる場合は登録フォルダからの相対パス)
+ * @param addedImports   生成したソースに追加した import の名前（java.io.* など）
+ * @param bundledFiles   展開したライブラリのファイル（パッケージ階層に沿ったパス。配置が異なる場合は登録フォルダからの相対パス）
  */
 record TransformSummary(String entryName, String debugFlag, boolean debugValue, long debugLine, boolean packageRemoved,
 						List<String> addedImports, List<String> bundledFiles) {}

@@ -38,7 +38,7 @@ export function resolveTaskScreenName(contestId: string, taskIndex: string): str
 
 /**
  * 表にない接頭辞から開催回を決める。大文字と小文字が混ざる接頭辞だけ、_ を - に戻す。
- * 小文字の接頭辞は、_ を含む開催回(ttpc2024_1 など)があるので変えない。
+ * 小文字の接頭辞は、_ を含む開催回（ttpc2024_1 など）があるので変えない。
  */
 function contestIdFromTaskPrefix(prefix: string): string {
 	const restoreHyphens = isMixedCase(prefix) && !own(contestNames, prefix.toLowerCase());

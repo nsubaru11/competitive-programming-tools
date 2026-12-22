@@ -37,7 +37,7 @@ export function parseSourceArgs(args: readonly string[], maxPositionals: number,
 }
 
 /**
- * サンプルの結果の表示に関するオプション(--full、--wa-only、--max-lines=N、--time-limit=N)を解釈し、display に書き込む。
+ * サンプルの結果の表示に関するオプション（--full、--wa-only、--max-lines=N、--time-limit=N）を解釈し、display に書き込む。
  * 解釈したら true を返す。test と submit は問題ページの制限を使うので、timeLimit: false で --time-limit を受け付けない。
  */
 export function parseDisplayFlag(arg: string, display: SampleDisplayOptions, {timeLimit = true} = {}): boolean {

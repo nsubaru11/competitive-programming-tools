@@ -186,7 +186,7 @@ export class LocalRunnerClient {
 		if (response.status < 200 || response.status >= 300) {
 			if (this.compilers?.url === url) this.compilers = null;
 			if (this.version?.url === url) this.version = null;
-			// 誤りの理由は応答の stderr にある(名前を指定したヘッダーが無いなど)
+			// 誤りの理由は応答の stderr にある（名前を指定したヘッダーが無いなど）
 			const reason = safeJsonParse<{stderr?: unknown} | null>(response.text, null)?.stderr;
 			const detail = typeof reason === "string" && reason ? `\n${reason}` : "";
 			throw new LocalRunnerError(`The server returned ${response.status}.${detail}`, response.status || lostConnection);

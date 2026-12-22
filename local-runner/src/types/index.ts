@@ -38,9 +38,9 @@ export type SampleResult = {
 	index: number;
 	status: string;
 	execTime: number;
-	/** Java が実行中に確保したメモリの合計(KB)。 */
+	/** Java が実行中に確保したメモリの合計（KB）。 */
 	memoryKb: number;
-	/** プロセスが同時に使ったメモリの最大値(KB)。プロセスとして実行する言語だけが返す。 */
+	/** プロセスが同時に使ったメモリの最大値（KB）。プロセスとして実行する言語だけが返す。 */
 	peakMemoryKb: number;
 	runnerStatus: string;
 	exitCode: number;
@@ -89,7 +89,7 @@ export type CompileEntry = {
 
 export type DispatcherRunResult = {
 	kind: "run";
-	/** 常駐 JVM へ実行を頼んだ時刻(Date.now() の値)。前の要求の順番待ちは含まない。 */
+	/** 常駐 JVM へ実行を頼んだ時刻（Date.now() の値）。前の要求の順番待ちは含まない。 */
 	startedAt?: number;
 	exitCode?: number;
 	time?: number;

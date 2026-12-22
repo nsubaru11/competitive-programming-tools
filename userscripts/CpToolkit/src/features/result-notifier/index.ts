@@ -14,7 +14,7 @@ export const resultNotifier = defineFeature({
 	title: "resultNotifier.title",
 	description: "resultNotifier.description",
 	category: "category.submission",
-	// 判定の通知が無いサイトに通知を足す。もともと通知のあるサイトは、置き換えの機能(design.ts)が扱う
+	// 判定の通知が無いサイトに通知を足す。もともと通知のあるサイトは、置き換えの機能（design.ts）が扱う
 	defaultEnabled: ["atcoder"],
 	routes: ["atcoder:page", "atcoder:home", "aoj:page", "libraryChecker:page", "libraryChecker:submission"],
 	phase: "ready",

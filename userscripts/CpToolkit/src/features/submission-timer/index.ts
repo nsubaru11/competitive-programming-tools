@@ -5,7 +5,7 @@ import {h} from "@ui/element";
 import formCss from "@ui/form/form.css" with {type: "text"};
 
 const MINUTE_MS = 60_000;
-/** 1回の setTimeout で待つ時間の上限。ブラウザが受け付ける最大値(2^31 - 1 ミリ秒)より短くする。 */
+/** 1回の setTimeout で待つ時間の上限。ブラウザが受け付ける最大値（2^31 - 1 ミリ秒）より短くする。 */
 const MAX_TIMEOUT_MS = 24 * 60 * MINUTE_MS;
 
 export const submissionTimer = defineFeature({
@@ -34,7 +34,7 @@ export const submissionTimer = defineFeature({
 			timer = undefined;
 			info.textContent = translate("submissionTimer.canceled");
 		};
-		// setTimeout の待ち時間は 32 ビットの整数(約 24.8 日)までで、超えるとすぐに動く。
+		// setTimeout の待ち時間は 32 ビットの整数（約 24.8 日）までで、超えるとすぐに動く。
 		// 予定の時刻を覚えておき、上限より短い待ちを繰り返して、その時刻に提出する。
 		const waitUntil = (dueAt: number): void => {
 			const remaining = dueAt - Date.now();
@@ -48,7 +48,7 @@ export const submissionTimer = defineFeature({
 			clearTimeout(timer);
 			const dueAt = Date.now() + value * MINUTE_MS;
 			const due = new Date(dueAt);
-			// 日時として表せない先(Invalid Date)も、ほかの無効な入力と同じく予約しない
+			// 日時として表せない先（Invalid Date）も、ほかの無効な入力と同じく予約しない
 			if (!(value > 0) || Number.isNaN(due.getTime())) {
 				cancel();
 				return;

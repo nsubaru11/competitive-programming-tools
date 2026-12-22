@@ -71,7 +71,7 @@ type ToastEntry = {placed: PlacedToast; rewrite: ((changes: ToastUpdate) => void
 
 const BRIEF_DURATION_MS = 2_000;
 
-/** 通知の表示時間(ミリ秒)。 */
+/** 通知の表示時間（ミリ秒）。 */
 function durationMs(duration: Toast["duration"], seconds: number): number {
 	if (duration === "brief") return BRIEF_DURATION_MS;
 	return (duration === "long" ? 2 : 1) * seconds * 1000;
@@ -115,7 +115,7 @@ function ensureRegion(position: ToastPosition): Region {
 	list.setAttribute("role", "region");
 	const element = h("div");
 	element.dataset.position = position;
-	// サイトの重なりより前に出すため、最前面の層(popover)に置く。対応していないブラウザでは、CSS の z-index で前に出す
+	// サイトの重なりより前に出すため、最前面の層（popover）に置く。対応していないブラウザでは、CSS の z-index で前に出す
 	if (typeof element.showPopover === "function") element.setAttribute("popover", "manual");
 	element.attachShadow({mode: "open"}).append(h("style", {textContent: `${themeCss}\n${toastCss}\n${verdictCss}`}), list);
 	document.body.append(element);

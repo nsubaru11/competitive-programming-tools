@@ -25,7 +25,7 @@
 	color: inherit;
 }
 
-/* タイル: 判定を左の全高の区画に出す */
+/* タイル：判定を左の全高の区画に出す */
 .toast[data-design="tile"] {
 	align-items: stretch;
 	gap: 0;
@@ -43,7 +43,7 @@
 	padding: 10px 36px 10px 14px;
 }
 
-/* バッジ: 判定を問題名の前に置き、時間とメモリは下の行に出す */
+/* バッジ：判定を問題名の前に置き、時間とメモリは下の行に出す */
 .toast[data-design="badge"] {
 	display: grid;
 	grid-template-columns: auto 1fr;
@@ -71,7 +71,7 @@
 	display: none;
 }
 
-/* 帯: 判定を上端の帯に出す */
+/* 帯：判定を上端の帯に出す */
 .toast[data-design="band"] {
 	display: block;
 	padding: 0;

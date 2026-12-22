@@ -39,9 +39,9 @@ type MetaKey = MetaSingleKey | MetaMultiKey;
 /**
  * 各スクリプト固有の meta.json フォーマット。
  *
- * - 単一値キー: string
- * - 複数値キー: string[]
- * - 共通フィールド (namespace / license / homepageURL / supportURL) は省略可能
+ * - 単一値キー：string
+ * - 複数値キー：string[]
+ * - 共通フィールド（namespace / license / homepageURL / supportURL）は省略可能
  *   → build.ts が自動で補完する
  */
 type ScriptMeta = { [K in MetaSingleKey]?: string; } & { [K in MetaMultiKey]?: string[]; };
@@ -115,7 +115,7 @@ function validateMeta(raw: unknown, scriptName: string): ScriptMeta {
 		}
 	}
 
-	// 型チェック: 複数値キーは string[], 単一値キーは string
+	// 型チェック：複数値キーは string[], 単一値キーは string
 	for (const [key, value] of Object.entries(obj)) {
 		if (MULTI_KEYS.has(key)) {
 			if (!Array.isArray(value) || !value.every(v => typeof v === "string")) {
@@ -397,7 +397,7 @@ async function buildOne(name: string): Promise<void> {
 
 /**
  * 開発用の出力。管理ツールには loader を1回だけ導入し、本体は loader の @require が手元のファイルから読む。
- * ヘッダー(@match、@grant、@connect)が変わったときは、loader を導入し直す。
+ * ヘッダー（@match、@grant、@connect）が変わったときは、loader を導入し直す。
  */
 async function buildDev(name: string): Promise<void> {
 	const {devOutdir} = scriptPaths(name);

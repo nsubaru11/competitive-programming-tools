@@ -54,7 +54,7 @@ export class SettingsService implements FeatureSettingsStore {
 		store.subscribeRemote(STORAGE_KEY, value => this.replace(parseSettings(value)));
 	}
 
-	/** サイトから見た設定。サイトの外のページ(null)では、サイトに属さない値を使う。 */
+	/** サイトから見た設定。サイトの外のページ（null）では、サイトに属さない値を使う。 */
 	forSite(site: string | null): FeatureSettingsStore {
 		if (site === null) return this;
 		return {
@@ -116,7 +116,7 @@ export class SettingsService implements FeatureSettingsStore {
 		// 書き出した設定の形でなければ、ほかの JSON を読んで全サイトの設定を既定値に戻さないよう、変更しない。
 		if (!isSettingsBackup(parsed)) return false;
 		this.commit(parseSettings(parsed));
-		// 登録した内容を持たないバックアップ(3.5 まで)では、今の内容を残す
+		// 登録した内容を持たないバックアップ（3.5 まで）では、今の内容を残す
 		new SnippetStore(this.store).importData((parsed as {snippets?: unknown}).snippets);
 		return true;
 	}

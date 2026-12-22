@@ -13,7 +13,7 @@ import * as compiler from "./compiler";
 import * as dispatcher from "./dispatcher";
 import {compileErrorResponse, notRunResponse} from "./runResponse";
 
-// Java の変換、コンパイル、実行。常駐 JVM(dispatcher.ts)と javac のキャッシュ(compiler.ts)を使う。
+// Java の変換、コンパイル、実行。常駐 JVM（dispatcher.ts）と javac のキャッシュ（compiler.ts）を使う。
 // Java 以外の言語は commandEngine.ts が受け持つ。
 
 export async function transformJavaCode(sourceCode: string, debug: boolean, validate = true): Promise<LocalRunnerTransformResponse> {
@@ -31,7 +31,7 @@ export async function transformJavaCode(sourceCode: string, debug: boolean, vali
 
 /**
  * Java の変換とコンパイル。常駐 JVM の中の処理は止められないので、中断は区切りごとに確かめる。
- * finish は、変換したソースをコンパイルの前に仕上げる(ヘッダーを付けるなど)。返すソースは仕上げたもの。
+ * finish は、変換したソースをコンパイルの前に仕上げる（ヘッダーを付けるなど）。返すソースは仕上げたもの。
  */
 export async function prepareJavaCode(
 	sourceCode: string,

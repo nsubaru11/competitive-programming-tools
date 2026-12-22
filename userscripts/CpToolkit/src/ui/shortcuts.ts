@@ -9,7 +9,7 @@ type Shortcut = {
 const EDITOR_ELEMENTS = ".ace_editor, .monaco-editor, #editor, #editor-div";
 
 const POSITIONAL_SYMBOLS: Readonly<Record<string, string>> = {Comma: ",", Period: "."};
-/** Shift で変わる括弧。JIS と US で同じ組になる。設定は Shift を押さない記号で書く(例: Ctrl+Shift+[)。 */
+/** Shift で変わる括弧。JIS と US で同じ組になる。設定は Shift を押さない記号で書く（例：Ctrl+Shift+[）。 */
 const SHIFTED_SYMBOLS: Readonly<Record<string, string>> = {"{": "[", "}": "]"};
 /** Mac の Option は AltGraph として届くことがあるが、AltGr とは違い Ctrl と組み合わせても文字を入力しない。 */
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.userAgent);
@@ -19,7 +19,7 @@ let listening = false;
 let suspensions = 0;
 
 /**
- * 文字と数字のキーは、Shift や Alt で変わる文字ではなく、押したキーの位置(event.code)で読む。
+ * 文字と数字のキーは、Shift や Alt で変わる文字ではなく、押したキーの位置（event.code）で読む。
  * Shift+1 が「!」になったり、Mac の Option で別の文字になったりしても、設定の Shift+1 と照合できるようにする。
  */
 function keyOf(event: KeyboardEvent): string {
@@ -41,7 +41,7 @@ export function comboOf(event: KeyboardEvent): string {
 	return [...modifiersOf(event), keyOf(event)].join("+");
 }
 
-/** Windows では AltGr が Ctrl+Alt として届くので、AltGr で入力する文字(@ や { など)はキー操作として扱わない。 */
+/** Windows では AltGr が Ctrl+Alt として届くので、AltGr で入力する文字（@ や { など）はキー操作として扱わない。 */
 export function isAltGraphInput(event: KeyboardEvent): boolean {
 	return !IS_MAC && event.ctrlKey && event.altKey && event.getModifierState("AltGraph");
 }

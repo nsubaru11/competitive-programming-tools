@@ -28,7 +28,7 @@ export function codeforcesSampleBlocks(): SampleBlockRef[] {
 
 /**
  * 問題文の入出力例。Run ボタンの置き場所は、入力の見出しのコピーのボタン。
- * ボタンはその入力の欄の中で探す。ボタンが無い例も、全サンプルの実行のために返す(anchors は空)。
+ * ボタンはその入力の欄の中で探す。ボタンが無い例も、全サンプルの実行のために返す（anchors は空）。
  */
 export function readCodeforcesSamples(root: ParentNode = document, mobile = false): SampleCase[] {
 	const pre = mobile ? "pre.content" : "pre";

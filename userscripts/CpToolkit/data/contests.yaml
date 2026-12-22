@@ -14,13 +14,13 @@ titleSeries:
   - {prefix: joi, numbered: false}
   - {prefix: jag, numbered: false}
 
-# 順位表のラップタイムを出さないコンテスト(ID の先頭)。ヒューリスティックは、AC の間隔に意味がない
+# 順位表のラップタイムを出さないコンテスト（ID の先頭）。ヒューリスティックは、AC の間隔に意味がない
 lapExcludedPrefixes: [ahc]
 
 # 一度に開けるタブの上限
 maxTabsAtOnce: 20
 
-# 問題一覧のキャッシュの保持期間(日)
+# 問題一覧のキャッシュの保持期間（日）
 taskCacheDays: 10
 
 # ヘッダーの「次のコンテスト」のメニュー。内容はホームの「次のコンテスト」の表から取得する

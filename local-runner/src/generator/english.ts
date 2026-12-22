@@ -43,7 +43,7 @@ function sentences(paragraph: string): string[] {
 function takeRanges(text: string, state: State): string {
 	return text.replace(/\(([^()]*)\)/g, (whole, inner: string) => {
 		const comparisons = [...inner.matchAll(new RegExp(M, "g"))].map(m => m[1]!).filter(index => /[<>=]/.test(state.maths[Number(index)]!));
-		// 範囲の式のほかに残ってよいのは、文字の種類の説明だけ(文全体から別に読む)
+		// 範囲の式のほかに残ってよいのは、文字の種類の説明だけ（文全体から別に読む）
 		const rest = inner.replace(new RegExp(M, "g"), "")
 			.replace(/["'“‘`]\s*.\s*["'”’`](-?s)?|\b(and|it|consists?|consisting|only|of|the|lowercase|uppercase|english|latin|letters?|digits?|characters?)\b|[;,.\s]/gi, "");
 		if (comparisons.length === 0 || rest !== "") return whole;
@@ -145,7 +145,7 @@ function readLayout(text: string, raw: string, state: State): boolean {
 		return true;
 	}
 
-	// グリッド: "a string of length m" が n 行
+	// グリッド："a string of length m" が n 行
 	const grid = main.match(new RegExp(`^(?:a )?(?:string of length ${M}|(?:exactly )?${M} characters)(?: ${M})?$`, "i"));
 	if (grid && repeat !== undefined) {
 		const name = grid[3] !== undefined ? baseName(value(grid[3])) : "s";
@@ -268,7 +268,7 @@ export function readEnglish(paragraphs: readonly string[]): {spec: Spec; names: 
 	for (const paragraph of paragraphs) {
 		const marked = paragraph
 			.replace(/\$\$\$|\$([^$]*)\$/g, (whole, math: string | undefined) => math === undefined ? "$" : `⟨${state.maths.push(normalizeTex(math)) - 1}⟩`)
-			// 数式の印がない古い問題: (1 ≤ n ≤ 10^5)
+			// 数式の印がない古い問題：(1 ≤ n ≤ 10^5)
 			.replace(/\(([^()⟨⟩]*(?:<=|≤)[^()⟨⟩]*)\)/g, (_, math: string) => `(⟨${state.maths.push(normalizeTex(math)) - 1}⟩)`)
 			.replace(/\s+/g, " ")
 			.trim();

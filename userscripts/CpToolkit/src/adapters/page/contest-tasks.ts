@@ -12,7 +12,7 @@ export function parseAtCoderTaskPage(source: string | Document): readonly Contes
 	});
 }
 
-/** Codeforces のコンテストのページ(問題の表)から、問題を順番どおりに読む。 */
+/** Codeforces のコンテストのページ（問題の表）から、問題を順番どおりに読む。 */
 export function parseCodeforcesContestPage(html: string): readonly ContestTask[] {
 	const page = new DOMParser().parseFromString(html, "text/html");
 	return [...page.querySelectorAll("table.problems tr")].flatMap(row => {

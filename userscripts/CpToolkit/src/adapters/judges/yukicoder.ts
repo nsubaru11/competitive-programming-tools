@@ -15,7 +15,7 @@ export function yukicoderSampleBlocks(): SampleBlockRef[] {
 	});
 }
 
-/** yukicoder の問題ページと提出ページ。エディタ(CodeMirror)は後から作られる。 */
+/** yukicoder の問題ページと提出ページ。エディタ（CodeMirror）は後から作られる。 */
 export class YukicoderSite extends JudgeSiteBase {
 	readonly id = "yukicoder";
 	readonly buttonsInHeading = true;

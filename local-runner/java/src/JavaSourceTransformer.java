@@ -273,7 +273,7 @@ final class JavaSourceTransformer {
 		final List<Edit> edits = names.edits(unit);
 		removePackage(source, analysis, edits);
 		final Predicate<ImportTree> commented = imported -> index.isLibraryImport(imported.getQualifiedIdentifier().toString()) || names.needsQualification(imported);
-		// import を足すかコメントにするときは、import 欄全体を並べ直す。import が無ければ、先頭のコメント(提出用ヘッダーなど)の後に入れる
+		// import を足すかコメントにするときは、import 欄全体を並べ直す。import が無ければ、先頭のコメント（提出用ヘッダーなど）の後に入れる
 		if (!hoisted.isEmpty() || analysis.solution().getImports().stream().anyMatch(commented))
 			edits.add(JavaImportBlock.rewrite(source, analysis.solution(), analysis.positions(), commented, hoisted, firstCodePosition(analysis)));
 		if (flag != null && !Boolean.valueOf(debug).equals(((LiteralTree) flag.getInitializer()).getValue())) {
@@ -406,7 +406,7 @@ final class JavaSourceTransformer {
 		for (final Edit edit : sorted) {
 			if (edit.start() < 0 || edit.end() < edit.start() || edit.end() > source.length() || edit.end() > previousStart)
 				throw new IllegalStateException("Could not apply source edit at offset " + edit.start());
-			// 置き換える範囲の改行を残し、それより後の行番号を変えない(2行に分けた mine. と Helper を Helper にするときなど)
+			// 置き換える範囲の改行を残し、それより後の行番号を変えない（2行に分けた mine. と Helper を Helper にするときなど）
 			final long lost = result.substring(edit.start(), edit.end()).chars().filter(c -> c == '\n').count() - edit.text().chars().filter(c -> c == '\n').count();
 			result = result.substring(0, edit.start()) + edit.text() + "\n".repeat((int) Math.max(0, lost)) + result.substring(edit.end());
 			previousStart = edit.start();

@@ -125,7 +125,7 @@ function repeatedGroup(lines: readonly string[], from: number, names: Set<string
 	for (let size = 1; size <= 4; size++) {
 		const first = /_\{?0(?![\d])/.test(lines[from] ?? "") ? 0 : 1;
 		const template = lines.slice(from, from + size).map(line => hideIndex(line, String(first)));
-		// 行ごとの値(L_i)が無いものはグリッドや行列なので、ここでは扱わない
+		// 行ごとの値（L_i）が無いものはグリッドや行列なので、ここでは扱わない
 		if (template.length < size || !template.some(line => line.includes("...")) || !template.some(line => /_#/.test(line))) continue;
 		const matches = (at: number, k: string) => template.every((line, i) => hideIndex(lines[at + i] ?? "", k) === line);
 		let at = from + size;
@@ -156,7 +156,7 @@ function parseLines(lines: readonly string[], names: Set<string>): Item[] | null
 			i = group.end;
 			continue;
 		}
-		// A_{1,1} で始まる縦の並び: グリッド、行列、三角形
+		// A_{1,1} で始まる縦の並び：グリッド、行列、三角形
 		if (sub.length === 2) {
 			const name = baseName(head);
 			let last = i;
@@ -181,14 +181,14 @@ function parseLines(lines: readonly string[], names: Set<string>): Item[] | null
 			i = last;
 			continue;
 		}
-		// 縦の繰り返し: x_1 / x_2 / : / x_N
+		// 縦の繰り返し：x_1 / x_2 / : / x_N
 		if (sub.length === 1 && (sub[0] === "1" || sub[0] === "0") && !tokens.includes("...")) {
 			const columns = tokens.map(baseName);
 			let last = i;
 			while (last + 1 < rows.length && (isOmission(rows[last + 1]!)
 				|| rows[last + 1]!.length === columns.length && rows[last + 1]!.every((token, k) => INDEXED.test(token) && baseName(token) === columns[k]))) last++;
 			const end = last > i ? subscript(rows[last]![0]!)[0] : undefined;
-			// 同じ行を書き直しただけ("a_1 b_1 / ⋮ / a_1 b_1")は、下で扱う
+			// 同じ行を書き直しただけ（"a_1 b_1 / ⋮ / a_1 b_1"）は、下で扱う
 			if (last > i && end !== sub[0]) {
 				if (!end || isOmission(rows[last]!)) return null;
 				columns.forEach(column => names.add(column));
@@ -201,7 +201,7 @@ function parseLines(lines: readonly string[], names: Set<string>): Item[] | null
 			}
 		}
 		if (tokens.includes("...")) {
-			// 横の配列。先頭に別の変数が並んでもよい: K A_1 A_2 ... A_K
+			// 横の配列。先頭に別の変数が並んでもよい：K A_1 A_2 ... A_K
 			let k = 0;
 			while (k < tokens.length && !INDEXED.test(tokens[k]!)) k++;
 			const before = tokens.slice(0, k);

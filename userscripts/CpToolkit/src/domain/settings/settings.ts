@@ -10,7 +10,7 @@ export type SiteFeatureSettings = {
 };
 
 /**
- * 機能の設定。ON/OFF と値はサイトごとに持つ(sites)。
+ * 機能の設定。ON/OFF と値はサイトごとに持つ（sites）。
  * options は、全サイトで同じ値を使う項目と、サイトごとに分ける前の値。サイトの値が無ければこれを使う。
  * enabled は、サイトの外のページでの ON/OFF。版 2 までは分ける前の ON/OFF で、版 3 への移行でサイトの値に写した。
  */
@@ -54,7 +54,7 @@ function isSiteFeatureSettings(value: unknown): boolean {
 }
 
 /**
- * 書き出した設定(exportJson)の形か。読み込み(importJson)で、ほかの用途の JSON を設定として扱わないために使う。
+ * 書き出した設定（exportJson）の形か。読み込み（importJson）で、ほかの用途の JSON を設定として扱わないために使う。
  * 版は 1 から現在の版まで、features は機能ごとの ON/OFF、値、サイトごとの設定を持つ。
  */
 export function isSettingsBackup(raw: unknown): boolean {
@@ -100,7 +100,7 @@ export function updateSiteFeatureSettings(settings: Settings, featureId: string,
 export type DefaultEnabled = boolean | readonly string[];
 
 /**
- * サイトでの ON/OFF。サイトの値が無ければ既定値を使う。サイトの外のページ(null)では、サイトに属さない値を使う。
+ * サイトでの ON/OFF。サイトの値が無ければ既定値を使う。サイトの外のページ（null）では、サイトに属さない値を使う。
  * サイトに属さない値をサイトで使わないので、機能を新しいサイトに広げても、そのサイトでは既定値から始まる。
  */
 export function isFeatureEnabled(settings: Settings, featureId: string, site: string | null, defaultEnabled: DefaultEnabled): boolean {

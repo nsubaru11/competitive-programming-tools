@@ -12,7 +12,7 @@ function typeKeywordAfter(tokens: readonly JavaToken[], index: number): number {
 		if (TYPE_MODIFIERS.has(text)) {
 			i++;
 		} else if (text === "@" && tokens[i + 1]?.text !== "interface") {
-			// 注釈の名前(a.b.C)と、あれば引数を飛ばす
+			// 注釈の名前（a.b.C）と、あれば引数を飛ばす
 			i += 2;
 			while (tokens[i]?.text === "." && tokens[i + 1]) i += 2;
 			const open = tokens[i];
@@ -44,7 +44,7 @@ export function withoutPublicTypes(source: string): string {
 			parts.push(source.slice(cursor, start));
 			cursor = end;
 		}
-		// 括弧の中(型の本体、注釈の引数)は外側の宣言ではない
+		// 括弧の中（型の本体、注釈の引数）は外側の宣言ではない
 		if (token.pair > i) skipTo = token.pair;
 	}
 	parts.push(source.slice(cursor));

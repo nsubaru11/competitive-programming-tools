@@ -11,7 +11,7 @@ import css from "./language-buttons.css" with {type: "text"};
 const AOJ_LANGUAGE = "language-buttons:last:aoj";
 
 /**
- * 言語欄の列は狭く、ボタンが1つずつ縦に並ぶので、フォームの行の右端(エディタの右端)まで広げる。
+ * 言語欄の列は狭く、ボタンが1つずつ縦に並ぶので、フォームの行の右端（エディタの右端）まで広げる。
  * 行の幅は画面の大きさで変わるので、変わるたびに測り直す。
  */
 function fitToRow(bar: HTMLElement, column: Element): void {

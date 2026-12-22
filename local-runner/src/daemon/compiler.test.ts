@@ -19,7 +19,7 @@ describe("hasCompiledProgram", () => {
 		expect(hasCompiledProgram(programId, root)).toBe(false);
 		fs.mkdirSync(path.join(root, programId, "classes"), {recursive: true});
 		fs.writeFileSync(path.join(root, programId, "Main.java"), "class Main {}");
-		// ソースだけ残って、クラスが無い(追い出しの途中など)
+		// ソースだけ残って、クラスが無い（追い出しの途中など）
 		expect(hasCompiledProgram(programId, root)).toBe(false);
 		fs.writeFileSync(path.join(root, programId, "classes", "Main.class"), "");
 		expect(hasCompiledProgram(programId, root)).toBe(true);

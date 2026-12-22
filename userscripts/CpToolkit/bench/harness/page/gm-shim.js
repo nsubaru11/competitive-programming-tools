@@ -151,6 +151,6 @@ window.__usBoot = entries => {
 	for (const entry of entries) {
 		if (entry.runAt === "document-start") onRoot(() => run(entry));
 		else if (entry.runAt === "document-end") onDcl(() => run(entry));
-		else onDcl(() => setTimeout(() => run(entry), 0)); // document-idle(既定)と document-body
+		else onDcl(() => setTimeout(() => run(entry), 0)); // document-idle（既定）と document-body
 	}
 };

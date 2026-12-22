@@ -54,7 +54,7 @@ run("cc", ["-O2", "-static", "-o", launcher, path.join(RUNNER_DIR, "native", "la
 const warmUpSource = path.join(BUILD_DIR, EMBEDDED_FILES.warmUpSource);
 fs.copyFileSync(path.join(JAVA_SOURCE_DIR, "WarmUp.java"), warmUpSource);
 
-/** CLI(サーバーを含む)を実行ファイルにする。assets は埋め込むファイル。 */
+/** CLI（サーバーを含む）を実行ファイルにする。assets は埋め込むファイル。 */
 function compile(target: string, outfile: string, assets: string[]) {
 	run(process.execPath, [
 		"build",

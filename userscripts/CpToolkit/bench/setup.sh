@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 性能の計測の準備。最初に1回だけ実行する(手順は README.md)。
+# 性能の計測の準備。最初に1回だけ実行する（手順は README.md）。
 #   ./setup.sh                          準備する
 #   ./setup.sh --refresh-tampermonkey   Tampermonkey を取得し直す
 set -euo pipefail

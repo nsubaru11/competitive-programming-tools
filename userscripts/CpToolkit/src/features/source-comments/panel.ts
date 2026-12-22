@@ -151,7 +151,7 @@ function createDialog(options: PanelOptions, warning: HTMLElement, updateButton:
 		dirty = false;
 	};
 
-	/** 入力中の内容を保存する。入力欄は作り直さない(操作の途中で欄が変わらないようにする)。 */
+	/** 入力中の内容を保存する。入力欄は作り直さない（操作の途中で欄が変わらないようにする）。 */
 	const commit = (redraw = true): Snippets | undefined => {
 		if (!dirty) return undefined;
 		dirty = false;
@@ -279,7 +279,7 @@ function createDialog(options: PanelOptions, warning: HTMLElement, updateButton:
 		if (modal.element.open) return;
 		setStatus(null);
 		show(session.reload());
-		// サイトと同じ組み合わせ(Ctrl+Enter など)が、画面の裏で実行されないようにする
+		// サイトと同じ組み合わせ（Ctrl+Enter など）が、画面の裏で実行されないようにする
 		resumeShortcuts ??= suspendShortcuts();
 		modal.open();
 	};

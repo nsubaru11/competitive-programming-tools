@@ -10,13 +10,13 @@ import * as config from "../config";
 
 /**
  * 提出物に付けるヘッダーの文。言語に設定が無ければ null を返し、指定された名前に設定が無ければ失敗する。
- * languageKeys は言語の既定のヘッダーを探す名前で、先に書いたものを優先する(言語の名前、種類の順)。
+ * languageKeys は言語の既定のヘッダーを探す名前で、先に書いたものを優先する（言語の名前、種類の順）。
  */
 export function resolveSubmissionHeader(header: LocalRunnerHeaderOption, languageKeys: readonly string[]): string | null {
 	return resolveSubmissionHeaderEntry(header, languageKeys)?.text ?? null;
 }
 
-/** ヘッダーの文と、使った設定の名前(言語の名前、種類、名前付きのヘッダーの名前)。 */
+/** ヘッダーの文と、使った設定の名前（言語の名前、種類、名前付きのヘッダーの名前）。 */
 function resolveSubmissionHeaderEntry(header: LocalRunnerHeaderOption, languageKeys: readonly string[]): {name: string; text: string} | null {
 	if (header === false) return null;
 	const names = typeof header === "string" ? [header] : languageKeys;
@@ -45,7 +45,7 @@ function withHeaderLines<T extends LocalRunnerTransformResponse>(response: T, li
 	return {...response, lineOffset, ...(lines > 0 ? {header: {name, lines}} : {})};
 }
 
-/** 変換結果の提出用ソースにヘッダーを付ける(tomain、toclip)。読めなければ変換結果に警告を加える。 */
+/** 変換結果の提出用ソースにヘッダーを付ける（tomain、toclip）。読めなければ変換結果に警告を加える。 */
 export function applySubmissionHeader<T extends LocalRunnerTransformResponse>(
 	response: T,
 	header: LocalRunnerHeaderOption,
@@ -65,7 +65,7 @@ function withHeaderWarning<T extends LocalRunnerTransformResponse>(response: T, 
 }
 
 /**
- * ヘッダーを1回だけ読んでから、変換、ヘッダーの付与、コンパイルを行う(prepare)。
+ * ヘッダーを1回だけ読んでから、変換、ヘッダーの付与、コンパイルを行う（prepare）。
  * 読めなければ、ヘッダーを付けずに続けて警告を返す。コンパイルの間にファイルが変わっても、読んだ文で付ける。
  * prepare は、変換したソースの先頭にヘッダーを付けてからコンパイルする。
  */
@@ -78,7 +78,7 @@ export async function prepareWithSubmissionHeader(
 	const read = readSubmissionHeader(header, languageKeys);
 	if ("error" in read) return withHeaderWarning(await prepare(sourceCode, null), read.error);
 	const response = await prepare(sourceCode, read.text);
-	// 付けた行数は prepare が数える(変換のあとに付けるので、元のソースがヘッダーで始まっていれば付けない)
+	// 付けた行数は prepare が数える（変換のあとに付けるので、元のソースがヘッダーで始まっていれば付けない）
 	const lines = response.lineOffset?.header ?? 0;
 	return lines > 0 ? {...response, header: {name: read.name, lines}} : response;
 }

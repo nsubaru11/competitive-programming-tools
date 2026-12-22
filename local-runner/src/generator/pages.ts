@@ -42,7 +42,7 @@ export function textOf(html: string): string {
 
 const preBlocks = (html: string) => [...html.matchAll(/<pre\b[^>]*>([\s\S]*?)<\/pre>/gi)].map(match => textOf(match[1]!.replace(/^\r?\n/, "")));
 
-/** 見出し(h1〜h6)ごとの区切り。 */
+/** 見出し（h1〜h6）ごとの区切り。 */
 function sections(html: string): Array<{title: string; body: string}> {
 	return html.split(/(?=<h[1-6]\b)/i).flatMap(part => {
 		const match = part.match(/^<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/i);

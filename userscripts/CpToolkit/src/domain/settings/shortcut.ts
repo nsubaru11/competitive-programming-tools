@@ -1,5 +1,5 @@
 const MODIFIERS = ["Ctrl", "Shift", "Alt", "Cmd"] as const;
-/** 修飾キーの別名。Mac の option は Alt、command は Cmd(Windows では Windows キー)として書ける。 */
+/** 修飾キーの別名。Mac の option は Alt、command は Cmd（Windows では Windows キー）として書ける。 */
 const MODIFIER_ALIASES: Readonly<Record<string, (typeof MODIFIERS)[number]>> = {
 	ctrl: "Ctrl",
 	shift: "Shift",
@@ -36,7 +36,7 @@ const SETTING_KEY_NAMES: Readonly<Record<string, string>> = {
 };
 
 /**
- * 利用者が書いたキーの組み合わせ(例: ctrl+i、Ctrl+Shift+Enter)を、キー操作の照合に使う形にそろえる。
+ * 利用者が書いたキーの組み合わせ（例：ctrl+i、Ctrl+Shift+Enter）を、キー操作の照合に使う形にそろえる。
  * 修飾キーは Ctrl、Shift、Alt、Cmd の順にし、文字のキーは大文字にする。読めなければ null。
  */
 export function normalizeShortcut(text: string): string | null {
@@ -63,7 +63,7 @@ function readModifiers(parts: readonly string[]): string[] | null {
 }
 
 /**
- * 修飾キーだけの組み合わせ(例: ctrl+alt)をそろえる。後ろに数字や文字を足して使う設定に使う。
+ * 修飾キーだけの組み合わせ（例：ctrl+alt）をそろえる。後ろに数字や文字を足して使う設定に使う。
  * 修飾キーが1つも無いか、読めなければ null。
  */
 export function normalizeModifiers(text: string): string | null {
@@ -91,7 +91,7 @@ function isUnused(text: string): boolean {
 }
 
 /**
- * 設定の値が、押したキー(照合の形。修飾キーだけのこともある)に当たるか。
+ * 設定の値が、押したキー（照合の形。修飾キーだけのこともある）に当たるか。
  * suffixes のある設定は修飾キーだけを保存するので、後ろに続けるキーまで押した組み合わせにも当たる。
  */
 export function matchesShortcut(value: string, pressed: string, suffixes?: readonly string[]): boolean {

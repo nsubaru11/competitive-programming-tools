@@ -12,7 +12,7 @@ export type LocalRunnerCompilerInfo = {
 	language: string;
 	compilerName: string;
 	label: string;
-	/** 言語の種類(cpp、python3 など)。ページの言語と同じ種類の実行環境を候補にする。 */
+	/** 言語の種類（cpp、python3 など）。ページの言語と同じ種類の実行環境を候補にする。 */
 	family?: string;
 	/** ページの言語の表記にこの語が含まれていれば、同じ種類の中でこの実行環境を先に使う。 */
 	match?: string[];
@@ -106,7 +106,7 @@ export type LocalRunnerRequest =
 export type LocalRunnerLineOffset = {
 	/** 先頭に付けたヘッダーと、その後の空行の行数。付けなければ 0。 */
 	header: number;
-	/** 変換で増えた行数(Java がライブラリのために足した import、消した package の行など)。bundle を通すと分からないので null。 */
+	/** 変換で増えた行数（Java がライブラリのために足した import、消した package の行など）。bundle を通すと分からないので null。 */
 	transform: number | null;
 };
 
@@ -114,19 +114,19 @@ export type LocalRunnerLineOffset = {
 export type LocalRunnerTransformSummary = {
 	/** Java の起動クラスの元の名前。提出では Main にする。 */
 	entryName?: string;
-	/** 書き換えた DEBUG の名前、変換後の値、元のソースの行(1 から)。 */
+	/** 書き換えた DEBUG の名前、変換後の値、元のソースの行（1 から）。 */
 	debugFlag?: {name: string; value: boolean; line: number} | null;
 	/** Java の package 宣言を消したか。 */
 	packageRemoved?: boolean;
-	/** Java でライブラリのために足した import の名前(java.io.* など)。 */
+	/** Java でライブラリのために足した import の名前（java.io.* など）。 */
 	addedImports?: string[];
-	/** 展開したライブラリのファイル(lib/io/FastScanner.java など)。 */
+	/** 展開したライブラリのファイル（lib/io/FastScanner.java など）。 */
 	bundledFiles?: string[];
 	/** 設定の bundle のコマンドを通したか。 */
 	bundleCommand?: boolean;
 };
 
-/** 付けたヘッダーの、設定での名前と行数(後ろの空行を含む)。 */
+/** 付けたヘッダーの、設定での名前と行数（後ろの空行を含む）。 */
 export type LocalRunnerHeaderInfo = {
 	name: string;
 	lines: number;
@@ -143,7 +143,7 @@ export type LocalRunnerTransformResponse = {
 	summary?: LocalRunnerTransformSummary;
 	/** ヘッダーを付けたときだけ。 */
 	header?: LocalRunnerHeaderInfo;
-	/** 処理は続けたが、利用者に知らせること(ヘッダーのファイルが無いなど)。 */
+	/** 処理は続けたが、利用者に知らせること（ヘッダーのファイルが無いなど）。 */
 	warnings?: string[];
 };
 
@@ -169,9 +169,9 @@ export type LocalRunnerRunResponse = {
 	time: number;
 	stdoutTruncated: boolean;
 	stderrTruncated: boolean;
-	/** Java が実行中に確保したメモリの合計(KB)。解放した分も含むので、最大値ではない。測らなければ 0。 */
+	/** Java が実行中に確保したメモリの合計（KB）。解放した分も含むので、最大値ではない。測らなければ 0。 */
 	memory: number;
-	/** プロセスが同時に使った物理メモリの最大値(KB)。プロセスとして実行する言語が返す。 */
+	/** プロセスが同時に使った物理メモリの最大値（KB）。プロセスとして実行する言語が返す。 */
 	peakMemory?: number;
 	/** sourceCode を渡した実行で、実行したソースが元のソースより増えた行数。 */
 	lineOffset?: LocalRunnerLineOffset;
@@ -188,8 +188,8 @@ export function includesSubmissionHeader(code: string, header: string, offset = 
 }
 
 /**
- * ソースの先頭にヘッダーと空行を付け、増えた行数と返す。すでにそのヘッダーで始まるソース(toclip の出力など)には
- * 重ねて付けない(増えた行数は 0)。ヘッダーが null か空白だけなら付けない。
+ * ソースの先頭にヘッダーと空行を付け、増えた行数と返す。すでにそのヘッダーで始まるソース（toclip の出力など）には
+ * 重ねて付けない（増えた行数は 0）。ヘッダーが null か空白だけなら付けない。
  */
 export function prependSubmissionHeader(sourceCode: string, header: string | null): {sourceCode: string; lines: number} {
 	if (header === null || !header.trim() || includesSubmissionHeader(sourceCode, header)) return {sourceCode, lines: 0};

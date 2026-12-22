@@ -1,7 +1,7 @@
 import zlib from "node:zlib";
 
-// zip の読み取り。外部のコマンド(unzip、tar、PowerShell)に頼らず、どの OS でも同じように展開するために持つ。
-// 配布物に要る範囲だけを扱う: 無圧縮と deflate、4GB 未満、暗号化なし。
+// zip の読み取り。外部のコマンド（unzip、tar、PowerShell）に頼らず、どの OS でも同じように展開するために持つ。
+// 配布物に要る範囲だけを扱う：無圧縮と deflate、4GB 未満、暗号化なし。
 
 const END_OF_CENTRAL_DIRECTORY = 0x06054b50;
 const CENTRAL_FILE_HEADER = 0x02014b50;
@@ -17,7 +17,7 @@ export type ZipEntry = {
 	/** zip の中のパス。区切りは `/`。 */
 	readonly name: string;
 	readonly isDirectory: boolean;
-	/** Unix の権限(実行の可否など)。Unix で作られた zip でなければ null。 */
+	/** Unix の権限（実行の可否など）。Unix で作られた zip でなければ null。 */
 	readonly mode: number | null;
 	/** 中身を取り出す。壊れていればエラーにする。 */
 	read(): Buffer;

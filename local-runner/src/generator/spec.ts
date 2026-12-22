@@ -6,22 +6,22 @@
 /** 入力の行の並び。上から順に読む。 */
 export type Item =
 	| {line: string[]}
-	/** prefix は同じ行で配列より前に並ぶ値: "K A_1 ... A_K"。start は最小の添字(省くと 1)。 */
+	/** prefix は同じ行で配列より前に並ぶ値："K A_1 ... A_K"。start は最小の添字（省くと 1）。 */
 	| {array: string; length: string; prefix?: string[]; start?: number; reverse?: boolean; packed?: boolean}
 	| {rows: string[]; count: string; start?: number}
 	| {grid: string; height: string; width: string; spaced: boolean}
-	/** lower は i 行目が i 個、upper は i 行目が size - i 個(size - 1 行)。 */
+	/** lower は i 行目が i 個、upper は i 行目が size - i 個（size - 1 行）。 */
 	| {triangle: string; size: string; shape: "lower" | "upper"}
 	/** cases の回数だけ body を繰り返す。 */
 	| {cases: string; body: Item[]}
 	/** クエリを queries 回。各回は types のどれかで、行の先頭の数で見分ける。 */
-	/** start は最初のクエリの番号(省くと 1)。 */
+	/** start は最初のクエリの番号（省くと 1）。 */
 	| {queries: string; types: Item[][]; start?: number};
 
 export type Variable = {
 	min?: string;
 	max?: string;
-	/** 生成する値(長さ)の上限。省くと小さい既定値を使う。 */
+	/** 生成する値（長さ）の上限。省くと小さい既定値を使う。 */
 	testMax?: number;
 	/** 文字列に使う文字。あれば文字列の変数。 */
 	charset?: string;
@@ -43,9 +43,9 @@ export type Rule =
 	| {kind: "sum"; name: string; max: string; min?: string; others?: string[]; perCase?: boolean}
 	| {kind: "product"; expr: string; max: string; min?: string}
 	| {kind: "sameLength"; left: string; right: string}
-	/** 同じ添字の (left, right) の組が重ならない。 */
+	/** 同じ添字の（left, right）の組が重ならない。 */
 	| {kind: "distinctPairs"; left: string; right: string; unordered?: boolean}
-	/** 添字が index の要素は value である(op が != なら value でない)。 */
+	/** 添字が index の要素は value である（op が != なら value でない）。 */
 	| {kind: "element"; name: string; index: string; op: "=" | "!="; value: string}
 	/** value がちょうど1回現れる。 */
 	| {kind: "once"; name: string; value: string};
@@ -65,7 +65,7 @@ export function emptySpec(): Spec {
 	return {input: [], variables: {}, rules: [], unreflected: []};
 }
 
-/** 値が決まっている語(クエリの種類の番号)。変数ではない。 */
+/** 値が決まっている語（クエリの種類の番号）。変数ではない。 */
 export const isLiteral = (name: string) => /^\d+$/.test(name);
 
 /** 行の先頭に並ぶ変数と定数。 */

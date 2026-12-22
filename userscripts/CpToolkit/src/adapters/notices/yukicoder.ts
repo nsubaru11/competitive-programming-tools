@@ -1,4 +1,4 @@
-// yukicoder の判定の通知(Noty の枠。問題名、提出の番号、判定の順に並ぶ)を読み取る。
+// yukicoder の判定の通知（Noty の枠。問題名、提出の番号、判定の順に並ぶ）を読み取る。
 // 実行時間とメモリは、提出の詳細のページを1回だけ読んで足す。
 
 import type {HttpClient} from "@application/ports/services";

@@ -48,7 +48,7 @@ else
 	SERVER_COMMAND=(bun "$SCRIPT_DIR/../src/daemon/main.ts")
 fi
 
-# Java などの処理系は、サーバーが設定ファイル(local-runner.settings.json)から決めて確かめる。
+# Java などの処理系は、サーバーが設定ファイル（local-runner.settings.json）から決めて確かめる。
 echo -e "========================================"
 echo -e "  Local Runner Server (WSL)"
 echo -e "========================================"
@@ -57,6 +57,6 @@ echo -e "========================================"
 
 echo -e "${GREEN}Starting WSL local runner server...${NC}"
 
-# serve は新しいコンソール窓(ConPTY)に直結して起動するため stdout は tty。
+# serve は新しいコンソール窓（ConPTY）に直結して起動するため stdout は tty。
 # ログはバッファされずリアルタイムに流れるので、特別なラッパーは不要。
 exec "${SERVER_COMMAND[@]}" "$@"

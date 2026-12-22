@@ -25,7 +25,7 @@ export type UpdateStatus = {
 	readonly current: string;
 	/** 今より新しいバージョン。無いか、確かめられていなければ null。 */
 	readonly latest: string | null;
-	/** 新しいバージョンの入手先(@downloadURL)。開くと、UserScript の管理ツールが更新の画面を出す。 */
+	/** 新しいバージョンの入手先（@downloadURL）。開くと、UserScript の管理ツールが更新の画面を出す。 */
 	readonly downloadUrl: string | null;
 	/** この導入元で更新を確かめられるか。 */
 	readonly supported: boolean;
@@ -49,7 +49,7 @@ export type UpdateCheckerDependencies = {
 
 /**
  * 配布元に新しいバージョンがあるかを確かめる。
- * 配布元は、導入されたスクリプト自身のヘッダー(@updateURL)から決める。入手した場所を見に行くためで、URL は持たない。
+ * 配布元は、導入されたスクリプト自身のヘッダー（@updateURL）から決める。入手した場所を見に行くためで、URL は持たない。
  */
 export class UpdateChecker {
 	private readonly dependencies: UpdateCheckerDependencies;

@@ -21,7 +21,7 @@ function isBunRuntime(): boolean {
 /**
  * Local Runner サーバーを起動する。
  * Windows: 既定は WSL で起動し、設定の server.backend が native のときだけ Windows の JDK を使う。
- * WSL/Linux 内: setsid でバックグラウンド化し、ログは ~/.cache/competitive-programming/local-runner/autostart.log へ。
+ * WSL/Linux 内：setsid でバックグラウンド化し、ログは ~/.cache/competitive-programming/local-runner/autostart.log へ。
  */
 function startServer(): void {
 	const binDir = path.join(PROJECT_ROOT, "local-runner", "bin");
@@ -53,7 +53,7 @@ function startServer(): void {
 		return;
 	}
 
-	// CLI 自身が WSL/Linux 内の場合: setsid で背景化し、ログはファイルへ。
+	// CLI 自身が WSL/Linux 内の場合：setsid で背景化し、ログはファイルへ。
 	const logDir = "$HOME/.cache/competitive-programming/local-runner";
 	const inner =
 		`mkdir -p ${logDir} && ` +

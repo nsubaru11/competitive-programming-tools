@@ -1,14 +1,14 @@
 import type {JudgeLanguage} from "@domain/execution/result";
 import type {CodeEditor} from "./code-editor";
 
-/** 加工中かどうかと、その終わりを知らせるもの(貼り付けの処理)。 */
+/** 加工中かどうかと、その終わりを知らせるもの（貼り付けの処理）。 */
 export type PendingWork = {
 	readonly busy: boolean;
 	/** 終わるまで待つ。加工の途中で本文や条件が変わっていたら false。 */
 	settled(): Promise<boolean>;
 };
 
-/** 提出欄の操作。サイトごとの違い(問題、言語、提出ボタン)はここで吸収する。 */
+/** 提出欄の操作。サイトごとの違い（問題、言語、提出ボタン）はここで吸収する。 */
 export interface SubmissionForm {
 	/** いま提出しようとしている問題の URL。 */
 	task(): string;

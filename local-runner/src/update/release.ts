@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import {compareVersionNumbers, isPlainObject, parseVersion} from "@cp-tools/shared";
 import {VERSION} from "../version";
 
-// 配布元(GitHub の Release)から、新しいバージョンを探す。
+// 配布元（GitHub の Release）から、新しいバージョンを探す。
 // リポジトリは設定の update.repository で受け取る。同じリポジトリにほかの Release があってもよいよう、タグの書き出しで選ぶ。
 
 /** Local Runner の Release のタグの書き出し。後ろにバージョンが続く。 */
@@ -14,7 +14,7 @@ export type ReleaseAsset = {
 	readonly name: string;
 	readonly size: number;
 	readonly url: string;
-	/** 配布元が示す SHA-256(16進)。示されていなければ null。 */
+	/** 配布元が示す SHA-256（16進）。示されていなければ null。 */
 	readonly sha256: string | null;
 };
 

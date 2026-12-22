@@ -55,7 +55,7 @@ function columns(rows: ReadonlyArray<readonly [string, string]>): string[] {
 	return rows.map(([left, right]) => right === "" ? `  ${left}` : `  ${left.padEnd(width)}   ${right}`);
 }
 
-/** ヘルプに載せるコマンド。書き方を持たないもの(daemon)は内部用。 */
+/** ヘルプに載せるコマンド。書き方を持たないもの（daemon）は内部用。 */
 function visible(commands: readonly Command[]): Command[] {
 	return commands.filter(command => command.usage.length > 0);
 }

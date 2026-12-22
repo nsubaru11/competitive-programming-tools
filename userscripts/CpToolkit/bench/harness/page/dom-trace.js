@@ -3,7 +3,7 @@
 // 計測の負荷が大きいので、時間を測る回とは別の回で使う。
 (() => {
 	const T = (window.__trace = {
-		callers: [], // 呼び出し元のスタック(userscript のフレームだけ)
+		callers: [], // 呼び出し元のスタック（userscript のフレームだけ）
 		callerIndex: new Map(),
 		elements: [], // 要素ごとの記述
 		elementIds: new WeakMap(),
@@ -151,7 +151,7 @@
 	wrapQuery(Element.prototype, "closest", "one");
 	wrapQuery(Element.prototype, "matches", "bool");
 
-	// ---- 読み取り(レイアウトを要するものは layout: true) ----
+	// ---- 読み取り（レイアウトを要するものは layout: true） ----
 	const wrapGetter = (proto, prop, op, layout) => {
 		const d = Object.getOwnPropertyDescriptor(proto, prop);
 		if (!d || !d.get) return;

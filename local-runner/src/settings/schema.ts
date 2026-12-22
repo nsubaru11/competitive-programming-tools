@@ -31,13 +31,13 @@ function describeType(type: string): string {
 	return /^[aeio]/.test(type) ? `an ${type}` : `a ${type}`;
 }
 
-/** 項目の名前をつなぐ。`.` を含む名前(拡張子など)は、区切りと紛れないよう角かっこで書く。 */
+/** 項目の名前をつなぐ。`.` を含む名前（拡張子など）は、区切りと紛れないよう角かっこで書く。 */
 export function joinSettingName(parent: string, key: string): string {
 	if (!/^[\w$-]+$/.test(key)) return `${parent}[${JSON.stringify(key)}]`;
 	return parent ? `${parent}.${key}` : key;
 }
 
-/** 値をスキーマと照合し、合わない点を「項目の名前: 理由」の形で返す。合っていれば空にする。 */
+/** 値をスキーマと照合し、合わない点を「項目の名前：理由」の形で返す。合っていれば空にする。 */
 export function validateAgainstSchema(value: unknown, schema: SchemaNode, name = ""): string[] {
 	const label = name || "(settings)";
 	if (schema.type !== undefined && !typeMatches(value, schema.type)) {

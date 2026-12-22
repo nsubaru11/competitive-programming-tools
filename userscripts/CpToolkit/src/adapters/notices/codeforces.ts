@@ -1,4 +1,4 @@
-// Codeforces の判定の通知(画面の隅の「Accepted」などの枠)を読み取る。枠には判定の文だけがあるので、
+// Codeforces の判定の通知（画面の隅の「Accepted」などの枠）を読み取る。枠には判定の文だけがあるので、
 // 問題名、実行時間、メモリは、自分の提出一覧のページから読んで足す。
 
 import {sleep} from "@cp-tools/shared";
@@ -7,7 +7,7 @@ import type {SubmissionResult} from "@application/submission/result-source";
 import type {SiteNotice, SiteNoticeSource} from "@application/submission/site-notice";
 import {watchNotices, withFallback} from "./observe";
 
-/** 通知の文(英語の表示)の始まりと、短い形の判定。当てはまらない通知は、判定の通知ではないとみなす。 */
+/** 通知の文（英語の表示）の始まりと、短い形の判定。当てはまらない通知は、判定の通知ではないとみなす。 */
 const NOTICE_TEXTS: readonly (readonly [RegExp, string])[] = [
 	[/^(?:accepted|perfect result|happy new year|pretests passed)/i, "AC"],
 	[/^(?:partial|\d+ points?\b)/i, "PT"],
@@ -66,7 +66,7 @@ function textOf(row: Element, selector: string): string {
 
 /**
  * 通知と同じ判定の、いちばん新しい提出の行を返す。見るのは新しい方から {@link RECENT_ROWS} 件で、通知に使った提出は飛ばす。
- * 通知の文にテストの番号や得点(note)があれば、行の判定の文にも同じものがある行に限る。
+ * 通知の文にテストの番号や得点（note）があれば、行の判定の文にも同じものがある行に限る。
  * それより新しい提出が判定中なら、一覧がまだ追いついていない可能性があるので、取り違えないように null を返す。
  */
 function findRow(page: Document, verdict: string, note: string, used: ReadonlySet<string>): Element | null {

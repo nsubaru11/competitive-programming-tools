@@ -3,7 +3,7 @@ import type {Task} from "../types";
 import {createTask} from "./task";
 import {resolveContestId, resolveTaskScreenName, taskIndexFromSourceArg} from "./taskScreenName";
 
-// 通常は問題IDの接頭辞にもなるコンテスト名（例: ABC463, typical90）。
+// 通常は問題IDの接頭辞にもなるコンテスト名（例：ABC463, typical90）。
 const CONVENTIONAL_CONTEST_DIR_PATTERN = /^[A-Za-z]+\d+$/;
 // AtCoder のコンテストURLに使えるフォルダ名。`src` の親に限って採用し、範囲フォルダ等は弾く。
 const CONTEST_SLUG_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;

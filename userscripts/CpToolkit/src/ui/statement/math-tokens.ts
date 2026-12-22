@@ -32,7 +32,7 @@ function containerOf(leaf: Element): Element {
 	return wrapped && parent ? parent : leaf;
 }
 
-/** 隣の要素が数字(添字を包む要素なら、その中の数字)なら返す。 */
+/** 隣の要素が数字（添字を包む要素なら、その中の数字）なら返す。 */
 function numberLeafAt(element: Element | null): Element | null {
 	if (!element || isNumberLeaf(element)) return element;
 	const first = element.firstElementChild;

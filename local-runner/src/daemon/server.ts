@@ -40,9 +40,9 @@ type RunnerRequest = {
 };
 
 /**
- * 応答のヘッダーだけを先に返す。本文の JSON は、あとから続けて送る(JSON は先頭の空白を読み飛ばす)。
+ * 応答のヘッダーだけを先に返す。本文の JSON は、あとから続けて送る（JSON は先頭の空白を読み飛ばす）。
  * Tampermonkey は応答のヘッダーが届くまで次の要求を送らないので、実行がコンパイルを待つ間に、
- * CP Toolkit のほかの要求(実行の候補の取得など)が止まらないようにする。
+ * CP Toolkit のほかの要求（実行の候補の取得など）が止まらないようにする。
  */
 function sendHeadersEarly(res: http.ServerResponse): void {
 	res.writeHead(200, {"Content-Type": "application/json"});

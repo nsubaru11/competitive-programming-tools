@@ -80,7 +80,7 @@ function parseSamples(page: Document): SampleCase[] {
 	}));
 }
 
-/** AtCoder の問題ページと提出ページ。エディタ(Ace)と、切り替えて使う普通の入力欄の両方を扱う。 */
+/** AtCoder の問題ページと提出ページ。エディタ（Ace）と、切り替えて使う普通の入力欄の両方を扱う。 */
 export class AtCoderSite extends JudgeSiteBase {
 	readonly id = "atcoder";
 	private readonly samplesByTask = new Map<string, Promise<readonly SampleCase[]>>();

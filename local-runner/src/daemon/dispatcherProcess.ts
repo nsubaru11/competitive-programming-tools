@@ -5,7 +5,7 @@ import type {DispatcherRunResult} from "../types";
 import {CanceledError} from "../utils/interruption";
 import * as logging from "../utils/logging";
 
-// 常駐 JVM(Dispatcher)1つの起動、停止と、1件ずつの通信。通信の形は java/src/PROTOCOL.md にある。
+// 常駐 JVM（Dispatcher）1つの起動、停止と、1件ずつの通信。通信の形は java/src/PROTOCOL.md にある。
 
 export type DispatcherCompileResult = {
 	kind: "compile";
@@ -23,7 +23,7 @@ export type DispatcherTransformResult = {
 	diagnostics: string;
 	inlinedClasses: string[];
 	diagnosticItems: CompilerDiagnostic[];
-	/** 変換で変えたことの要約(JSON)。失敗したときは無い。 */
+	/** 変換で変えたことの要約（JSON）。失敗したときは無い。 */
 	summary?: LocalRunnerTransformSummary;
 	timedOut?: boolean;
 };

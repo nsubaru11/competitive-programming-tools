@@ -10,7 +10,7 @@ export function parseSeriesList(text: string): readonly string[] {
 }
 
 /**
- * 対象のコンテストなら、短いコンテスト名(`ABC486`、`ADT` など)を返す。
+ * 対象のコンテストなら、短いコンテスト名（`ABC486`、`ADT` など）を返す。
  * ID は日付や回の名前まで含むと長いので、シリーズ名と番号までにする。
  */
 export function contestLabelOf(

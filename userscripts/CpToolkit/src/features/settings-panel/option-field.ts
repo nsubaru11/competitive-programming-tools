@@ -10,7 +10,7 @@ type FieldHandlers = {
 	readonly commit: (rawValue: unknown) => void;
 };
 
-/** ショートカットキーは一覧(shortcut-list)に並べる。 */
+/** ショートカットキーは一覧（shortcut-list）に並べる。 */
 type FieldDefinition = Exclude<OptionDefinition<MessageKey>, ShortcutOption<MessageKey>>;
 
 function createControl(

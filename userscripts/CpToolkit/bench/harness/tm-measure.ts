@@ -2,14 +2,14 @@
 // スクリプト1本ごとの注入や GM API の準備の負荷を含めた比較。
 //   BENCH_VERSION=<版> bun harness/tm-measure.ts --crx <Tampermonkey を展開したフォルダ>
 // mode:
-//   cpu    … CPU プロファイル。Tampermonkey 自身と、スクリプトごと(CP Toolkit は機能ごと)の時間
+//   cpu    … CPU プロファイル。Tampermonkey 自身と、スクリプトごと（CP Toolkit は機能ごと）の時間
 //   memory … GC 後のヒープと、サンプリングヒーププロファイラによるスクリプトごとの生存メモリ
-//   perf   … CDP Performance.getMetrics と Long Task(--throttle で CPU を遅くできる)
+//   perf   … CDP Performance.getMetrics と Long Task（--throttle で CPU を遅くできる）
 //   idle   … 読み込み後に放置したあいだの CPU 時間
 // 条件ごとに Chromium のプロファイルを分け、Tampermonkey を入れたまま繰り返し開く。
 // どの回も、計測のあとで「実際に動いたスクリプト」を Debugger から集めて記録する。
-// perf と idle では、ブラウザ全体(拡張のバックグラウンド処理を含む)のプロセスごとの CPU 時間と
-// メモリも /proc から読む(Linux のみ)。
+// perf と idle では、ブラウザ全体（拡張のバックグラウンド処理を含む）のプロセスごとの CPU 時間と
+// メモリも /proc から読む（Linux のみ）。
 import {appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import http from "node:http";
 import {createRequire} from "node:module";
@@ -35,12 +35,12 @@ const {values: args} = parseArgs({
 		profiles: {type: "string", default: join(WORK, "tm-profiles")},
 		pages: {type: "string", default: Object.keys(PUBLIC_PAGES).join(",")},
 		conds: {type: "string", default: "A,B_own,C_own,B_all,C_eq,C_default"},
-		// 本数を変えた比較の条件。--extra-modes のモードでだけ測る(全モードで測ると時間がかかりすぎるため)
+		// 本数を変えた比較の条件。--extra-modes のモードでだけ測る（全モードで測ると時間がかかりすぎるため）
 		"extra-conds": {type: "string", default: ""},
 		"extra-modes": {type: "string", default: "cpu,memory"},
 		// 条件とページの順番を無作為にする乱数の種。同じ種なら同じ順番になる
 		seed: {type: "string", default: "1"},
-		// 途中で止まった計測の続きから測る。出力のファイルにある回(失敗した回を除く)は飛ばす。
+		// 途中で止まった計測の続きから測る。出力のファイルにある回（失敗した回を除く）は飛ばす。
 		// 同じ種なら順番も同じなので、止まる前と同じ順番の続きになる
 		resume: {type: "boolean", default: false},
 		out: {type: "string", default: join(resultsDir(), "tm")}, // <out>-<mode>-x<倍率>.jsonl に書く
@@ -67,7 +67,7 @@ const PLAN: PlannedStep[] = savedPlan?.steps ?? args.plan.split(",").map(step =>
 	const [mode, n, rate = "1"] = step.split(":");
 	return {mode, n: Number(n), throttle: Number(rate)};
 });
-// CP Toolkit は、ソースマップで機能へ割り振れる版(中身は配布物と同じ、整形なし)を入れる
+// CP Toolkit は、ソースマップで機能へ割り振れる版（中身は配布物と同じ、整形なし）を入れる
 const conditions = loadConditions({analysisBuild});
 const scriptIdByTmName = new Map<string, string>();
 const tmName = (name: string) => `${name.replace(/[() -]+/g, "-").replace(/-$/, "")}.user.js`;
@@ -83,7 +83,7 @@ interface TmRow extends TrialRow {
 	heapProfile?: {head: HeapNode};
 }
 
-/** 再現できる乱数(mulberry32) */
+/** 再現できる乱数（mulberry32） */
 function rng(seed: number): () => number {
 	let a = seed >>> 0;
 	return () => {
@@ -125,7 +125,7 @@ server.on("connect", (_request, socket) => socket.destroy());
 await new Promise<void>(r => server.listen(0, "127.0.0.1", () => r()));
 const port = (server.address() as AddressInfo).port;
 
-/** CP Toolkit の設定(機能の ON/OFF)を、最初の起動の前に書いておく1行を足す */
+/** CP Toolkit の設定（機能の ON/OFF）を、最初の起動の前に書いておく1行を足す */
 function withSeed(script: Userscript): string {
 	const code = script.code.replace(/^\/\/\s*@require\s+(\S+).*$/gm, (_line: string, url: string) => {
 		const path = "/require/" + encodeURIComponent(url);
@@ -160,7 +160,7 @@ async function launch(cond: string): Promise<Env> {
 		proxy: {server: "http://127.0.0.1:" + port, bypass: "<-loopback>"},
 		args: [`--disable-extensions-except=${args.crx}`, `--load-extension=${args.crx}`, "--enable-precise-memory-info"],
 	});
-	// この条件のブラウザのプロセス(起動の前後で増えた子プロセス)
+	// この条件のブラウザのプロセス（起動の前後で増えた子プロセス）
 	try {
 		const browserPid = PROC_OK ? childrenOf(process.pid).find(p => !before.has(p) && kindOf(p) === "browser") ?? null : null;
 		let sw = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker", {timeout: 30000});
@@ -230,7 +230,7 @@ async function launch(cond: string): Promise<Env> {
 	}
 }
 
-/** Tampermonkey の URL から、どのスクリプトか(または Tampermonkey 自身か)を決める */
+/** Tampermonkey の URL から、どのスクリプトか（または Tampermonkey 自身か）を決める */
 function classifier(extId: string, urlById = new Map<string, string>()) {
 	return (url: string | undefined, scriptId?: string): string | null => {
 		url ||= urlById.get(scriptId as string) ?? "";
@@ -262,7 +262,7 @@ function aggregateCpu(profile: CpuProfile, extId: string) {
 		const node = byId.get(id)!;
 		let bucket = classify(node.callFrame.url);
 		if (!bucket) {
-			// ネイティブ関数(DOM API など)は呼び出し元へ寄せる
+			// ネイティブ関数（DOM API など）は呼び出し元へ寄せる
 			for (let p = parent.get(id); p !== undefined && !bucket; p = parent.get(p)) {
 				bucket = classify(byId.get(p)!.callFrame.url);
 			}
@@ -308,7 +308,7 @@ function aggregateHeap(profile: {head: HeapNode}, extId: string, urlById: Map<st
 }
 
 /** 計測のあとで Debugger を有効にし、このページで実際に読み込まれた UserScript を集める。
- * CP Toolkit は、Tampermonkey が前に足した行数(ソースマップとのずれ)も求める */
+ * CP Toolkit は、Tampermonkey が前に足した行数（ソースマップとのずれ）も求める */
 async function scriptsThatRan(cdp: CDPSession, extId: string, anchor: Anchor | null) {
 	const parsed: Array<{scriptId: string; url: string; startLine: number}> = [];
 	const onParsed = (e: {scriptId: string; url: string; startLine: number}) => parsed.push(e);
@@ -335,7 +335,7 @@ async function scriptsThatRan(cdp: CDPSession, extId: string, anchor: Anchor | n
 	return {ran: [...ran].sort(), toolkitLineOffset, urlById};
 }
 
-// ソースマップの行と Tampermonkey 上の行の対応を取る目印(ソースマップ側の行は 0 始まり)
+// ソースマップの行と Tampermonkey 上の行の対応を取る目印（ソースマップ側の行は 0 始まり）
 // 目印は、ヘッダーより後ろにあってファイルの中で1回だけ出てくる長めの行。版が変わっても選び直せる
 interface Anchor {
 	line: number;
@@ -532,8 +532,8 @@ try {
 		let done = 0;
 		const conds = step.conds ?? (extraModes.has(mode) ? condKeys : mainConds);
 		const total = n * pageKeys.length * conds.length;
-		// 1巡ごとに、ページの順番と、ページの中での条件の順番を無作為にする。時間による偏り(ブラウザの温まり方、
-		// マシンの負荷の変化)が特定の条件に寄らないようにするため
+		// 1巡ごとに、ページの順番と、ページの中での条件の順番を無作為にする。時間による偏り（ブラウザの温まり方、
+		// マシンの負荷の変化）が特定の条件に寄らないようにするため
 		for (let i = 0; i < n; i++) {
 			for (const pageKey of shuffle(pageKeys)) {
 				for (const cond of shuffle(conds)) {

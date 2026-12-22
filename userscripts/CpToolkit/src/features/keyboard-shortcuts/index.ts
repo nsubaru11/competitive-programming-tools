@@ -183,12 +183,12 @@ export const keyboardShortcuts = defineFeature({
 					editor = located;
 				});
 			}
-			// エディタが扱えなければ、エディタ自身のキー操作に任せる(yukicoder の CodeMirror など)
+			// エディタが扱えなければ、エディタ自身のキー操作に任せる（yukicoder の CodeMirror など）
 			handlers.fold = () => editor?.foldAtCursor?.() ?? false;
 			handlers.unfold = () => editor?.unfoldAtCursor?.() ?? false;
 		}
 
-		// 同じキーの操作は後の項目から試し、そのページで使えない操作なら前の項目へ回す(paiza の提出と Easy Test+ の Ctrl+Enter など)
+		// 同じキーの操作は後の項目から試し、そのページで使えない操作なら前の項目へ回す（paiza の提出と Easy Test+ の Ctrl+Enter など）
 		const byKey = new Map<string, ShortcutHandler[]>();
 		const bind = (key: string, handler: ShortcutHandler): void => {
 			byKey.set(key, [handler, ...byKey.get(key) ?? []]);

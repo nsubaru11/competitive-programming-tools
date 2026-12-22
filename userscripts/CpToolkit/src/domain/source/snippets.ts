@@ -19,7 +19,7 @@ export type SnippetDraft = SnippetBody & {
 	readonly kind: SnippetKind;
 	/** 空なら、画面で既定の名前を表示する。 */
 	readonly name: string;
-	/** 言語の種類(languages.yaml の id)か {@link ALL_LANGUAGES}。 */
+	/** 言語の種類（languages.yaml の id）か {@link ALL_LANGUAGES}。 */
 	readonly language: string;
 	/** 使うサイトの ID。省略すると、すべてのサイトで使う。 */
 	readonly site?: string;
@@ -29,7 +29,7 @@ export type Snippet = SnippetDraft & {readonly id: string};
 
 export type Snippets = {
 	readonly items: readonly Snippet[];
-	/** 種類と言語(サイト専用なら サイト:言語)ごとの、使っている内容の id。 */
+	/** 種類と言語（サイト専用なら サイト:言語）ごとの、使っている内容の id。 */
 	readonly selected: Readonly<Record<SnippetKind, Readonly<Record<string, string>>>>;
 	/** この問題だけの内容。共通の内容より優先する。 */
 	readonly overrides: Readonly<Record<AffixKind, Readonly<Record<string, SnippetBody>>>>;
@@ -181,7 +181,7 @@ export function sameSnippet(a: Snippet, b: Snippet): boolean {
 	return a.id === b.id && a.kind === b.kind && a.name === b.name && a.language === b.language && a.site === b.site && sameBody(a, b);
 }
 
-/** 3.5 までの Codeforces の問題ページの URL は、末尾に問題の記号が重なっている(…/problem/A#A)ので除く。 */
+/** 3.5 までの Codeforces の問題ページの URL は、末尾に問題の記号が重なっている（…/problem/A#A）ので除く。 */
 function withoutRepeatedHash(task: string): string {
 	return task.replace(/(\/problem(?:\/\d+)?\/([^/#?]+))#\2$/, "$1");
 }

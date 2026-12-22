@@ -56,11 +56,11 @@ export function qualifiedName(tokens: JavaToken[], start: number): {name: string
 	return tokens[index]?.text === ";" ? {name, end: index} : null;
 }
 
-/** Unicode エスケープ(バックスラッシュ、1つ以上の u、16進数4桁)。 */
+/** Unicode エスケープ（バックスラッシュ、1つ以上の u、16進数4桁）。 */
 const UNICODE_ESCAPE = /^\\u+([\da-fA-F]{4})/;
 
 /**
- * Unicode エスケープを、javac と同じく文字に訳す。前にバックスラッシュが奇数個続くもの(文字列の中の二重のバックスラッシュの後)は訳さない。
+ * Unicode エスケープを、javac と同じく文字に訳す。前にバックスラッシュが奇数個続くもの（文字列の中の二重のバックスラッシュの後）は訳さない。
  * offsets[i] は、訳した文字列の i 文字目が元のソースで始まる位置。offsets[text.length] は元のソースの長さ。
  * 引用符や改行を表すエスケープも訳すので、javac と同じ字句として読める。位置は offsets で元のソースへ戻す。
  */
@@ -86,8 +86,8 @@ export function decodeUnicodeEscapes(source: string): {text: string; offsets: nu
 }
 
 /**
- * package と import の宣言より後の、最初の字句(型の宣言や、その注釈)がある行(1 から)。無いか、字句を読み切れなければ null。
- * Local Runner の変換は、この行より前(import と package)だけで行数を変えるので、前後の差がそれより後のずれになる。
+ * package と import の宣言より後の、最初の字句（型の宣言や、その注釈）がある行（1 から）。無いか、字句を読み切れなければ null。
+ * Local Runner の変換は、この行より前（import と package）だけで行数を変えるので、前後の差がそれより後のずれになる。
  */
 export function firstDeclarationLine(source: string): number | null {
 	const {text, offsets} = decodeUnicodeEscapes(source);
@@ -103,6 +103,6 @@ export function firstDeclarationLine(source: string): number | null {
 		index++;
 	}
 	const token = tokens[index];
-	// 行は元のソースの改行で数える(javac の行番号と同じ)
+	// 行は元のソースの改行で数える（javac の行番号と同じ）
 	return token === undefined ? null : source.slice(0, offsets[token.start]).split("\n").length;
 }

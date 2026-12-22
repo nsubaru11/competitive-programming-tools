@@ -5,7 +5,7 @@ import {h} from "@ui/element";
 import {comboOf, isAltGraphInput, modifiersOf, suspendShortcuts} from "@ui/shortcuts";
 import dialogCss from "./shortcut-dialog.css" with {type: "text"};
 
-/** 押されたキー。入力欄に出す形(value)と、照合に使う形(combo)。 */
+/** 押されたキー。入力欄に出す形（value）と、照合に使う形（combo）。 */
 export type PressedShortcut = {
 	readonly value: string;
 	readonly combo: string;

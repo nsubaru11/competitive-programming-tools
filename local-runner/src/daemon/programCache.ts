@@ -1,4 +1,4 @@
-/** programId の形(ソースの長さの16進数-md5)か。外から受け取った値を、作業フォルダのパスに使う前に確かめる。 */
+/** programId の形（ソースの長さの16進数-md5）か。外から受け取った値を、作業フォルダのパスに使う前に確かめる。 */
 export function isProgramId(value: string): boolean {
 	return /^[0-9a-f]+-[0-9a-f]{32}$/.test(value);
 }
@@ -8,7 +8,7 @@ type ProgramCacheOptions<T> = {
 	readonly limit: () => number;
 	/** 覚えた結果がまだ使えるか。作業フォルダのファイルが消えていれば false を返し、作り直させる。 */
 	readonly usable: (program: T) => boolean;
-	/** 上限を超えて追い出した結果の後始末(作業フォルダを消すなど)。 */
+	/** 上限を超えて追い出した結果の後始末（作業フォルダを消すなど）。 */
 	readonly evict: (program: T) => void;
 };
 

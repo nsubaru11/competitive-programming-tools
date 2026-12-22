@@ -18,7 +18,7 @@ import {type PrepareFunction, type PrepareOptions, PreparationQueue} from "./pre
 import {compileErrorResponse, missingProgramResponse, toRunResponse} from "./runResponse";
 
 // 言語ごとの経路の振り分け。Java は javaEngine.ts へ、それ以外は commandEngine.ts へ渡し、
-// 変換とコンパイルは言語によらずコンパイルの順番待ち(preparationQueue.ts)を通す。
+// 変換とコンパイルは言語によらずコンパイルの順番待ち（preparationQueue.ts）を通す。
 
 // 覚えておくコンパイルの結果の数。言語ごとの実行環境が持つコンパイル結果の数と揃える。
 const PREPARE_CACHE_MAX = 10;
@@ -26,7 +26,7 @@ const PREPARE_CACHE_MAX = 10;
 // ブラウザから届くコードは、ヘッダーがあればすでに入っているので、付けない。
 const RUN_PREPARE_OPTIONS = {validate: false, header: null} as const;
 
-// 使える言語は、起動時に設定から決める(lifecycle.ts)。
+// 使える言語は、起動時に設定から決める（lifecycle.ts）。
 let runnerLanguages: readonly RunnerLanguage[] = [];
 let skippedLanguages: ReadonlyArray<{readonly name: string; readonly reason: string}> = [];
 let commandEngine: CommandEngine | null = null;
@@ -53,7 +53,7 @@ export function availableLanguages(): readonly RunnerLanguage[] {
 	return runnerLanguages;
 }
 
-/** 使えない言語を「名前 (理由)」の形で並べる。 */
+/** 使えない言語を「名前（理由）」の形で並べる。 */
 export function describeSkippedLanguages(): string[] {
 	return skippedLanguages.map(({name, reason}) => `${name} (${reason})`);
 }
@@ -80,7 +80,7 @@ const NO_JAVA_TRANSFORM = {inlinedClasses: [], diagnosticItems: []};
 
 /**
  * コマンドで動かす言語の変換の要約。bundle を通したときは、DEBUG の行を元のソースで示せないので書かない。
- * DEBUG の値は、書き換えたあとの値(debug)。
+ * DEBUG の値は、書き換えたあとの値（debug）。
  */
 function commandSummary(language: CommandLanguage, sourceCode: string, debug: boolean): LocalRunnerTransformSummary {
 	if (language.bundle !== null) return {bundleCommand: true};
@@ -89,7 +89,7 @@ function commandSummary(language: CommandLanguage, sourceCode: string, debug: bo
 }
 
 /**
- * 変換で増えた行数。Java は最初の型の宣言の行を前後で比べる(変換は宣言より後の改行を保つ)。字句を読み切れなければ null。
+ * 変換で増えた行数。Java は最初の型の宣言の行を前後で比べる（変換は宣言より後の改行を保つ）。字句を読み切れなければ null。
  * ほかの言語の DEBUG の書き換えは行数を変えず、bundle のコマンドは行をどう変えるか分からないので null にする。
  */
 function transformOffset(language: RunnerLanguage, sourceCode: string, transformed: string): number | null {
@@ -144,7 +144,7 @@ async function runCommandProgram(programId: string, stdin: string, receivedAt: n
 }
 
 /**
- * 言語に合った経路で、ライブラリの展開(変換)、ヘッダーの付与、コンパイルの順に行う。コンパイルの順番待ちの中から呼ばれる。
+ * 言語に合った経路で、ライブラリの展開（変換）、ヘッダーの付与、コンパイルの順に行う。コンパイルの順番待ちの中から呼ばれる。
  * 実行するのは提出するソースそのもので、増えた行数はヘッダーと変換に分けて返す。
  */
 const prepareInQueue: PrepareFunction = async (name, sourceCode, {debug, validate, header}, signal) => {

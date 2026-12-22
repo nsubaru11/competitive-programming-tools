@@ -6,7 +6,7 @@ export const wait = (ms = 10): Promise<void> => new Promise(resolve => setTimeou
 /** CP Toolkit が body の直下に作った Shadow DOM。 */
 export const shadowRoots = (): ShadowRoot[] => [...document.body.children].flatMap(element => element.shadowRoot ?? []);
 
-/** ブラウザと同じく、AltGr は altGraph を指定したときだけ押したことにする(テストの DOM は Alt を AltGr とみなす)。 */
+/** ブラウザと同じく、AltGr は altGraph を指定したときだけ押したことにする（テストの DOM は Alt を AltGr とみなす）。 */
 export const pressKey = (key: string, {altGraph = false, ...modifiers}: KeyboardEventInit & {altGraph?: boolean} = {}, target: EventTarget = document.body) => {
 	const event = new KeyboardEvent("keydown", {key, bubbles: true, ...modifiers});
 	const original = event.getModifierState.bind(event);

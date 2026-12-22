@@ -190,7 +190,7 @@ export function createTestPanel(translate: Translate, allowableError: string, {o
 	const input = h("textarea", {rows: 3, placeholder: translate("easyTest.inputPlaceholder")});
 	const expected = h("textarea", {rows: 3, placeholder: translate("easyTest.expectedPlaceholder")});
 	const allowable = h("input", {type: "text", value: allowableError});
-	// 数として読めない値(10^-6 など)は、欄を赤くして知らせる
+	// 数として読めない値（10^-6 など）は、欄を赤くして知らせる
 	const markAllowable = (): void => {
 		const invalid = useAllowable.checked && parseAllowableError(allowable.value) === null;
 		allowable.setAttribute("aria-invalid", String(invalid));

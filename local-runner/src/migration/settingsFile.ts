@@ -36,7 +36,7 @@ function migrateToVersion2(old: UserSettings): UserSettings {
 }
 
 /**
- * 1.x にしか無い項目(librarySourceRoot、headerFiles、言語ごとの debugRewrite)を持つか。
+ * 1.x にしか無い項目（librarySourceRoot、headerFiles、言語ごとの debugRewrite）を持つか。
  * 形式番号の無いファイルでも、これらが無ければ今の形式として読む。利用者は変えたい項目だけを手で書くので、
  * 形式番号を書かないことがあるため。
  */

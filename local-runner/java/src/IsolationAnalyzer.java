@@ -20,11 +20,11 @@ final class IsolationAnalyzer {
 	/**
 	 * (owner.member) の完全一致で危険とみなす参照。
 	 * <ul>
-	 *   <li>JVM の終了: System.exit / Runtime.exit / Runtime.halt</li>
-	 *   <li>捕捉用に差し替えた標準ストリームを迂回: FileDescriptor.in/out/err</li>
-	 *   <li>標準ストリーム自体の差し替え: System.setIn/setOut/setErr</li>
-	 *   <li>次回実行へ漏れる JVM グローバル状態: System.setProperty 系 / Locale.setDefault / TimeZone.setDefault / setSecurityManager</li>
-	 *   <li>シャットダウンフック・外部プロセス: Runtime.addShutdownHook / removeShutdownHook / exec / ProcessBuilder.&lt;init&gt;</li>
+	 *   <li>JVM の終了：System.exit / Runtime.exit / Runtime.halt</li>
+	 *   <li>捕捉用に差し替えた標準ストリームを迂回：FileDescriptor.in/out/err</li>
+	 *   <li>標準ストリーム自体の差し替え：System.setIn/setOut/setErr</li>
+	 *   <li>次回実行へ漏れる JVM グローバル状態：System.setProperty 系 / Locale.setDefault / TimeZone.setDefault / setSecurityManager</li>
+	 *   <li>シャットダウンフック・外部プロセス：Runtime.addShutdownHook / removeShutdownHook / exec / ProcessBuilder.&lt;init&gt;</li>
 	 * </ul>
 	 * <p>
 	 * スレッド生成（{@code Thread} / {@code Executors} 等）は、競プロで多用される大スタック再帰イディオム

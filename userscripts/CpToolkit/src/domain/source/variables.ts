@@ -6,7 +6,7 @@ const PROBLEM_URL_PATTERNS: Readonly<Record<string, RegExp>> = {
 	atcoder: /\/contests\/(?<contest>[^/]+)\/tasks\/(?<task>[^/]+)\/?$/,
 	codeforces: /\/(?:contest|gym|problemset\/problem)\/(?<contest>\d+)(?:\/problem)?\/(?<task>[A-Za-z]\d*)\/?$/,
 	yukicoder: /\/problems\/(?:no\/)?(?<task>\d+)\/?$/,
-	// コースの問題(ITP1_1_A など)は、コースの ID をコンテストの ID として扱う。番号の問題には無い
+	// コースの問題（ITP1_1_A など）は、コースの ID をコンテストの ID として扱う。番号の問題には無い
 	aoj: /\/(?<task>(?:(?<contest>[A-Z]+\d*)_\d+_[A-Z])|\d{4})\/?$/,
 	libraryChecker: /\/problem\/(?<task>[^/]+)\/?$/,
 };
@@ -17,7 +17,7 @@ export function problemIds(judgeId: string, pathname: string): {readonly task: s
 	return {task: groups?.["task"] ?? "", contest: groups?.["contest"] ?? ""};
 }
 
-/** 見出しや選択肢の先頭に付く記号(AtCoder の「A - 」、Codeforces の「A. 」)を除く。 */
+/** 見出しや選択肢の先頭に付く記号（AtCoder の「A - 」、Codeforces の「A. 」）を除く。 */
 const TITLE_PREFIXES: Readonly<Record<string, RegExp>> = {
 	atcoder: /^(?:[A-Z]{1,2}\d*|Ex)\s+-\s+/,
 	codeforces: /^[A-Z]\d*(?:\.| -)\s+/,

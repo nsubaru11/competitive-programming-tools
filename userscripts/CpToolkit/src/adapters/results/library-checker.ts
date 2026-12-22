@@ -11,9 +11,9 @@ import {onSubmitClick} from "./submit-click";
 const API_URL = "https://v3.api.judge.yosupo.jp";
 const SUBMISSION_PATH = /^\/submission\/(\d+)\/?$/;
 /**
- * 判定が終わったことを表す状態。ほかの状態(待ち行列の WJ、判定を始めた直後の「-」、Fetching、Compiling、「3/20」など)は、
+ * 判定が終わったことを表す状態。ほかの状態（待ち行列の WJ、判定を始めた直後の「-」、Fetching、Compiling、「3/20」など）は、
  * すべて判定中として扱う。判定サーバーは途中の状態を3秒ごとにしか保存しないので、「-」のまま数秒たつことがある。
- * 一覧は、サイトの判定の説明(JudgeStatusList)と判定サーバー(judge/judge.go、judge/submission.go)にある状態。
+ * 一覧は、サイトの判定の説明（JudgeStatusList）と判定サーバー（judge/judge.go、judge/submission.go）にある状態。
  */
 const FINAL_STATUSES: ReadonlySet<string> = new Set(["AC", "WA", "RE", "TLE", "MLE", "PE", "Fail", "CE", "ICE", "IE", "ITLE", "Unknown"]);
 const URL_CHECK_INTERVAL_MS = 500;

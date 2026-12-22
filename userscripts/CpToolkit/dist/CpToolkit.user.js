@@ -3646,7 +3646,7 @@ button:hover {
 	}
 
 	// CpToolkit/src/ui/toast/toast.css
-	var toast_default = `/* popover の既定の見た目(中央寄せ、枠、背景)を打ち消し、画面の隅に固定する */
+	var toast_default = `/* popover の既定の見た目（中央寄せ、枠、背景）を打ち消し、画面の隅に固定する */
 :host {
 	position: fixed;
 	z-index: 2147483000;
@@ -3866,7 +3866,7 @@ button:hover {
 	color: inherit;
 }
 
-/* タイル: 判定を左の全高の区画に出す */
+/* タイル：判定を左の全高の区画に出す */
 .toast[data-design="tile"] {
 	align-items: stretch;
 	gap: 0;
@@ -3884,7 +3884,7 @@ button:hover {
 	padding: 10px 36px 10px 14px;
 }
 
-/* バッジ: 判定を問題名の前に置き、時間とメモリは下の行に出す */
+/* バッジ：判定を問題名の前に置き、時間とメモリは下の行に出す */
 .toast[data-design="badge"] {
 	display: grid;
 	grid-template-columns: auto 1fr;
@@ -3912,7 +3912,7 @@ button:hover {
 	display: none;
 }
 
-/* 帯: 判定を上端の帯に出す */
+/* 帯：判定を上端の帯に出す */
 .toast[data-design="band"] {
 	display: block;
 	padding: 0;
@@ -6357,7 +6357,7 @@ ${shortcut_list_default}`,
 
 	// CpToolkit/src/features/settings-panel/navigation-entry.css
 	var navigation_entry_default = `/* サイトのメニューに紛れないよう、黒と白のどちらのヘッダーでも目立つ色にする。
-   ヘッダーの高さを変えないよう、文字の行の高さ(20px)に収める */
+   ヘッダーの高さを変えないよう、文字の行の高さ（20px）に収める */
 .cp-settings-entry {
 	display: inline-block;
 	padding: 0 8px;
@@ -6478,7 +6478,7 @@ a:focus > .cp-settings-entry {
 
 /*
  * 線は欄の幅ではなく、上に並ぶサイトのボタンの幅にする。欄の幅で1〜4列に変わるので、
- * ボタン(幅 128px、間隔 3px)が入る数の幅にする。サイトのボタンは4つなので、4列が上限
+ * ボタン（幅 128px、間隔 3px）が入る数の幅にする。サイトのボタンは4つなので、4列が上限
  */
 .editor-buttons > [data-cp-code-group]:not(:empty)::before {
 	content: "";
@@ -6632,7 +6632,7 @@ a:focus > .cp-settings-entry {
 	// CpToolkit/src/ui/button/page-button.css
 	var page_button_default = `/* ページに置くボタンの見た目。どのサイトでも、白地と細い枠にする。塗りのボタンはサイトの提出ボタンだけに残す。
    AtCoder の問題文の見出しの Copy は、隣に Run を置くので同じ見た目にする。
-   サイトのボタンのスタイル(Bootstrap 3 の状態の指定など)に勝つように、ID の付く指定で詳細度を上げる。
+   サイトのボタンのスタイル（Bootstrap 3 の状態の指定など）に勝つように、ID の付く指定で詳細度を上げる。
    :is() でまとめると、ブラウザがページの全要素に当てて調べるので、並べて書く。
    大きさと余白は変数にしてあるので、場所ごとの指定は変数だけを変える。cp-site-size の付くボタンは、大きさをサイトに任せる */
 .cp-button.cp-button:not(#cp-none),
@@ -6667,7 +6667,7 @@ a:focus > .cp-settings-entry {
 	line-height: 1;
 }
 
-/* サイトのボタン(btn-copy)の余白は変えない。btn-group のつなぎ目の指定にも負ける強さにする */
+/* サイトのボタン（btn-copy）の余白は変えない。btn-group のつなぎ目の指定にも負ける強さにする */
 .cp-button.cp-button {
 	margin: var(--cp-margin, 3px 0 3px 6px);
 }
@@ -6695,8 +6695,8 @@ a:focus > .cp-settings-entry {
 	outline-offset: 2px;
 }
 
-/* 色の意味は Bootstrap のクラスで決める。Run(primary)、Test & Submit と内容のある入力欄(info)、
-   選択中の言語(success)、提出の中止(warning)、コードを書き換える操作(danger) */
+/* 色の意味は Bootstrap のクラスで決める。Run（primary）、Test & Submit と内容のある入力欄（info）、
+   選択中の言語（success）、提出の中止（warning）、コードを書き換える操作（danger） */
 .cp-button.cp-button:not(#cp-none).btn-info,
 #task-statement .btn-copy.btn.btn-info {
 	border-color: #0969da;
@@ -6710,7 +6710,7 @@ a:focus > .cp-settings-entry {
 	background: #eef5fd;
 }
 
-/* 主な操作の Run(primary)と Test & Submit(提出の行の info)は、薄い青の地で目立たせる */
+/* 主な操作の Run（primary）と Test & Submit（提出の行の info）は、薄い青の地で目立たせる */
 .cp-button.cp-button:not(#cp-none):is(.btn-primary, .btn-info.cp-row),
 #task-statement .btn-copy.btn:is(.btn-primary, .btn-info.cp-row) {
 	border-color: #0969da;
@@ -6760,7 +6760,7 @@ a:focus > .cp-settings-entry {
 	color: #cf222e;
 }
 
-/* テンプレートなどを開くボタンは、重ねたときに橙にする。内容を付ける状態(info)より後に書いて上書きする */
+/* テンプレートなどを開くボタンは、重ねたときに橙にする。内容を付ける状態（info）より後に書いて上書きする */
 .cp-button.cp-button:not(#cp-none).cp-template:hover:not(.disabled, :disabled) {
 	border-color: #bc4c00;
 	background: #fff4e8;
@@ -17076,7 +17076,7 @@ ${efficient_layout_default}`);
 	});
 
 	// CpToolkit/src/features/first-task-button/first-task-button.css
-	var first_task_button_default = `/* AC の色の仲間で、白い文字が読める濃い緑にする(コントラスト比 5.1:1) */
+	var first_task_button_default = `/* AC の色の仲間で、白い文字が読める濃い緑にする（コントラスト比 5.1:1） */
 .cp-first-task.btn-success {
 	border-color: #2e7d32;
 	background-color: #2e7d32;

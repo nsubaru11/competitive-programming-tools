@@ -6,7 +6,7 @@ export const EASY_TEST_KEYS_OFF = {testAndSubmit: "", testAll: "", toggleEasyTes
 const ALL_SITES = ["atcoder", "codeforces", "yukicoder", "aoj", "libraryChecker", "paiza"] as const;
 
 /**
- * 版 2 (Toolkit 3.5.0) で、AtCoder のほかでも動いた機能と、そのサイト。ほかの機能は AtCoder だけで動いた。
+ * 版 2（Toolkit 3.5.0）で、AtCoder のほかでも動いた機能と、そのサイト。ほかの機能は AtCoder だけで動いた。
  * 版 3 への移行の記録なので、後から機能やサイトを増やしても書き換えない。
  */
 const VERSION_2_SITES: Readonly<Record<string, readonly string[]>> = {

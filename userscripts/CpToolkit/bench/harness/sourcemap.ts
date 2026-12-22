@@ -1,4 +1,4 @@
-// 最小限のソースマップ読み取り(依存を増やさないため自前で VLQ を解く)。
+// 最小限のソースマップ読み取り（依存を増やさないため自前で VLQ を解く）。
 import {readFileSync} from "node:fs";
 
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";

@@ -5,7 +5,7 @@ export type SampleCase = TestCase & {
 	readonly anchors: readonly object[];
 };
 
-/** 画面にある入出力例の1つ。見出し(heading)と内容の pre(block)は、要素を型に出さない。 */
+/** 画面にある入出力例の1つ。見出し（heading）と内容の pre（block）は、要素を型に出さない。 */
 export type SampleBlockRef = {
 	readonly heading: object;
 	readonly block: object;

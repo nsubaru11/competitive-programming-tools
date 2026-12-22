@@ -4,7 +4,7 @@ import * as atcoder from "../cli/atcoder";
 import {aojPage, atcoderPage, codeforcesPage, libraryCheckerPage, type ProblemText, type Sample, yukicoderPage} from "./pages";
 import type {Target} from "./target";
 
-// 問題文を返す API(judgeapi)は接続できないので、旧サイトのページを読む
+// 問題文を返す API（judgeapi）は接続できないので、旧サイトのページを読む
 const AOJ_PAGE = "https://judge.u-aizu.ac.jp/onlinejudge/description.jsp";
 const AOJ_SAMPLES = "https://judgedat.u-aizu.ac.jp/testcases/samples";
 const LC_REPOSITORY = "yosupo06/library-checker-problems";

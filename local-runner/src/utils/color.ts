@@ -9,7 +9,7 @@ export const ANSI = {
 	CYAN: "\x1b[36m",
 };
 
-/** 色の指定(ANSI のエスケープ)を除く。 */
+/** 色の指定（ANSI のエスケープ）を除く。 */
 export const stripAnsi = stripVTControlCharacters;
 
 export function supportsCliColor(): boolean {

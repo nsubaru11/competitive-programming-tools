@@ -40,7 +40,7 @@ export function reflectBipartite(spec: Spec, statement: string): void {
 
 /**
  * 大小関係は、同じ行の値なら作るときに合わせる。別の行の値との関係は、後に作る方の範囲にする。
- * 範囲にできないもの(行番号との関係、並びどうしの関係)は、読めなかったことにする。
+ * 範囲にできないもの（行番号との関係、並びどうしの関係）は、読めなかったことにする。
  */
 export function placeRelations(spec: Spec): void {
 	const items = flatItems(spec.input);
@@ -58,7 +58,7 @@ export function placeRelations(spec: Spec): void {
 		const variable = spec.variables[later] ??= {};
 		const upper = later === rule.left;
 		const key = upper ? "max" : "min";
-		// 文字列との関係("K < |S|")は、長さと比べる
+		// 文字列との関係（"K < |S|"）は、長さと比べる
 		const value = spec.variables[earlier]?.charset ? `|${earlier}|` : earlier;
 		const bound = rule.op === "<" ? `(${value})${upper ? "-" : "+"}1` : value;
 		const current = variable[key];
@@ -92,7 +92,7 @@ export function fillSumRanges(spec: Spec): void {
 	}
 }
 
-/** 個数に使う変数は、下限が書かれていなければ 1 にする("n <= 100" だけの問題)。 */
+/** 個数に使う変数は、下限が書かれていなければ 1 にする（"n <= 100" だけの問題）。 */
 export function fillCountMinimums(spec: Spec): void {
 	for (const item of flatItems(spec.input)) {
 		const counts = "array" in item ? [item.length] : "rows" in item ? [item.count] : "grid" in item ? [item.height, item.width]

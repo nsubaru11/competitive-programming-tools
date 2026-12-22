@@ -1,4 +1,4 @@
-/** 問題文の数式(TeX と記号)を、評価できる式の形にそろえる。 */
+/** 問題文の数式（TeX と記号）を、評価できる式の形にそろえる。 */
 export function normalizeTex(source: string): string {
 	return source
 		.replace(/\\(quad|qquad|enspace|scriptsize|footnotesize|small|large|Large)(?![A-Za-z])/g, " ")

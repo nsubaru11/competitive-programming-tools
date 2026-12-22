@@ -17,7 +17,7 @@ export type PackageFile = {
 
 /**
  * zip の中身を、導入先からの相対パスにする。zip は最上位にフォルダを1つだけ持つ。その名前は問わない。
- * 導入先の外へ書き出すパス(`..`、絶対パス、ドライブの指定)があれば、エラーにする。
+ * 導入先の外へ書き出すパス（`..`、絶対パス、ドライブの指定）があれば、エラーにする。
  */
 export function toPackageFiles(entries: readonly ZipEntry[]): PackageFile[] {
 	const files: PackageFile[] = [];
@@ -49,7 +49,7 @@ export function removeStaleFile(file: string): void {
 }
 
 /**
- * 配布物のファイルを導入先へ入れ替える。導入先にあってパッケージに無いファイル(設定ファイルなど)には触れない。
+ * 配布物のファイルを導入先へ入れ替える。導入先にあってパッケージに無いファイル（設定ファイルなど）には触れない。
  * 実行中の実行ファイルは上書きできない OS があるので、名前を変えてから新しいものを置く。
  */
 export function installPackage(files: readonly PackageFile[], installRoot: string): void {

@@ -2,7 +2,7 @@
 order: [local, browser, godbolt, judge0, paiza, judge, wandbox]
 
 # 言語ごとの設定が無いときの自動選択の順。AtCoder と同じか近い版の実行先を先にし、その中は速い順に並べる。
-# 版が古い実行先(PaizaIO の多くの言語、Judge0 の Java・C#・Ruby)は後ろに置く(版と計測は docs/development/performance.md)。
+# 版が古い実行先（PaizaIO の多くの言語、Judge0 の Java・C#・Ruby）は後ろに置く（版と計測は docs/development/performance.md）。
 # 使えない候補は飛ばす。連携サーバーは利用者が用意した環境なので、先頭に置く
 defaults:
   default: [local, browser, godbolt, judge, paiza, judge0, wandbox]
@@ -19,7 +19,7 @@ defaults:
   typescript: [local, judge, judge0, wandbox, browser]
 
 # 提出先の版が AtCoder と大きく違うサイトの順。書いていない言語は、上の順を使う。
-# 提出先と同じか新しい版のうち近いものを先にし、古い版は後ろに置く(提出先の版は docs/development/performance.md)。
+# 提出先と同じか新しい版のうち近いものを先にし、古い版は後ろに置く（提出先の版は docs/development/performance.md）。
 # ブラウザ内の Python は外部に送らないので先頭のままにし、JavaScript と Ruby のブラウザ内は最後に置く。
 siteDefaults:
   aoj:
@@ -194,7 +194,7 @@ browser:
 pyodide:
   # 選択欄に出す版。baseUrl を変えたら合わせて直す
   name: Python 3.13
-  # AtCoder の Python 3.13 に合わせ、Python 3.13 の最新の 0.29 系を使う(314 系は Python 3.14)
+  # AtCoder の Python 3.13 に合わせ、Python 3.13 の最新の 0.29 系を使う（314 系は Python 3.14）
   baseUrl: https://cdn.jsdelivr.net/pyodide/v0.29.5/full/
   # pyodide.js の integrity。版を変えたら計算し直す
   integrity: sha384-VR47TfKeAmT7vMej7bwOVg0tHTQLLGMSIpsXtFMCZG5OpKZSIXoSLtGY//qHcxc6

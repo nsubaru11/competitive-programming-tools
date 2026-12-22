@@ -20,7 +20,7 @@ function once(spec: Spec, random: Random, caps: ReadonlyMap<string, number>, ite
 		return values;
 	};
 
-	/** 入れ替えても合わない(同じ値になった)行は作り直す。 */
+	/** 入れ替えても合わない（同じ値になった）行は作り直す。 */
 	const holds = (names: readonly string[], values: readonly string[]) => spec.rules.every(rule => {
 		if (rule.kind !== "relation") return true;
 		const left = names.indexOf(rule.left);
@@ -117,7 +117,7 @@ function once(spec: Spec, random: Random, caps: ReadonlyMap<string, number>, ite
 		}
 		const graph = spec.rules.find((rule): rule is GraphRule => rule.kind === "graph" && item.rows.includes(rule.u));
 		const pairs = graph ? edges(graph, count) : [];
-		// 列どうしに条件が無ければ1行ずつ作る。同じ行の値で範囲が決まる("Y < P")
+		// 列どうしに条件が無ければ1行ずつ作る。同じ行の値で範囲が決まる（"Y < P"）
 		const perColumn = graph !== undefined || spec.rules.some(rule => "name" in rule && item.rows.includes(rule.name));
 		if (!perColumn) {
 			const rows = Array.from({length: count}, (_, r) => {

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-/** 配布用の実行ファイルに埋め込むファイルの名前(scripts/package.ts が埋め込む)。 */
+/** 配布用の実行ファイルに埋め込むファイルの名前（scripts/package.ts が埋め込む）。 */
 export const EMBEDDED_FILES = {
 	dispatcherJar: "dispatcher.jar",
 	launcher: "launcher.elf",

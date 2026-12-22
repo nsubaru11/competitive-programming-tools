@@ -6,7 +6,7 @@ import {CanceledError} from "../utils/interruption";
 export type ProcessOutcome = {
 	/** シグナルで終わったときは -1。 */
 	exitCode: number;
-	/** プロセスを終わらせたシグナルの名前(SIGSEGV など)。 */
+	/** プロセスを終わらせたシグナルの名前（SIGSEGV など）。 */
 	signal: string | null;
 	timedOut: boolean;
 	stdout: string;
@@ -14,7 +14,7 @@ export type ProcessOutcome = {
 	stdoutTruncated: boolean;
 	stderrTruncated: boolean;
 	timeMs: number;
-	/** プロセスが同時に使った物理メモリの最大値(KB)。 */
+	/** プロセスが同時に使った物理メモリの最大値（KB）。 */
 	peakMemoryKb: number;
 };
 
@@ -41,7 +41,7 @@ export type MeasuredOptions = ProcessOptions & {
 /** 起動プログラムが自分で止めるのを待つ猶予。これを過ぎたらサーバーが止める。 */
 const LAUNCHER_GRACE_MS = 2000;
 
-// 同じ番号に別名があるので(SIGABRT と SIGIOT など)、先に定義された名前を使う。
+// 同じ番号に別名があるので（SIGABRT と SIGIOT など）、先に定義された名前を使う。
 const SIGNAL_NAMES = new Map<number, string>();
 for (const [name, number] of Object.entries(os.constants.signals)) {
 	if (!SIGNAL_NAMES.has(number)) SIGNAL_NAMES.set(number, name);

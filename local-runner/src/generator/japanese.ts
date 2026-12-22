@@ -66,7 +66,7 @@ export function readJapanese(clause: string, spec: Spec, names: ReadonlySet<stri
 		.replace(/(\\leq|\\le|\\lt|<=|<|≤)\s*\$\s*\$/g, "$1 ")
 		.replace(/\$([^$]*)\$/g, (_, math: string) => `⟨${maths.push(normalizeTex(math)) - 1}⟩`)
 		.replace(/[（(]実数[^）)]*[）)]/g, "")
-		// 添字の範囲の注記: (1 ≤ i ≤ N)、(1 ≤ i ≤ N, 1 ≤ j ≤ M)。かっこが数式の中にあることもある
+		// 添字の範囲の注記：(1 ≤ i ≤ N)、(1 ≤ i ≤ N, 1 ≤ j ≤ M)。かっこが数式の中にあることもある
 		.replace(/(?:[（(]\s*⟨\d+⟩(?:\s*[,、]\s*⟨\d+⟩)*\s*[）)]|⟨\d+⟩)\s*(?=[。.]?\s*$)/, whole => {
 			const inner = [...whole.matchAll(/⟨(\d+)⟩/g)].map(m => maths[Number(m[1])]!);
 			const isNote = whole.startsWith("⟨") ? inner.every(math => INDEX_NOTE.test(math)) : inner.every(math => INDEX_RANGE.test(math));

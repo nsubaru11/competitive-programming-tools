@@ -19,7 +19,7 @@ const importMetaRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url))
 
 function resolveProjectRoot() {
 	const envRoot = process.env.LOCAL_RUNNER_PROJECT_ROOT;
-	// コンパイル済みバイナリでは import.meta.url / argv[0] が bunfs(例: B:\~BUN\...) を指すため、
+	// コンパイル済みバイナリでは import.meta.url / argv[0] が bunfs（例：B:\~BUN\...）を指すため、
 	// 実ファイル位置は process.execPath を使う。bin/ 配置なら execPath の 2つ上が tools。
 	const execDir = process.execPath ? path.dirname(process.execPath) : "";
 	const argvDir = process.argv[0] ? path.dirname(process.argv[0]) : "";
@@ -97,9 +97,9 @@ export const CLI_CONFIG = {
 	submitPostRetryMax: 5,
 	submitPostRetryBaseMs: 1200,
 	defaultLanguageId: "6056",
-	// 更新の確認(update/release.ts)と同じ名前で名乗る
+	// 更新の確認（update/release.ts）と同じ名前で名乗る
 	userAgent: `local-runner/${VERSION}`,
-	// サンプルキャッシュ: パース済みサンプルを ~/.atcoder/cache/samples/<task>.json に保存する。
+	// サンプルキャッシュ：パース済みサンプルを ~/.atcoder/cache/samples/<task>.json に保存する。
 	// サンプルは確定後不変なので TTL なし。
 	sampleCacheEnabled: SETTINGS.atcoder.sampleCache,
 	sampleCacheDirRelative: path.join(".atcoder", "cache", "samples"),

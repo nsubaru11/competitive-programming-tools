@@ -1,4 +1,4 @@
-// 条件ごとに、ページへ先に注入するスクリプト(GM_* のシム + UserScript の起動)を組み立てる。
+// 条件ごとに、ページへ先に注入するスクリプト（GM_* のシム + UserScript の起動）を組み立てる。
 // Tampermonkey の代わりに、どの条件にも同じシムを使う。
 import {readFileSync} from "node:fs";
 import type {Userscript} from "./types.ts";

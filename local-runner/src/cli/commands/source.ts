@@ -23,7 +23,7 @@ export type PreparedSource = {
 	language: SourceLanguage;
 	/** ライブラリ展開でインラインされた FQCN 一覧（展開なしなら空）。 */
 	inlinedClasses: string[];
-	/** サーバーが使った名前(Main.java など)を、エラーの表示で元のファイル名に戻す。 */
+	/** サーバーが使った名前（Main.java など）を、エラーの表示で元のファイル名に戻す。 */
 	restoreNames: (text: string) => string;
 };
 
@@ -44,7 +44,7 @@ function formatLines(lines: number): string {
 
 /**
  * 実行したソースで増えた行数を、利用者への1行の案内にする。増えていなければ null。
- * 意味と使い方(エラーの行番号から引く、Java のコンパイルエラーはヘッダーの分だけ)は README に書く。
+ * 意味と使い方（エラーの行番号から引く、Java のコンパイルエラーはヘッダーの分だけ）は README に書く。
  */
 export function describeLineOffset(offset: shared.LocalRunnerLineOffset | undefined, isJava = false): string | null {
 	if (!offset) return null;
@@ -111,7 +111,7 @@ function createNameRestorer(language: SourceLanguage, originalFileName: string):
 }
 
 /**
- * ソースファイルを解決して読み込み、サーバーで変換する(mode が prepare ならコンパイルもする)。
+ * ソースファイルを解決して読み込み、サーバーで変換する（mode が prepare ならコンパイルもする）。
  * Java はライブラリ展開（lib import があれば）と Main クラス化、ほかの言語は設定の bundle と DEBUG の書き換えを行う。
  * すべての経路が変換後のソースを使うため、ローカル実行と提出物が常に一致する。
  */
@@ -136,7 +136,7 @@ async function requestSource(
 	for (const line of describeTransform(result, originalFileName, sourceText)) {
 		console.log(line.includes("over the AtCoder limit") ? color.colorizeWarning(line, "cli") : line);
 	}
-	// 実行するもの(prepare)だけ、エラーの行番号が元のソースからずれる行数を示す
+	// 実行するもの（prepare）だけ、エラーの行番号が元のソースからずれる行数を示す
 	const offset = mode === "prepare" ? describeLineOffset(result.lineOffset, language.isJava) : null;
 	if (offset) console.log(offset);
 	if (result.status !== "success") {
@@ -155,7 +155,7 @@ async function requestSource(
 	return {source, result, request, maxParallelRuns: language.isJava ? 1 : server.maxParallelRuns ?? 1};
 }
 
-/** 提出物を作る(tomain、toclip)。DEBUG は無効にし、ヘッダーは既定で付ける。 */
+/** 提出物を作る（tomain、toclip）。DEBUG は無効にし、ヘッダーは既定で付ける。 */
 export async function transformSource(sourceFilePath: string, options: SourceOptions = {}): Promise<PreparedSource> {
 	const {source} = await requestSource(sourceFilePath, "transform", false, {
 		header: options.header ?? true,
@@ -166,7 +166,7 @@ export async function transformSource(sourceFilePath: string, options: SourceOpt
 }
 
 /**
- * 実行のためにコンパイルする(run、test、localtest、crosscheck、submit)。
+ * 実行のためにコンパイルする（run、test、localtest、crosscheck、submit）。
  * どのコマンドも、ライブラリの展開、ヘッダーの付与、コンパイルの順に行い、提出するソースそのもので実行する。ヘッダーは既定で付ける。
  */
 export async function compileSource(sourceFilePath: string, debug: boolean, options: SourceOptions = {}): Promise<CompiledSource> {
@@ -186,7 +186,7 @@ function programIdOf(response: ServerResult): string {
 
 /**
  * コンパイルしたプログラム。消えていたら request で作り直す。
- * 作り直したソースが最初と違えば(ヘッダーやライブラリのファイルが変わったなど)、試したプログラムと提出物が食い違うので止める。
+ * 作り直したソースが最初と違えば（ヘッダーやライブラリのファイルが変わったなど）、試したプログラムと提出物が食い違うので止める。
  */
 export function preparedProgram(first: ServerResult, request: () => Promise<ServerResult>, maxParallelRuns = 1): PreparedProgram {
 	let current = {id: programIdOf(first)};

@@ -13,7 +13,7 @@ function currentEnvironment(): PathEnvironment {
 	return {platform: process.platform, homeDir: os.homedir()};
 }
 
-/** 命令の名前(java など)ではなく、場所を指しているか。 */
+/** 命令の名前（java など）ではなく、場所を指しているか。 */
 export function isPathLike(value: string): boolean {
 	return value.startsWith("~") || /[\\/]/.test(value);
 }

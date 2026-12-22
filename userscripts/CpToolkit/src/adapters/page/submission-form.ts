@@ -29,7 +29,7 @@ export function findSubmitButton({submitButtons, labeledSubmit}: SubmissionTarge
 function codeforcesTaskUri(selected: string): string | null {
 	// 問題ページの提出欄は表示中の問題を指すだけなので、ページの URL を使う
 	if (/\/problem\/(?:\d+\/)?[a-z]\d*\/?$/i.test(location.pathname)) return location.href.split("#")[0]!;
-	// 問題集の提出ページは、コンテスト番号と記号を続けて入力する(4A など)
+	// 問題集の提出ページは、コンテスト番号と記号を続けて入力する（4A など）
 	const code = /^(\d+)([a-z]\d*)$/i.exec(selected);
 	if (code) return `${location.origin}/problemset/problem/${code[1]}/${code[2]!.toUpperCase()}`;
 	if (!/^[a-z]\d*$/i.test(selected)) return null;

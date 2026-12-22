@@ -82,7 +82,7 @@ function dedupeSamplePairs(pairs: SamplePair[]) {
 
 /**
  * 問題ページから実行時間制限をミリ秒で抽出する。
- * ページ冒頭の「実行時間制限: 2 sec / メモリ制限: 1024 MiB」（英語版は "Time Limit: 2 sec ..."）を読む。
+ * ページ冒頭の「実行時間制限：2 sec / メモリ制限：1024 MiB」（英語版は "Time Limit: 2 sec ..."）を読む。
  * 単位は sec（大半）と msec/ms（一部の短い制限の問題）に対応。見つからなければ undefined。
  */
 export function extractTimeLimitMs(taskHtml: string): number | undefined {
@@ -120,7 +120,7 @@ export type LanguageOption = {value: string; label: string};
 
 /**
  * 提出フォームから、言語の選択肢を取り出す。
- * フォームは問題ごとの選択欄(id="select-lang-<問題>")を持つので、指定した問題のものを読む。
+ * フォームは問題ごとの選択欄（id="select-lang-<問題>"）を持つので、指定した問題のものを読む。
  */
 export function extractLanguageOptionsFromSubmitPage(html: string, taskScreenName?: string): LanguageOption[] {
 	const blocks = [...html.matchAll(/<div[^>]*id=["']select-lang-([^"']+)["'][^>]*>\s*<select[^>]*>([\s\S]*?)<\/select>/gi)];
@@ -176,8 +176,8 @@ function isJavaLabel(label: string): boolean {
 
 /**
  * 提出に使う言語の ID の候補を、先に試す順で返す。
- * Java は固定の ID(javaLanguageId)と、フォームから選んだ ID を試す。固定の ID は、フォームに Java の選択肢として
- * あるときだけ使う(選択欄を読めなかったときは固定の ID だけを試す)。ほかの言語は、設定の submit に合う選択肢だけを使い、
+ * Java は固定の ID（javaLanguageId）と、フォームから選んだ ID を試す。固定の ID は、フォームに Java の選択肢として
+ * あるときだけ使う（選択欄を読めなかったときは固定の ID だけを試す）。ほかの言語は、設定の submit に合う選択肢だけを使い、
  * 近い言語では代用しない。
  */
 export function chooseSubmitLanguageIds(
@@ -281,7 +281,7 @@ function extractSubmissionRows(html: string, contestId: string): SubmissionRow[]
 	return rows;
 }
 
-/** 提出 ID(数字の列)を比べる。大きいほど新しい。空は最も古い。 */
+/** 提出 ID（数字の列）を比べる。大きいほど新しい。空は最も古い。 */
 function compareSubmissionIds(a: string, b: string): number {
 	const x = a.replace(/^0+/, ""), y = b.replace(/^0+/, "");
 	return x.length - y.length || (x < y ? -1 : x > y ? 1 : 0);
@@ -308,13 +308,13 @@ function stripTags(html: string) {
 export type SubmissionStatusSnapshot = {
 	/** Interval が付いている（＝まだジャッジ中）か。 */
 	pending: boolean;
-	/** ラベル文字列（例: "AC", "WA", "WJ", "3/14"）。取得できなければ空。 */
+	/** ラベル文字列（例："AC", "WA", "WJ", "3/14"）。取得できなければ空。 */
 	status: string;
-	/** 実行時間の表示文字列（例: "520 ms"）。確定前は空のことがある。 */
+	/** 実行時間の表示文字列（例："520 ms"）。確定前は空のことがある。 */
 	execTime: string;
-	/** メモリの表示文字列（例: "93652 KiB"）。確定前は空のことがある。 */
+	/** メモリの表示文字列（例："93652 KiB"）。確定前は空のことがある。 */
 	memory: string;
-	/** ジャッジ中にサーバが推奨するポーリング間隔(ms)。無ければ 0。 */
+	/** ジャッジ中にサーバーが推奨するポーリング間隔（ms）。無ければ 0。 */
 	intervalMs: number;
 };
 

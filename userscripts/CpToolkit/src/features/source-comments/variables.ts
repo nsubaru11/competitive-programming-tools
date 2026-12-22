@@ -6,7 +6,7 @@ import {localDate, problemIds, problemTitle, type VariableName} from "@domain/so
 /** テンプレートなどの変数を定義したサイトだけを管理画面に出す。 */
 export const snippetSites = judges.filter(usesSnippets);
 
-/** そのサイトで置き換える変数の値。値が分からないものは空にし、サイトに無い変数は含めない(書いたまま残る)。 */
+/** そのサイトで置き換える変数の値。値が分からないものは空にし、サイトに無い変数は含めない（書いたまま残る）。 */
 export function problemVariables(judge: JudgeDefinition, url: string, heading: string): Readonly<Record<string, string>> {
 	const ids = () => problemIds(judge.id, new URL(url, location.href).pathname);
 	const values: Readonly<Record<VariableName, () => string>> = {

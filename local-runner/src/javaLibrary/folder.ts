@@ -11,7 +11,7 @@ function isDirectory(target: string): boolean {
 	}
 }
 
-/** 名前が `.` で始まるフォルダ(.git など)は、ライブラリの中身として扱わない。 */
+/** 名前が `.` で始まるフォルダ（.git など）は、ライブラリの中身として扱わない。 */
 function isLibrarySourceEntry(entry: fs.Dirent): boolean {
 	return entry.isDirectory() ? !entry.name.startsWith(".") : entry.name.endsWith(".java");
 }

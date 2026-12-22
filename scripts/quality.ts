@@ -9,7 +9,7 @@ import {parseArgs} from "node:util";
 const ROOT = join(import.meta.dir, "..");
 const BASELINE = join(import.meta.dir, "quality-baseline.json");
 const RANDOM_RUNS = 5;
-/** 網羅率はこの値(ポイント)より大きく下がったら、配布物はこの割合より大きく増えたら知らせる。 */
+/** 網羅率はこの値（ポイント）より大きく下がったら、配布物はこの割合より大きく増えたら知らせる。 */
 const COVERAGE_TOLERANCE = 1;
 const SIZE_TOLERANCE = 0.05;
 const STRICT_FLAGS = ["noUncheckedIndexedAccess", "exactOptionalPropertyTypes"];

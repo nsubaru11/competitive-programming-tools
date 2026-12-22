@@ -79,7 +79,7 @@ export function checkRelations(rules: readonly Rule[], names: readonly string[],
 	}
 }
 
-/** 頂点の番号の範囲。辺の端の変数の下限から上限まで(0 始まりもある)。 */
+/** 頂点の番号の範囲。辺の端の変数の下限から上限まで（0 始まりもある）。 */
 export function vertexRange(spec: Spec, rule: GraphRule, env: Env): {first: number; count: number} {
 	const first = number(spec.variables[rule.u]?.min ?? "1", env, "the first vertex");
 	const last = number(spec.variables[rule.u]?.max ?? "", env, "the last vertex");

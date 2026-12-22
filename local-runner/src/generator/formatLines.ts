@@ -2,7 +2,7 @@
 
 import {normalizeTex} from "./expression";
 
-/** 行と列の添字をつなげて書いた行列("a_{11} a_{12} ... a_{1N}")は、カンマで分ける。 */
+/** 行と列の添字をつなげて書いた行列（"a_{11} a_{12} ... a_{1N}"）は、カンマで分ける。 */
 function splitMatrixIndexes(block: string): string {
 	let text = block.replace(/[ \t]*_[ \t]*/g, "_");
 	// "a_{ {N-1}, {N-1} }" のような添字の中の波かっこを外す

@@ -21,7 +21,7 @@ const CONDITION_WORDS = /異な|相異|相違|ならば|≠|\\neq|行き来|到�
 
 /**
  * Library Checker は条件を制約の欄に並べるので、説明文では、欄に書かれないことがある条件だけを調べる。
- * 問いの文("異なる部分文字列の個数")に当たらないように絞る。
+ * 問いの文（"異なる部分文字列の個数"）に当たらないように絞る。
  */
 const STATEMENT_WORDS = /保証|guaranteed|交代行列|歪対称|skew-?symmetric|単純(な)?(無向|有向|連結)?グラフ|simple (un)?(directed )?graph|連結(な(?!ら)|である)|is connected/i;
 
@@ -45,7 +45,7 @@ function merge(before: Spec["variables"], after: Spec["variables"]): boolean {
 function readClause(clause: string, spec: Spec, names: ReadonlySet<string>, inline: boolean): boolean {
 	const before = JSON.stringify([spec.variables, spec.rules]);
 	const read = inline
-		// 数式だけを読む。添字の範囲(1 <= i <= N)は除き、"N (1 <= N <= 5)" はかっこの中を読む
+		// 数式だけを読む。添字の範囲（1 <= i <= N）は除き、"N (1 <= N <= 5)" はかっこの中を読む
 		? applyChain(normalizeClause(clause).replace(/\(\s*1\s*<=\s*[ij](\s*,\s*[ij])?\s*<=?\s*[\w-]+\s*\)|,\s*1\s*<=\s*[ij](\s*,\s*[ij])?\s*<=?\s*[\w-]+/g, "")
 			.replace(/^[^<>=(]*\(([^()]*<[^()]*)\)\s*$/, "$1")
 			// "Ai" は添字の書き忘れ

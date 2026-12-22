@@ -6,7 +6,7 @@ import type {CheckOutcome, ResultSource, SubmissionResult} from "@application/su
 import {aojProblemName, aojSubmitButton} from "@adapters/judges/aoj";
 import {SubmissionMatcher, watchSubmits} from "./after-submit";
 
-/** API の判定の番号。載っていない番号(5 と 9)は、判定中として扱う。 */
+/** API の判定の番号。載っていない番号（5 と 9）は、判定中として扱う。 */
 const VERDICTS: Readonly<Record<number, string>> = {0: "CE", 1: "WA", 2: "TLE", 3: "MLE", 4: "AC", 6: "OLE", 7: "RE", 8: "PE"};
 const RECENT_COUNT = 10;
 

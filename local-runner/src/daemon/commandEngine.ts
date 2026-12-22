@@ -63,7 +63,7 @@ type Program = {
 	readonly result: PrepareResult;
 };
 
-/** 実行の結果と、そのプログラムの言語の名前、実行を始めた時刻(Date.now() の値)。 */
+/** 実行の結果と、そのプログラムの言語の名前、実行を始めた時刻（Date.now() の値）。 */
 export type RunOutcome = ProcessOutcome & {readonly language: string; readonly startedAt: number};
 
 /** コンパイルに成功した作業フォルダに置く印。サーバーを起動し直したあとも、この印があれば使い回す。 */
@@ -159,7 +159,7 @@ export class CommandEngine {
 
 	/**
 	 * ソースを変換してコンパイルし、実行に使う programId を返す。中断されたら {@link CanceledError} を、時間切れなら {@link PreparationTimeoutError} を投げる。
-	 * finish は、変換したソースをコンパイルの前に仕上げる(ヘッダーを付けるなど)。
+	 * finish は、変換したソースをコンパイルの前に仕上げる（ヘッダーを付けるなど）。
 	 */
 	async prepare(
 		language: CommandLanguage,

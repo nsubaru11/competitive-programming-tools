@@ -31,7 +31,7 @@ export function loadLocalSamples(sourceFilePath: string, testDir?: string): Loca
 /** src/java のように言語別フォルダがある場合は src の親を、ほかはソースのフォルダの親をコンテストフォルダとして扱う。 */
 function contestDir(sourceDir: string): string {
 	const parent = path.dirname(sourceDir);
-	return path.basename(parent).toLowerCase() === "src" ? path.dirname(parent) : parent; // 例: .../prelim2025
+	return path.basename(parent).toLowerCase() === "src" ? path.dirname(parent) : parent; // 例：.../prelim2025
 }
 
 /** ソースの問題のフォルダ。入出力例と gen.json を置く。 */

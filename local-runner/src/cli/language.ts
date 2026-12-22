@@ -45,7 +45,7 @@ export function languageForFile(settings: Settings, sourceFile: string, lang?: s
 
 /**
  * 拡張子を省いた指定で探す拡張子の一覧。
- * --lang の指定があれば、その言語と同じ種類の言語の拡張子に絞る(--lang=pypy なら .py)。
+ * --lang の指定があれば、その言語と同じ種類の言語の拡張子に絞る（--lang=pypy なら .py）。
  */
 function candidateExtensions(settings: Settings, lang?: string): string[] {
 	const extensions = Object.keys(settings.extensions);

@@ -69,7 +69,7 @@ export function createDock({css, toggleLabel, closeLabel, footer}: DockOptions):
 		};
 		tabs.setPointerCapture(event.pointerId);
 		tabs.addEventListener("pointermove", onMove);
-		// 中断(pointercancel)では pointerup が起きないので、どちらでも起きる捕捉の終わりで外す
+		// 中断（pointercancel）では pointerup が起きないので、どちらでも起きる捕捉の終わりで外す
 		tabs.addEventListener("lostpointercapture", () => tabs.removeEventListener("pointermove", onMove), {once: true});
 	});
 

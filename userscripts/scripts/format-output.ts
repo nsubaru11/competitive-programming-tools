@@ -35,7 +35,7 @@ function hasBlankLinesAround(node: SyntaxNode): boolean {
 	return BLANK_LINE_TYPES.has(node.type);
 }
 
-/** 文の並びとクラスの要素の並び。指令(`"use strict"` など)も文として数える。 */
+/** 文の並びとクラスの要素の並び。指令（`"use strict"` など）も文として数える。 */
 function childrenOf(node: SyntaxNode): readonly SyntaxNode[] {
 	const {body} = node;
 	if (node.type === "Program" || node.type === "BlockStatement" || node.type === "StaticBlock") {

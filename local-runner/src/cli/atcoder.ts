@@ -95,7 +95,7 @@ function pathOf(url: string): string {
 
 /**
  * 送信のあと、今回の提出の ID を決める。提出前の ID より新しい、その問題の行だけを使う。
- * 提出前の ID が分からないとき(429)や、決められないときは、一覧の URL だけを返す。
+ * 提出前の ID が分からないとき（429）や、決められないときは、一覧の URL だけを返す。
  */
 async function trackNewSubmission(task: Task, cookieHeader: string, html: string, previousSubmissionId: string | null): Promise<SubmitResult> {
 	if (previousSubmissionId !== null) {
@@ -228,10 +228,10 @@ const TERMINAL_SUBMISSION_STATUSES = new Set(["AC", "WA", "TLE", "MLE", "RE", "O
 
 /**
  * status/json API をポーリングしてジャッジ確定まで待つ。
- * 提出詳細ページ(/submissions/<id>)は WAF に 403 で弾かれるため、
+ * 提出詳細ページ（/submissions/<id>）は WAF に 403 で弾かれるため、
  * 提出一覧が内部で使う JSON API を使う（自分の提出のみ、要ログイン）。
  *
- * 確定判定は「サーバが Interval を返さなくなった」かつ「ステータスが終端(AC/WA/...)」の両方が
+ * 確定判定は「サーバーが Interval を返さなくなった」かつ「ステータスが終端（AC/WA/...）」の両方が
  * 揃ったときのみとする。提出直後に Result が空、または WJ のまま Interval がまだ付かない一過性の
  * 状態を「確定」と誤認して早期に打ち切らないための二重条件。
  */
@@ -256,7 +256,7 @@ export async function pollSubmissionFinal(
 			// 確定。この時点で実行時間・メモリも埋まっている。
 			return {status: snapshot.status, execTime: snapshot.execTime, memory: snapshot.memory};
 		}
-		// ジャッジ中はサーバーの推奨間隔(Interval)を尊重。まだ Result 未反映等の一過性状態なら最小間隔で再試行。
+		// ジャッジ中はサーバーの推奨間隔（Interval）を尊重。まだ Result 未反映等の一過性状態なら最小間隔で再試行。
 		const waitMs = Math.max(snapshot.intervalMs, CLI_CONFIG.submissionPollIntervalMs);
 		await shared.sleep(waitMs);
 	}

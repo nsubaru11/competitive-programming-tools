@@ -1,7 +1,7 @@
 import {isIdentifier} from "./utils";
 
-// デバッグ用の変数(debugFlag)の書き換え。Local Runner のコマンドで動かす言語と、CP Toolkit の Local Runner がないときの変換で使う。
-// 言語ごとの違いは、コメントと文字列の書き方(字句の規則)と、対象の宣言の形だけにし、DEBUG_FLAG_SYNTAXES に登録する。
+// デバッグ用の変数（debugFlag）の書き換え。Local Runner のコマンドで動かす言語と、CP Toolkit の Local Runner がないときの変換で使う。
+// 言語ごとの違いは、コメントと文字列の書き方（字句の規則）と、対象の宣言の形だけにし、DEBUG_FLAG_SYNTAXES に登録する。
 // 書き換えるのは、ブロックの外にある宣言・代入がちょうど1つのときだけ。
 
 function lineEnd(source: string, from: number): number {
@@ -17,7 +17,7 @@ function afterNewline(source: string, index: number): number {
 /** source の at から始まる字句の終わり。当てはまらなければ null。literal なら文字列や文字のリテラル。 */
 type Scanner = (source: string, at: number) => {readonly end: number; readonly literal: boolean} | null;
 
-/** 行末までのコメント。continued なら、行末の \ で次の行へ続く(C の行の継続)。 */
+/** 行末までのコメント。continued なら、行末の \ で次の行へ続く（C の行の継続）。 */
 const lineComment = (marker: string, continued = false): Scanner => (source, at) => {
 	if (!source.startsWith(marker, at)) return null;
 	let end = lineEnd(source, at);
@@ -31,7 +31,7 @@ const blockComment = (open: string, close: string): Scanner => (source, at) => {
 	return {end: end < 0 ? source.length : end + close.length, literal: false};
 };
 
-/** 入れ子にできるブロックコメント(Rust)。内側の開きと閉じを数え、いちばん外側が閉じたところで終える。 */
+/** 入れ子にできるブロックコメント（Rust）。内側の開きと閉じを数え、いちばん外側が閉じたところで終える。 */
 const nestedBlockComment = (open: string, close: string): Scanner => (source, at) => {
 	if (!source.startsWith(open, at)) return null;
 	for (let i = at, depth = 0; i < source.length;) {
@@ -57,7 +57,7 @@ const quoted = (quote: string, {escapes = true, multiline = false} = {}): Scanne
 	return {end: source.length, literal: true};
 };
 
-/** 開きの正規表現(先頭に合わせる)と、そこから決まる閉じの文字列で囲んだリテラル。C++ の R"x(...)x"、Rust の r#"..."# など。 */
+/** 開きの正規表現（先頭に合わせる）と、そこから決まる閉じの文字列で囲んだリテラル。C++ の R"x(...)x"、Rust の r#"..."# など。 */
 const rawQuoted = (open: RegExp, closeOf: (match: RegExpExecArray) => string): Scanner => (source, at) => {
 	const match = open.exec(source.slice(at, at + 40));
 	if (!match || match.index !== 0) return null;
@@ -66,7 +66,7 @@ const rawQuoted = (open: RegExp, closeOf: (match: RegExpExecArray) => string): S
 	return {end: end < 0 ? source.length : end + close.length, literal: true};
 };
 
-/** 数のリテラル。C++ の桁区切り(1'000)を文字リテラルの始まりと取り違えないために読み飛ばす。 */
+/** 数のリテラル。C++ の桁区切り（1'000）を文字リテラルの始まりと取り違えないために読み飛ばす。 */
 const numberLiteral: Scanner = (source, at) => {
 	if (!/[0-9]/.test(source[at] ?? "") || /[\w$]/.test(source[at - 1] ?? "")) return null;
 	let end = at + 1;
@@ -74,7 +74,7 @@ const numberLiteral: Scanner = (source, at) => {
 	return {end, literal: false};
 };
 
-/** Rust の文字リテラル。ライフタイム('a)は文字リテラルではない。 */
+/** Rust の文字リテラル。ライフタイム（'a）は文字リテラルではない。 */
 const rustChar: Scanner = (source, at) => {
 	const match = /^'(?:\\(?:u\{[0-9a-fA-F]+\}|x[0-9a-fA-F]{2}|.)|[^'\\\r\n])'/u.exec(source.slice(at, at + 12));
 	return match ? {end: at + match[0].length, literal: true} : null;
@@ -116,9 +116,9 @@ export type DebugFlagSyntax = {
 	declaration(flag: string): RegExp;
 	/** 偽と真の書き方。 */
 	readonly literals: readonly [string, string];
-	/** ブロックの外を、波括弧(braces)で決めるか、字下げ(indent)で決めるか。 */
+	/** ブロックの外を、波括弧（braces）で決めるか、字下げ（indent）で決めるか。 */
 	readonly scope: "braces" | "indent";
-	/** # で始まる行を前処理の指示として読み飛ばすか(C、C++)。 */
+	/** # で始まる行を前処理の指示として読み飛ばすか（C、C++）。 */
 	readonly preprocessor?: boolean;
 };
 
@@ -127,7 +127,7 @@ const C_FAMILY_DECLARATION = (flag: string) => new RegExp(
 );
 const C_SCANNERS: readonly Scanner[] = [numberLiteral, lineComment("//", true), blockComment("/*", "*/"), quoted('"'), quoted("'")];
 
-/** 対応する言語(設定の family)。ここに無い言語で debugFlag を書くと、変換のエラーにする。 */
+/** 対応する言語（設定の family）。ここに無い言語で debugFlag を書くと、変換のエラーにする。 */
 const DEBUG_FLAG_SYNTAXES: Readonly<Record<string, DebugFlagSyntax>> = {
 	python3: {
 		scanners: [lineComment("#"), pythonString],
@@ -230,7 +230,7 @@ export function rewriteDebugFlag(source: string, flag: string, debug: boolean, f
 	return source.slice(0, found.start) + syntax.literals[debug ? 1 : 0] + source.slice(found.end);
 }
 
-/** 書き換える flag の宣言がある行(1 から)。無いか、2つ以上あるか、対応していない言語なら null。 */
+/** 書き換える flag の宣言がある行（1 から）。無いか、2つ以上あるか、対応していない言語なら null。 */
 export function locateDebugFlag(source: string, flag: string, family: string): number | null {
 	const syntax = DEBUG_FLAG_SYNTAXES[family];
 	if (!syntax || !isIdentifier(flag)) return null;

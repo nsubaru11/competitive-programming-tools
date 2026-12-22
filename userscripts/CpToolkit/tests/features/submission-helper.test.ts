@@ -86,7 +86,7 @@ describe("submissionHelper", () => {
 		expect(editor.getValue()).toBe("public class Main {}\n");
 	});
 
-	/** ヘッダー・フッターの機能が無いサイト(paiza)で、Java のコードを貼り付ける。 */
+	/** ヘッダー・フッターの機能が無いサイト（paiza）で、Java のコードを貼り付ける。 */
 	async function pasteOnPaiza(localRunner: LocalRunnerClient, code = source) {
 		const {editor, paste} = createEditor(code);
 		const {variables: _variables, ...paiza} = {...judge, id: "paiza"};

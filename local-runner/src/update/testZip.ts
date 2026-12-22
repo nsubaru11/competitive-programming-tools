@@ -1,6 +1,6 @@
 import zlib from "node:zlib";
 
-// テスト用の zip を作る。読み取り(zip.ts)とは別の実装で書き、読み取りの誤りを同じ誤りで見逃さないようにする。
+// テスト用の zip を作る。読み取り（zip.ts）とは別の実装で書き、読み取りの誤りを同じ誤りで見逃さないようにする。
 
 export type TestZipEntry = {
 	name: string;

@@ -68,7 +68,7 @@ public final class JavaSourceTransformerTest {
 			final SourceTransformResult unrelatedWildcard = transformer.transform(wildcardSource.replace("import java.util.*;", "import java.util.concurrent.*;"), root, false, "DEBUG", true);
 			check(unrelatedWildcard.exitCode() == 0, unrelatedWildcard.diagnostics());
 			check(unrelatedWildcard.sourceCode().contains("import java.util.Arrays;"), "unrelated wildcard incorrectly covered dependency import");
-			// 変えたことの要約: 元のクラス名、DEBUG の値と行、足した import、展開したファイル
+			// 変えたことの要約：元のクラス名、DEBUG の値と行、足した import、展開したファイル
 			final TransformSummary summary = unrelatedWildcard.summary();
 			check(summary != null && summary.entryName().equals("A") && "DEBUG".equals(summary.debugFlag()) && !summary.debugValue()
 					&& summary.debugLine() == 4 && !summary.packageRemoved(), String.valueOf(summary));
@@ -446,7 +446,7 @@ public final class JavaSourceTransformerTest {
 		final String solution = shadowed.sourceCode().substring(0, shadowed.sourceCode().indexOf("// ===== inlined:"));
 		final java.util.List<String> before = qualified.lines().toList();
 		final java.util.List<String> after = solution.lines().toList();
-		// 2行に分けた完全修飾名を短くしても、それより後の行はずれない(import の1行だけ下がる)
+		// 2行に分けた完全修飾名を短くしても、それより後の行はずれない（import の1行だけ下がる）
 		final String line = "\t\tSystem.out.print(new int[0][-1]);";
 		check(after.indexOf(line) - before.indexOf(line) == 1, solution);
 		final String run = execute(shadowed.sourceCode(), true);
@@ -458,7 +458,7 @@ public final class JavaSourceTransformerTest {
 		check(typeParameter.sourceCode().contains("Helper1.tag()") && typeParameter.sourceCode().contains("class Helper1"), typeParameter.sourceCode());
 		check(execute(typeParameter.sourceCode()).equals("2Helper"), typeParameter.sourceCode());
 
-		// 継承して見える入れ子の型(Thread.State)も、同じ名前のライブラリの型を隠す
+		// 継承して見える入れ子の型（Thread.State）も、同じ名前のライブラリの型を隠す
 		Files.writeString(pkg.resolve("State.java"), "package extra; public class State { public static int tag() { return 3; } }");
 		final SourceTransformResult inherited = transformer.transform("class Solver extends Thread { public static void main(String[] a) { System.out.print(extra.State.tag()); } }", root, false, "", true);
 		check(inherited.exitCode() == 0, inherited.diagnostics());

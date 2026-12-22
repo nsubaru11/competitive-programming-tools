@@ -2,7 +2,7 @@
 //   BENCH_VERSION=<版> bun harness/measure.ts --mode trace --n 1
 // run.sh が使うのは record と trace。ほかのモードはシムでの参考計測。
 // mode:
-//   record  … 通信を録画する(全条件で1回ずつ開く)
+//   record  … 通信を録画する（全条件で1回ずつ開く）
 //   perf    … 読み込み時のコスト。CDP の Performance.getMetrics とページ内の記録
 //   idle    … 読み込み後に放置したときのコスト
 //   profile … CPU プロファイルからスクリプトごとの時間を出す
@@ -78,7 +78,7 @@ function aggregateProfile(profile: CpuProfile) {
 		if (m) bucket = `us:${m[1]}`;
 		else if (url) bucket = "page";
 		else bucket = node.callFrame.functionName || "(native)";
-		// ネイティブ関数(DOM API など)は呼び出し元の UserScript へ寄せる
+		// ネイティブ関数（DOM API など）は呼び出し元の UserScript へ寄せる
 		if (!m && !url) {
 			for (let p = parent.get(id); p !== undefined; p = parent.get(p)) {
 				const pu = byId.get(p)!.callFrame.url;
@@ -104,7 +104,7 @@ function aggregateProfile(profile: CpuProfile) {
 	return {byScript, toolkitStacks};
 }
 
-/** サンプリングヒーププロファイル(GC 後の生存オブジェクト)を、確保したスクリプトごとに集計する */
+/** サンプリングヒーププロファイル（GC 後の生存オブジェクト）を、確保したスクリプトごとに集計する */
 function aggregateHeap(profile: {head: HeapNode}, scriptUrls: Map<string, string>) {
 	const urlOf = (cf: CallFrame) => cf.url || scriptUrls.get(cf.scriptId) || "";
 	const byScript: Record<string, number> = {};

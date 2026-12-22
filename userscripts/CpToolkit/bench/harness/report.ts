@@ -1,4 +1,4 @@
-// 生データから、版ごとの表(reports/<版>/*.json)と詳細レポート(reports/<版>.md)を作る。run.sh から呼ぶ。
+// 生データから、版ごとの表（reports/<版>/*.json）と詳細レポート（reports/<版>.md）を作る。run.sh から呼ぶ。
 //   bun harness/report.ts <生データのフォルダ>            レポートを作る
 //   bun harness/report.ts --check <生データのフォルダ>    全回でスクリプトが動いたかだけを確かめる
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from "node:fs";
@@ -175,7 +175,7 @@ if (checkOnly || identity.profile !== "full") {
 	console.log("検証済みの試行:", groups.reduce((count, group) => count + group.rows.length, 0));
 	process.exit(0);
 }
-// 条件の名前は本数を含むので、版ごとの条件から取る(対応する機能がない旧スクリプトは外れる)
+// 条件の名前は本数を含むので、版ごとの条件から取る（対応する機能がない旧スクリプトは外れる）
 const ALL_CONDS = ["A", "B_own", "C_own", "B_all", "C_eq", "C_default", "B_1", "C_1", "B_17", "C_17"];
 const COND_NAMES: Record<string, string> = Object.fromEntries(ALL_CONDS.map(c => [c, conds[c].label]));
 // ページごとの表に並べる条件
@@ -196,7 +196,7 @@ const quantile = (a: number[], q: number) => {
 	const pos = (x.length - 1) * q;
 	return x[Math.floor(pos)] + (x[Math.ceil(pos)] - x[Math.floor(pos)]) * (pos - Math.floor(pos));
 };
-/** Mann-Whitney U の両側 p 値(正規近似、同順位は平均順位) */
+/** Mann-Whitney U の両側 p 値（正規近似、同順位は平均順位） */
 const mwu = (a: number[], b: number[]): number | null => {
 	if (!a.length || !b.length) return null;
 	const all = [...a.map((v): [number, number] => [v, 0]), ...b.map((v): [number, number] => [v, 1])].sort((x, y) => x[0] - y[0]);
@@ -220,7 +220,7 @@ const base = (page: string, cond: string): BaseOut => ({page, page_name: PAGE_NA
 const by = (rows: TrialRow[], page: string, cond: string) => rows.filter(r => r.page === page && r.cond === cond);
 const usSum = (o: Record<string, number> | undefined) => Object.entries(o ?? {}).filter(([k]) => k.startsWith("us:")).reduce((s, [, v]) => s + v, 0);
 
-// ---- CP Toolkit のコードの位置を機能へ割り振る(ソースマップ) ----
+// ---- CP Toolkit のコードの位置を機能へ割り振る（ソースマップ）----
 const map = new SourceMap(join(toolkitDir(VERSION), "CpToolkit.analysis.user.js.map"));
 const ownerCache = new Map<string, string>();
 
@@ -256,7 +256,7 @@ const perf1 = read("tm-perf-x1.jsonl"), perf4 = read("tm-perf-x4.jsonl"), idleRo
 const traceRows = read("trace.jsonl");
 const tmAll = [...cpuRows, ...memRows, ...perf1, ...perf4, ...idleRows];
 
-// ---- 動作確認: 各回で、その URL に当てはまるスクリプトが全部動いたか ----
+// ---- 動作確認：各回で、その URL に当てはまるスクリプトが全部動いたか ----
 const failedRuns = tmAll.filter(r => r.failed).length + traceRows.filter(r => r.failed).length;
 const ok = tmAll.filter(r => !r.failed);
 const expectedOf = (cond: string, page: string) => conds[cond].scripts.filter(s => matchesUrl(s, URLS[page])).map(s => s.id);
@@ -272,7 +272,7 @@ if (unaligned.length) {
 if (incomplete.length || failedRuns) throw new Error("失敗した試行があるため公開用の集計を止めます");
 const ROWS_OK = (rows: TrialRow[]) => rows.filter(r => !r.failed);
 
-// ---- ブートストラップ(9ページの合計の 95% 区間) ----
+// ---- ブートストラップ（9ページの合計の 95% 区間）----
 // 各ページ・各条件の回を復元抽出し直し、「ページごとの中央値 − スクリプトなしの中央値」を9ページで足す。
 // これを繰り返した分布の 2.5% 点と 97.5% 点を区間とする。乱数の種は固定し、同じ生データからは同じ区間を出す
 let seed = 12345;
@@ -313,7 +313,7 @@ const ratio = (b: string, c: string) => (e: Stats) => e[c] / e[b] - 1;
 // ---- CPU ----
 // 「Tampermonkey 自身 + UserScript」は、それぞれの URL のコードと、そこから呼んだネイティブ関数の時間。
 // コードの解析・コンパイルや GC は (program)・(garbage collector) に入り、どのスクリプトの分か分からないので、
-// それも含めた「プロファイル全体」(アイドルを除くすべて)も出す
+// それも含めた「プロファイル全体」（アイドルを除くすべて）も出す
 const buckets = (r: TrialRow) => r.byBucket as Record<string, number>;
 const cpuTotal = (r: TrialRow) => (buckets(r).tampermonkey || 0) + usSum(r.byBucket);
 const cpuManager = (r: TrialRow) => buckets(r).tampermonkey || 0;
@@ -409,7 +409,7 @@ for (const [th, rows] of [[1, perf1], [4, perf4]] as Array<[number, TrialRow[]]>
 	}
 }
 
-// ---- ブラウザ全体(/proc から読んだプロセスごとの値) ----
+// ---- ブラウザ全体（/proc から読んだプロセスごとの値）----
 const KINDS = ["renderer", "extension", "browser", "gpu", "utility", "other"];
 const procMetric = (field: "cpu_ms" | "uss_kb", scale: number) => (kind?: string) => (row: {procs?: Record<string, ProcBucket> | null}): number => {
 	if (!row.procs || !Object.keys(row.procs).length) return NaN;
@@ -457,7 +457,7 @@ for (const page of PAGES) for (const cond of CONDS) {
 	tmIdle.push(row);
 }
 
-// ---- DOM への重複アクセス(シム) ----
+// ---- DOM への重複アクセス（シム）----
 const dom: DomOut[] = [];
 for (const page of PAGES) for (const cond of ALL_CONDS) {
 	const r = ROWS_OK(traceRows).find(x => x.page === page && x.cond === cond);
@@ -512,7 +512,7 @@ const install = ALL_CONDS.filter(c => c !== "A").map(c => {
 	return {cond: c, cond_name: COND_NAMES[c], installs: scripts.length, requires: requires.size, require_urls: [...requires]};
 });
 
-// ---- 9ページの合計(区間つき) ----
+// ---- 9ページの合計（区間つき）----
 const SUM_CONDS = ["B_own", "C_own", "B_all", "C_eq", "C_default"];
 const totals = {
 	cpu: bootTotals(cpuRows, cpuTotal, SUM_CONDS),
@@ -543,10 +543,10 @@ for (const [metric, t] of Object.entries(totals)) for (const c of SUM_CONDS) {
 	}
 	totalsOut.push(row);
 }
-// DOM(シム)は1回ずつなので区間はない
+// DOM（シム）は1回ずつなので区間はない
 const domSum = (c: string, k: keyof DomOut) => dom.filter(r => r.cond === c).reduce((s, r) => s + (r[k] as number), 0);
 
-// ---- 本数を変えた比較(問題文のページと9ページの合計) ----
+// ---- 本数を変えた比較（問題文のページと9ページの合計）----
 const SWEEP = ([["B_1", "C_1"], ["B_own", "C_own"], ["B_17", "C_17"], ["B_all", "C_eq"]] as Array<[string, string]>).filter(([b]) => cpuRows.some(r => r.cond === b));
 const sweepTask = bootTotals(cpuRows, cpuTotal, SWEEP.flat(), ["task"]);
 const sweepTaskMgr = bootTotals(cpuRows, cpuManager, SWEEP.flat(), ["task"]);
@@ -602,7 +602,7 @@ const withCi = (metric: string, c: string, f: Fmt, unit: string) => {
 	const r = tot(metric, c);
 	return r ? `${f(r.value)} ${unit}(${f(r.ci_low)}〜${f(r.ci_high)})` : "—";
 };
-// 旧スクリプトの値が 0 に近いか負の指標(レイアウトなど)では割合に意味がないので、差を主にし、割合は旧スクリプトの値の
+// 旧スクリプトの値が 0 に近いか負の指標（レイアウトなど）では割合に意味がないので、差を主にし、割合は旧スクリプトの値の
 // 区間が 0 より大きいときだけ添える
 const diffCi = (diff: number, lo: number, hi: number, f: Fmt, unit: string, change: number, oldLow: number) => `${sgn(diff, f)} ${unit}(${sgn(lo, f)}〜${sgn(hi, f)})${oldLow > 0 ? `、${pc(change)}` : ""}`;
 const changeCi = (metric: string, c: string, f: Fmt, unit: string) => {

@@ -90,14 +90,14 @@ function declaresMain(tokens: JavaToken[], type: JavaType, stringShadowed: boole
 }
 
 /**
- * 起動する型の名前を Main に変える。字句だけでは型か変数かを見分けられないので、同じ名前の変数もそろえて変える(意味は変わらない)。
- * ほかの型のメンバー(Map.Entry など)は変えない。自分のメンバー(this.A、A.A)は宣言と合わせて変える。
+ * 起動する型の名前を Main に変える。字句だけでは型か変数かを見分けられないので、同じ名前の変数もそろえて変える（意味は変わらない）。
+ * ほかの型のメンバー（Map.Entry など）は変えない。自分のメンバー（this.A、A.A）は宣言と合わせて変える。
  * Main という名前がすでにあれば重なるので、変換全体を取り消す。
  */
 function addRenameEdits(tokens: JavaToken[], type: JavaType, packageName: string, edits: Edit[]): JavaTransformIssue | null {
 	const name = tokens[type.nameIndex].text;
 	if (name === "Main") return null;
-	// 同じ名前の変数があり、ほかの値のメンバーとしても使っていれば(new A().A など)、どちらを指すか字句では決められない
+	// 同じ名前の変数があり、ほかの値のメンバーとしても使っていれば（new A().A など）、どちらを指すか字句では決められない
 	const declaredAsValue = tokens.some((token, i) => {
 		if (token.text !== name || i === type.nameIndex) return false;
 		const before = tokens[i - 1]?.text ?? "";
@@ -134,20 +134,20 @@ function addRenameEdits(tokens: JavaToken[], type: JavaType, packageName: string
 	return null;
 }
 
-/** a.b.c の c の番号から、修飾した名前の先頭(a)の番号を返す。 */
+/** a.b.c の c の番号から、修飾した名前の先頭（a）の番号を返す。 */
 function qualifiedStart(tokens: JavaToken[], index: number): number {
 	let start = index;
 	while (tokens[start - 1]?.text === "." && JAVA_IDENTIFIER.test(tokens[start - 2]?.text ?? "")) start -= 2;
 	return start;
 }
 
-/** 直前が引数のない注釈の名前(@Inject、@a.B)か。 */
+/** 直前が引数のない注釈の名前（@Inject、@a.B）か。 */
 function afterAnnotationName(tokens: JavaToken[], index: number): boolean {
 	const start = qualifiedStart(tokens, index - 1);
 	return JAVA_IDENTIFIER.test(tokens[index - 1]?.text ?? "") && tokens[start - 1]?.text === "@";
 }
 
-/** 型の本体の直下(メンバーの宣言の位置)にある字句の番号。括弧の中は含まない。 */
+/** 型の本体の直下（メンバーの宣言の位置）にある字句の番号。括弧の中は含まない。 */
 function memberLevel(tokens: JavaToken[], type: JavaType): Set<number> {
 	const indexes = new Set<number>();
 	for (let i = type.open + 1; i < type.close; i++) {

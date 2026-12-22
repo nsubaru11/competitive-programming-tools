@@ -72,7 +72,7 @@ export type FeatureServices = {
 	readonly watchSampleBlocks: (listener: (blocks: readonly SampleBlockRef[]) => void) => Disposer;
 	/** AtCoder 以外の言語の選択欄を、画面や選択が変わるたびに知らせる。 */
 	readonly watchLanguagePicker: (listener: (picker: LanguagePicker) => void) => Disposer;
-	/** 表示中のコンテストの問題の一覧(順番どおり)。対応していないページや、取得できなければ null。 */
+	/** 表示中のコンテストの問題の一覧（順番どおり）。対応していないページや、取得できなければ null。 */
 	readonly contestTasks: () => Promise<readonly ContestTask[] | null>;
 	readonly openSettings: (target?: "easy-test") => void;
 	/** いま保存されている設定。起動した後の変更を、再読み込みせずに使う機能だけが読む。 */

@@ -19,7 +19,7 @@ const load = (dir: string) => readdirSync(join(SCRIPTS, dir))
  * 候補のどれも揃わないときは、機能の改名に気づかずに比べないよう、計測を止める。
  */
 export const LEGACY_TO_FEATURES: Record<string, string[][]> = {
-	// nsubaru さんの旧スクリプト(統合前の最終版)
+	// nsubaru さんの旧スクリプト（統合前の最終版）
 	AtCoderWidenContainer: [["wide-layout"]],
 	AtCoderHighlighter: [["statement-highlight"]],
 	AtCoderMarkdownCopier: [["statement-copy"]],
@@ -52,9 +52,9 @@ export const LEGACY_TO_FEATURES: Record<string, string[][]> = {
 };
 
 /**
- * 本数を変えた比較に使う旧スクリプトの組。8本(旧 nsubaru 版)と25本(旧スクリプト全体)は既存の条件を使う。
- * - 1本: 問題文のページで最も重い ProblemCopier。個々のスクリプトの重さを、本数の効果と分けて見るため
- * - 17本: 問題文のページに当てはまる旧スクリプト。25本との差は、入れてあるだけで動かない8本の分になる
+ * 本数を変えた比較に使う旧スクリプトの組。8本（旧 nsubaru 版）と25本（旧スクリプト全体）は既存の条件を使う。
+ * - 1本：問題文のページで最も重い ProblemCopier。個々のスクリプトの重さを、本数の効果と分けて見るため
+ * - 17本：問題文のページに当てはまる旧スクリプト。25本との差は、入れてあるだけで動かない8本の分になる
  * 対応する機能がない旧スクリプトが含まれていたら、その版ではそのスクリプトを外す。
  */
 export const LEGACY_SUBSETS: Record<number, string[]> = {
@@ -67,7 +67,7 @@ export const LEGACY_SUBSETS: Record<number, string[]> = {
 	],
 };
 
-/** その版の機能の一覧(run.sh が src/features から作る) */
+/** その版の機能の一覧（run.sh が src/features から作る） */
 export function toolkitFeatures(version?: string): string[] {
 	const file = join(toolkitDir(version), "features.json");
 	if (!existsSync(file)) throw new Error(`${file} がありません。run.sh で CP Toolkit を用意してください`);

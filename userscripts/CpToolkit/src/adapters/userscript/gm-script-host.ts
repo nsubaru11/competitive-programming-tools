@@ -2,7 +2,7 @@ import {readMetadataValue} from "@domain/update/version";
 import type {ScriptHost} from "@application/ports/script-host";
 
 /**
- * ヘッダーの項目を読む。配布元(Greasy Fork など)が書き換えたあとの、導入された値になる。
+ * ヘッダーの項目を読む。配布元（Greasy Fork など）が書き換えたあとの、導入された値になる。
  * 管理ツールによって GM_info の項目が違うので、無ければヘッダーの本文から読む。
  */
 function metadataUrl(direct: string | null | undefined, key: string): string | null {

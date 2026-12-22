@@ -83,7 +83,7 @@ export function isOfflineUrl(url: string): boolean {
 		|| url === paiza || url.startsWith(paiza + "/");
 }
 
-// 架空ページで機能が動いたことを確かめる項目。feature は対応表(suites/equivalent.json)の機能 ID。
+// 架空ページで機能が動いたことを確かめる項目。feature は対応表（suites/equivalent.json）の機能 ID。
 interface OfflineCheck {
 	feature: string;
 	selector: string;

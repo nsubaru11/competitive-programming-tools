@@ -30,19 +30,19 @@ export type RunResult = {
 	readonly input: string;
 	readonly exitCode?: string | number;
 	readonly execTime?: number;
-	/** 判定サーバーが測った使用量(KB)。 */
+	/** 判定サーバーが測った使用量（KB）。 */
 	readonly memory?: number;
-	/** Local Runner が測った累積の割り当て量(KB)。ピークの使用量ではない。 */
+	/** Local Runner が測った累積の割り当て量（KB）。ピークの使用量ではない。 */
 	readonly allocatedMemory?: number;
 	readonly output?: string;
 	readonly error?: string;
 	readonly expectedOutput?: string;
-	/** 実行したソースが、エディタのコードより増えた行数(Local Runner の変換)。エラーの行番号からこれを引くとエディタの行になる。 */
+	/** 実行したソースが、エディタのコードより増えた行数（Local Runner の変換）。エラーの行番号からこれを引くとエディタの行になる。 */
 	readonly lineOffset?: number;
 };
 
 /**
- * 許容誤差の欄の文字列を読む。全体が数の表記(1e-6、0.001 など)で、有限の正の数のときだけ値を返し、それ以外は null。
+ * 許容誤差の欄の文字列を読む。全体が数の表記（1e-6、0.001 など）で、有限の正の数のときだけ値を返し、それ以外は null。
  * 先頭だけを数として読むと 10^-6 が 10 になり、誤答を正解にしてしまうため。
  */
 export function parseAllowableError(text: string): number | null {

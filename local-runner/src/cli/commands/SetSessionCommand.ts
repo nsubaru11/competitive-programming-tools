@@ -8,7 +8,7 @@ const BACKSPACES = new Set(["\u0008", "\u007f"]);
 
 /**
  * 端末から1行を、画面に表示せずに読む。貼り付けは1回でまとめて届くことがあるので、届いた文字を順に見る。
- * 中断(Ctrl+C)されたら null を返す。
+ * 中断（Ctrl+C）されたら null を返す。
  */
 function readHiddenLine(prompt: string): Promise<string | null> {
 	const {stdin, stderr} = process;
@@ -50,7 +50,7 @@ function normalizeSession(input: string): string {
 }
 
 /**
- * AtCoder のログイン情報(REVEL_SESSION)を、設定の atcoder.sessionFile へ保存する。
+ * AtCoder のログイン情報（REVEL_SESSION）を、設定の atcoder.sessionFile へ保存する。
  * 値はシェルの履歴に残さないよう、引数では受け取らずに入力させる。
  */
 export class SetSessionCommand implements Command {
@@ -83,7 +83,7 @@ export class SetSessionCommand implements Command {
 			return 1;
 		}
 		fs.mkdirSync(path.dirname(sessionFile), {recursive: true});
-		// ログイン情報なので、ほかの利用者から読めないようにする(Windows では効かない)。
+		// ログイン情報なので、ほかの利用者から読めないようにする（Windows では効かない）。
 		fs.writeFileSync(sessionFile, `${session}\n`, {encoding: "utf8", mode: 0o600});
 		if (process.platform !== "win32") fs.chmodSync(sessionFile, 0o600);
 		console.log(`Saved the session: ${sessionFile}`);

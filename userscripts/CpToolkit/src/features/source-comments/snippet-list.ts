@@ -19,7 +19,7 @@ type ListView = {
 	readonly kind: SnippetKind;
 	/** 開いているサイトのタブ。 */
 	readonly site: string;
-	/** この問題だけの内容を出すタブか(表示中のサイトのとき)。 */
+	/** この問題だけの内容を出すタブか（表示中のサイトのとき）。 */
 	readonly current: boolean;
 	readonly task: string;
 	readonly selection: Selection;
@@ -67,7 +67,7 @@ function sameRow(a: Row, b: Row): boolean {
 	return a.id === b.id && a.heading === b.heading && a.label === b.label && a.used === b.used && a.siteOnly === b.siteOnly;
 }
 
-/** そのサイトで使える内容(専用と共通)を、言語ごとに並べる。 */
+/** そのサイトで使える内容（専用と共通）を、言語ごとに並べる。 */
 export function createSnippetList({translate, onSelect}: ListOptions): SnippetList {
 	const element = h("nav", {className: "snippet-list"});
 

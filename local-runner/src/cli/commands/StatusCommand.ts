@@ -25,7 +25,7 @@ function countSampleCacheEntries(): number {
 
 /**
  * Local Runner サーバーの稼働状況を表示する。auto-start はせず、
- * 停止中ならその旨だけを表示する（終了コード: 稼働中=0 / 停止中=1）。
+ * 停止中ならその旨だけを表示する（終了コード：稼働中=0 / 停止中=1）。
  */
 export class StatusCommand implements Command {
 	readonly name = "status";

@@ -9,7 +9,7 @@ import type {SamplePair, Task} from "../types";
  * 設計方針:
  * - 生 HTML ではなく抽出後のサンプルのみを保存する（1件あたり概ね数 KB）。
  * - サンプルは問題確定後ほぼ不変なので TTL は設けない。
- * - キーは taskScreenName（例: abc463_d）をファイル名に使う。AtCoder の screen name は
+ * - キーは taskScreenName（例：abc463_d）をファイル名に使う。AtCoder の screen name は
  *   英数字とアンダースコアのみだが、安全のため不正文字は "_" に正規化する（sha256 は不要）。
  * - 保存先は ~/.atcoder/cache/samples/。Local Runner サーバー（HTTP デーモン）とは独立した
  *   CLI 側データなので、`stop` でサーバーを止めても削除しない。明示的な `cache clear` で消す。
@@ -22,7 +22,7 @@ type SampleCacheFile = {
 	taskScreenName: string;
 	fetchedAt: number;
 	samples: SamplePair[];
-	/** 問題の実行時間制限(ms)。ページから抽出できなかった場合は undefined。 */
+	/** 問題の実行時間制限（ms）。ページから抽出できなかった場合は undefined。 */
 	timeLimitMs?: number;
 };
 
@@ -72,7 +72,7 @@ export function readCachedSamples(task: Task): CachedTaskData | null {
 	try {
 		const parsed = JSON.parse(fs.readFileSync(file, "utf8")) as SampleCacheFile;
 		if (parsed.version !== CACHE_FORMAT_VERSION) return null;
-		// 壊れたキャッシュ(空、期待出力の無い要素)で提出前の判定を通さないよう、問題ページから取り直す。
+		// 壊れたキャッシュ（空、期待出力の無い要素）で提出前の判定を通さないよう、問題ページから取り直す。
 		if (!isValidSamples(parsed.samples)) return null;
 		return {
 			samples: parsed.samples,
@@ -106,7 +106,7 @@ export function writeCachedSamples(task: Task, samples: SamplePair[], timeLimitM
 	}
 }
 
-/** フォルダにある、キャッシュのファイル名(.json)。 */
+/** フォルダにある、キャッシュのファイル名（.json）。 */
 function jsonNames(dir: string): string[] {
 	return fs.readdirSync(dir).filter(name => name.endsWith(".json"));
 }

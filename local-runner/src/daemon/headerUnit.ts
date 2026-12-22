@@ -6,7 +6,7 @@ import {runCompiler} from "./processRunner";
 /**
  * builtin:gcc-header-unit の実装。
  *
- * `#include <bits/stdc++.h>` を読み終えた結果(header unit)を保存しておき、解答のコンパイルで使い回す。
+ * `#include <bits/stdc++.h>` を読み終えた結果（header unit）を保存しておき、解答のコンパイルで使い回す。
  * 標準ライブラリの中身はマクロやオプションで変わるので、コンパイルの引数の組ごとに別のものを作る。
  */
 

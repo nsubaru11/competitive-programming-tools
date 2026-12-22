@@ -14,7 +14,7 @@ const ATCODER_TASK = /^\/contests\/[^/]+\/tasks\/([^/?#]+)/;
 const CODEFORCES_CONTEST = /^\/(?:group\/[^/]+\/)?(?:contest|gym)\/\d+/;
 const CODEFORCES_PROBLEMSET = /^\/problemset\/problem\/(\d+)\//;
 
-/** 表示中のページが属するコンテストの、各ページの URL(パス)。コンテストの外なら null。 */
+/** 表示中のページが属するコンテストの、各ページの URL（パス）。コンテストの外なら null。 */
 export function contestPagesOf(judgeId: string | undefined, pathname: string): ContestPages | null {
 	if (judgeId === "atcoder") {
 		const contest = ATCODER_CONTEST.exec(pathname)?.[1];

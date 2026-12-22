@@ -8,7 +8,7 @@ import {flatItems, isLiteral, type Rule, type Spec} from "./spec";
 const CAPS = {array: 6, string: 8, rows: 5, grid: 4, cases: 3, value: 10} as const;
 export const ATTEMPTS = 300;
 
-/** シードが同じなら同じ並びになる擬似乱数(mulberry32)。 */
+/** シードが同じなら同じ並びになる擬似乱数（mulberry32）。 */
 export class Random {
 	private state: number;
 
