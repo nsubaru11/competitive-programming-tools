@@ -29,8 +29,8 @@ self.onmessage = async ({data}) => {
 			status: typeof code === "number" && code !== 0 ? "RE" : "OK",
 			exitCode: String(code ?? 0),
 			execTime,
-			output: pyodide.globals.get("__stdout").getvalue(),
-			error: pyodide.globals.get("__stderr").getvalue(),
+			output: pyodide.globals.get("__output"),
+			error: pyodide.globals.get("__error"),
 		});
 	} catch (error) {
 		self.postMessage({type: "result", status: "RE", exitCode: "-1", error: error.message ?? String(error)});

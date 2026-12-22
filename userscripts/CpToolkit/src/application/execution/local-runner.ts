@@ -7,8 +7,8 @@ import {
 	type LocalRunnerTransformResponse,
 	safeJsonParse,
 } from "@cp-tools/shared";
-import type {JudgeLanguage} from "@domain/execution/result";
-import type {HttpClient} from "@application/ports/services";
+import type {JudgeLanguage, RunOptions} from "@domain/execution/result";
+import {type HttpClient, RequestStoppedError} from "@application/ports/services";
 import {orderLocalCompilers} from "./local-languages";
 
 const METADATA_TIMEOUT_MS = 3_000;
@@ -129,9 +129,12 @@ export class LocalRunnerClient {
 		await this.post({mode: "precompile", sourceCode, ...(compilerName !== undefined && {compilerName}), debug: true}, 90_000);
 	}
 
-	/** ソースを実行する。サーバーはコンパイルが終わるのを待ってから実行し、コンパイルエラーも実行の結果として返す。 */
-	run(sourceCode: string, input: string, compilerName?: string): Promise<LocalRunnerRunResponse> {
-		return this.post({mode: "run", sourceCode, ...(compilerName !== undefined && {compilerName}), stdin: input, debug: true}, 90_000);
+	/**
+	 * ソースを実行する。サーバーはコンパイルが終わるのを待ってから実行し、コンパイルエラーも実行の結果として返す。
+	 * 中止されたら通信を切り、RequestStoppedError を投げる。サーバーは切断を見て、解答を止める。
+	 */
+	run(sourceCode: string, input: string, compilerName?: string, onStop?: RunOptions["onStop"]): Promise<LocalRunnerRunResponse> {
+		return this.post({mode: "run", sourceCode, ...(compilerName !== undefined && {compilerName}), stdin: input, debug: true}, 90_000, onStop);
 	}
 
 	private async requireSubmissionApi(): Promise<void> {
@@ -160,7 +163,7 @@ export class LocalRunnerClient {
 	}
 
 	/** 実行はサンプルの数だけ順番に待つことがあるので、既定では時間を制限しない。 */
-	private async post<T>(request: LocalRunnerRequest, timeoutMs?: number): Promise<T> {
+	private async post<T>(request: LocalRunnerRequest, timeoutMs?: number, onStop?: RunOptions["onStop"]): Promise<T> {
 		const url = this.endpoint();
 		if (url === null) throw new LocalRunnerError("The server is not configured.", 0);
 		const lostConnection = request.mode === "transform" || request.mode === "header" ? -1 : 0;
@@ -172,8 +175,10 @@ export class LocalRunnerClient {
 				headers: {"Content-Type": "application/json"},
 				body: JSON.stringify(request),
 				timeoutMs,
+				...(onStop && {onStop}),
 			});
 		} catch (error) {
+			if (error instanceof RequestStoppedError) throw error;
 			if (this.compilers?.url === url) this.compilers = null;
 			if (this.version?.url === url) this.version = null;
 			throw new LocalRunnerError(error instanceof Error ? error.message : String(error), lostConnection);

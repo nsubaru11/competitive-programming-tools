@@ -5,7 +5,7 @@ import type {LocalRunnerClient} from "@application/execution/local-runner";
 import {orderLocalCompilers} from "@application/execution/local-languages";
 import {usesAcl, usesBoost} from "@domain/execution/cpp-libraries";
 import type {CodeRunner, RunnerProvider} from "@application/execution/runner-catalog";
-import type {HttpClient} from "@application/ports/services";
+import {type HttpClient, RequestStoppedError} from "@application/ports/services";
 
 const PAIZA_STATUS_INTERVAL_MS = 1000;
 const PAIZA_MAX_STATUS_CHECKS = 60;
@@ -52,7 +52,6 @@ class PaizaRunner implements CodeRunner {
 			longpoll: "true",
 			longpoll_timeout: "10",
 		}, "POST");
-		if (!id) throw new Error("Invalid PaizaIO response");
 		if (typeof id !== "string" || !id) throw new Error("Invalid PaizaIO run ID");
 		for (let check = 0; status === "running"; check++) {
 			if (check === PAIZA_MAX_STATUS_CHECKS) throw new Error("PaizaIO timed out.");
@@ -145,8 +144,14 @@ class LocalCodeRunner implements CodeRunner {
 		return this.client.precompile(sourceCode, this.compilerName);
 	}
 
-	async run(sourceCode: string, input: string): Promise<RunResult> {
-		const response = await this.client.run(sourceCode, input, this.compilerName);
+	async run(sourceCode: string, input: string, options: RunOptions): Promise<RunResult> {
+		let response: LocalRunnerRunResponse;
+		try {
+			response = await this.client.run(sourceCode, input, this.compilerName, options.onStop);
+		} catch (error) {
+			if (error instanceof RequestStoppedError) return {status: "CANCEL", input};
+			throw error;
+		}
 		if (response.status === "compileError") {
 			return {status: "CE", input, error: response.stderr || "Compilation failed.", ...lineOffsetOf(response)};
 		}

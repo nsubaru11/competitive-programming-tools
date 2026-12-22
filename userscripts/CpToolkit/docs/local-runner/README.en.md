@@ -54,6 +54,7 @@ Easy Test+ works with Local Runner 1.x. Transforming submissions and fetching he
 - `run` waits for the code to finish compiling before running it. On a compile error, respond with `status` `compileError` and the errors in `stderr`.
 - `precompile` is sent about 180 ms after editing pauses. Other CP Toolkit requests are held while it waits for the response, so respond without waiting for the compile. A later `run` of the same code can use the result.
 - `run` also holds other requests while it waits for the compile. Sending the response headers before waiting avoids this.
+- When you stop the tests, Easy Test+ closes the connection without waiting for the `run` response. The server may then stop the run.
 
 The full types are in [local-runner.ts](https://github.com/nsubaru11/competitive-programming-tools/blob/main/shared/src/local-runner.ts).
 

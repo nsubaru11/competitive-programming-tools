@@ -2,7 +2,7 @@
 // @name           CP Toolkit
 // @name:en        CP Toolkit
 // @namespace      https://github.com/nsubaru11
-// @version        3.7.0
+// @version        3.7.1
 // @description    入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
 // @description:en 34 individually configurable features for competitive programming, primarily on AtCoder, including side-by-side samples, verdict notifications and a Tasks dropdown.
 // @description:ja 入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
@@ -3191,6 +3191,13 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		}
 	}
 
+	// CpToolkit/src/application/ports/services.ts
+	class RequestStoppedError extends Error {
+		constructor() {
+			super("Request stopped.");
+		}
+	}
+
 	// CpToolkit/src/adapters/userscript/gm-services.ts
 	class GmClipboard {
 		write(text) {
@@ -3213,9 +3220,10 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	}
 
 	class GmHttpClient {
-		send({url, method = "GET", headers, body, timeoutMs}) {
+		send({url, method = "GET", headers, body, timeoutMs, onStop}) {
+			let unsubscribe;
 			return new Promise((resolve, reject) => {
-				GM_xmlhttpRequest({
+				const request = GM_xmlhttpRequest({
 					url,
 					method,
 					anonymous: true,
@@ -3226,7 +3234,11 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 					onerror: ({error}) => reject(new Error(`Request failed: ${url}${error ? ` (${error})` : ""}`)),
 					ontimeout: () => reject(new Error(`Request timed out: ${url}`)),
 				});
-			});
+				unsubscribe = onStop?.(() => {
+					reject(new RequestStoppedError());
+					request.abort();
+				});
+			}).finally(() => unsubscribe?.());
 		}
 	}
 
@@ -8286,10 +8298,11 @@ ${page_button_places_default}`;
 			);
 		}
 
-		run(sourceCode, input, compilerName) {
+		run(sourceCode, input, compilerName, onStop) {
 			return this.post(
 				{mode: "run", sourceCode, ...(compilerName !== undefined && {compilerName}), stdin: input, debug: true},
 				90000,
+				onStop,
 			);
 		}
 
@@ -8329,7 +8342,7 @@ ${page_button_places_default}`;
 			this.warnedVersion = "";
 		}
 
-		async post(request, timeoutMs) {
+		async post(request, timeoutMs, onStop) {
 			const url = this.endpoint();
 			if (url === null) throw new LocalRunnerError("The server is not configured.", 0);
 			const lostConnection = request.mode === "transform" || request.mode === "header" ? -1 : 0;
@@ -8341,8 +8354,10 @@ ${page_button_places_default}`;
 					headers: {"Content-Type": "application/json"},
 					body: JSON.stringify(request),
 					timeoutMs,
+					...(onStop && {onStop}),
 				});
 			} catch (error) {
+				if (error instanceof RequestStoppedError) throw error;
 				if (this.compilers?.url === url) this.compilers = null;
 				if (this.version?.url === url) this.version = null;
 				throw new LocalRunnerError(error instanceof Error ? error.message : String(error), lostConnection);
@@ -11666,7 +11681,6 @@ ${reason}`
 				},
 				"POST",
 			);
-			if (!id) throw new Error("Invalid PaizaIO response");
 			if (typeof id !== "string" || !id) throw new Error("Invalid PaizaIO run ID");
 			for (let check = 0; status === "running"; check++) {
 				if (check === PAIZA_MAX_STATUS_CHECKS) throw new Error("PaizaIO timed out.");
@@ -11771,8 +11785,14 @@ ${reason}`
 			return this.client.precompile(sourceCode, this.compilerName);
 		}
 
-		async run(sourceCode, input) {
-			const response = await this.client.run(sourceCode, input, this.compilerName);
+		async run(sourceCode, input, options) {
+			let response;
+			try {
+				response = await this.client.run(sourceCode, input, this.compilerName, options.onStop);
+			} catch (error) {
+				if (error instanceof RequestStoppedError) return {status: "CANCEL", input};
+				throw error;
+			}
 			if (response.status === "compileError") {
 				return {
 					status: "CE",
@@ -12190,8 +12210,8 @@ self.onmessage = async ({data}) => {
 			status: typeof code === "number" && code !== 0 ? "RE" : "OK",
 			exitCode: String(code ?? 0),
 			execTime,
-			output: pyodide.globals.get("__stdout").getvalue(),
-			error: pyodide.globals.get("__stderr").getvalue(),
+			output: pyodide.globals.get("__output"),
+			error: pyodide.globals.get("__error"),
 		});
 	} catch (error) {
 		self.postMessage({type: "result", status: "RE", exitCode: "-1", error: error.message ?? String(error)});
@@ -12343,48 +12363,64 @@ self.onmessage = async ({data}) => {
 
 	// CpToolkit/src/adapters/runners/pyodide.ts
 	var SETUP_CODE = `
-import contextlib, gc, io, os, platform, sys
+import contextlib, gc, os, platform, sys
 
-__STDIN_PATH = "/tmp/stdin"
-os.remove("/dev/stdin")
-os.symlink(__STDIN_PATH, "/dev/stdin")
+for __name in ("stdin", "stdout", "stderr"):
+  os.remove(f"/dev/{__name}")
+  os.symlink(f"/tmp/{__name}", f"/dev/{__name}")
+
+def __connect(path, flags, target):
+  descriptor = os.open(path, flags)
+  if descriptor != target:
+    os.dup2(descriptor, target)
+    os.close(descriptor)
 
 @contextlib.contextmanager
-def __redirect_stdin(text):
-  # 前の実行の open(0) は fd 0 を閉じる。実行の途中で閉じられないように先に回収して、つなぎ直す
+def __redirect(text):
+  # 前の実行の open(0) などは、回収されるときに fd を閉じる。実行の途中で閉じられないように先に回収して、つなぎ直す
   gc.collect()
-  with open(__STDIN_PATH, "wb") as file:
+  with open("/tmp/stdin", "wb") as file:
     file.write(text.encode())
-  descriptor = os.open(__STDIN_PATH, os.O_RDONLY)
-  if descriptor != 0:
-    os.dup2(descriptor, 0)
-    os.close(descriptor)
-  previous = sys.stdin
+  __connect("/tmp/stdin", os.O_RDONLY, 0)
+  for path, target in (("/tmp/stdout", 1), ("/tmp/stderr", 2)):
+    __connect(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_APPEND, target)
+  previous = sys.stdin, sys.stdout, sys.stderr
   sys.stdin = open(0, encoding="utf-8", closefd=False)
+  sys.stdout = stdout = open(1, "w", encoding="utf-8", closefd=False)
+  sys.stderr = stderr = open(2, "w", buffering=1, encoding="utf-8", errors="backslashreplace", closefd=False)
   try:
-    yield sys.stdin
+    yield
   finally:
-    sys.stdin = previous
+    # 提出が sys.stdout を包み直すと、書き残しは包んだ側にある。閉じられていて flush できない分は飛ばす
+    for stream in (sys.stdout, stdout, sys.stderr, stderr):
+      with contextlib.suppress(Exception):
+        stream.flush()
+    sys.stdin, sys.stdout, sys.stderr = previous
+
+def __read(path):
+  with open(path, encoding="utf-8", errors="replace", newline="") as file:
+    return file.read()
 
 # 提出のソースは書き換えずにコンパイルし、実行ごとに新しいモジュールの名前空間で動かす。
 # 関数の本体へ埋め込むと、from __future__ や複数行の文字列の中身が変わってしまう。
 # __code は Python 側で初期化する。JS の null は Pyodide 0.28 から None ではなく jsnull になる
 def __run(source):
-  global __stdout, __stderr, __code
+  global __output, __error, __code
   __code = None
   namespace = {"__name__": "__main__", "__builtins__": __builtins__}
-  with __redirect_stdin(__stdin):
-    with contextlib.redirect_stdout(io.StringIO()) as __stdout:
-      with contextlib.redirect_stderr(io.StringIO()) as __stderr:
-        try:
-          exec(compile(source, "Main.py", "exec", dont_inherit=True), namespace)
-        except SystemExit as e:
-          # python コマンドと同じく、数値でない値は標準エラーに出して、終了コードを 1 にする
-          if isinstance(e.code, int):
-            __code = int(e.code)
-          elif e.code is not None:
-            print(e.code, file=sys.stderr)
-            __code = 1
+  with __redirect(__stdin):
+    try:
+      exec(compile(source, "Main.py", "exec", dont_inherit=True), namespace)
+    except SystemExit as e:
+      # python コマンドと同じく、数値でない値は標準エラーに出して、終了コードを 1 にする
+      if isinstance(e.code, int):
+        __code = int(e.code)
+      elif e.code is not None:
+        print(e.code, file=sys.stderr)
+        __code = 1
+  # 提出が閉じ忘れた open(1, "w") の書き残しを、読む前に出させる
+  namespace.clear()
+  __output, __error = __read("/tmp/stdout"), __read("/tmp/stderr")
 `;
 
 	class PyodideRunnerProvider {

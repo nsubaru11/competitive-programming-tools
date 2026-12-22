@@ -54,6 +54,7 @@ Easy Test+ の実行は Local Runner 1.x でも使えます。提出補助の変
 - `run` は、そのソースのコンパイルが終わるのを待ってから実行します。コンパイルエラーなら、`status` を `compileError`、`stderr` をエラーの内容にして返してください。
 - Easy Test+ は最後の編集から約180 ms 後に `precompile` を送ります。応答を待つ間は CP Toolkit のほかの要求も止まるので、コンパイルを待たずに返してください。同じソースの `run` が来たら、その結果を使えます。
 - `run` もコンパイルを待つ間に、ほかの要求を止めます。待つ前に応答のヘッダーだけを先に返すと、止めずに済みます。
+- テストを中止すると、Easy Test+ は `run` の応答を待たずに接続を切ります。サーバーは、切断されたら実行を止めて構いません。
 
 詳しい型は [local-runner.ts](https://github.com/nsubaru11/competitive-programming-tools/blob/main/shared/src/local-runner.ts) にあります。
 

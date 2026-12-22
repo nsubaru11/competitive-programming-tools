@@ -1,10 +1,11 @@
-import type {
-	Clipboard,
-	HttpClient,
-	HttpRequest,
-	HttpResponse,
-	Notification,
-	Notifier,
+import {
+	type Clipboard,
+	type HttpClient,
+	type HttpRequest,
+	type HttpResponse,
+	type Notification,
+	type Notifier,
+	RequestStoppedError,
 } from "@application/ports/services";
 
 export class GmClipboard implements Clipboard {
@@ -31,9 +32,10 @@ export class GmNotifier implements Notifier {
 
 /** ページの CORS や Local Network Access の制限を受けない通信。Cookie は送らない。 */
 export class GmHttpClient implements HttpClient {
-	send({url, method = "GET", headers, body, timeoutMs}: HttpRequest): Promise<HttpResponse> {
-		return new Promise((resolve, reject) => {
-			GM_xmlhttpRequest({
+	send({url, method = "GET", headers, body, timeoutMs, onStop}: HttpRequest): Promise<HttpResponse> {
+		let unsubscribe: (() => void) | undefined;
+		return new Promise<HttpResponse>((resolve, reject) => {
+			const request = GM_xmlhttpRequest({
 				url,
 				method,
 				anonymous: true,
@@ -45,6 +47,10 @@ export class GmHttpClient implements HttpClient {
 				onerror: ({error}) => reject(new Error(`Request failed: ${url}${error ? ` (${error})` : ""}`)),
 				ontimeout: () => reject(new Error(`Request timed out: ${url}`)),
 			});
-		});
+			unsubscribe = onStop?.(() => {
+				reject(new RequestStoppedError());
+				request.abort();
+			});
+		}).finally(() => unsubscribe?.());
 	}
 }

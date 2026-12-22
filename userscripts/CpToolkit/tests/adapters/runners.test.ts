@@ -10,6 +10,7 @@ import {LocalRunnerProvider, PaizaRunnerProvider} from "@adapters/runners/simple
 import {WandboxRunnerProvider} from "@adapters/runners/wandbox";
 import {LocalRunnerClient} from "@application/execution/local-runner";
 import type {JudgeSite} from "@application/ports/judge-site";
+import {type HttpClient, RequestStoppedError} from "@application/ports/services";
 import {FakeHttpClient, MemoryStore} from "../support/fakes";
 
 const noHttp = new FakeHttpClient(() => ({status: 500, text: ""}));
@@ -383,6 +384,33 @@ describe("実行環境", () => {
 		}), () => "http://localhost:8080");
 		const [runner] = await new LocalRunnerProvider(client).runnersFor(java);
 		expect(await runner!.run("code", "", {})).toMatchObject({status: "CE", lineOffset: -1});
+	});
+
+	test("中止したら Local Runner との通信を切って CANCEL を返し、言語の一覧は覚えたままにする", async () => {
+		const listeners = new Set<() => void>();
+		const modes: string[] = [];
+		const http: HttpClient = {
+			send({body, onStop}) {
+				const {mode} = JSON.parse(body!) as {mode: string};
+				modes.push(mode);
+				if (mode === "list") {
+					return Promise.resolve({status: 200, text: JSON.stringify([{language: "Java", compilerName: "java24", label: "Java 24"}])});
+				}
+				return new Promise((_, reject) => void onStop?.(() => reject(new RequestStoppedError())));
+			},
+		};
+		const client = new LocalRunnerClient(http, () => "http://localhost:8080");
+		const [runner] = await new LocalRunnerProvider(client).runnersFor(java);
+		const pending = runner!.run("code", "in", {
+			onStop: (listener) => {
+				listeners.add(listener);
+				return () => listeners.delete(listener);
+			},
+		});
+		for (const listener of listeners) listener();
+		expect(await pending).toEqual({status: "CANCEL", input: "in"});
+		await client.list();
+		expect(modes).toEqual(["list", "run"]);
 	});
 
 	test("Local Runner を使わない設定なら候補にしない", async () => {
