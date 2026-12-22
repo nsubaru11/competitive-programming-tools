@@ -39,7 +39,7 @@ AtCoder にログインし、参加中のコンテストのページを開いて
     - バーチャル参加中は、参加の開始で0に戻り、自分の経過時間に合わせて増えます。
     - 終わったコンテストでは、最終の人数を表示します。参加していないコンテストでも表示します。
 
-<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderRivalACNotifier/docs/meter.png" alt="問題名の上のメーター" width="420"><br><sub>レートが 1200±200 の908人のうち、479人が AC したときのメーター。半数を超えたので橙になっています。</sub></p>
+<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderRivalACNotifier/docs/meter.png" alt="問題名の上のメーター" width="520"><br><sub>レートが 1200±200 の908人のうち、479人が AC したときのメーター。半数を超えたので橙になっています。</sub></p>
 
 最初は、自分のレートの ±100 の人が対象です。自分のレートが 1200 なら、コンテスト前のレートが 1100〜1300 の人を数えます。お気に入りに登録しているかどうかは関係しません。
 
@@ -57,7 +57,9 @@ AtCoder にログインし、参加中のコンテストのページを開いて
 - **デスクトップ通知**は、コンテストのページを操作していないときに出ます。押すと問題を開きます。複数の AC をまとめた通知では、問題の一覧を開きます。
 - **4件以上の AC** が重なったときは、画面内の通知を1つにまとめ、問題ごとに全員を並べます。
 
-<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderRivalACNotifier/docs/notifications.png" alt="画面内の通知" width="380"><br><sub>上から順に、お気に入りの人の AC、レートの近い人の 1/4、半数、3/4 の AC、4件以上をまとめた通知。名前は見本です。</sub></p>
+<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderRivalACNotifier/docs/notifications.png" alt="画面内の通知" width="380"><br><sub>上から順に、お気に入りの人の AC、レートの近い人の 1/4、半数、3/4 の AC、4件以上をまとめた通知。名前と時間は見本です。</sub></p>
+
+<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderRivalACNotifier/docs/colors.png" alt="コンテストごとの、問題の記号の色" width="520"><br><sub>問題の記号の色。</sub></p>
 
 複数のタブを開いていても、同じ AC の通知は1回だけです。操作中のタブと、画面に出ているタブを優先します。
 
