@@ -386,11 +386,11 @@ a {
 	outline-offset: 1px;
 }
 
-/* 左下に出す。右下にはサイトの時計がある */
+/* 右上の、サイトのヘッダーとコンテストのタブの下に出す */
 .toasts {
 	position: fixed;
 	z-index: 2147483000;
-	inset: auto auto 20px 20px;
+	inset: 120px 20px auto auto;
 	display: grid;
 	gap: 8px;
 }

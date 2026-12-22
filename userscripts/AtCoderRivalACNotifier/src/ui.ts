@@ -79,7 +79,7 @@ function getToastList(): HTMLElement {
 	return toastList;
 }
 
-/** 画面の左下に通知を出す。クリックするか時間が経つと消える。カーソルを乗せている間は消えない。 */
+/** 画面の右上に通知を出す。クリックするか時間が経つと消える。カーソルを乗せている間は消えない。 */
 export function showToast({title, detail, href, lines, tone}: Toast): void {
 	const heading = href === undefined ? title : h("a", {href, target: "_blank", rel: "noopener", textContent: title});
 	const toast = h(
