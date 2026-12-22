@@ -149,7 +149,7 @@ async function restoreCompiledEntry(programId: string): Promise<CompileEntry | n
 	}
 }
 
-export async function runCodeInIsolatedJvm(entry: CompileEntry, standardInput: string): Promise<LocalRunnerRunResponse> {
+export async function runCodeInIsolatedJvm(entry: CompileEntry, standardInput: string, signal?: AbortSignal): Promise<LocalRunnerRunResponse> {
 	const result = await runCommand(
 		// 常駐 JVM と同じスタックと最適化で動かし、実行経路によって結果が変わらないようにする。
 		[JAVA_PATH, `-Xss${config.RUNNER_CONFIG.runStackBytes}`, "-cp", entry.classDir, entry.mainClass],
@@ -159,6 +159,7 @@ export async function runCodeInIsolatedJvm(entry: CompileEntry, standardInput: s
 			stdin: standardInput,
 			timeoutMs: config.RUNNER_CONFIG.runTimeoutMs,
 			outputLimitBytes: config.RUNNER_CONFIG.outputLimitBytes,
+			...(signal && {signal}),
 		},
 	);
 	return {

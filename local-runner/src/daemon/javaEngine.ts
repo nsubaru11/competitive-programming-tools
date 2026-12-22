@@ -62,17 +62,17 @@ export function hasJavaProgram(programId: string): boolean {
 }
 
 /** コンパイル済みの Java のプログラムを実行する。programId が Java のものでなければ null を返す。 */
-export async function runJavaProgram(programId: string, stdin: string, receivedAt: number): Promise<LocalRunnerRunResponse | null> {
-	return compiler.withCompiledProgram(programId, (entry) => runJavaEntry(entry, stdin, receivedAt));
+export async function runJavaProgram(programId: string, stdin: string, receivedAt: number, signal?: AbortSignal): Promise<LocalRunnerRunResponse | null> {
+	return compiler.withCompiledProgram(programId, (entry) => runJavaEntry(entry, stdin, receivedAt, signal));
 }
 
-async function runJavaEntry(entry: CompileEntry, stdin: string, receivedAt: number): Promise<LocalRunnerRunResponse> {
+async function runJavaEntry(entry: CompileEntry, stdin: string, receivedAt: number, signal?: AbortSignal): Promise<LocalRunnerRunResponse> {
 	if (entry.status === "error") return compileErrorResponse(entry.error || "", "java", receivedAt);
 
 	if (entry.requiresIsolatedProcess) {
 		logging.logInfo("[Run] Falling back to isolated JVM mode due to FileDescriptor/System.exit/Runtime.halt usage.");
 		const startedAt = Date.now();
-		const result = await compiler.runCodeInIsolatedJvm(entry, stdin);
+		const result = await compiler.runCodeInIsolatedJvm(entry, stdin, signal);
 		logging.logInfo(formatter.formatRunSummary(result, startedAt - receivedAt, Date.now() - receivedAt, "isolated", "java"));
 		return result;
 	}
@@ -80,7 +80,7 @@ async function runJavaEntry(entry: CompileEntry, stdin: string, receivedAt: numb
 	// 実行が始まる前に失敗したときは、失敗するまで待った時間を Wait にする
 	let waitTime: number | null = null;
 	try {
-		const result = await dispatcher.queueDispatcherRun(entry, stdin);
+		const result = await dispatcher.queueDispatcherRun(entry, stdin, {signal});
 		waitTime = (result.startedAt ?? receivedAt) - receivedAt;
 		if (result.timedOut) {
 			const response = notRunResponse("timeLimitExceeded", 124, result.error || "", config.RUNNER_CONFIG.runTimeoutMs);
@@ -108,6 +108,7 @@ async function runJavaEntry(entry: CompileEntry, stdin: string, receivedAt: numb
 		logger(formatter.formatRunSummary(response, waitTime, totalTime, "daemon", "java"));
 		return response;
 	} catch (error) {
+		if (error instanceof CanceledError) throw error;
 		// 応答に載せるのは Error の message だけにする。ほかの値は、中身を文字列にして返さない。
 		const message = error instanceof Error ? error.message : "Unknown error.";
 		logging.logError(`[Run] Internal error: ${message}`);

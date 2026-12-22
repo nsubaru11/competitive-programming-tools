@@ -7,6 +7,7 @@ import {serverSettingsDigest} from "../settings/settings";
 import {latestVersion} from "../update/check";
 import {VERSION} from "../version";
 import * as color from "../utils/color";
+import {CanceledError} from "../utils/interruption";
 import * as logging from "../utils/logging";
 import * as compiler from "./compiler";
 import * as dispatcher from "./dispatcher";
@@ -46,6 +47,15 @@ type RunnerRequest = {
 function sendHeadersEarly(res: http.ServerResponse): void {
 	res.writeHead(200, {"Content-Type": "application/json"});
 	res.write("\n");
+}
+
+/** 応答を返す前に接続が切れたら中断される signal。待つ人のいない解答が動き続け、次の実行を待たせないようにする。 */
+function disconnectSignal(res: http.ServerResponse): AbortSignal {
+	const controller = new AbortController();
+	res.once("close", () => {
+		if (!res.writableEnded) controller.abort();
+	});
+	return controller.signal;
 }
 
 function statusResponse(): RunnerStatusInfo {
@@ -177,11 +187,11 @@ export function createRunnerServer(requestShutdown: () => void, isReady = () => 
 			} else if (request.mode === "run" && typeof request.sourceCode === "string") {
 				const language = requireLanguage(request.compilerName);
 				sendHeadersEarly(res);
-				response = await runSource(language, request.sourceCode, request.stdin ?? "", request.debug !== false, receivedAt);
+				response = await runSource(language, request.sourceCode, request.stdin ?? "", request.debug !== false, receivedAt, disconnectSignal(res));
 			} else if (request.mode === "run" && typeof request.programId === "string") {
 				// programId だけの実行は、プログラムから言語が決まる。
 				sendHeadersEarly(res);
-				response = await runProgram(request.programId, request.stdin ?? "", receivedAt) ?? missingProgramResponse(request.programId);
+				response = await runProgram(request.programId, request.stdin ?? "", receivedAt, disconnectSignal(res)) ?? missingProgramResponse(request.programId);
 			} else if (request.mode === "status") {
 				response = statusResponse();
 			} else if (request.mode === "shutdown") {
@@ -199,6 +209,10 @@ export function createRunnerServer(requestShutdown: () => void, isReady = () => 
 			if (!res.headersSent) res.writeHead(200, {"Content-Type": "application/json"});
 			res.end(JSON.stringify(response));
 		} catch (error) {
+			if (error instanceof CanceledError && res.destroyed) {
+				logging.logInfo(`[Run] Status=CANCELED Total=${Date.now() - receivedAt}ms`);
+				return;
+			}
 			// 応答に載せるのは Error の message だけにする。ほかの値は、中身を文字列にして返さない。
 			const message = error instanceof Error ? error.message : "Unknown error.";
 			if (res.headersSent) {

@@ -7,7 +7,7 @@ import {stripAnsi} from "../utils/color";
 import {CommandEngine, type CommandLanguage, expandArguments} from "./commandEngine";
 import {canRewriteDebugFlag, DEBUG_FLAG_FAMILIES, locateDebugFlag, rewriteDebugFlag} from "@cp-tools/shared";
 import {CanceledError, PreparationTimeoutError} from "../utils/interruption";
-import {ensureLauncher, findOnPath} from "./processRunner";
+import {ensureLauncher, findOnPath, runMeasured} from "./processRunner";
 
 describe("expandArguments", () => {
 	const values = {command: "/usr/bin/g++", source: "Main.cpp", output: "/work/program", dir: "/work"};
@@ -447,6 +447,59 @@ esac
 			expect(engine.size).toBe(0);
 			expect((await prepare()).status).toBe("success");
 		}
+	});
+
+	test.each([["起動プログラムを使う", true], ["起動プログラムが無い", false]])("中断した実行は、解答が起動した子プロセスも止め、作業フォルダを残さない(%s)", async (_name, useLauncher) => {
+		const marker = path.join(dir, `survived-${useLauncher}`);
+		const engine = createEngine(useLauncher ? {} : {launcher: null});
+		const source = `import subprocess, time\nsubprocess.Popen(["/bin/sh", "-c", "sleep 1; touch '${marker}'"])\ntime.sleep(8)\n`;
+		const prepared = await engine.prepare(pythonLanguage, source, true);
+		if (prepared.status !== "success") throw new Error(prepared.diagnostics);
+		const controller = new AbortController();
+		const running = engine.run(prepared.programId, "", controller.signal).catch((error: unknown) => error);
+		await Bun.sleep(400);
+		const aborted = Date.now();
+		controller.abort();
+		expect(await running).toBeInstanceOf(CanceledError);
+		expect(Date.now() - aborted).toBeLessThan(500);
+		await Bun.sleep(1000);
+		expect(fs.existsSync(marker)).toBe(false);
+		expect(fs.readdirSync(path.join(dir, "programs")).filter((name) => name.startsWith("run-"))).toEqual([]);
+	});
+
+	test("実行の順番待ちの間に中断されたら、解答を起動しない", async () => {
+		const marker = path.join(dir, "started");
+		const engine = createEngine({maxParallelRuns: 1});
+		const sources = ["import time\ntime.sleep(0.4)\n", `open("${marker}", "w").close()\n`];
+		const [slow, waiting] = await Promise.all(sources.map(async (source) => {
+			const prepared = await engine.prepare(pythonLanguage, source, true);
+			if (prepared.status !== "success") throw new Error(prepared.diagnostics);
+			return prepared.programId;
+		}));
+		const controller = new AbortController();
+		const first = engine.run(slow!, "");
+		const second = engine.run(waiting!, "", controller.signal).catch((error: unknown) => error);
+		await Bun.sleep(100);
+		controller.abort();
+		expect(await second).toBeInstanceOf(CanceledError);
+		expect((await first)?.exitCode).toBe(0);
+		expect(fs.existsSync(marker)).toBe(false);
+	});
+
+	test("起動の途中のどの時点で中断しても、解答を残さない", async () => {
+		const started = Date.now();
+		const outcomes = await Promise.all(Array.from({length: 24}, async (_, index) => {
+			const controller = new AbortController();
+			const running = runMeasured(["/bin/sh", "-c", "sleep 4 & wait"], {
+				timeoutMs: 10_000, outputLimitBytes: 1000, stackBytes: 0, launcher, reportFile: path.join(dir, `early-${index}.report`), signal: controller.signal,
+			}).catch((error: unknown) => error);
+			await Bun.sleep(index / 3);
+			controller.abort();
+			return running;
+		}));
+		expect(outcomes.every((outcome) => outcome instanceof CanceledError)).toBe(true);
+		expect(Date.now() - started).toBeLessThan(2000);
+		expect(fs.readdirSync(dir).filter((name) => name.endsWith(".report"))).toEqual([]);
 	});
 
 	test("実行を始めた時刻を返す。前の実行を待った時間は含まない", async () => {

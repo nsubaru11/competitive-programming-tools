@@ -386,7 +386,7 @@
 			<td>run</td>
 			<td>programId またはソース、stdin</td>
 			<td>ID ならコンパイル済みプログラムを起動します。ソースなら準備の完了を待ちます。stdout・stderr・exitCode・time・メモリ・出力切り詰めフラグを返します。結果は
-				success、runtimeError、timeLimitExceeded、compileError などです。期限切れ ID は badRequest です。
+				success、runtimeError、timeLimitExceeded、compileError などです。期限切れ ID は badRequest です。応答の前に接続が切れたら、実行を止めます。
 			</td>
 		</tr>
 		<tr>

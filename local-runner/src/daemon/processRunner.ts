@@ -71,7 +71,13 @@ type SpawnResult = Omit<ProcessOutcome, "timedOut"> & {killed: boolean; canceled
 /** Linux では別のプロセスグループで起動し、g++ が起動した cc1plus なども一緒に止める。 */
 const USE_PROCESS_GROUP = process.platform !== "win32";
 
-async function spawnAndCollect(cmd: string[], options: ProcessOptions, killAfterMs: number): Promise<SpawnResult> {
+async function spawnAndCollect(
+	cmd: string[],
+	options: ProcessOptions,
+	killAfterMs: number,
+	/** 中断されたときに送るシグナル。 */
+	cancelSignal: "SIGKILL" | "SIGTERM" = "SIGKILL",
+): Promise<SpawnResult> {
 	const started = performance.now();
 	const proc = Bun.spawn({
 		cmd,
@@ -82,10 +88,10 @@ async function spawnAndCollect(cmd: string[], options: ProcessOptions, killAfter
 		stderr: "pipe",
 		detached: USE_PROCESS_GROUP,
 	});
-	const stop = (): void => {
+	const stop = (signal: "SIGKILL" | "SIGTERM"): void => {
 		try {
-			if (USE_PROCESS_GROUP) process.kill(-proc.pid, "SIGKILL");
-			else proc.kill("SIGKILL");
+			if (USE_PROCESS_GROUP) process.kill(-proc.pid, signal);
+			else proc.kill(signal);
 		} catch {
 			// もう終わっている
 		}
@@ -94,11 +100,11 @@ async function spawnAndCollect(cmd: string[], options: ProcessOptions, killAfter
 	let canceled = false;
 	const timer = setTimeout(() => {
 		killed = true;
-		stop();
+		stop("SIGKILL");
 	}, killAfterMs);
 	const cancel = (): void => {
 		canceled = true;
-		stop();
+		stop(cancelSignal);
 	};
 	if (options.signal?.aborted) cancel();
 	options.signal?.addEventListener("abort", cancel, {once: true});
@@ -161,15 +167,17 @@ function hasPrlimit(): boolean {
 	return prlimitAvailable;
 }
 
-/** 解答を実行し、時間とメモリを測る。スタックの上限を上げ、制限時間を過ぎたら止める。 */
+/** 解答を実行し、時間とメモリを測る。スタックの上限を上げ、制限時間を過ぎたら止める。中断されたら CanceledError を投げる。 */
 export async function runMeasured(cmd: string[], options: MeasuredOptions): Promise<ProcessOutcome> {
 	if (options.launcher === null) {
 		const wrapped = hasPrlimit() ? ["prlimit", `--stack=${options.stackBytes}`, ...cmd] : cmd;
 		return runCommand(wrapped, options);
 	}
 	const launcherCommand = [options.launcher, options.reportFile, String(options.stackBytes), String(options.timeoutMs), ...cmd];
-	const {killed, canceled: _canceled, ...result} = await spawnAndCollect(launcherCommand, options, options.timeoutMs + LAUNCHER_GRACE_MS);
+	// 解答は別のプロセスグループにいるので、中断は起動プログラムに伝え、解答が起動した子プロセスごと止めてもらう
+	const {killed, canceled, ...result} = await spawnAndCollect(launcherCommand, options, options.timeoutMs + LAUNCHER_GRACE_MS, "SIGTERM");
 	const report = readReport(options.reportFile);
+	if (canceled) throw new CanceledError();
 	if (report === null) {
 		if (killed) return {...result, exitCode: -1, signal: "SIGKILL", timedOut: true, timeMs: options.timeoutMs};
 		throw new Error(`The launcher did not report a result (exit code ${result.exitCode}). ${result.stderr.trim()}`);

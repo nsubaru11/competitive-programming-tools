@@ -110,6 +110,32 @@ describe("PreparationQueue", () => {
 		expect(fake.calls).toEqual(["cpp:a", "java:j", "cpp:b"]);
 	});
 
+	test("待つのをやめた要求はすぐに終わり、コンパイルは続けて結果を次に使う", async () => {
+		const fake = controllablePrepare();
+		const queue = new PreparationQueue(fake.prepare, 10);
+		const controller = new AbortController();
+		const abandoned = queue.wait("cpp", "a", OPTIONS, controller.signal).catch((error: unknown) => error);
+		await flush();
+		controller.abort();
+		expect(await abandoned).toBeInstanceOf(CanceledError);
+		expect(fake.canceled).toEqual([]);
+		await fake.release("a");
+		expect((await queue.wait("cpp", "a", OPTIONS)).programId).toBe("id-a");
+		expect(fake.calls).toEqual(["cpp:a"]);
+	});
+
+	test("待つのをやめた要求しか無いコンパイルは、新しいソースが届いたら中断する", async () => {
+		const fake = controllablePrepare();
+		const queue = new PreparationQueue(fake.prepare, 10);
+		const controller = new AbortController();
+		const abandoned = queue.wait("cpp", "a", OPTIONS, controller.signal).catch((error: unknown) => error);
+		await flush();
+		controller.abort();
+		await abandoned;
+		queue.schedule("cpp", "b", OPTIONS);
+		expect(fake.canceled).toEqual(["a"]);
+	});
+
 	test("中断したソースの実行が届いたら、コンパイルし直す", async () => {
 		const fake = controllablePrepare();
 		const queue = new PreparationQueue(fake.prepare, 10);

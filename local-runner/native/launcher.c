@@ -20,6 +20,7 @@
 
 static pid_t child = -1;
 static volatile sig_atomic_t timed_out = 0;
+static volatile sig_atomic_t terminated = 0;
 
 static void kill_child_group(void) {
 	if (child > 0) kill(-child, SIGKILL);
@@ -33,6 +34,7 @@ static void on_alarm(int signal_number) {
 
 static void on_terminate(int signal_number) {
 	(void) signal_number;
+	terminated = 1;
 	kill_child_group();
 }
 
@@ -48,6 +50,12 @@ int main(int argc, char **argv) {
 	const char *report_path = argv[1];
 	const long long stack_bytes = atoll(argv[2]);
 	const long timeout_ms = atol(argv[3]);
+
+	// 起動の途中で止めるよう頼まれても解答を残さないよう、fork の前に備える。
+	struct sigaction on_terminate_action = {0};
+	on_terminate_action.sa_handler = on_terminate;
+	sigaction(SIGTERM, &on_terminate_action, NULL);
+	sigaction(SIGINT, &on_terminate_action, NULL);
 
 	struct timespec started;
 	clock_gettime(CLOCK_MONOTONIC, &started);
@@ -69,14 +77,12 @@ int main(int argc, char **argv) {
 		_exit(127);
 	}
 	setpgid(child, child);
+	// child に値が入る前に届いたシグナルでは、まだ止められていない。
+	if (terminated) kill_child_group();
 
 	struct sigaction on_alarm_action = {0};
 	on_alarm_action.sa_handler = on_alarm;
 	sigaction(SIGALRM, &on_alarm_action, NULL);
-	struct sigaction on_terminate_action = {0};
-	on_terminate_action.sa_handler = on_terminate;
-	sigaction(SIGTERM, &on_terminate_action, NULL);
-	sigaction(SIGINT, &on_terminate_action, NULL);
 	if (timeout_ms > 0) {
 		const struct itimerval timer = {{0, 0}, {timeout_ms / 1000, (timeout_ms % 1000) * 1000}};
 		setitimer(ITIMER_REAL, &timer, NULL);

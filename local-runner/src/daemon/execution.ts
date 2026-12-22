@@ -45,7 +45,7 @@ export function setLanguages(
 }
 
 /** コマンドで動かす言語の実行環境を受け取る。 */
-export function setCommandEngine(engine: CommandEngine): void {
+export function setCommandEngine(engine: CommandEngine | null): void {
 	commandEngine = engine;
 }
 
@@ -133,9 +133,9 @@ async function prepareCommandCode(
  * コマンドで動かす言語のプログラムを実行する。programId がその言語のものでなければ null を返す。
  * receivedAt は、サーバーが実行の要求を受け取った時刻。
  */
-async function runCommandProgram(programId: string, stdin: string, receivedAt: number): Promise<LocalRunnerRunResponse | null> {
+async function runCommandProgram(programId: string, stdin: string, receivedAt: number, signal?: AbortSignal): Promise<LocalRunnerRunResponse | null> {
 	if (commandEngine === null) return null;
-	const outcome = await commandEngine.run(programId, stdin);
+	const outcome = await commandEngine.run(programId, stdin, signal);
 	if (outcome === null) return null;
 	const response = toRunResponse(outcome);
 	const logger = response.status === "success" ? logging.logInfo : logging.logWarn;
@@ -172,8 +172,8 @@ function reportTimeout(sourceCode: string): (error: unknown) => LocalRunnerTrans
 	};
 }
 
-function waitForPreparation(language: RunnerLanguage, sourceCode: string, options: PrepareOptions): Promise<LocalRunnerPrepareResponse> {
-	return preparations.wait(language.name, sourceCode, options).catch(reportTimeout(sourceCode));
+function waitForPreparation(language: RunnerLanguage, sourceCode: string, options: PrepareOptions, signal?: AbortSignal): Promise<LocalRunnerPrepareResponse> {
+	return preparations.wait(language.name, sourceCode, options, signal).catch(reportTimeout(sourceCode));
 }
 
 /** 提出用に変換する。コンパイルはしない。 */
@@ -212,7 +212,7 @@ export async function prepareSource(language: RunnerLanguage, sourceCode: string
 
 /**
  * ソースを実行する。そのソースのコンパイルが終わるのを待ち、コンパイルエラーなら実行の応答として返す。
- * 事前コンパイルの結果があれば、それを使う。
+ * 事前コンパイルの結果があれば、それを使う。signal が中断されたら、CanceledError を投げる。
  */
 export async function runSource(
 	language: RunnerLanguage,
@@ -220,25 +220,26 @@ export async function runSource(
 	stdin: string,
 	debug: boolean,
 	receivedAt: number,
+	signal?: AbortSignal,
 ): Promise<LocalRunnerRunResponse> {
 	const options = {...RUN_PREPARE_OPTIONS, debug};
 	// コンパイルの結果が追い出されていたら、作り直して1回だけやり直す
 	for (let attempt = 0; attempt < 2; attempt++) {
-		const prepared = await waitForPreparation(language, sourceCode, options);
+		const prepared = await waitForPreparation(language, sourceCode, options, signal);
 		// コンパイルエラーも、診断を出したソースが元より増えた行数を返す。
 		// Java の変換の前に javac が見つけたエラーは元のソースのままなので、変換の行数は 0 になる
 		const lineOffset = prepared.lineOffset ? {lineOffset: prepared.lineOffset} : {};
 		if (prepared.status !== "success" || !prepared.programId) {
 			return {...compileErrorResponse(prepared.diagnostics, language.name, receivedAt), ...lineOffset};
 		}
-		const response = await runProgram(prepared.programId, stdin, receivedAt);
+		const response = await runProgram(prepared.programId, stdin, receivedAt, signal);
 		if (response) return {...response, ...lineOffset};
 		preparations.forget(language.name, sourceCode, options);
 	}
 	return missingProgramResponse("(recompiled program)");
 }
 
-/** コンパイル済みのプログラムを実行する。プログラムが見つからなければ null を返す。 */
-export async function runProgram(programId: string, stdin: string, receivedAt: number): Promise<LocalRunnerRunResponse | null> {
-	return await runCommandProgram(programId, stdin, receivedAt) ?? runJavaProgram(programId, stdin, receivedAt);
+/** コンパイル済みのプログラムを実行する。プログラムが見つからなければ null を返す。signal が中断されたら、実行を止めて CanceledError を投げる。 */
+export async function runProgram(programId: string, stdin: string, receivedAt: number, signal?: AbortSignal): Promise<LocalRunnerRunResponse | null> {
+	return await runCommandProgram(programId, stdin, receivedAt, signal) ?? runJavaProgram(programId, stdin, receivedAt, signal);
 }

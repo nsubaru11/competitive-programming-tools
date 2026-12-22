@@ -1,5 +1,5 @@
 import type {LocalRunnerPrepareResponse} from "@cp-tools/shared";
-import {CanceledError} from "../utils/interruption";
+import {CanceledError, untilAborted} from "../utils/interruption";
 import {md5} from "../utils/hash";
 
 /** コンパイルの条件。同じソースでも、条件が違えば別のものとして扱う。 */
@@ -54,12 +54,15 @@ export class PreparationQueue {
 		this.obtain(language, sourceCode, options);
 	}
 
-	/** コンパイルの結果を待つ。待っている間は、このソースのコンパイルを中断しない。 */
-	async wait(language: string, sourceCode: string, options: PrepareOptions): Promise<LocalRunnerPrepareResponse> {
+	/**
+	 * コンパイルの結果を待つ。待っている間は、このソースのコンパイルを中断しない。
+	 * signal が中断されたら待つのをやめて CanceledError を投げる。コンパイルは、結果を次に使えるように続ける。
+	 */
+	async wait(language: string, sourceCode: string, options: PrepareOptions, signal?: AbortSignal): Promise<LocalRunnerPrepareResponse> {
 		const job = this.obtain(language, sourceCode, options);
 		job.waiters++;
 		try {
-			return await job.result;
+			return await untilAborted(job.result, signal);
 		} finally {
 			job.waiters--;
 		}

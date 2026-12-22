@@ -188,11 +188,14 @@ export class CommandEngine {
 		return this.programs.has(programId) && isProgramId(programId) && fs.existsSync(path.join(this.options.rootDir, programId, COMPILED_MARKER));
 	}
 
-	/** コンパイル済みのプログラムを実行する。programId を知らないか、作業フォルダが消えていれば null を返す。 */
-	async run(programId: string, stdin: string): Promise<RunOutcome | null> {
+	/**
+	 * コンパイル済みのプログラムを実行する。programId を知らないか、作業フォルダが消えていれば null を返す。
+	 * signal が中断されたら、順番待ちをやめるか実行を止めて、CanceledError を投げる。
+	 */
+	async run(programId: string, stdin: string, signal?: AbortSignal): Promise<RunOutcome | null> {
 		return this.programs.use(programId, async (program) => {
 			if (program.result.status !== "success") return null;
-			const outcome = await this.slots.run(() => this.execute(program, stdin));
+			const outcome = await this.slots.run(() => this.execute(program, stdin, signal), signal);
 			return {...outcome, language: program.language.name};
 		});
 	}
@@ -293,7 +296,7 @@ export class CommandEngine {
 		}
 	}
 
-	private async execute(program: Program, stdin: string): Promise<ProcessOutcome & {startedAt: number}> {
+	private async execute(program: Program, stdin: string, signal?: AbortSignal): Promise<ProcessOutcome & {startedAt: number}> {
 		const {language, dir} = program;
 		// run の相対パスはケース専用の作業場所を起点にする。ビルド時に生成した補助ファイルも引き継ぐ。
 		const work = await fs.promises.mkdtemp(path.join(this.options.rootDir, "run-"));
@@ -309,6 +312,7 @@ export class CommandEngine {
 				template = await program.runTemplate;
 			}
 			const args = expandArguments(template, this.placeholders(language, work));
+			if (signal?.aborted) throw new CanceledError();
 			const startedAt = Date.now();
 			const outcome = await runMeasured(args, {
 				cwd: work,
@@ -318,6 +322,7 @@ export class CommandEngine {
 				stackBytes: language.stackBytes,
 				launcher: this.options.launcher,
 				reportFile: work + ".report",
+				...(signal && {signal}),
 			});
 			return {...outcome, stderr: hideDirectory(outcome.stderr, work), startedAt};
 		} finally {
