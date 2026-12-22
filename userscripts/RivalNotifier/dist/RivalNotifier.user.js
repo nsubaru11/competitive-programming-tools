@@ -2,7 +2,7 @@
 // @name        AtCoder Rival Notifier
 // @namespace   https://github.com/nsubaru11
 // @version     1.0.0
-// @description AtCoder のお気に入りの人が問題を AC すると通知します。コンテスト中とバーチャル参加に対応し、バーチャル参加では指定したレートの相手も作れます。
+// @description AtCoder のお気に入りの人が問題を AC すると通知します。コンテスト中とバーチャル参加に対応し、指定したレートの相手も作れます。
 // @author      nsubaru
 // @license     0BSD
 // @homepageURL https://github.com/nsubaru11/competitive-programming-tools/tree/main/userscripts/RivalNotifier
@@ -267,33 +267,40 @@
 	}
 
 	// RivalNotifier/src/standings.ts
-	function sliceStandings(raw, {names, peerRange}) {
+	function sliceStandings(raw, {names, peers: selection}) {
 		const AC_STATUS = 1;
 		const NANOSECONDS_PER_MS = 1e6;
-		const MIN_COMPETITIONS = 10;
+		const MAX_PEERS = 1000;
+		const hasSubmitted = (row) => Object.keys(row.TaskResults).length > 0;
 		const toParticipant = (row) => {
-			const results = Object.entries(row.TaskResults);
-			const solved = results.flatMap(([id, {Status, Elapsed, Penalty}]) => {
+			const solved = Object.entries(row.TaskResults).flatMap(([id, {Status, Elapsed, Penalty}]) => {
 				return Status === AC_STATUS ? [[id, {elapsedMs: Elapsed / NANOSECONDS_PER_MS, penalty: Penalty}]] : [];
 			});
-			return {name: row.UserScreenName, submitted: results.length > 0, solved: Object.fromEntries(solved)};
+			return {name: row.UserScreenName, submitted: hasSubmitted(row), solved: Object.fromEntries(solved)};
 		};
-		const wanted = new Set(names);
 		const rows = raw.StandingsData.filter((row) => !row.IsTeam);
-		const peers =
-			peerRange === null
-				? []
-				: rows
-						.filter(
-							(row) => row.OldRating > 0 && Math.abs(row.OldRating - peerRange.rating) <= peerRange.gap,
-						)
-						.filter(
-							(row) => row.Competitions >= MIN_COMPETITIONS && Object.keys(row.TaskResults).length > 0,
-						);
+		const pick = (chosen) => {
+			const wanted = new Set(chosen);
+			return rows.filter((row) => wanted.has(row.UserScreenName));
+		};
+		const pickPeers = () => {
+			if (!selection) return [];
+			if (selection.by === "name") return pick(selection.names);
+			const {by, range} = selection;
+			const ratingOf = (row) => (by === "currentRating" ? row.Rating : row.OldRating);
+			const near = rows
+				.filter((row) => ratingOf(row) > 0 && Math.abs(ratingOf(row) - range.rating) <= range.gap)
+				.filter((row) => by === "currentRating" || hasSubmitted(row))
+				.sort((a, b) => ratingOf(a) - ratingOf(b));
+			const step = Math.max(near.length / MAX_PEERS, 1);
+			return near.filter((_, index) => Math.floor(index / step) !== Math.floor((index - 1) / step));
+		};
+		const people = pick(names);
 		return {
 			tasks: raw.TaskInfo.map((task) => ({id: task.TaskScreenName, label: task.Assignment, name: task.TaskName})),
-			people: rows.filter((row) => wanted.has(row.UserScreenName)).map(toParticipant),
-			peers: peers.map(toParticipant),
+			people: people.map(toParticipant),
+			peers: pickPeers().map(toParticipant),
+			ongoing: people.some((row) => Number(row.Additional?.["standings.virtualElapsed"] ?? -1) >= 0),
 		};
 	}
 
@@ -622,10 +629,10 @@ input[aria-invalid="true"] {
 			h("header", {}, h("h2", {id: TITLE_ID, textContent: "AtCoder Rival Notifier の設定"}), close),
 			h("h3", {textContent: "通知する相手"}),
 			createPeople(people),
-			h("h3", {textContent: "指定したレートの相手（バーチャル参加だけ）"}),
+			h("h3", {textContent: "指定したレートの相手"}),
 			h("p", {
 				textContent:
-					"コンテスト前のレートがこの範囲の参加者の、半数が AC した時刻に通知します。レートが空欄なら作りません。",
+					"コンテスト前のレートがこの範囲の人の、半数が AC した時刻に通知します。レートが空欄なら作りません。",
 			}),
 			...createNumberFields(rating),
 			h("h3", {textContent: "通知する場面"}),
@@ -644,12 +651,16 @@ input[aria-invalid="true"] {
 	var HEURISTIC_PATTERN = /^ahc\d|heuristic/;
 	var MIN_INTERVAL_MS = 80000;
 	var MAX_INTERVAL_MS = 1e5;
+	var OPENING_MS = 1e4;
+	var MIN_SECOND_READ_MS = 55000;
+	var MAX_SECOND_READ_MS = 70000;
+	var OPENING_LIMIT_MS = 30000;
 	var MAX_BACKOFF_MS = 10 * 60 * 1000;
 	var FINAL_READ_DELAY_MS = 30000;
 	var LIVE_GRACE_MS = 5 * 60 * 1000;
 	var LEASE_MS = 5000;
 	var INITIAL_STATE = {nextReadAt: 0, seen: [], timeline: null, finished: false};
-	var sessions = new Records("sessions:1", 2 * DAY_MS);
+	var sessions = new Records("sessions:2", 2 * DAY_MS);
 	var leases = new Records("leases", DAY_MS);
 
 	function findSession(contestId, period, now, virtualStartMs) {
@@ -682,8 +693,13 @@ input[aria-invalid="true"] {
 		return a?.rating === b?.rating && a?.gap === b?.gap;
 	}
 
-	function randomInterval() {
-		return MIN_INTERVAL_MS + Math.random() * (MAX_INTERVAL_MS - MIN_INTERVAL_MS);
+	function selectPeers(kind, range, chosen) {
+		if (chosen) return {by: "name", names: chosen};
+		return {by: kind === "live" ? "currentRating" : "formerRating", range};
+	}
+
+	function randomBetween(min, max) {
+		return min + Math.random() * (max - min);
 	}
 
 	class RivalWatcher {
@@ -695,7 +711,7 @@ input[aria-invalid="true"] {
 		constructor(options) {
 			this.options = options;
 			const {kind, startMs} = options.session;
-			this.firstReadAt = kind === "live" ? startMs + randomInterval() : startMs;
+			this.firstReadAt = kind === "live" ? startMs + randomBetween(0, OPENING_MS) : startMs;
 		}
 
 		tick(now, {focused, visible}) {
@@ -737,38 +753,61 @@ input[aria-invalid="true"] {
 			onSolved(fresh);
 		}
 
+		isOpening(now) {
+			const {kind, startMs} = this.options.session;
+			return kind === "live" && now < startMs + OPENING_LIMIT_MS;
+		}
+
 		async update(now, settings) {
 			const {session, favorites} = this.options;
 			const names = favorites();
-			const peerRange = session.kind === "virtual" ? peerRangeOf(settings) : null;
+			const peerRange = peerRangeOf(settings);
 			if (names.length === 0 && !peerRange) return;
 			this.reading = true;
-			this.save(now, {nextReadAt: now + randomInterval()});
+			const opening = this.isOpening(now);
+			this.save(now, {
+				nextReadAt: opening
+					? session.startMs + randomBetween(MIN_SECOND_READ_MS, MAX_SECOND_READ_MS)
+					: now + randomBetween(MIN_INTERVAL_MS, MAX_INTERVAL_MS),
+			});
 			try {
-				if (session.kind === "live") await this.readOfficial(names, null, now);
+				if (session.kind === "live") await this.readOfficial(names, peerRange, now);
 				else await this.readBoth(names, peerRange, now);
 				this.failures = 0;
 				if (session.kind === "live" && now >= session.endMs + FINAL_READ_DELAY_MS)
 					this.save(now, {finished: true});
 			} catch (error) {
+				console.warn("[AtCoder Rival Notifier]", error);
+				if (opening) return;
 				this.failures++;
 				this.save(now, {nextReadAt: now + Math.min(MIN_INTERVAL_MS * 2 ** this.failures, MAX_BACKOFF_MS)});
-				console.warn("[AtCoder Rival Notifier]", error);
 			} finally {
 				this.reading = false;
 			}
 		}
 
 		async readOfficial(names, peerRange, now) {
-			const {session, read, onPeerUnavailable} = this.options;
-			const {tasks, people, peers} = await read(session.contestId, "official", {names, peerRange});
+			const {
+				session: {kind, contestId},
+				read,
+				onPeerUnavailable,
+			} = this.options;
+			const stored = this.state().timeline;
+			const live = kind === "live";
+			const chosen = live && stored && isSameRange(stored.peerRange, peerRange) ? stored.peerNames : null;
+			const {tasks, people, peers} = await read(contestId, "official", {
+				names,
+				peers: peerRange && selectPeers(kind, peerRange, chosen),
+			});
 			const peer = peerRange && createPeer(peerRange.rating, peers, tasks);
-			if (peerRange && !peer) onPeerUnavailable(peerRange);
+			if (peerRange && !peer && !chosen) onPeerUnavailable(peerRange);
 			const timeline = {
 				tasks,
 				official: people,
-				virtual: this.state().timeline?.virtual ?? [],
+				virtual: stored?.virtual ?? [],
+				virtualPending: !live,
 				peer,
+				peerNames: live ? (chosen ?? peers.map(({name}) => name)) : [],
 				names,
 				peerRange,
 			};
@@ -784,11 +823,12 @@ input[aria-invalid="true"] {
 				isSameRange(stored.peerRange, peerRange) &&
 				names.every((name) => stored.names.includes(name));
 			const timeline = reusable ? stored : await this.readOfficial(names, peerRange, now);
+			if (!timeline.virtualPending) return;
 			const entered = new Set(timeline.official.filter(({submitted}) => submitted).map(({name}) => name));
 			const others = names.filter((name) => !entered.has(name));
 			if (others.length === 0) return;
-			const {people} = await read(session.contestId, "virtual", {names: others, peerRange: null});
-			this.save(now, {timeline: {...timeline, virtual: people}});
+			const {people, ongoing} = await read(session.contestId, "virtual", {names: others, peers: null});
+			this.save(now, {timeline: {...timeline, virtual: people, virtualPending: ongoing}});
 		}
 	}
 

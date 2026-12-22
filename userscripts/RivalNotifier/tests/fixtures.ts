@@ -17,16 +17,26 @@ export function participant(name: string, minutes: readonly (number | null)[], s
 	return {name, submitted, solved: Object.fromEntries(solved)};
 }
 
-type RowOptions = {readonly rating?: number; readonly competitions?: number; readonly team?: boolean; readonly penalty?: number};
+type RowOptions = {
+	/** コンテスト前のレート。 */
+	readonly rating?: number;
+	/** いまのレート。 */
+	readonly currentRating?: number;
+	readonly team?: boolean;
+	readonly penalty?: number;
+	/** バーチャル参加中の経過時間（ナノ秒）。 */
+	readonly virtualElapsed?: number;
+};
 
 /** サイトの順位表の1行。minutes は participant と同じ。 */
 export function rawRow(name: string, minutes: readonly (number | null)[], options: RowOptions = {}): RawStandings["StandingsData"][number] {
-	const {rating = 1200, competitions = 20, team = false, penalty = 0} = options;
+	const {rating = 1200, currentRating = rating, team = false, penalty = 0, virtualElapsed = -1} = options;
 	return {
 		UserScreenName: name,
+		Rating: currentRating,
 		OldRating: rating,
-		Competitions: competitions,
 		IsTeam: team,
+		Additional: {"standings.virtualElapsed": virtualElapsed},
 		TaskResults: Object.fromEntries(minutes.map((minute, index) => [TASKS[index]?.id, {
 			Status: minute === null ? 10 : 1,
 			Elapsed: (minute ?? 0) * MINUTE_MS * 1_000_000,

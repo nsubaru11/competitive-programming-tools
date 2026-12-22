@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, spyOn, test} from "bun:test";
 import {solveKey} from "../src/rivals";
-import type {Board, Participant, PeerRange, StandingsQuery, StandingsSlice} from "../src/standings";
+import type {Board, Participant, PeerRange, PeerSelection, StandingsQuery, StandingsSlice} from "../src/standings";
 import type {Settings} from "../src/storage";
 import {type Attention, findSession, holdLease, RivalWatcher, type Session} from "../src/watcher";
 import {MINUTE_MS, participant, TASKS} from "./fixtures";
@@ -12,6 +12,9 @@ const VIRTUAL: Session = {...LIVE, id: `abc350@${START}`, kind: "virtual"};
 const FOCUSED: Attention = {focused: true, visible: true};
 const HIDDEN: Attention = {focused: false, visible: false};
 const INTERVAL_MS = 90_000;
+/** コンテストの開始から、最初と2回目に順位表を読むまでの時間。 */
+const FIRST_READ_MS = 5000;
+const SECOND_READ_MS = 62_500;
 
 type Boards = Partial<Record<Board, readonly Participant[]>> & {peers?: readonly Participant[]};
 
@@ -22,7 +25,9 @@ function createScene(session: Session, boards: Boards, initial: Partial<Settings
 		settings: {...DEFAULTS, ...initial},
 		favorites: ["alice", "bob"] as readonly string[],
 		failing: false,
-		reads: [] as Array<{board: Board; names: readonly string[]; peerRange: PeerRange | null}>,
+		/** お気に入りの人が、いまバーチャル参加をしている。 */
+		ongoing: false,
+		reads: [] as Array<{board: Board; names: readonly string[]; peers: PeerSelection | null}>,
 		announced: [] as string[][],
 		unavailable: [] as PeerRange[],
 		openTab(tab: string) {
@@ -30,7 +35,9 @@ function createScene(session: Session, boards: Boards, initial: Partial<Settings
 				scene.reads.push({board, ...query});
 				if (scene.failing) throw new Error("HTTP 503");
 				const people = (scene.boards[board] ?? []).filter(({name}) => query.names.includes(name));
-				return {tasks: TASKS, people, peers: query.peerRange === null ? [] : scene.boards.peers ?? []};
+				const {peers: selection} = query;
+				const peers = (scene.boards.peers ?? []).filter(({name}) => selection?.by !== "name" || selection.names.includes(name));
+				return {tasks: TASKS, people, peers: selection ? peers : [], ongoing: board === "virtual" && scene.ongoing};
 			};
 			const watcher = new RivalWatcher({
 				session,
@@ -60,32 +67,68 @@ beforeEach(() => {
 });
 
 describe("コンテスト中", () => {
-	test("開始の直後は読まず、新しい AC だけを1回ずつ知らせる", async () => {
-		const scene = createScene(LIVE, {official: [participant("alice", [1])]});
+	test("開始の直後と約1分後に読み、その後は間隔を空けて、新しい AC だけを1回ずつ知らせる", async () => {
+		const scene = createScene(LIVE, {});
 		const tick = scene.openTab("tab");
-		await tick(1000);
+		await tick(FIRST_READ_MS - 1000);
 		expect(scene.reads).toHaveLength(0);
+		await tick(FIRST_READ_MS);
+		expect(scene.reads).toEqual([{board: "official", names: ["alice", "bob"], peers: null}]);
 
-		await tick(INTERVAL_MS);
-		await tick(INTERVAL_MS + 1000);
+		scene.boards = {official: [participant("alice", [1])]};
+		await tick(SECOND_READ_MS - 1000);
+		expect(scene.reads).toHaveLength(1);
+		await tick(SECOND_READ_MS);
+		await tick(SECOND_READ_MS + 1000);
 		expect(scene.announced).toEqual([["alice/abc350_a"]]);
 
 		scene.boards = {official: [participant("alice", [1, 2]), participant("bob", [2])]};
-		await tick(2 * INTERVAL_MS - 1000);
-		expect(scene.reads).toHaveLength(1);
-		await tick(2 * INTERVAL_MS);
-		await tick(2 * INTERVAL_MS + 1000);
-		expect(scene.reads).toEqual([
-			{board: "official", names: ["alice", "bob"], peerRange: null},
-			{board: "official", names: ["alice", "bob"], peerRange: null},
-		]);
+		await tick(SECOND_READ_MS + INTERVAL_MS - 1000);
+		expect(scene.reads).toHaveLength(2);
+		await tick(SECOND_READ_MS + INTERVAL_MS);
+		await tick(SECOND_READ_MS + INTERVAL_MS + 1000);
 		expect(scene.announced.slice(1)).toEqual([["alice/abc350_b", "bob/abc350_a"]]);
 	});
 
-	test("レートの相手は作らない", async () => {
-		const scene = createScene(LIVE, {}, {peerRating: 1200});
-		await scene.openTab("tab")(INTERVAL_MS);
-		expect(scene.reads).toEqual([{board: "official", names: ["alice", "bob"], peerRange: null}]);
+	test("開始の直後に読めなくても、2回目の時刻に読む", async () => {
+		const scene = createScene(LIVE, {});
+		const tick = scene.openTab("tab");
+		scene.failing = true;
+		await tick(FIRST_READ_MS);
+		await tick(SECOND_READ_MS - 1000);
+		expect(scene.reads).toHaveLength(1);
+		await tick(SECOND_READ_MS);
+		expect(scene.reads).toHaveLength(2);
+	});
+
+	test("レートの相手は、最初に選んだ登録者の半数が AC したら知らせる", async () => {
+		const registered = (solved: number): readonly Participant[] => {
+			return Array.from({length: 10}, (_, index) => participant(`user${index}`, index < solved ? [1] : []));
+		};
+		const late = Array.from({length: 10}, (_, index) => participant(`late${index}`, []));
+		const scene = createScene(LIVE, {peers: registered(0)}, {peerRating: 1200});
+		scene.favorites = [];
+		const tick = scene.openTab("tab");
+		await tick(FIRST_READ_MS);
+		scene.boards = {peers: [...registered(4), ...late]};
+		await tick(SECOND_READ_MS);
+		await tick(SECOND_READ_MS + 1000);
+		expect(scene.announced).toEqual([]);
+
+		scene.boards = {peers: [...registered(5), ...late]};
+		await tick(SECOND_READ_MS + INTERVAL_MS);
+		await tick(SECOND_READ_MS + INTERVAL_MS + 1000);
+		expect(scene.announced).toEqual([["レート 1200 の相手/abc350_a"]]);
+		expect(scene.reads.map(({peers}) => peers?.by)).toEqual(["currentRating", "name", "name"]);
+	});
+
+	test("レートの相手を作れないことは、何度読んでも1回だけ知らせる", async () => {
+		const scene = createScene(LIVE, {}, {peerRating: 3900});
+		const tick = scene.openTab("tab");
+		await tick(FIRST_READ_MS);
+		await tick(SECOND_READ_MS);
+		expect(scene.reads).toHaveLength(2);
+		expect(scene.unavailable).toEqual([{rating: 3900, gap: 100}]);
 	});
 
 	test("OFF にした人の AC は、ON に戻したときに知らせる", async () => {
@@ -150,7 +193,7 @@ describe("バーチャル参加中", () => {
 		expect(scene.announced).toEqual([["alice/abc350_a"], ["alice/abc350_b"]]);
 	});
 
-	test("両方に参加した人は本番を使い、本番は1回、バーチャルは残りの人だけを繰り返し読む", async () => {
+	test("両方に参加した人は本番を使い、順位表は1回ずつ読む", async () => {
 		const scene = createScene(VIRTUAL, {official: [participant("alice", [5])], virtual: [participant("alice", [1]), participant("bob", [2])]});
 		const tick = scene.openTab("tab");
 		await tick(0);
@@ -158,10 +201,25 @@ describe("バーチャル参加中", () => {
 		await tick(5 * MINUTE_MS);
 		expect(scene.announced).toEqual([["bob/abc350_a"], ["alice/abc350_a"]]);
 		expect(scene.reads).toEqual([
-			{board: "official", names: ["alice", "bob"], peerRange: null},
-			{board: "virtual", names: ["bob"], peerRange: null},
-			{board: "virtual", names: ["bob"], peerRange: null},
+			{board: "official", names: ["alice", "bob"], peers: null},
+			{board: "virtual", names: ["bob"], peers: null},
 		]);
+	});
+
+	test("いまバーチャル参加をしている人がいる間は、バーチャルの順位表を読み直す", async () => {
+		const scene = createScene(VIRTUAL, {});
+		scene.ongoing = true;
+		const tick = scene.openTab("tab");
+		await tick(0);
+		scene.boards = {virtual: [participant("bob", [1])]};
+		await tick(INTERVAL_MS);
+		await tick(INTERVAL_MS + 1000);
+		expect(scene.announced).toEqual([["bob/abc350_a"]]);
+
+		scene.ongoing = false;
+		await tick(2 * INTERVAL_MS);
+		await tick(3 * INTERVAL_MS);
+		expect(scene.reads.map(({board}) => board)).toEqual(["official", "virtual", "virtual", "virtual"]);
 	});
 
 	test("全員が本番に参加していれば、バーチャルの順位表は読まない", async () => {
@@ -199,7 +257,10 @@ describe("バーチャル参加中", () => {
 		scene.boards = {peers};
 		await tick(INTERVAL_MS);
 		await tick(4 * MINUTE_MS);
-		expect(scene.reads.map(({peerRange}) => peerRange?.gap)).toEqual([100, 300]);
+		expect(scene.reads.map(({peers: selection}) => selection)).toEqual([
+			{by: "formerRating", range: {rating: 1200, gap: 100}},
+			{by: "formerRating", range: {rating: 1200, gap: 300}},
+		]);
 		expect(scene.announced).toEqual([["レート 1200 の相手/abc350_a"]]);
 	});
 
