@@ -24,7 +24,7 @@ Easy Test+ の実行先を変更する場合は、[開発メモ](../userscripts/
 
 ## 方針
 
-- パッケージマネージャは Bun。配布物は CI と同じ版（`package.json` の `packageManager`）でビルドします。版が違うと出力が変わり、CI の配布物の検査が失敗します。CI の workflow は `bun-version` を省き、`setup-bun` が `packageManager` を読むので、版を上げるときは `packageManager` だけを変えます。`bun run check:docs` は、固定版と一致するリテラル以外の `bun-version` と、別ファイルを参照する `bun-version-file` をエラーにします。
+- パッケージマネージャは Bun です。配布物は CI と同じバージョン（`package.json` の `packageManager`）でビルドします。バージョンが違うと出力が変わり、CI の配布物の検査が失敗します。CI の workflow は `bun-version` を省き、`setup-bun` が `packageManager` を読むので、バージョンを上げるときは `packageManager` だけを変えます。`bun run check:docs` は、固定版と一致するリテラル以外の `bun-version` と、別ファイルを参照する `bun-version-file` をエラーにします。
 - `@ts-nocheck` と `@ts-ignore` は使いません。
 - 型を消すだけで JS にならない構文（引数プロパティ、`enum`、`namespace`）は使いません。`tsconfig.base.json` の `erasableSyntaxOnly` で検査します。
 - 共通の設定は `tsconfig.base.json` に置きます。
@@ -46,18 +46,18 @@ Easy Test+ の実行先を変更する場合は、[開発メモ](../userscripts/
 
 import は間を空けずに、次の順に並べます。同じ組の中は、モジュールの指定の名前順です。
 
-1. Bun と Node.js の標準モジュール（`bun:test`、`node:fs` など）。Node.js のものは `node:` を付けます。
+1. Bun と Node.js の標準モジュール（`bun:test`、`node:fs` など。Node.js のものは `node:` を付けます）
 2. パッケージ（`@cp-tools/shared`、`turndown` など）
-3. CP Toolkit の層の別名。`@catalog`、`@data`、`@domain`、`@application`、`@adapters`、`@features`、`@ui`、`@app` の順です。
+3. CP Toolkit の層の別名（`@catalog`、`@data`、`@domain`、`@application`、`@adapters`、`@features`、`@ui`、`@app` の順）
 4. 上のフォルダ（`../`）
 5. 同じフォルダと下のフォルダ（`./`）
 
 ### ファイル名
 
-| 場所                                  | 書き方                                                               |
-|---------------------------------------|----------------------------------------------------------------------|
-| `local-runner/src/`                   | キャメルケース（`runResponse.ts`）。コマンドのクラスはパスカルケース |
-| `userscripts/`、`shared/`、`scripts/` | ケバブケース（`runner-order.ts`）                                    |
+| 場所                                  | 書き方                                                                             |
+|---------------------------------------|------------------------------------------------------------------------------------|
+| `local-runner/src/`                   | キャメルケース（`runResponse.ts`）です。コマンドのクラスはパスカルケースにします。 |
+| `userscripts/`、`shared/`、`scripts/` | ケバブケース（`runner-order.ts`）                                                  |
 
 ### Java
 
@@ -102,13 +102,13 @@ bun run quality
 
 追加のパッケージなしで次の指標を測り、`scripts/quality-baseline.json` の値と比べます。配布物は今ある `dist` を測るので、コードを変えた後は先にビルドします。
 
-| 指標                                          | 悪化とする条件                                                                         |
-|-----------------------------------------------|----------------------------------------------------------------------------------------|
-| UserScript と Local Runner の行の網羅率       | 1ポイントを超える低下。OS で実行できるテストが違うので、基準値と同じ OS でだけ比べます |
-| UserScript のランダムな順のテスト（5回）      | 基準値にないテストの失敗                                                               |
-| shared と Local Runner の厳しい型検査のエラー | 件数の増加                                                                             |
-| 配布物の大きさ                                | 5% を超える増加                                                                        |
-| 依存の脆弱性                                  | 件数の増加                                                                             |
+| 指標                                          | 悪化とする条件                                                                               |
+|-----------------------------------------------|----------------------------------------------------------------------------------------------|
+| UserScript と Local Runner の行の網羅率       | 1ポイントを超える低下です。OS で実行できるテストが違うので、基準値と同じ OS でだけ比べます。 |
+| UserScript のランダムな順のテスト（5回）      | 基準値にないテストの失敗                                                                     |
+| shared と Local Runner の厳しい型検査のエラー | 件数の増加                                                                                   |
+| 配布物の大きさ                                | 5% を超える増加                                                                              |
+| 依存の脆弱性                                  | 件数の増加                                                                                   |
 
 `--check` を付けると、悪化があれば失敗します。計測できない指標があれば、`--check` の有無にかかわらず失敗します。意図した変化は `--update` で基準値にし、理由が分かるコミットに含めます。
 

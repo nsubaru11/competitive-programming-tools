@@ -7678,7 +7678,7 @@ ${page_button_places_default}`;
 		"submissionShortcuts.memory": "メモリ",
 		"submissionShortcuts.byTime": "実行時間順のボタンを出す",
 		"submissionShortcuts.byLength": "コード長順のボタンを出す",
-		"submissionShortcuts.byCreated": "提出時間順のボタンを出す",
+		"submissionShortcuts.byCreated": "提出日時順のボタンを出す",
 		"submissionShortcuts.byMemory": "メモリ順のボタンを出す",
 		"resultNotifier.title": "提出結果の通知",
 		"resultNotifier.description": "判定が終わると、提出結果を通知します。",
@@ -7938,7 +7938,7 @@ ${page_button_places_default}`;
 		"easyTest.up": "上へ",
 		"easyTest.down": "下へ",
 		"easyTest.orderNote":
-			"番号のある実行先を上から順に使います。最初の順は提出先のサイトと版が近い実行先が先で、外部サービス（Compiler Explorer、Judge0、PaizaIO、Wandbox）も含みます。外部サービスを使うと、コードと入力がそのサービスに送られます。送りたくない実行先は「外す」を押してください。",
+			"番号のある実行先を上から順に使います。最初の順は提出先のサイトとバージョンが近い実行先が先で、外部サービス（Compiler Explorer、Judge0、PaizaIO、Wandbox）も含みます。外部サービスを使うと、コードと入力がそのサービスに送られます。送りたくない実行先は「外す」を押してください。",
 		"easyTest.chooseLanguage": "言語を選択",
 		"easyTest.addUrl": "自分の実行サーバーを追加",
 		"easyTest.apiNote":

@@ -11,8 +11,8 @@
 
 - 開発の方針（配布物は生成物で直接編集しない、`erasableSyntaxOnly`、`@ts-ignore` を使わない、Bun のバージョン）は [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) の「方針」に従う。
 - コードの書き方（アロー関数、import の順、戻り値の型、コメント、テスト名）は [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) の「書き方」に従う。
-- 配布物が変わる変更では、`userscripts/CpToolkit/meta.json` の `version` を上げる。版番号と同じコミットで変更履歴を更新する。[DEVELOPMENT.md](userscripts/CpToolkit/DEVELOPMENT.md) の「版の付け方」と「変更履歴の書き方」に従う。文書、テスト、画像だけの変更では上げない。
-- Local Runner を配布する版は、`local-runner/package.json` の `version` を上げ、`local-runner-v<版>` のタグを push する。手順は [local-runner/docs/DEVELOPMENT.md](local-runner/docs/DEVELOPMENT.md) の「配布」に従う。
+- 配布物が変わる変更では、`userscripts/CpToolkit/meta.json` の `version` を上げる。バージョン番号と同じコミットで変更履歴を更新する。[DEVELOPMENT.md](userscripts/CpToolkit/DEVELOPMENT.md) の「バージョンの付け方」と「変更履歴の書き方」に従う。文書、テスト、画像だけの変更では上げない。
+- Local Runner を配布するバージョンは、`local-runner/package.json` の `version` を上げ、`local-runner-v<バージョン>` のタグを push する。手順は [local-runner/docs/DEVELOPMENT.md](local-runner/docs/DEVELOPMENT.md) の「配布」に従う。
 - 判断済みの事項は [docs/DECISIONS.md](docs/DECISIONS.md) にある。提案の前に確かめ、覆す根拠があるときだけ理由を添えて示す。
 - コードと文書が食い違うときは、コードを正とし、文書を直す。
 - 大きな変更をした作業では、終える前に、変更した範囲の重複と役割の混ざったファイルを見直し、挙動を変えないリファクタリングを別のコミットにする。
@@ -59,6 +59,6 @@ UserScript の実装・設定・文言など、開発版に反映される変更
 - 公開リポジトリなので、コミットの前に、差分にセッション、パスワード、トークン、メールアドレスがないか確かめる。
 - コミットメッセージは日本語で `feat:`・`fix:`・`perf:`・`refactor:`・`docs:`・`chore:` を付ける。CP Toolkit や Local Runner のバージョンを上げたときは、「1.2.0 にする」のように書く。
 - push は頼まれたときだけ行う。force push はせず、push 済みの履歴は書き換えない。
-- `main` は公開中の状態だけを置き、直接コミットしない。作業は `cp-toolkit/<版>` か `local-runner/<版>` のブランチで行う。版を上げない文書や CI の修正は、`docs/<内容>` や `chore/<内容>` のブランチで行う。
+- `main` は公開中の状態だけを置き、直接コミットしない。作業は `cp-toolkit/<バージョン>` か `local-runner/<バージョン>` のブランチで行う。バージョンを上げない文書や CI の修正は、`docs/<内容>` や `chore/<内容>` のブランチで行う。
 - 公開は、`main` をブランチの先端まで fast-forward して push する。squash と rebase はしない。
-- PR を `main` にマージした後は、`git fetch origin` で最新の状態を取得し、作業ブランチをリモートとローカルから削除する。版ごとのブランチも対象にする。各ブランチの先端が `origin/main` に含まれていない場合や、別の作業で使用中の場合は残す。
+- PR を `main` にマージした後は、`git fetch origin` で最新の状態を取得し、作業ブランチをリモートとローカルから削除する。バージョンごとのブランチも対象にする。各ブランチの先端が `origin/main` に含まれていない場合や、別の作業で使用中の場合は残す。

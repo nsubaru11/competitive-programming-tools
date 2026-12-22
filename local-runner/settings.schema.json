@@ -6,7 +6,7 @@
 	"additionalProperties": false,
 	"properties": {
 		"settingsVersion": {
-			"description": "Local Runner が保存する設定形式の版。",
+			"description": "Local Runner が保存する設定形式のバージョン。",
 			"type": "integer",
 			"enum": [2]
 		},

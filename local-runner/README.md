@@ -27,7 +27,7 @@ Windows では、既定の設定でサーバーが WSL 内で動作します。J
 
 ## 導入
 
-[Release](https://github.com/nsubaru11/competitive-programming-tools/releases) から `local-runner-<版>.zip` を入手し、好きな場所に展開します。展開してできる `competitive-programming-tools` フォルダに、すべてが入っています。中身は、フォルダの中の `README.md` にあります。
+[Release](https://github.com/nsubaru11/competitive-programming-tools/releases) から `local-runner-<バージョン>.zip` を入手し、好きな場所に展開します。展開してできる `competitive-programming-tools` フォルダに、すべてが入っています。中身は、フォルダの中の `README.md` にあります。
 
 コマンドで最新のバージョンを入手するなら、次のようにします。
 
@@ -188,7 +188,7 @@ lr update
 | `--full`                      | `lr test`、`lr localtest`、`lr submit`、`lr crosscheck` | WA の差分を折りたたまず、全行を表示します（`--max-lines` より優先）。                            |
 | `--wa-only`                   | `lr test`、`lr localtest`、`lr submit`、`lr crosscheck` | WA の差分のうち、一致しない行だけを表示します。                                                  |
 | `--max-lines=N`               | `lr test`、`lr localtest`、`lr submit`、`lr crosscheck` | WA の差分を折りたたむ行数を変えます（既定は 20）。                                               |
-| `--time-limit=N`              | `lr localtest`、`lr run`、`lr crosscheck`               | 実行時間の警告に使う制限（ms）。既定は 2000。表示だけで、実行は打ち切りません。                  |
+| `--time-limit=N`              | `lr localtest`、`lr run`、`lr crosscheck`               | 実行時間の警告に使う制限（ms）です。既定は 2000 です。表示だけで、実行は打ち切りません。         |
 
 ### 実行例
 
@@ -242,27 +242,27 @@ lr test --lang=pypy abc448_d D.py
 
 入力を作るプログラムを自分で書くこともできます。標準入力でシードを受け取り、入力を出力するソースファイルを `--gen=<file>` で指定します。この場合、食い違う入力は小さくしません。
 
-| オプション     | 説明                                                                                                          |
-|----------------|---------------------------------------------------------------------------------------------------------------|
-| `--gen=<file>` | 使う `gen.json` か、入力を作るプログラムを指定します。                                                        |
-| `--count=N`    | 試す入力の数です。既定は 100 です。                                                                           |
-| `--seed=N`     | 最初のシードです。既定は 1 です。同じ版の Local Runner では、同じシードと `gen.json` から同じ入力ができます。 |
-| `--no-shrink`  | 食い違う入力を小さくしません。                                                                                |
+| オプション     | 説明                                                                                                                  |
+|----------------|-----------------------------------------------------------------------------------------------------------------------|
+| `--gen=<file>` | 使う `gen.json` か、入力を作るプログラムを指定します。                                                                |
+| `--count=N`    | 試す入力の数です。既定は 100 です。                                                                                   |
+| `--seed=N`     | 最初のシードです。既定は 1 です。同じバージョンの Local Runner では、同じシードと `gen.json` から同じ入力ができます。 |
+| `--no-shrink`  | 食い違う入力を小さくしません。                                                                                        |
 
 ## 言語
 
 ソースの拡張子から言語を選びます。`--lang=<名前>` を付けると、その言語で実行します。
 
-| 拡張子  | 名前      | 言語                                                            | 必要な処理系                | 動作の確認 |
-|---------|-----------|-----------------------------------------------------------------|-----------------------------|------------|
-| `.java` | `java`    | Java                                                            | JDK 24 以降                 | 済み       |
-| `.cpp`  | `cpp`     | C++23（GCC。既定は `-Og`）                                      | GCC 15（`g++`）             | 済み       |
-| `.c`    | `c`       | C23                                                             | GCC 15（`gcc`）             | 済み       |
-| `.py`   | `cpython` | Python（CPython）。`--lang=pypy`、`--lang=codon` でも動きます。 | `python3`、`pypy3`、`codon` | 済み       |
-| `.go`   | `go`      | Go                                                              | `go`                        | 未検証     |
-| `.rs`   | `rust`    | Rust。外部のクレートは使えません。                              | `rustc`                     | 未検証     |
-| `.kt`   | `kotlin`  | Kotlin(Kotlin/JVM)                                              | `kotlinc` と `java`         | 済み       |
-| `.cs`   | `csharp`  | C#                                                              | .NET 9 SDK とランタイム     | 未検証     |
+| 拡張子  | 名前      | 言語                                                                | 必要な処理系                | 動作の確認 |
+|---------|-----------|---------------------------------------------------------------------|-----------------------------|------------|
+| `.java` | `java`    | Java                                                                | JDK 24 以降                 | 済み       |
+| `.cpp`  | `cpp`     | C++23（GCC。既定は `-Og`）                                          | GCC 15（`g++`）             | 済み       |
+| `.c`    | `c`       | C23                                                                 | GCC 15（`gcc`）             | 済み       |
+| `.py`   | `cpython` | Python（CPython）です。`--lang=pypy`、`--lang=codon` でも動きます。 | `python3`、`pypy3`、`codon` | 済み       |
+| `.go`   | `go`      | Go                                                                  | `go`                        | 未検証     |
+| `.rs`   | `rust`    | Rust です。外部のクレートは使えません。                             | `rustc`                     | 未検証     |
+| `.kt`   | `kotlin`  | Kotlin(Kotlin/JVM)                                                  | `kotlinc` と `java`         | 済み       |
+| `.cs`   | `csharp`  | C#                                                                  | .NET 9 SDK とランタイム     | 未検証     |
 
 Java 以外の処理系は、サーバーと同じ環境（Windows の既定は WSL）にインストールしてください。PATH にない処理系は `languages` にパスを指定します。`lr stop`、`lr serve` の順に実行して再起動すると、`lr status` で使用可能な言語と、処理系が見つからなかった言語を確認できます。
 

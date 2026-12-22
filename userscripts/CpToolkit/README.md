@@ -2,7 +2,7 @@
 <h1>CP Toolkit</h1>
 <p><strong>34の機能を1本にまとめた競技プログラミング用 UserScript</strong></p>
 <p>AtCoder の入出力例を横に並べる、提出結果を通知する、「問題」タブから各問題へ移動するなど、使いたい機能だけを有効にできます。</p>
-<p><a href="https://greasyfork.org/scripts/603262-cp-toolkit"><img src="https://img.shields.io/greasyfork/v/603262?label=Greasy%20Fork&color=670000" alt="Greasy Fork の版"></a>
+<p><a href="https://greasyfork.org/scripts/603262-cp-toolkit"><img src="https://img.shields.io/greasyfork/v/603262?label=Greasy%20Fork&color=670000" alt="Greasy Fork のバージョン"></a>
 <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/THIRD_PARTY_NOTICES.md"><img src="https://img.shields.io/greasyfork/l/603262" alt="ライセンス"></a></p>
 <p><a href="https://greasyfork.org/scripts/603262-cp-toolkit"><strong>インストール</strong></a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/CHANGELOG.md">変更履歴</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/COMPATIBILITY.md">他のスクリプトとの併用</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/issues">不具合と要望</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/README.en.md">English</a></p>
 </div>
@@ -45,8 +45,8 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 
 - 「設定をファイルにバックアップ」で、機能の ON/OFF と詳細設定を保存します。「ファイルから設定を復元」で読み込めます。
 - 「初期設定に戻す」は、確認の後、全サイトの設定を初期化します。
-- 設定画面下部の「変更履歴を開く」で、使用中の版の変更点を確かめられます。
-- 「更新を確認」は、結果をボタンの上に表示します。新版がある場合は、「更新する」から Tampermonkey の更新画面を開けます。
+- 設定画面下部の「変更履歴を開く」で、使用中のバージョンの変更点を確かめられます。
+- 「更新を確認」は、結果をボタンの上に表示します。新しいバージョンがある場合は、「更新する」から Tampermonkey の更新画面を開けます。
 
 <p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/settings-panel/settings-backup.png" alt="通知とバックアップの設定" width="640"><br><sub>通知の位置・サイズ・表示秒数・音と、設定のバックアップ。</sub></p>
 
@@ -313,7 +313,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 - **提出結果の通知**は、Library Checker では判定の API（v3.api.judge.yosupo.jp）へ提出番号を送って結果を読みます。解答コードや Cookie は送りません。
 - **更新確認**では、導入元の GitHub または Greasy Fork からバージョン情報を取得します。自動確認は1日1回です。解答コードや設定は送信しません。
 
-KaTeX、Prettify、Pyodide、TypeScript、ruby.wasm、AtCoder Library は、版を固定して読み込みます。「カレンダーへの登録」はリンクを置くだけで、開いたときにコンテストの情報が Google へ渡ります。
+KaTeX、Prettify、Pyodide、TypeScript、ruby.wasm、AtCoder Library は、バージョンを固定して読み込みます。「カレンダーへの登録」はリンクを置くだけで、開いたときにコンテストの情報が Google へ渡ります。
 
 <details>
 <summary><b>AtCoder への通信の頻度</b></summary>

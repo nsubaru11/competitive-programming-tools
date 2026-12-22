@@ -19,6 +19,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 - “Stop tests” and “Cancel Submission” now also close the connection to the linked server. Local Runner 3.1.0 or later then stops the running code, so the next test starts right away even after you stop an infinite loop.
 - Fixed a runtime error in the browser’s Python for code that writes to `sys.stdout.buffer` or wraps `sys.stdout` again. Output written with `os.write(1, …)` or `open(1, "w")` is now also shown and judged.
+- Reworded the “Show the button sorted by submission time” setting of “AC submission buttons” in the Japanese settings screen.
 
 ### 3.7.0
 
