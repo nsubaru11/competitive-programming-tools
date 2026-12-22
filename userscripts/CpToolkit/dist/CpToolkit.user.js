@@ -7674,7 +7674,7 @@ ${page_button_places_default}`;
 		"submissionShortcuts.label": "AC 提出",
 		"submissionShortcuts.time": "実行時間",
 		"submissionShortcuts.length": "コード長",
-		"submissionShortcuts.created": "提出時間",
+		"submissionShortcuts.created": "提出日時",
 		"submissionShortcuts.memory": "メモリ",
 		"submissionShortcuts.byTime": "実行時間順のボタンを出す",
 		"submissionShortcuts.byLength": "コード長順のボタンを出す",

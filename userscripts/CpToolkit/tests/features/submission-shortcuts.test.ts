@@ -19,7 +19,7 @@ describe("submissionShortcuts", () => {
 		const control = document.querySelector(".cp-title-control");
 		expect(control?.firstElementChild?.textContent).toBe("AC 提出:");
 		const links = [...(control?.querySelectorAll<HTMLAnchorElement>(".btn-group a") ?? [])];
-		expect(links.map(({textContent}) => textContent)).toEqual(["実行時間", "コード長", "提出時間", "メモリ"]);
+		expect(links.map(({textContent}) => textContent)).toEqual(["実行時間", "コード長", "提出日時", "メモリ"]);
 		expect(links[0]?.getAttribute("href")).toContain("orderBy=time_consumption");
 		expect(links[0]?.getAttribute("href")).toContain("f.LanguageName=Java");
 		expect(links[1]?.getAttribute("href")).toContain("orderBy=source_length");
