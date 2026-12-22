@@ -64,8 +64,9 @@ bun run --cwd userscripts dev
 
 ## 型定義
 
-- `types/userscript.d.ts`: `GM_*`、`unsafeWindow`、AtCoder のページ向けの Window の拡張
-- `tsconfig.json`: `build.ts`、`scripts/`、`types/` を型チェックします(`CpToolkit` は層ごとの `tsconfig.json` で検査する)。
+- `tsconfig.json`: `build.ts` と `scripts/` を型チェックします。
+- `CpToolkit/src/*/tsconfig.json`: CP Toolkit を層ごとに型チェックします。
+- `CpToolkit/types/`: 型の無いライブラリと、CSS の読み込みの型定義です。
 
 ## shared との関係
 

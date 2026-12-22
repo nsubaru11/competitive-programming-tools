@@ -46,7 +46,7 @@ final class JavaCompilerService {
 		}
 		final String extra = additionalOutput.toString();
 		if (!extra.isBlank()) message.append(extra);
-		// 成功時のみ、危険 API を参照していて隔離実行が要るかをバイトコードから判定する（改善1）。
+		// 成功時のみ、危険 API を参照していて隔離実行が要るかをバイトコードから判定する。
 		final boolean requiresIsolation = ok && IsolationAnalyzer.requiresIsolation(outputDirectory);
 		return new CompileResult(ok ? 0 : 1, message.toString(), requiresIsolation, List.copyOf(diagnosticItems));
 	}

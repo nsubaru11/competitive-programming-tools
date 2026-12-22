@@ -31,7 +31,7 @@ final class ProgramRunner {
 	private static final int MAX_CAPTURE_BYTES = resolveCaptureLimitBytes();
 
 	/**
-	 * JVM 全体の累積アロケーション量を測る MXBean（HotSpot 拡張）。計測不可なら null（改善2）。
+	 * JVM 全体の累積アロケーション量を測る MXBean（HotSpot 拡張）。計測不可なら null。
 	 */
 	private static final ThreadMXBean THREAD_MX = resolveThreadMx();
 	/**

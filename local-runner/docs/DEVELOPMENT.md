@@ -10,6 +10,7 @@ local-runner/
 ├── src/
 │   ├── cli/           # test、submit、ファイル名からの問題推定、AtCoder との通信、サンプルの判定
 │   ├── daemon/        # main.ts(ソースから動かすときの入口)、lifecycle.ts(起動と終了)、server.ts(HTTP API)、
+│   │                  # origin.ts(要求を許可するサイトの判定)、
 │   │                  # execution.ts(言語ごとの経路の振り分け)、runResponse.ts(実行の応答の組み立て)、
 │   │                  # javaEngine.ts(Java の変換、コンパイル、実行)、dispatcher.ts(常駐 JVM への要求)、
 │   │                  # dispatcherProcess.ts(常駐 JVM 1つの起動、停止、通信)、
@@ -25,16 +26,18 @@ local-runner/
 │   ├── javaLibrary/   # Java のライブラリのフォルダの検査(folder.ts)と、作業フォルダへの用意(prepare.ts)
 │   ├── migration/     # 以前のバージョンからの後始末: 古い環境変数、設定ファイルの形式、ファイル
 │   ├── update/        # 更新: Release の選択(release.ts)、zip の読み取り(zip.ts)、入れ替え(installer.ts)、
-│   │                  # 起動時の確認(check.ts)
+│   │                  # 起動時の確認(check.ts)、更新の全体の流れ(update.ts)
 │   ├── version.ts     # バージョン(package.json から)
 │   ├── config.ts      # 設定から決めた値と定数
 │   ├── utils/         # ログ、色、整形、ファイル操作
 │   └── types/         # 型定義
 ├── settings.schema.json  # 設定ファイルの項目の定義
+├── data/              # atcoder-task-exceptions.json(タスク ID の復元の例外)
 ├── bin/               # lr、lr.cmd、起動スクリプト
-├── scripts/           # package.ts(配布物を作る)
+├── scripts/           # package.ts(配布物を作る)、generate-atcoder-task-exceptions.ts(data/ の JSON を作る)
 ├── release/           # README.md(配布物の README)
-├── docs/              # SETTINGS.md(設定の説明)、DEVELOPMENT.md(この文書)
+├── docs/              # SETTINGS.md(設定の説明)、GEN_JSON.md(ランダムテストの入力の形式)、DEVELOPMENT.md(この文書)、
+│                      # SERVER_ARCHITECTURE.html(サーバーの処理と実測)、ATCODER_TASK_URLS.md(AtCoder の URL の復元)
 ├── native/            # launcher.c(解答のプロセスを起動して計測するプログラム)
 └── java/              # Dispatcher など常駐 JVM のクラス、PROTOCOL.md、WarmUp.java
 ```

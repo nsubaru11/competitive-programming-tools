@@ -15,7 +15,7 @@ CP Toolkit を変更する人向けの文書です。利用者向けの説明は
 | [SOURCES.md](./SOURCES.md)             | 全員   | 各機能の出典                                             |
 | [PERFORMANCE.md](./PERFORMANCE.md)     | 全員   | 個別の UserScript と比べた性能の要約（最新の版）         |
 | [bench/README.md](./bench/README.md)   | 開発者 | 性能の計測の手順。版ごとの報告は `bench/reports/<版>.md` |
-| `docs/development/`                    | 開発者 | 性能の計測の時期と条件、調査の記録、開発の引き継ぎ       |
+| `docs/development/`                    | 開発者 | 性能の計測の時期と条件、調査の記録、開発のメモ           |
 | この文書                               | 開発者 | 構成、規則、内部の仕様、判断の記録                       |
 
 **リンクと表**
