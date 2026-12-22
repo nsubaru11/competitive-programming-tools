@@ -40,7 +40,7 @@ describe("sliceStandings", () => {
 			const rows = [rawRow("near", [1], {rating: 0, currentRating: 1200, rated}), rawRow("far", [1], {rating: 0, currentRating: 1400, rated})];
 			return sliceStandings(rawStandings(rows, false), {names: [], peers: {by: "formerRating", range: {rating: 1200, gap: 100}}});
 		};
-		expect(select(true)).toMatchObject({rated: true, peers: [{name: "near"}]});
+		expect(select(true)).toMatchObject({rated: true, fixed: false, peers: [{name: "near"}]});
 		expect(select(false)).toMatchObject({rated: false, peers: []});
 	});
 

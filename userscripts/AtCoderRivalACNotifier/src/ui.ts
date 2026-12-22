@@ -161,7 +161,7 @@ export function showMeter(progress: PeerProgress | null): void {
 	const {rating, gap, counted} = progress;
 	const {size, solved} = counted ?? {size: 1, solved: 0};
 	const name = peerNameOf(progress);
-	meter.frame.title = `コンテスト前のレートが ${rating} ± ${gap} の人のうち、AC した人数です。中央の線は、通知を出す半数です。`;
+	meter.frame.title = `コンテスト前のレートが ${rating} ± ${gap} の人のうち、AC した人数です。中央の線は半数の位置です。`;
 	meter.label.textContent = name;
 	Object.assign(meter.bar, {
 		ariaLabel: `${name}で AC した人数`,

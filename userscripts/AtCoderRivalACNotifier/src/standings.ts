@@ -59,6 +59,8 @@ export type StandingsSlice = {
 	readonly ongoing: boolean;
 	/** レートの付くコンテストか。付かなければ、参加者のコンテスト前のレートは分からない。 */
 	readonly rated: boolean;
+	/** レートが確定した。レートの付かないコンテストでは false のまま。 */
+	readonly fixed: boolean;
 };
 
 type RawRow = {
@@ -127,6 +129,7 @@ export function sliceStandings(raw: RawStandings, {names, peers: selection}: Sta
 		peers: pickPeers().map(toParticipant),
 		ongoing: people.some(row => Number(row.Additional?.["standings.virtualElapsed"] ?? -1) >= 0),
 		rated,
+		fixed: raw.Fixed,
 	};
 }
 

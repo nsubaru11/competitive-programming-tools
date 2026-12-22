@@ -3,7 +3,7 @@ import {contestIdOf, contestPeriod, currentUser, findVirtualStart, readFavorites
 import {readStandings} from "./standings";
 import {changeSettings, DEFAULT_PEER_GAP, loadSettings, parseRating, type Settings} from "./storage";
 import {openSettingsDialog, showMeter, showNotice, showSolves} from "./ui";
-import {findSession, RivalWatcher} from "./watcher";
+import {findSession, isSupported, ResultCounter, RivalWatcher, type Session} from "./watcher";
 import {startTicker} from "./worker";
 
 /** 指定しないと閉じるまで残る。 */
@@ -11,12 +11,20 @@ const NOTIFICATION_TIMEOUT_MS = 10_000;
 
 const SCENES = [["live", "コンテスト中"], ["virtual", "バーチャル参加中"]] as const;
 
+/** 設定を変えたときに呼ぶ。1秒ごとに設定を読み直さないページで使う。 */
+let onSettingsChange = (): void => undefined;
+
+function saveSettings(update: (current: Settings) => Partial<Settings>): void {
+	changeSettings(update);
+	onSettingsChange();
+}
+
 function openSettings(): void {
 	const settings = loadSettings();
 	const scenes = (target: "favorites" | "peer") => SCENES.map(([scene, label]) => ({
 		label,
 		checked: settings[target][scene],
-		onChange: (checked: boolean) => changeSettings(current => ({[target]: {...current[target], [scene]: checked}})),
+		onChange: (checked: boolean) => saveSettings(current => ({[target]: {...current[target], [scene]: checked}})),
 	}));
 	const numberField = (label: string, value: number | null, placeholder: string, toChanges: (value: number | null) => Partial<Settings>) => ({
 		label,
@@ -25,7 +33,7 @@ function openSettings(): void {
 		onChange(text: string): boolean {
 			const parsed = parseRating(text);
 			if (parsed === undefined) return false;
-			changeSettings(() => toChanges(parsed));
+			saveSettings(() => toChanges(parsed));
 			return true;
 		},
 	});
@@ -35,7 +43,7 @@ function openSettings(): void {
 			people: readFavorites().map(name => ({
 				label: name,
 				checked: !settings.muted.includes(name),
-				onChange: checked => changeSettings(({muted}) => {
+				onChange: checked => saveSettings(({muted}) => {
 					const others = muted.filter(other => other !== name);
 					return {muted: checked ? others : [...others, name]};
 				}),
@@ -51,7 +59,7 @@ function openSettings(): void {
 		desktop: {
 			label: "コンテストのページを操作していないときに出す",
 			checked: settings.desktop,
-			onChange: checked => changeSettings(() => ({desktop: checked})),
+			onChange: checked => saveSettings(() => ({desktop: checked})),
 		},
 	});
 }
@@ -72,24 +80,15 @@ function notify(contestId: string, solves: readonly Solve[]): void {
 	});
 }
 
-/** コンテストのページで、本番かバーチャル参加の間、相手の AC を知らせる。 */
-async function start(): Promise<void> {
-	GM_registerMenuCommand("設定を開く", openSettings);
-	const contestId = contestIdOf(location.pathname);
-	const period = contestPeriod();
-	// 順位表は、ログインしていないと読めない
-	if (!contestId || !period || currentUser() === "") return;
-	const session = findSession(contestId, period, serverNow(), await findVirtualStart(contestId));
-	if (!session) return;
-
-	const taskId = taskIdOf(location.pathname);
+/** 本番かバーチャル参加の間、相手の AC を知らせ、問題のページにメーターを出す。 */
+function watchSession(session: Session, taskId: string | null): void {
 	const watcher = new RivalWatcher({
 		session,
 		tab: crypto.randomUUID(),
 		read: readStandings,
 		settings: loadSettings,
 		favorites: readFavorites,
-		onSolved: solves => notify(contestId, solves),
+		onSolved: solves => notify(session.contestId, solves),
 		onPeerUnavailable: ({rating, gap}, reason) => showNotice({
 			title: `レート ${rating} の相手を作れません`,
 			...(reason === "few"
@@ -112,6 +111,44 @@ async function start(): Promise<void> {
 		updateMeter(now);
 		return active;
 	});
+}
+
+/** 終わったコンテストの問題のページに、最終の人数のメーターを出す。バーチャル参加が始まったら、そちらに切り替える。 */
+async function showResult(contestId: string, taskId: string, findCurrentSession: () => Promise<Session | null>): Promise<void> {
+	const counter = new ResultCounter({contestId, read: readStandings, settings: loadSettings});
+	let ended = false;
+	const show = (): void => {
+		if (!ended) showMeter(counter.progress(taskId));
+	};
+	const update = async (): Promise<void> => {
+		show();
+		// 開いただけでまだ見ていないタブでは、順位表を読まない
+		if (!ended && !document.hidden && await counter.update(serverNow())) show();
+	};
+	onSettingsChange = () => void update();
+	document.addEventListener("visibilitychange", async () => {
+		if (ended || document.hidden) return;
+		// 別のタブで登録したかもしれない
+		const session = await findCurrentSession();
+		if (ended) return;
+		if (!session) return update();
+		ended = true;
+		watchSession(session, taskId);
+	});
+	await update();
+}
+
+async function start(): Promise<void> {
+	GM_registerMenuCommand("設定を開く", openSettings);
+	const contestId = contestIdOf(location.pathname);
+	const period = contestPeriod();
+	// 順位表は、ログインしていないと読めない
+	if (!contestId || !period || currentUser() === "") return;
+	const taskId = taskIdOf(location.pathname);
+	const findCurrentSession = async () => findSession(contestId, period, serverNow(), await findVirtualStart(contestId));
+	const session = await findCurrentSession();
+	if (session) watchSession(session, taskId);
+	else if (taskId !== null && isSupported(contestId, period)) await showResult(contestId, taskId, findCurrentSession);
 }
 
 void start();

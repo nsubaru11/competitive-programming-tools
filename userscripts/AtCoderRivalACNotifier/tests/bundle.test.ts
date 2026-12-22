@@ -17,6 +17,7 @@ describe("配布物", () => {
 	const commands = new Map<string, () => void>();
 	const fetchMock = spyOn(globalThis, "fetch");
 	const hasFocus = spyOn(document, "hasFocus");
+	const listen = spyOn(document, "addEventListener");
 
 	/** Worker のコードを、このスレッドで動かす。タイマーは tick() で進める。 */
 	class InlineWorker {
@@ -75,6 +76,10 @@ describe("配布物", () => {
 		await settle();
 	}
 
+	const HEADING = '<div id="row"><span class="h2">A - Problem A</span></div>';
+	/** メーターに出ている人数。 */
+	const count = () => document.querySelector("#row > div")?.shadowRoot?.querySelector(".meter-count")?.textContent;
+
 	const toastTitles = (): string[] => [...document.querySelectorAll("body > div")]
 		.flatMap(host => [...host.shadowRoot?.querySelectorAll(".toast-title") ?? []].map(({textContent}) => textContent));
 
@@ -89,6 +94,9 @@ describe("配布物", () => {
 		commands.clear();
 		fetchMock.mockReset();
 		hasFocus.mockReset();
+		// 前のテストで動かしたスクリプトを、次のテストのイベントで動かさない
+		for (const [type, listener] of listen.mock.calls) document.removeEventListener(type, listener);
+		listen.mockClear();
 	});
 
 	function serve(responses: Readonly<Record<string, unknown>>): void {
@@ -145,9 +153,8 @@ describe("配布物", () => {
 		const rows = Array.from({length: 10}, (_, index) => rawRow(`user${index}`, [index + 1]));
 		serve({"standings/json": rawStandings(rows, false)});
 		hasFocus.mockReturnValue(true);
-		document.body.innerHTML = '<div id="row"><span class="h2">A - Problem A</span></div>';
+		document.body.innerHTML = HEADING;
 		now = START + 4 * MINUTE_MS;
-		const count = () => document.querySelector("#row > div")?.shadowRoot?.querySelector(".meter-count")?.textContent;
 		await run({settings: {peerRating: 1200}});
 		expect(count()).toBe("集計中");
 		await tick(now);
@@ -155,9 +162,36 @@ describe("配布物", () => {
 		expect(count()).toBe("10/10人");
 	});
 
-	test("終わったコンテストでは何も読まず、設定だけを開ける", async () => {
+	test("終わったコンテストの問題のページでは最終の人数を出し、バーチャル参加が始まると0から数える", async () => {
+		const virtualStart = START + 1000 * MINUTE_MS;
+		serve({
+			"virtual": `<div id="main-container"><time class="fixtime-second">${new Date(virtualStart).toISOString()}</time></div>`,
+			"standings/json": rawStandings(Array.from({length: 10}, (_, index) => rawRow(`user${index}`, [index + 1]))),
+		});
+		hasFocus.mockReturnValue(true);
+		document.body.innerHTML = HEADING;
+		now = virtualStart - MINUTE_MS;
+		await run({settings: {peerRating: 1200}});
+		expect(count()).toBe("10/10人");
+		expect(tickers).toHaveLength(0);
+
+		// 別のタブで登録してから、このタブに戻る
+		const starts = {abc350: {value: {startMs: null, stale: true}, savedAt: now}};
+		localStorage.setItem("atcoder-rival-ac-notifier:virtual-starts", JSON.stringify(starts));
+		now = virtualStart;
+		document.dispatchEvent(new Event("visibilitychange"));
+		await settle();
+		await tick(virtualStart);
+		await tick(virtualStart + 1000);
+		expect(count()).toBe("0/10人");
+		await tick(virtualStart + 3 * MINUTE_MS);
+		expect(count()).toBe("3/10人");
+	});
+
+	test("レートが空欄なら、終わったコンテストでは何も読まず、設定で入力するとメーターを出す", async () => {
 		localStorage.setItem("fav", JSON.stringify(["alice"]));
-		serve({});
+		serve({"standings/json": rawStandings(Array.from({length: 10}, (_, index) => rawRow(`user${index}`, [index + 1])))});
+		document.body.innerHTML = HEADING;
 		now = START + 1000 * MINUTE_MS;
 		const stored: Record<string, unknown> = {};
 		await run(stored);
@@ -196,5 +230,7 @@ describe("配布物", () => {
 		gap!.value = "";
 		gap!.dispatchEvent(new Event("change"));
 		expect(stored).toMatchObject({settings: {peerRating: 1200, peerGap: 100}});
+		await settle();
+		expect(count()).toBe("10/10人");
 	});
 });

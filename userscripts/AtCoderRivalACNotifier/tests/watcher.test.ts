@@ -2,7 +2,7 @@ import {beforeEach, describe, expect, spyOn, test} from "bun:test";
 import {solveKey} from "../src/rivals";
 import type {Board, Participant, PeerRange, PeerSelection, StandingsQuery, StandingsSlice} from "../src/standings";
 import type {Settings} from "../src/storage";
-import {type Attention, findSession, holdLease, RivalWatcher, type Session} from "../src/watcher";
+import {type Attention, findSession, holdLease, ResultCounter, RivalWatcher, type Session} from "../src/watcher";
 import {MINUTE_MS, participant, TASKS} from "./fixtures";
 
 const ON = {live: true, virtual: true};
@@ -22,6 +22,14 @@ type Boards = Partial<Record<Board, readonly Participant[]>> & {peers?: readonly
 
 /** 順位表とタブを差し替えて、時刻を進めながら動かす。 */
 function createScene(session: Session, boards: Boards, initial: Partial<Settings> = {}) {
+	const read = async (_contestId: string, board: Board, query: StandingsQuery): Promise<StandingsSlice> => {
+		scene.reads.push({board, ...query});
+		if (scene.failing) throw new Error("HTTP 503");
+		const people = (scene.boards[board] ?? []).filter(({name}) => query.names.includes(name));
+		const {peers: selection} = query;
+		const peers = (scene.boards.peers ?? []).filter(({name}) => selection?.by !== "name" || selection.names.includes(name));
+		return {tasks: TASKS, people, peers: selection ? peers : [], ongoing: board === "virtual" && scene.ongoing, rated: scene.rated, fixed: scene.fixed};
+	};
 	const scene = {
 		boards,
 		settings: {...DEFAULTS, ...initial},
@@ -29,6 +37,8 @@ function createScene(session: Session, boards: Boards, initial: Partial<Settings
 		failing: false,
 		/** レートの付くコンテスト。 */
 		rated: true,
+		/** レートが確定した。 */
+		fixed: true,
 		/** お気に入りの人が、いまバーチャル参加をしている。 */
 		ongoing: false,
 		reads: [] as Array<{board: Board; names: readonly string[]; peers: PeerSelection | null}>,
@@ -37,14 +47,6 @@ function createScene(session: Session, boards: Boards, initial: Partial<Settings
 		/** 順位表を読めないことを知らせた回数。 */
 		unreadable: 0,
 		openTab(tab: string) {
-			const read = async (_contestId: string, board: Board, query: StandingsQuery): Promise<StandingsSlice> => {
-				scene.reads.push({board, ...query});
-				if (scene.failing) throw new Error("HTTP 503");
-				const people = (scene.boards[board] ?? []).filter(({name}) => query.names.includes(name));
-				const {peers: selection} = query;
-				const peers = (scene.boards.peers ?? []).filter(({name}) => selection?.by !== "name" || selection.names.includes(name));
-				return {tasks: TASKS, people, peers: selection ? peers : [], ongoing: board === "virtual" && scene.ongoing, rated: scene.rated};
-			};
 			const watcher = new RivalWatcher({
 				session,
 				tab,
@@ -67,6 +69,10 @@ function createScene(session: Session, boards: Boards, initial: Partial<Settings
 				return progress && (progress.counted?.solved ?? "pending");
 			};
 			return Object.assign(tick, {solvedAt});
+		},
+		/** 終わったコンテストの問題のページを開く。 */
+		openResult(): ResultCounter {
+			return new ResultCounter({contestId: session.contestId, read, settings: () => scene.settings});
 		},
 	};
 	return scene;
@@ -453,6 +459,87 @@ describe("レートの近い人の AC の人数", () => {
 		const tick = scene.openTab("tab");
 		await tick(0);
 		expect(tick.solvedAt(5 * MINUTE_MS)).toBeNull();
+	});
+});
+
+describe("終わったコンテスト", () => {
+	const NOW = START + 1000 * MINUTE_MS;
+	const peers = Array.from({length: 10}, (_, index) => participant(`user${index}`, index < 6 ? [index + 1] : []));
+	const solvedIn = (counter: ResultCounter): number | "pending" | null => {
+		const progress = counter.progress("abc350_a");
+		return progress && (progress.counted?.solved ?? "pending");
+	};
+
+	test("本番の順位表を1回だけ読み、最終の人数を出す", async () => {
+		const scene = createScene(LIVE, {peers}, {peerRating: 1200});
+		const counter = scene.openResult();
+		expect(solvedIn(counter)).toBe("pending");
+		expect(await counter.update(NOW)).toBe(true);
+		expect(counter.progress("abc350_a")).toEqual({rating: 1200, gap: 100, counted: {size: 10, solved: 6}});
+		expect(counter.progress("abc350_b")?.counted?.solved).toBe(0);
+		expect(await scene.openResult().update(NOW + 1000)).toBe(false);
+		expect(scene.reads).toEqual([{board: "official", names: [], peers: {by: "formerRating", range: {rating: 1200, gap: 100}}}]);
+	});
+
+	test("範囲を変えると数え直し、元の範囲に戻すと前の結果を使う", async () => {
+		const scene = createScene(LIVE, {peers}, {peerRating: 1200});
+		const counter = scene.openResult();
+		await counter.update(NOW);
+		scene.settings = {...scene.settings, peerGap: 300};
+		expect(solvedIn(counter)).toBe("pending");
+		await counter.update(NOW);
+		scene.settings = {...scene.settings, peerGap: 100};
+		expect(await counter.update(NOW)).toBe(false);
+		expect(solvedIn(counter)).toBe(6);
+		expect(scene.reads).toHaveLength(2);
+	});
+
+	test("どちらかの場面で相手を作る設定なら数え、どちらも OFF なら読まない", async () => {
+		const scene = createScene(LIVE, {peers}, {peerRating: 1200, peer: {live: false, virtual: false}});
+		const counter = scene.openResult();
+		expect([solvedIn(counter), await counter.update(NOW)]).toEqual([null, false]);
+		expect(scene.reads).toHaveLength(0);
+		scene.settings = {...scene.settings, peer: {live: false, virtual: true}};
+		await counter.update(NOW);
+		expect(solvedIn(counter)).toBe(6);
+	});
+
+	test("参加者が足りないコンテストは出さず、読み直しもしない", async () => {
+		const scene = createScene(LIVE, {}, {peerRating: 3900});
+		await scene.openResult().update(NOW);
+		expect(solvedIn(scene.openResult())).toBeNull();
+		expect(await scene.openResult().update(NOW)).toBe(false);
+		expect(scene.unavailable).toEqual([]);
+	});
+
+	test("レートが確定する前の結果は、時間を空けて読み直す", async () => {
+		const scene = createScene(LIVE, {peers}, {peerRating: 1200});
+		scene.fixed = false;
+		await scene.openResult().update(NOW);
+		expect(await scene.openResult().update(NOW + 9 * MINUTE_MS)).toBe(false);
+		scene.fixed = true;
+		expect(await scene.openResult().update(NOW + 10 * MINUTE_MS)).toBe(true);
+		expect(await scene.openResult().update(NOW + 1000 * MINUTE_MS)).toBe(false);
+	});
+
+	test("読めなければ出さず、同じページでは読み直さない", async () => {
+		const scene = createScene(LIVE, {peers}, {peerRating: 1200});
+		scene.failing = true;
+		const counter = scene.openResult();
+		expect(await counter.update(NOW)).toBe(true);
+		expect(solvedIn(counter)).toBeNull();
+		expect(await counter.update(NOW)).toBe(false);
+		expect(warn).toHaveBeenCalledTimes(1);
+	});
+
+	test("バーチャル参加で読んだ結果を、終わった後にも使う", async () => {
+		const scene = createScene(VIRTUAL, {peers}, {peerRating: 1200});
+		scene.favorites = [];
+		await scene.openTab("tab")(0);
+		const counter = scene.openResult();
+		expect(solvedIn(counter)).toBe(6);
+		expect(await counter.update(NOW)).toBe(false);
+		expect(scene.reads).toHaveLength(1);
 	});
 });
 

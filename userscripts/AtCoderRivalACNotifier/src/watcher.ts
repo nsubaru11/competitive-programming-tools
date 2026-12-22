@@ -1,6 +1,6 @@
 import {countSolved, createPeerGroup, type PeerGroup, peerSolves, preferOfficial, type Solve, solveKey, solvesOf, solvesUntil} from "./rivals";
 import type {ContestPeriod} from "./site";
-import type {Participant, PeerRange, PeerSelection, readStandings, Task} from "./standings";
+import type {Participant, PeerRange, PeerSelection, readStandings, StandingsSlice, Task} from "./standings";
 import {Records, type Settings} from "./storage";
 
 /** 通知を出す1回の参加。本番の時間中か、自分のバーチャル参加中。 */
@@ -41,6 +41,14 @@ type SessionState = {
 	readonly failureShown: boolean;
 	/** コンテストの終了の後の、最後の読み取りが済んだ。 */
 	readonly finished: boolean;
+};
+
+/** 終わったコンテストの、レートの近い人の結果。 */
+type ContestResult = {
+	/** 人数と、問題の ID ごとの AC した人数。参加者が少ないか、当時のレートが分からなければ null。 */
+	readonly counts: {readonly size: number; readonly solved: Readonly<Record<string, number>>} | null;
+	/** レートが確定する前に読んだ結果は、この時刻を過ぎたら読み直す。確定していれば null。 */
+	readonly rereadAt: number | null;
 };
 
 /** 1つの問題を、レートの近い人のうち何人が AC したか。 */
@@ -94,19 +102,26 @@ const UNREADABLE_FAILURES = 3;
 const FINAL_READ_DELAY_MS = 30_000;
 /** コンテスト中の通知を、終了の後に打ち切るまでの時間。 */
 const LIVE_GRACE_MS = 5 * 60 * 1000;
+/** 終わったコンテストの結果を、レートが確定するまでに読み直す間隔。 */
+const PROVISIONAL_MS = 10 * 60 * 1000;
 /** 担当のタブが閉じたとき、別のタブが引き継ぐまでの時間。 */
 const LEASE_MS = 5000;
 
 const INITIAL_STATE: SessionState = {nextReadAt: 0, seen: [], timeline: null, failures: 0, failureShown: false, finished: false};
 // 形を変えるときは名前に番号を付け、以前のバージョンの値を読まないようにする
 const sessions = new Records<SessionState>("sessions:2", 2 * DAY_MS);
+const results = new Records<ContestResult>("results", 30 * DAY_MS);
 const leases = new Records<{readonly tab: string; readonly until: number; readonly visible: boolean}>("leases", DAY_MS);
+
+/** AC の時刻を比べる意味があるコンテストか。常設や長期のコンテストは対象にしない。 */
+export function isSupported(contestId: string, {startMs, endMs}: ContestPeriod): boolean {
+	return !HEURISTIC_PATTERN.test(contestId) && endMs - startMs <= DAY_MS;
+}
 
 /** 今のページで通知を出す参加。対象外のコンテストと、本番もバーチャル参加も終わったコンテストでは null。 */
 export function findSession(contestId: string, period: ContestPeriod, now: number, virtualStartMs: number | null): Session | null {
+	if (!isSupported(contestId, period)) return null;
 	const durationMs = period.endMs - period.startMs;
-	// 常設や長期のコンテストは対象にしない
-	if (HEURISTIC_PATTERN.test(contestId) || durationMs > DAY_MS) return null;
 	if (now < period.endMs) return {...period, id: contestId, kind: "live", contestId};
 	if (virtualStartMs === null || now >= virtualStartMs + durationMs) return null;
 	return {
@@ -147,6 +162,20 @@ function isSameRange(a: PeerRange | null, b: PeerRange | null): boolean {
 function selectPeers(kind: Session["kind"], range: PeerRange, chosen: readonly string[] | null): PeerSelection {
 	if (chosen) return {by: "name", names: chosen};
 	return {by: kind === "live" ? "currentRating" : "formerRating", range};
+}
+
+/** 結果はレートの範囲ごとに記憶する。範囲を戻したときに読み直さないようにするため。 */
+function resultIdOf(contestId: string, {rating, gap}: PeerRange): string {
+	return `${contestId}/${rating}/${gap}`;
+}
+
+/** 終わったコンテストの順位表から数えた人数を記憶する。 */
+function saveResult(contestId: string, range: PeerRange, {tasks, peers, rated, fixed}: StandingsSlice, now: number): void {
+	const group = createPeerGroup(peers, tasks);
+	results.set(resultIdOf(contestId, range), {
+		counts: group && {size: group.size, solved: Object.fromEntries(tasks.map(({id}) => [id, countSolved(group, id, Infinity)]))},
+		rereadAt: rated && !fixed ? now + PROVISIONAL_MS : null,
+	}, now);
 }
 
 function randomBetween(min: number, max: number): number {
@@ -282,7 +311,10 @@ export class RivalWatcher {
 		// レートの相手を OFF にしている間も読み続け、ON に戻したときに同じ相手を使う
 		const range = peerRange ?? stored?.peerRange ?? null;
 		const chosen = live && stored && isSameRange(stored.peerRange, range) ? stored.peerNames : null;
-		const {tasks, people, peers, rated} = await read(contestId, "official", {names, peers: range && selectPeers(kind, range, chosen)});
+		const slice = await read(contestId, "official", {names, peers: range && selectPeers(kind, range, chosen)});
+		const {tasks, people, peers, rated} = slice;
+		// バーチャル参加が終わった後に、読み直さずに済ませる
+		if (range && !live) saveResult(contestId, range, slice, now);
 		const group = createPeerGroup(peers, tasks);
 		if (peerRange && !group && !chosen) onPeerUnavailable(peerRange, live || rated ? "few" : "unrated");
 		const timeline = {
@@ -315,5 +347,53 @@ export class RivalWatcher {
 		if (others.length === 0) return;
 		const {people, ongoing} = await read(session.contestId, "virtual", {names: others, peers: null});
 		this.save(now, {timeline: {...timeline, virtual: people, virtualPending: ongoing}});
+	}
+}
+
+/** 終わったコンテストの結果から、レートの近い人の AC の人数を調べる。結果はもう変わらないので、1つのコンテストを1回だけ読む。 */
+export class ResultCounter {
+	private readonly options: Pick<WatcherOptions, "read" | "settings"> & {readonly contestId: string};
+	/** 読んでいる途中の結果の ID。 */
+	private readonly reading = new Set<string>();
+	private failed = false;
+
+	constructor(options: ResultCounter["options"]) {
+		this.options = options;
+	}
+
+	/** 最終の AC の人数。どの場面でも相手を作らない設定か、相手を作れないか、順位表を読めなければ null。 */
+	progress(taskId: string): PeerProgress | null {
+		const range = this.range();
+		if (!range) return null;
+		const result = results.get(resultIdOf(this.options.contestId, range));
+		if (!result) return this.failed ? null : {...range, counted: null};
+		return result.counts && {...range, counted: {size: result.counts.size, solved: result.counts.solved[taskId] ?? 0}};
+	}
+
+	/** 必要なら順位表を読む。progress の値が変わったら true を返す。 */
+	async update(now: number): Promise<boolean> {
+		const {contestId, read} = this.options;
+		const range = this.range();
+		if (!range || this.failed) return false;
+		const id = resultIdOf(contestId, range);
+		const result = results.get(id);
+		if (this.reading.has(id) || (result && (result.rereadAt === null || now < result.rereadAt))) return false;
+		this.reading.add(id);
+		try {
+			saveResult(contestId, range, await read(contestId, "official", {names: [], peers: {by: "formerRating", range}}), now);
+		} catch (error) {
+			// 問題のページを開くたびに出ると邪魔なので、画面には知らせない
+			console.warn("[AtCoder Rival AC Notifier]", error);
+			this.failed = true;
+		} finally {
+			this.reading.delete(id);
+		}
+		return true;
+	}
+
+	/** 終わったコンテストだけの切り替えは無いので、どちらかの場面で相手を作るなら数える。 */
+	private range(): PeerRange | null {
+		const settings = this.options.settings();
+		return peerRangeOf(settings, "live") ?? peerRangeOf(settings, "virtual");
 	}
 }

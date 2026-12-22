@@ -314,6 +314,7 @@
 			peers: pickPeers().map(toParticipant),
 			ongoing: people.some((row) => Number(row.Additional?.["standings.virtualElapsed"] ?? -1) >= 0),
 			rated,
+			fixed: raw.Fixed,
 		};
 	}
 
@@ -757,7 +758,7 @@ input[aria-invalid="true"] {
 		const {rating, gap, counted} = progress;
 		const {size, solved} = counted ?? {size: 1, solved: 0};
 		const name = peerNameOf(progress);
-		meter.frame.title = `コンテスト前のレートが ${rating} ± ${gap} の人のうち、AC した人数です。中央の線は、通知を出す半数です。`;
+		meter.frame.title = `コンテスト前のレートが ${rating} ± ${gap} の人のうち、AC した人数です。中央の線は半数の位置です。`;
 		meter.label.textContent = name;
 		Object.assign(meter.bar, {
 			ariaLabel: `${name}で AC した人数`,
@@ -856,14 +857,20 @@ input[aria-invalid="true"] {
 	var UNREADABLE_FAILURES = 3;
 	var FINAL_READ_DELAY_MS = 30000;
 	var LIVE_GRACE_MS = 5 * 60 * 1000;
+	var PROVISIONAL_MS = 10 * 60 * 1000;
 	var LEASE_MS = 5000;
 	var INITIAL_STATE = {nextReadAt: 0, seen: [], timeline: null, failures: 0, failureShown: false, finished: false};
 	var sessions = new Records("sessions:2", 2 * DAY_MS);
+	var results = new Records("results", 30 * DAY_MS);
 	var leases = new Records("leases", DAY_MS);
 
+	function isSupported(contestId, {startMs, endMs}) {
+		return !HEURISTIC_PATTERN.test(contestId) && endMs - startMs <= DAY_MS;
+	}
+
 	function findSession(contestId, period, now, virtualStartMs) {
+		if (!isSupported(contestId, period)) return null;
 		const durationMs = period.endMs - period.startMs;
-		if (HEURISTIC_PATTERN.test(contestId) || durationMs > DAY_MS) return null;
 		if (now < period.endMs) return {...period, id: contestId, kind: "live", contestId};
 		if (virtualStartMs === null || now >= virtualStartMs + durationMs) return null;
 		return {
@@ -897,6 +904,25 @@ input[aria-invalid="true"] {
 	function selectPeers(kind, range, chosen) {
 		if (chosen) return {by: "name", names: chosen};
 		return {by: kind === "live" ? "currentRating" : "formerRating", range};
+	}
+
+	function resultIdOf(contestId, {rating, gap}) {
+		return `${contestId}/${rating}/${gap}`;
+	}
+
+	function saveResult(contestId, range, {tasks, peers, rated, fixed}, now) {
+		const group = createPeerGroup(peers, tasks);
+		results.set(
+			resultIdOf(contestId, range),
+			{
+				counts: group && {
+					size: group.size,
+					solved: Object.fromEntries(tasks.map(({id}) => [id, countSolved(group, id, Infinity)])),
+				},
+				rereadAt: rated && !fixed ? now + PROVISIONAL_MS : null,
+			},
+			now,
+		);
 	}
 
 	function randomBetween(min, max) {
@@ -1026,10 +1052,9 @@ input[aria-invalid="true"] {
 			const live = kind === "live";
 			const range = peerRange ?? stored?.peerRange ?? null;
 			const chosen = live && stored && isSameRange(stored.peerRange, range) ? stored.peerNames : null;
-			const {tasks, people, peers, rated} = await read(contestId, "official", {
-				names,
-				peers: range && selectPeers(kind, range, chosen),
-			});
+			const slice = await read(contestId, "official", {names, peers: range && selectPeers(kind, range, chosen)});
+			const {tasks, people, peers, rated} = slice;
+			if (range && !live) saveResult(contestId, range, slice, now);
 			const group = createPeerGroup(peers, tasks);
 			if (peerRange && !group && !chosen) onPeerUnavailable(peerRange, live || rated ? "few" : "unrated");
 			const timeline = {
@@ -1063,12 +1088,72 @@ input[aria-invalid="true"] {
 		}
 	}
 
+	class ResultCounter {
+		options;
+		reading = new Set();
+		failed = false;
+
+		constructor(options) {
+			this.options = options;
+		}
+
+		progress(taskId) {
+			const range = this.range();
+			if (!range) return null;
+			const result = results.get(resultIdOf(this.options.contestId, range));
+			if (!result) return this.failed ? null : {...range, counted: null};
+			return (
+				result.counts && {
+					...range,
+					counted: {size: result.counts.size, solved: result.counts.solved[taskId] ?? 0},
+				}
+			);
+		}
+
+		async update(now) {
+			const {contestId, read} = this.options;
+			const range = this.range();
+			if (!range || this.failed) return false;
+			const id = resultIdOf(contestId, range);
+			const result = results.get(id);
+			if (this.reading.has(id) || (result && (result.rereadAt === null || now < result.rereadAt))) return false;
+			this.reading.add(id);
+			try {
+				saveResult(
+					contestId,
+					range,
+					await read(contestId, "official", {names: [], peers: {by: "formerRating", range}}),
+					now,
+				);
+			} catch (error) {
+				console.warn("[AtCoder Rival AC Notifier]", error);
+				this.failed = true;
+			} finally {
+				this.reading.delete(id);
+			}
+			return true;
+		}
+
+		range() {
+			const settings = this.options.settings();
+			return peerRangeOf(settings, "live") ?? peerRangeOf(settings, "virtual");
+		}
+	}
+
 	// AtCoderRivalACNotifier/src/main.ts
 	var NOTIFICATION_TIMEOUT_MS = 1e4;
 	var SCENES = [
 		["live", "コンテスト中"],
 		["virtual", "バーチャル参加中"],
 	];
+	var onSettingsChange = () => {
+		return;
+	};
+
+	function saveSettings(update) {
+		changeSettings(update);
+		onSettingsChange();
+	}
 
 	function openSettings() {
 		const settings = loadSettings();
@@ -1076,8 +1161,7 @@ input[aria-invalid="true"] {
 			SCENES.map(([scene, label]) => ({
 				label,
 				checked: settings[target][scene],
-				onChange: (checked) =>
-					changeSettings((current) => ({[target]: {...current[target], [scene]: checked}})),
+				onChange: (checked) => saveSettings((current) => ({[target]: {...current[target], [scene]: checked}})),
 			}));
 		const numberField = (label, value, placeholder, toChanges) => ({
 			label,
@@ -1086,7 +1170,7 @@ input[aria-invalid="true"] {
 			onChange(text) {
 				const parsed = parseRating(text);
 				if (parsed === undefined) return false;
-				changeSettings(() => toChanges(parsed));
+				saveSettings(() => toChanges(parsed));
 				return true;
 			},
 		});
@@ -1097,7 +1181,7 @@ input[aria-invalid="true"] {
 					label: name,
 					checked: !settings.muted.includes(name),
 					onChange: (checked) =>
-						changeSettings(({muted}) => {
+						saveSettings(({muted}) => {
 							const others = muted.filter((other) => other !== name);
 							return {muted: checked ? others : [...others, name]};
 						}),
@@ -1115,7 +1199,7 @@ input[aria-invalid="true"] {
 			desktop: {
 				label: "コンテストのページを操作していないときに出す",
 				checked: settings.desktop,
-				onChange: (checked) => changeSettings(() => ({desktop: checked})),
+				onChange: (checked) => saveSettings(() => ({desktop: checked})),
 			},
 		});
 	}
@@ -1134,21 +1218,14 @@ input[aria-invalid="true"] {
 		});
 	}
 
-	async function start() {
-		GM_registerMenuCommand("設定を開く", openSettings);
-		const contestId = contestIdOf(location.pathname);
-		const period = contestPeriod();
-		if (!contestId || !period || currentUser() === "") return;
-		const session = findSession(contestId, period, serverNow(), await findVirtualStart(contestId));
-		if (!session) return;
-		const taskId = taskIdOf(location.pathname);
+	function watchSession(session, taskId) {
 		const watcher = new RivalWatcher({
 			session,
 			tab: crypto.randomUUID(),
 			read: readStandings,
 			settings: loadSettings,
 			favorites: readFavorites,
-			onSolved: (solves) => notify(contestId, solves),
+			onSolved: (solves) => notify(session.contestId, solves),
 			onPeerUnavailable: ({rating, gap}, reason) =>
 				showNotice({
 					title: `レート ${rating} の相手を作れません`,
@@ -1177,6 +1254,42 @@ input[aria-invalid="true"] {
 			updateMeter(now);
 			return active;
 		});
+	}
+
+	async function showResult(contestId, taskId, findCurrentSession) {
+		const counter = new ResultCounter({contestId, read: readStandings, settings: loadSettings});
+		let ended = false;
+		const show = () => {
+			if (!ended) showMeter(counter.progress(taskId));
+		};
+		const update = async () => {
+			show();
+			if (!ended && !document.hidden && (await counter.update(serverNow()))) show();
+		};
+		onSettingsChange = () => void update();
+		document.addEventListener("visibilitychange", async () => {
+			if (ended || document.hidden) return;
+			const session = await findCurrentSession();
+			if (ended) return;
+			if (!session) return update();
+			ended = true;
+			watchSession(session, taskId);
+		});
+		await update();
+	}
+
+	async function start() {
+		GM_registerMenuCommand("設定を開く", openSettings);
+		const contestId = contestIdOf(location.pathname);
+		const period = contestPeriod();
+		if (!contestId || !period || currentUser() === "") return;
+		const taskId = taskIdOf(location.pathname);
+		const findCurrentSession = async () =>
+			findSession(contestId, period, serverNow(), await findVirtualStart(contestId));
+		const session = await findCurrentSession();
+		if (session) watchSession(session, taskId);
+		else if (taskId !== null && isSupported(contestId, period))
+			await showResult(contestId, taskId, findCurrentSession);
 	}
 
 	start();
