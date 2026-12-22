@@ -10,8 +10,8 @@
 	},
 	"scripts": {
 		"data:types": "bun scripts/gen-data-types.ts",
-		"typecheck": "bun run data:types && tsc --noEmit && tsc -b CpToolkit",
-		"test": "bun run data:types && bun test CpToolkit/tests",
+		"typecheck": "bun run data:types && tsc --noEmit && tsc -b CpToolkit && tsc --noEmit -p RivalNotifier",
+		"test": "bun run data:types && bun test CpToolkit/tests && cd RivalNotifier && bun test tests",
 		"build": "bun build.ts",
 		"watch": "bun build.ts --watch",
 		"dev": "bun build.ts --dev --watch",

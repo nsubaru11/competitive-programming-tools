@@ -2,7 +2,7 @@
 
 UserScript の開発環境です。TypeScript で開発し、Bun で1ファイルの `.user.js` にまとめて、[Tampermonkey](https://www.tampermonkey.net/) 向けに配布します。
 
-CP Toolkit を使うだけなら、[CpToolkit/README.md](./CpToolkit/README.md) を参照してください。
+使うだけなら、[CP Toolkit](./CpToolkit/README.md) と [AtCoder Rival Notifier](./RivalNotifier/README.md) の説明を参照してください。
 
 ## 開発の流れ
 
@@ -15,7 +15,7 @@ CP Toolkit を使うだけなら、[CpToolkit/README.md](./CpToolkit/README.md) 
 
 `build` は `scripts/format-output.ts` で配布物をソースと同じ書式に整形します。IDE で整形し直す必要はありません。配布物の先頭の `@formatter:off` が、IDE の整形の対象から外します。
 
-機能の追加と変更は CP Toolkit で行います。手順は [CpToolkit/DEVELOPMENT.md](./CpToolkit/DEVELOPMENT.md) を参照してください。
+問題を解くときの便利ツールは CP Toolkit に追加します。手順は [CpToolkit/DEVELOPMENT.md](./CpToolkit/DEVELOPMENT.md) を参照してください。それ以外の機能は、[AtCoder Rival Notifier](#atcoder-rival-notifier) のように独立したスクリプトにします（[P-14](../docs/DECISIONS.md#p-14-cp-toolkit-は便利ツールに徹し最低限の装備にする)）。
 
 ```text
 <ScriptName>/
@@ -58,17 +58,40 @@ UserScript の実装・設定・文言など開発版に反映される内容を
 bun run --cwd userscripts dev
 ```
 
-読み込まれたビルドの時刻は、ページの `<html>` の `data-userscript-build` とコンソールで確認できます。スクリプトの画面に出るバージョンは、本体をビルドした時点の `meta.json` の値です。Tampermonkey の一覧のバージョンは、貼り付けたときのままです。開発版は配布版と別のスクリプトなので、設定は引き継ぎません。設定画面の「更新を確認」では、ローカルの本体に新しいビルドがあるかを時刻で確かめます。新しいビルドがあるときは「ページを再読み込み」で反映できます。`@match`、`@grant`、`@connect` が変わったときは、4 をやり直します。
+読み込まれたビルドの時刻は、ページの `<html>` の `data-userscript-build` とコンソールで確認できます。同じページで2本の開発版が動くときは、属性には後から動いたほうの時刻だけが残るので、コンソールで確認します。スクリプトの画面に出るバージョンは、本体をビルドした時点の `meta.json` の値です。Tampermonkey の一覧のバージョンは、貼り付けたときのままです。開発版は配布版と別のスクリプトなので、設定は引き継ぎません。CP Toolkit の設定画面の「更新を確認」では、ローカルの本体に新しいビルドがあるかを時刻で確かめます。新しいビルドがあるときは「ページを再読み込み」で反映できます。`@match`、`@grant`、`@connect` が変わったときは、4 をやり直します。
 
 ## 型定義
 
 - `tsconfig.json`：`build.ts` と `scripts/` を型チェックします。
 - `CpToolkit/src/*/tsconfig.json`：CP Toolkit を層ごとに型チェックします。
+- `RivalNotifier/tsconfig.json`：AtCoder Rival Notifier のソースとテストを型チェックします。
 - `CpToolkit/types/`：型の無いライブラリと、CSS の読み込みの型定義です。
 
 ## shared との関係
 
 CP Toolkit は `@cp-tools/shared` の Local Runner API、ジャッジ、提出一覧のクエリ、Java の変換を使います。Local Runner の CLI と共通なのは、Local Runner API の型と、AtCoder の URL の生成などの補助関数です。
+
+## AtCoder Rival Notifier
+
+お気に入りの人の AC を通知するスクリプトです。機能が1つなので、CP Toolkit のような層には分けず、`src/` に役割ごとのファイルを並べます。`shared` は使いません。
+
+| ファイル       | 役割                                                                           |
+|----------------|--------------------------------------------------------------------------------|
+| `main.ts`      | 起動、通知の表示、設定の画面とのつなぎ                                         |
+| `watcher.ts`   | 順位表を読む時刻、本番とバーチャルの使い分け、複数のタブの調整、通知済みの記録 |
+| `standings.ts` | 順位表の取得と、必要な部分の取り出し                                           |
+| `rivals.ts`    | レートの相手の作り方、AC の並べ方、通知の文言                                  |
+| `site.ts`      | ページの時刻とユーザー名、お気に入り、バーチャル参加の開始時刻                 |
+| `storage.ts`   | 設定と記録の保存                                                               |
+| `worker.ts`    | 別スレッドの起動とタイマー                                                     |
+| `ui.ts`        | 画面内の通知と設定の画面（見た目は `ui.css`）                                  |
+
+- `sliceStandings`（`standings.ts`）は、関数を文字列にして別スレッドで動かします。関数の外の値を使うと、型検査は通りますが、実行時に失敗します。
+- 複数のタブの調整と通知済みの記録には、サイトの `localStorage` を使います。Tampermonkey の保存領域には、設定だけを置きます。
+- 単独でテストするときは、`RivalNotifier` のフォルダで `bun test tests` を実行します。`tests/bundle.test.ts` は配布物を動かすので、先にビルドします。
+- バージョンと変更履歴は、CP Toolkit の[バージョンの付け方](./CpToolkit/DEVELOPMENT.md#バージョンの付け方)と[変更履歴の書き方](./CpToolkit/DEVELOPMENT.md#変更履歴の書き方)に従います。文書は日本語だけです。
+
+順位表を読む間隔やレートの相手の作り方を決めた理由は、[D-14](../docs/DECISIONS.md#d-14-atcoder-rival-notifier-の作り) にあります。
 
 ## 更新を終了したスクリプト
 

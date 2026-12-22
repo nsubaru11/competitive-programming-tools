@@ -2,16 +2,16 @@
 
 ## リポジトリの概要
 
-- 解答を手元で実行・判定・提出する Local Runner と、ジャッジサイトの補助機能を足す UserScript（CP Toolkit）のソースを管理する。
+- 解答を手元で実行・判定・提出する Local Runner と、ジャッジサイトの機能を補う UserScript（CP Toolkit、AtCoder Rival Notifier）のソースを管理する。
 - Bun のワークスペースは `shared/`（共通コード）、`local-runner/`（CLI とサーバー）、`userscripts/`（UserScript）に分かれる。
-- 開発の入口は [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。CP Toolkit は [userscripts/CpToolkit/DEVELOPMENT.md](userscripts/CpToolkit/DEVELOPMENT.md)、Local Runner は [local-runner/docs/DEVELOPMENT.md](local-runner/docs/DEVELOPMENT.md) を読む。
+- 開発の入口は [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。CP Toolkit は [userscripts/CpToolkit/DEVELOPMENT.md](userscripts/CpToolkit/DEVELOPMENT.md)、AtCoder Rival Notifier は [userscripts/README.md](userscripts/README.md#atcoder-rival-notifier)、Local Runner は [local-runner/docs/DEVELOPMENT.md](local-runner/docs/DEVELOPMENT.md) を読む。
 - このリポジトリ単独でビルドとテストができる。
 
 ## 守ること
 
 - 開発の方針（配布物は生成物で直接編集しない、`erasableSyntaxOnly`、`@ts-ignore` を使わない、Bun のバージョン）は [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) の「方針」に従う。
 - コードの書き方（アロー関数、import の順、戻り値の型、コメント、テスト名）は [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) の「書き方」に従う。
-- 配布物が変わる変更では、`userscripts/CpToolkit/meta.json` の `version` を上げる。バージョン番号と同じコミットで変更履歴を更新する。[DEVELOPMENT.md](userscripts/CpToolkit/DEVELOPMENT.md) の「バージョンの付け方」と「変更履歴の書き方」に従う。文書、テスト、画像だけの変更では上げない。
+- UserScript の配布物が変わる変更では、そのスクリプトの `meta.json` の `version` を上げる。バージョン番号と同じコミットで変更履歴を更新する。どのスクリプトも、CP Toolkit の [DEVELOPMENT.md](userscripts/CpToolkit/DEVELOPMENT.md) の「バージョンの付け方」と「変更履歴の書き方」に従う。英語の変更履歴があるのは CP Toolkit だけ。文書、テスト、画像だけの変更では上げない。
 - Local Runner を配布するバージョンは、`local-runner/package.json` の `version` を上げ、`local-runner-v<バージョン>` のタグを push する。手順は [local-runner/docs/DEVELOPMENT.md](local-runner/docs/DEVELOPMENT.md) の「配布」に従う。
 - 判断済みの事項は [docs/DECISIONS.md](docs/DECISIONS.md) にある。提案の前に確かめ、覆す根拠があるときだけ理由を添えて示す。
 - コードと文書が食い違うときは、コードを正とし、文書を直す。
@@ -42,7 +42,7 @@
 - フォルダを指定するときは `bun run --cwd <フォルダ> <スクリプト>` と書く。`bun --cwd <フォルダ> run <スクリプト>` は何も実行せずに正常終了する。
 - 配布物の一致検査（CI）は、`package.json` の `packageManager` の Bun でビルドした出力と比べる（workflow は `bun-version` を省き、`setup-bun` が `packageManager` を読む）。手元のバージョンが違うときは `bunx --bun bun@<バージョン> run build:userscripts` でビルドする。Bun を上げるときは、`packageManager` だけを変える。
 - `node_modules` は消さない。消えたら `bun install` で戻す。
-- `userscripts/CpToolkit/dist-dev/` は作者が常用する開発版なので、クリーンアップでも削除しない。Tampermonkey が参照する本体とローダーを両方残す。
+- `userscripts/*/dist-dev/` は作者が常用する開発版なので、クリーンアップでも削除しない。Tampermonkey が参照する本体とローダーを両方残す。
 
 ### ブラウザでの確認
 
@@ -59,6 +59,6 @@ UserScript の実装・設定・文言など、開発版に反映される変更
 - 公開リポジトリなので、コミットの前に、差分にセッション、パスワード、トークン、メールアドレスがないか確かめる。
 - コミットメッセージは日本語で `feat:`・`fix:`・`perf:`・`refactor:`・`docs:`・`chore:` を付ける。CP Toolkit や Local Runner のバージョンを上げたときは、「1.2.0 にする」のように書く。
 - push は頼まれたときだけ行う。force push はせず、push 済みの履歴は書き換えない。
-- `main` は公開中の状態だけを置き、直接コミットしない。作業は `cp-toolkit/<バージョン>` か `local-runner/<バージョン>` のブランチで行う。バージョンを上げない文書や CI の修正は、`docs/<内容>` や `chore/<内容>` のブランチで行う。
+- `main` は公開中の状態だけを置き、直接コミットしない。作業は `cp-toolkit/<バージョン>`、`rival-notifier/<バージョン>`、`local-runner/<バージョン>` のブランチで行う。例外として、AtCoder Rival Notifier は 1.0.0 を公開するまで `main` で作業する。バージョンを上げない文書や CI の修正は、`docs/<内容>` や `chore/<内容>` のブランチで行う。
 - 公開は、`main` をブランチの先端まで fast-forward して push する。squash と rebase はしない。
 - PR を `main` にマージした後は、`git fetch origin` で最新の状態を取得し、作業ブランチをリモートとローカルから削除する。バージョンごとのブランチも対象にする。各ブランチの先端が `origin/main` に含まれていない場合や、別の作業で使用中の場合は残す。

@@ -1,0 +1,179 @@
+:host {
+	color-scheme: light dark;
+	--rn-surface: #ffffff;
+	--rn-text: #1f2328;
+	--rn-text-muted: #59636e;
+	--rn-border: #d0d7de;
+	--rn-accent: #0969da;
+	--rn-success: #1a7f37;
+	--rn-danger: #cf222e;
+	font: 14px/1.5 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+	color: var(--rn-text);
+}
+
+@media (prefers-color-scheme: dark) {
+	:host {
+		--rn-surface: #1c2128;
+		--rn-text: #e6edf3;
+		--rn-text-muted: #9198a1;
+		--rn-border: #3d444d;
+		--rn-accent: #4493f8;
+		--rn-success: #3fb950;
+		--rn-danger: #f85149;
+	}
+}
+
+*, *::before, *::after {
+	box-sizing: border-box;
+}
+
+/* display を指定した要素でも hidden を優先する */
+[hidden] {
+	display: none !important;
+}
+
+a {
+	color: var(--rn-accent);
+}
+
+:focus-visible {
+	outline: 2px solid var(--rn-accent);
+	outline-offset: 1px;
+}
+
+/* 左下に出す。右下にはサイトの時計がある */
+.toasts {
+	position: fixed;
+	z-index: 2147483000;
+	inset: auto auto 20px 20px;
+	display: grid;
+	gap: 8px;
+}
+
+.toast {
+	width: min(360px, calc(100vw - 40px));
+	padding: 10px 14px;
+	border: 1px solid var(--rn-border);
+	border-left: 4px solid var(--rn-success);
+	border-radius: 8px;
+	background: var(--rn-surface);
+	box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
+	cursor: pointer;
+	overflow-wrap: anywhere;
+}
+
+.toast[data-tone="notice"] {
+	border-left-color: var(--rn-accent);
+}
+
+.toast-title {
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.toast-detail, .toast details {
+	color: var(--rn-text-muted);
+	font-size: 13px;
+}
+
+.toast summary {
+	width: fit-content;
+	color: var(--rn-accent);
+	cursor: pointer;
+}
+
+.toast ul {
+	max-height: 40vh;
+	margin: 4px 0 0;
+	padding: 0;
+	overflow-y: auto;
+	list-style: none;
+}
+
+dialog {
+	width: min(480px, calc(100vw - 32px));
+	max-height: calc(100vh - 64px);
+	padding: 16px 20px 20px;
+	border: 1px solid var(--rn-border);
+	border-radius: 12px;
+	background: var(--rn-surface);
+	color: var(--rn-text);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+	background: rgb(0 0 0 / 45%);
+}
+
+header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+h2, h3, p {
+	margin: 0;
+}
+
+h2 {
+	font-size: 16px;
+}
+
+h3 {
+	margin: 16px 0 6px;
+	font-size: 14px;
+}
+
+p {
+	color: var(--rn-text-muted);
+	font-size: 13px;
+}
+
+button {
+	padding: 4px 12px;
+	border: 1px solid var(--rn-border);
+	border-radius: 6px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 3px 0;
+}
+
+.names {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+	gap: 0 12px;
+	overflow-wrap: anywhere;
+}
+
+input[type="checkbox"] {
+	margin: 0;
+	accent-color: var(--rn-accent);
+}
+
+input[type="text"] {
+	width: 96px;
+	padding: 4px 8px;
+	border: 1px solid var(--rn-border);
+	border-radius: 6px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+}
+
+input[aria-invalid="true"] {
+	border-color: var(--rn-danger);
+}
+
+.error {
+	color: var(--rn-danger);
+}

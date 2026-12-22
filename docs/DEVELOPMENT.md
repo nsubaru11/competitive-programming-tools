@@ -13,12 +13,13 @@ competitive-programming-tools/
 └── local-runner/   # CLI と Local Runner サーバー
 ```
 
-| 対象         | 文書                                                                                                                                   |
-|--------------|----------------------------------------------------------------------------------------------------------------------------------------|
-| CP Toolkit   | [userscripts/CpToolkit/DEVELOPMENT.md](../userscripts/CpToolkit/DEVELOPMENT.md)                                                        |
-| UserScript   | [userscripts/README.md](../userscripts/README.md)                                                                                      |
-| Local Runner | [local-runner/docs/DEVELOPMENT.md](../local-runner/docs/DEVELOPMENT.md)、[local-runner/java/README.md](../local-runner/java/README.md) |
-| 共通コード   | [shared/README.md](../shared/README.md)                                                                                                |
+| 対象                   | 文書                                                                                                                                   |
+|------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
+| CP Toolkit             | [userscripts/CpToolkit/DEVELOPMENT.md](../userscripts/CpToolkit/DEVELOPMENT.md)                                                        |
+| UserScript             | [userscripts/README.md](../userscripts/README.md)                                                                                      |
+| AtCoder Rival Notifier | [userscripts/README.md](../userscripts/README.md#atcoder-rival-notifier)                                                               |
+| Local Runner           | [local-runner/docs/DEVELOPMENT.md](../local-runner/docs/DEVELOPMENT.md)、[local-runner/java/README.md](../local-runner/java/README.md) |
+| 共通コード             | [shared/README.md](../shared/README.md)                                                                                                |
 
 Easy Test+ の実行先を変更する場合は、[開発メモ](../userscripts/CpToolkit/docs/development/easy-test-handoff.md) に、確認済みの挙動、未検証の項目、検証の手順があります。
 
@@ -100,7 +101,7 @@ Local Runner は通常の CI と配布で[同じ検査](../.github/actions/check
 bun run quality
 ```
 
-追加のパッケージなしで次の指標を測り、`scripts/quality-baseline.json` の値と比べます。配布物は今ある `dist` を測るので、コードを変えた後は先にビルドします。
+追加のパッケージなしで次の指標を測り、`scripts/quality-baseline.json` の値と比べます。配布物は今ある `dist` を測るので、コードを変えた後は先にビルドします。UserScript の指標は、CP Toolkit だけを測ります。
 
 | 指標                                          | 悪化とする条件                                                                               |
 |-----------------------------------------------|----------------------------------------------------------------------------------------------|
