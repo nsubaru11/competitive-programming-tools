@@ -3,6 +3,7 @@ export * from "./atcoder-samples";
 export * from "./atcoder-url";
 export * from "./debug-flag";
 export * from "./easy-test-judge";
+export * from "./heading-anchor";
 export * from "./java-imports";
 export {decodeUnicodeEscapes, firstDeclarationLine, isJavaQualifiedName, type JavaToken, scanJava} from "./java-lex";
 export * from "./java-transform";

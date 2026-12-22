@@ -13,6 +13,7 @@
 import {existsSync, readdirSync, readFileSync, statSync} from "node:fs";
 import {basename, dirname, join, relative, resolve, sep} from "node:path";
 import {parseArgs} from "node:util";
+import {headingAnchor} from "../shared/src/heading-anchor";
 
 const IGNORED_DIRECTORIES = new Set([
 	".git",
@@ -101,7 +102,7 @@ function collectWorkspaceScripts(root: string): Set<string> {
 	return names;
 }
 
-/** 見出しの GitHub 上のアンカー名の一覧（小文字、記号を除き、空白を `-` にする）。 */
+/** 見出しの GitHub 上のアンカー名の一覧。 */
 function headingAnchors(markdown: string): Set<string> {
 	const anchors = new Set<string>();
 	let fenced = false;
@@ -114,12 +115,7 @@ function headingAnchors(markdown: string): Set<string> {
 		const text = /^#{1,6}\s+(.+?)\s*#*\s*$/.exec(line)?.[1];
 		if (text === undefined) continue;
 		const plain = text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/`/g, "");
-		anchors.add(
-			plain
-				.toLowerCase()
-				.replace(/[^\p{L}\p{N}\p{M}_\- ]/gu, "")
-				.replace(/ /g, "-"),
-		);
+		anchors.add(headingAnchor(plain));
 	}
 	return anchors;
 }
