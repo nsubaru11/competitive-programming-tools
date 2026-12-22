@@ -22,6 +22,8 @@ type RowOptions = {
 	readonly rating?: number;
 	/** いまのレート。 */
 	readonly currentRating?: number;
+	/** レートの変動の対象か。 */
+	readonly rated?: boolean;
 	readonly team?: boolean;
 	readonly penalty?: number;
 	/** バーチャル参加中の経過時間（ナノ秒）。 */
@@ -30,11 +32,12 @@ type RowOptions = {
 
 /** サイトの順位表の1行。minutes は participant と同じ。 */
 export function rawRow(name: string, minutes: readonly (number | null)[], options: RowOptions = {}): RawStandings["StandingsData"][number] {
-	const {rating = 1200, currentRating = rating, team = false, penalty = 0, virtualElapsed = -1} = options;
+	const {rating = 1200, currentRating = rating, rated = true, team = false, penalty = 0, virtualElapsed = -1} = options;
 	return {
 		UserScreenName: name,
 		Rating: currentRating,
 		OldRating: rating,
+		IsRated: rated,
 		IsTeam: team,
 		Additional: {"standings.virtualElapsed": virtualElapsed},
 		TaskResults: Object.fromEntries(minutes.map((minute, index) => [TASKS[index]?.id, {
@@ -45,8 +48,10 @@ export function rawRow(name: string, minutes: readonly (number | null)[], option
 	};
 }
 
-export function rawStandings(rows: RawStandings["StandingsData"]): RawStandings {
+/** fixed は、レートが確定したか。 */
+export function rawStandings(rows: RawStandings["StandingsData"], fixed = true): RawStandings {
 	return {
+		Fixed: fixed,
 		TaskInfo: TASKS.map(({id, label, name}) => ({Assignment: label, TaskName: name, TaskScreenName: id})),
 		StandingsData: rows,
 	};

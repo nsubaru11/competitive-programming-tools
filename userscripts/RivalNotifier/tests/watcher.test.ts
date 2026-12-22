@@ -11,6 +11,7 @@ const START = 10_000 * MINUTE_MS;
 const LIVE: Session = {id: "abc350", kind: "live", contestId: "abc350", startMs: START, endMs: START + 100 * MINUTE_MS};
 const VIRTUAL: Session = {...LIVE, id: `abc350@${START}`, kind: "virtual"};
 const FOCUSED: Attention = {focused: true, visible: true};
+const VISIBLE: Attention = {focused: false, visible: true};
 const HIDDEN: Attention = {focused: false, visible: false};
 const INTERVAL_MS = 90_000;
 /** コンテストの開始から、最初と2回目に順位表を読むまでの時間。 */
@@ -26,11 +27,15 @@ function createScene(session: Session, boards: Boards, initial: Partial<Settings
 		settings: {...DEFAULTS, ...initial},
 		favorites: ["alice", "bob"] as readonly string[],
 		failing: false,
+		/** レートの付くコンテスト。 */
+		rated: true,
 		/** お気に入りの人が、いまバーチャル参加をしている。 */
 		ongoing: false,
 		reads: [] as Array<{board: Board; names: readonly string[]; peers: PeerSelection | null}>,
 		announced: [] as string[][],
-		unavailable: [] as PeerRange[],
+		unavailable: [] as Array<PeerRange & {reason: string}>,
+		/** 順位表を読めないことを知らせた回数。 */
+		unreadable: 0,
 		openTab(tab: string) {
 			const read = async (_contestId: string, board: Board, query: StandingsQuery): Promise<StandingsSlice> => {
 				scene.reads.push({board, ...query});
@@ -38,7 +43,7 @@ function createScene(session: Session, boards: Boards, initial: Partial<Settings
 				const people = (scene.boards[board] ?? []).filter(({name}) => query.names.includes(name));
 				const {peers: selection} = query;
 				const peers = (scene.boards.peers ?? []).filter(({name}) => selection?.by !== "name" || selection.names.includes(name));
-				return {tasks: TASKS, people, peers: selection ? peers : [], ongoing: board === "virtual" && scene.ongoing};
+				return {tasks: TASKS, people, peers: selection ? peers : [], ongoing: board === "virtual" && scene.ongoing, rated: scene.rated};
 			};
 			const watcher = new RivalWatcher({
 				session,
@@ -47,7 +52,8 @@ function createScene(session: Session, boards: Boards, initial: Partial<Settings
 				settings: () => scene.settings,
 				favorites: () => scene.favorites,
 				onSolved: solves => void scene.announced.push(solves.map(solveKey)),
-				onPeerUnavailable: range => void scene.unavailable.push(range),
+				onPeerUnavailable: (range, reason) => void scene.unavailable.push({...range, reason}),
+				onUnreadable: () => void scene.unreadable++,
 			});
 			/** 開始から elapsedMs の時刻に1回動かし、読み取りが終わるのを待つ。 */
 			return async (elapsedMs: number, attention = FOCUSED): Promise<boolean> => {
@@ -129,7 +135,7 @@ describe("コンテスト中", () => {
 		await tick(FIRST_READ_MS);
 		await tick(SECOND_READ_MS);
 		expect(scene.reads).toHaveLength(2);
-		expect(scene.unavailable).toEqual([{rating: 3900, gap: 100}]);
+		expect(scene.unavailable).toEqual([{rating: 3900, gap: 100, reason: "few"}]);
 	});
 
 	test("OFF にした人の AC は、ON に戻したときに知らせる", async () => {
@@ -156,7 +162,7 @@ describe("コンテスト中", () => {
 		expect(scene.reads).toHaveLength(2);
 	});
 
-	test("読めなければ間隔を延ばし、画面には何も知らせない", async () => {
+	test("読めなければ間隔を延ばし、すぐには画面に知らせない", async () => {
 		const scene = createScene(LIVE, {official: [participant("alice", [1])]});
 		scene.failing = true;
 		const tick = scene.openTab("tab");
@@ -168,7 +174,49 @@ describe("コンテスト中", () => {
 		await tick(INTERVAL_MS + 160_000 + 319_000);
 		expect(scene.reads).toHaveLength(2);
 		expect(warn).toHaveBeenCalledTimes(2);
-		expect(scene.announced).toEqual([]);
+		expect(scene.unreadable).toBe(0);
+	});
+
+	test("3回続けて読めなければ、ページを移っても数え続け、画面に出ているタブで1回だけ知らせる", async () => {
+		const scene = createScene(LIVE, {});
+		scene.failing = true;
+		await scene.openTab("first")(10 * MINUTE_MS);
+		await scene.openTab("second")(20 * MINUTE_MS);
+		const tick = scene.openTab("third");
+		await tick(30 * MINUTE_MS, HIDDEN);
+		await tick(30 * MINUTE_MS + 1000, HIDDEN);
+		expect(scene.reads).toHaveLength(3);
+		expect(scene.unreadable).toBe(0);
+		await tick(30 * MINUTE_MS + 2000);
+		await tick(41 * MINUTE_MS);
+		await tick(41 * MINUTE_MS + 1000);
+		expect(scene.reads).toHaveLength(4);
+		expect(scene.unreadable).toBe(1);
+
+		// 一度読めたら、数え直す
+		scene.failing = false;
+		await tick(52 * MINUTE_MS);
+		scene.failing = true;
+		for (const minutes of [60, 70, 80]) {
+			await tick(minutes * MINUTE_MS);
+			await tick(minutes * MINUTE_MS + 1000);
+			expect(scene.unreadable).toBe(minutes === 80 ? 2 : 1);
+		}
+	});
+
+	test("記録を1回保存できなくても、その後は読み続ける", async () => {
+		const scene = createScene(LIVE, {});
+		const tick = scene.openTab("tab");
+		// 担当の記録は先に済ませ、次に読む時刻の保存だけを失敗させる
+		holdLease(LIVE.id, "tab", START + INTERVAL_MS, FOCUSED);
+		const stringify = spyOn(JSON, "stringify").mockImplementationOnce(() => {
+			throw new Error("QuotaExceededError");
+		});
+		await tick(INTERVAL_MS);
+		stringify.mockRestore();
+		expect(scene.reads).toHaveLength(0);
+		await tick(INTERVAL_MS + 160_000);
+		expect(scene.reads).toHaveLength(1);
 	});
 
 	test("設定で切るか、お気に入りが空なら読まない", async () => {
@@ -305,7 +353,17 @@ describe("バーチャル参加中", () => {
 		const tick = scene.openTab("tab");
 		await tick(0);
 		await tick(INTERVAL_MS);
-		expect(scene.unavailable).toEqual([{rating: 3900, gap: 100}]);
+		expect(scene.unavailable).toEqual([{rating: 3900, gap: 100, reason: "few"}]);
+	});
+
+	test("レートの付かないコンテストでは、レートの相手を作れない理由を分けて知らせる", async () => {
+		for (const session of [VIRTUAL, LIVE]) {
+			const scene = createScene(session, {}, {peerRating: 1200});
+			scene.rated = false;
+			await scene.openTab("tab")(INTERVAL_MS);
+			// コンテスト中は、いまのレートで選べる
+			expect(scene.unavailable).toMatchObject([{reason: session === LIVE ? "few" : "unrated"}]);
+		}
 	});
 
 	test("レートの幅を変えたら、本番の順位表を読み直して相手を作り直す", async () => {
@@ -371,15 +429,25 @@ describe("複数のタブ", () => {
 
 describe("holdLease", () => {
 	test("担当のタブが閉じたら、期限の後に別のタブが引き継ぐ", () => {
-		expect(holdLease("abc350", "first", 0, false)).toBe(true);
-		expect(holdLease("abc350", "second", 4999, false)).toBe(false);
-		expect(holdLease("abc350", "second", 5000, false)).toBe(true);
-		expect(holdLease("abc350", "first", 5001, false)).toBe(false);
+		expect(holdLease("abc350", "first", 0, HIDDEN)).toBe(true);
+		expect(holdLease("abc350", "second", 4999, HIDDEN)).toBe(false);
+		expect(holdLease("abc350", "second", 5000, HIDDEN)).toBe(true);
+		expect(holdLease("abc350", "first", 5001, HIDDEN)).toBe(false);
 	});
 
-	test("操作中のタブは、期限を待たずに担当になる", () => {
-		holdLease("abc350", "first", 0, false);
-		expect(holdLease("abc350", "second", 1, true)).toBe(true);
+	test("操作中のタブ、画面に出ているタブの順に、期限を待たずに担当になる", () => {
+		holdLease("abc350", "hidden", 0, HIDDEN);
+		expect(holdLease("abc350", "visible", 1, VISIBLE)).toBe(true);
+		expect(holdLease("abc350", "hidden", 2, HIDDEN)).toBe(false);
+		expect(holdLease("abc350", "other", 3, VISIBLE)).toBe(false);
+		expect(holdLease("abc350", "focused", 4, FOCUSED)).toBe(true);
+		expect(holdLease("abc350", "visible", 5, VISIBLE)).toBe(false);
+	});
+
+	test("担当のタブが隠れたら、画面に出ているタブが引き継ぐ", () => {
+		holdLease("abc350", "first", 0, FOCUSED);
+		holdLease("abc350", "first", 1, HIDDEN);
+		expect(holdLease("abc350", "second", 2, VISIBLE)).toBe(true);
 	});
 });
 

@@ -284,6 +284,7 @@
 			return {name: row.UserScreenName, submitted: hasSubmitted(row), solved: Object.fromEntries(solved)};
 		};
 		const rows = raw.StandingsData.filter((row) => !row.IsTeam);
+		const rated = raw.Fixed || rows.some((row) => row.IsRated);
 		const pick = (chosen) => {
 			const wanted = new Set(chosen);
 			return rows.filter((row) => wanted.has(row.UserScreenName));
@@ -292,7 +293,8 @@
 			if (!selection) return [];
 			if (selection.by === "name") return pick(selection.names);
 			const {by, range} = selection;
-			const ratingOf = (row) => (by === "currentRating" ? row.Rating : row.OldRating);
+			if (by === "formerRating" && !rated) return [];
+			const ratingOf = (row) => (by === "formerRating" && raw.Fixed ? row.OldRating : row.Rating);
 			const near = rows
 				.filter((row) => ratingOf(row) > 0 && Math.abs(ratingOf(row) - range.rating) <= range.gap)
 				.filter((row) => by === "currentRating" || hasSubmitted(row))
@@ -306,6 +308,7 @@
 			people: people.map(toParticipant),
 			peers: pickPeers().map(toParticipant),
 			ongoing: people.some((row) => Number(row.Additional?.["standings.virtualElapsed"] ?? -1) >= 0),
+			rated,
 		};
 	}
 
@@ -635,7 +638,10 @@ input[aria-invalid="true"] {
 		return [h("div", {className: "row"}, ...labels), error];
 	}
 
+	var settingsHost = null;
+
 	function openSettingsDialog({favorites, peer, desktop}) {
+		if (settingsHost?.isConnected) return;
 		const close = h("button", {type: "button", textContent: "閉じる"});
 		const dialog = h(
 			"dialog",
@@ -657,6 +663,7 @@ input[aria-invalid="true"] {
 		dialog.setAttribute("aria-labelledby", TITLE_ID);
 		dialog.setAttribute("closedby", "any");
 		const host = appendToPage(dialog);
+		settingsHost = host;
 		close.addEventListener("click", () => dialog.close());
 		dialog.addEventListener("close", () => host.remove());
 		dialog.showModal();
@@ -672,10 +679,11 @@ input[aria-invalid="true"] {
 	var MAX_SECOND_READ_MS = 70000;
 	var OPENING_LIMIT_MS = 30000;
 	var MAX_BACKOFF_MS = 10 * 60 * 1000;
+	var UNREADABLE_FAILURES = 3;
 	var FINAL_READ_DELAY_MS = 30000;
 	var LIVE_GRACE_MS = 5 * 60 * 1000;
 	var LEASE_MS = 5000;
-	var INITIAL_STATE = {nextReadAt: 0, seen: [], timeline: null, finished: false};
+	var INITIAL_STATE = {nextReadAt: 0, seen: [], timeline: null, failures: 0, failureShown: false, finished: false};
 	var sessions = new Records("sessions:2", 2 * DAY_MS);
 	var leases = new Records("leases", DAY_MS);
 
@@ -693,11 +701,14 @@ input[aria-invalid="true"] {
 		};
 	}
 
-	function holdLease(id, tab, now, focused) {
+	function holdLease(id, tab, now, {focused, visible}) {
 		const lease = leases.get(id);
 		const mine = lease?.tab === tab;
-		if (lease && !mine && !focused && now < lease.until) return false;
-		if (!lease || !mine || lease.until - now < LEASE_MS / 2) leases.set(id, {tab, until: now + LEASE_MS}, now);
+		const preferred = focused || (visible && !lease?.visible);
+		if (lease && !mine && !preferred && now < lease.until) return false;
+		if (!lease || !mine || lease.visible !== visible || lease.until - now < LEASE_MS / 2) {
+			leases.set(id, {tab, until: now + LEASE_MS, visible}, now);
+		}
 		return true;
 	}
 
@@ -722,7 +733,6 @@ input[aria-invalid="true"] {
 		options;
 		firstReadAt;
 		reading = false;
-		failures = 0;
 
 		constructor(options) {
 			this.options = options;
@@ -730,22 +740,26 @@ input[aria-invalid="true"] {
 			this.firstReadAt = kind === "live" ? startMs + randomBetween(0, OPENING_MS) : startMs;
 		}
 
-		tick(now, {focused, visible}) {
-			const {session, tab} = this.options;
+		tick(now, attention) {
+			const {session, tab, onUnreadable} = this.options;
 			if (now < session.startMs) return true;
 			if (now >= session.endMs + LIVE_GRACE_MS) return false;
 			const settings = this.options.settings();
 			const enabled = settings.favorites[session.kind] || settings.peer[session.kind];
-			if (!enabled || !holdLease(session.id, tab, now, focused)) return true;
-			if (visible || settings.desktop) this.announce(now, settings);
-			const {nextReadAt, finished} = this.state();
+			if (!enabled || !holdLease(session.id, tab, now, attention)) return true;
+			if (attention.visible || settings.desktop) this.announce(now, settings);
+			const {nextReadAt, failures, failureShown, finished} = this.state();
+			if (attention.visible && failures >= UNREADABLE_FAILURES && !failureShown) {
+				this.save(now, {failureShown: true});
+				onUnreadable();
+			}
 			if (finished || (session.kind === "virtual" && now >= session.endMs)) return false;
 			if (!this.reading && now >= Math.max(this.firstReadAt, nextReadAt)) this.update(now, settings);
 			return true;
 		}
 
 		state() {
-			return sessions.get(this.options.session.id) ?? INITIAL_STATE;
+			return {...INITIAL_STATE, ...sessions.get(this.options.session.id)};
 		}
 
 		favorites(settings) {
@@ -789,22 +803,21 @@ input[aria-invalid="true"] {
 			if (names.length === 0 && !peerRange) return;
 			this.reading = true;
 			const opening = this.isOpening(now);
-			this.save(now, {
-				nextReadAt: opening
-					? session.startMs + randomBetween(MIN_SECOND_READ_MS, MAX_SECOND_READ_MS)
-					: now + randomBetween(MIN_INTERVAL_MS, MAX_INTERVAL_MS),
-			});
 			try {
+				this.save(now, {
+					nextReadAt: opening
+						? session.startMs + randomBetween(MIN_SECOND_READ_MS, MAX_SECOND_READ_MS)
+						: now + randomBetween(MIN_INTERVAL_MS, MAX_INTERVAL_MS),
+				});
 				if (session.kind === "live") await this.readOfficial(names, peerRange, now);
 				else await this.readBoth(names, peerRange, now);
-				this.failures = 0;
-				if (session.kind === "live" && now >= session.endMs + FINAL_READ_DELAY_MS)
-					this.save(now, {finished: true});
+				const finished = session.kind === "live" && now >= session.endMs + FINAL_READ_DELAY_MS;
+				this.save(now, {failures: 0, failureShown: false, finished});
 			} catch (error) {
 				console.warn("[AtCoder Rival Notifier]", error);
 				if (opening) return;
-				this.failures++;
-				this.save(now, {nextReadAt: now + Math.min(MIN_INTERVAL_MS * 2 ** this.failures, MAX_BACKOFF_MS)});
+				const failures = this.state().failures + 1;
+				this.save(now, {failures, nextReadAt: now + Math.min(MIN_INTERVAL_MS * 2 ** failures, MAX_BACKOFF_MS)});
 			} finally {
 				this.reading = false;
 			}
@@ -820,12 +833,12 @@ input[aria-invalid="true"] {
 			const live = kind === "live";
 			const range = peerRange ?? stored?.peerRange ?? null;
 			const chosen = live && stored && isSameRange(stored.peerRange, range) ? stored.peerNames : null;
-			const {tasks, people, peers} = await read(contestId, "official", {
+			const {tasks, people, peers, rated} = await read(contestId, "official", {
 				names,
 				peers: range && selectPeers(kind, range, chosen),
 			});
 			const peer = range && createPeer(range.rating, peers, tasks);
-			if (peerRange && !peer && !chosen) onPeerUnavailable(peerRange);
+			if (peerRange && !peer && !chosen) onPeerUnavailable(peerRange, live || rated ? "few" : "unrated");
 			const timeline = {
 				tasks,
 				official: people,
@@ -944,10 +957,19 @@ input[aria-invalid="true"] {
 			settings: loadSettings,
 			favorites: readFavorites,
 			onSolved: (solves) => notify(contestId, solves),
-			onPeerUnavailable: ({rating, gap}) =>
+			onPeerUnavailable: ({rating, gap}, reason) =>
 				showToast({
 					title: `レート ${rating} の相手を作れません`,
-					detail: `レートが ±${gap} の範囲の参加者が10人に足りません。設定で幅を広げると、作れることがあります。`,
+					detail:
+						reason === "few"
+							? `レートが ±${gap} の範囲の参加者が10人に足りません。設定で幅を広げると、作れることがあります。`
+							: "レートの付かないコンテストのバーチャル参加では、参加者の当時のレートが分かりません。",
+					tone: "notice",
+				}),
+			onUnreadable: () =>
+				showToast({
+					title: "順位表を読めません",
+					detail: "AtCoder にログインしているか確認してください。読めるようになると、通知を再開します。",
 					tone: "notice",
 				}),
 		});

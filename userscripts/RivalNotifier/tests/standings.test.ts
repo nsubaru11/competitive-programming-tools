@@ -35,13 +35,22 @@ describe("sliceStandings", () => {
 		expect(namesIn(100, 200)).toEqual([]);
 	});
 
+	test("レートが確定するまでは、いまのレートで選び、レートの付かないコンテストでは選ばない", () => {
+		const select = (rated: boolean) => {
+			const rows = [rawRow("near", [1], {rating: 0, currentRating: 1200, rated}), rawRow("far", [1], {rating: 0, currentRating: 1400, rated})];
+			return sliceStandings(rawStandings(rows, false), {names: [], peers: {by: "formerRating", range: {rating: 1200, gap: 100}}});
+		};
+		expect(select(true)).toMatchObject({rated: true, peers: [{name: "near"}]});
+		expect(select(false)).toMatchObject({rated: false, peers: []});
+	});
+
 	test("開催中のコンテストでは、いまのレートが範囲に入る登録者を、提出していなくても選ぶ", () => {
 		const raw = rawStandings([
 			rawRow("submitted", [1], {rating: 0, currentRating: 1100}),
 			rawRow("registered", [], {rating: 0, currentRating: 1300}),
 			rawRow("above", [1], {rating: 0, currentRating: 1301}),
 			rawRow("newcomer", [1], {rating: 0}),
-		]);
+		], false);
 		const {peers} = sliceStandings(raw, {names: [], peers: {by: "currentRating", range: {rating: 1200, gap: 100}}});
 		expect(peers.map(({name, submitted}) => [name, submitted])).toEqual([["submitted", true], ["registered", false]]);
 	});

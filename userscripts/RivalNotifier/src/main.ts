@@ -91,9 +91,16 @@ async function start(): Promise<void> {
 		settings: loadSettings,
 		favorites: readFavorites,
 		onSolved: solves => notify(contestId, solves),
-		onPeerUnavailable: ({rating, gap}) => showToast({
+		onPeerUnavailable: ({rating, gap}, reason) => showToast({
 			title: `レート ${rating} の相手を作れません`,
-			detail: `レートが ±${gap} の範囲の参加者が10人に足りません。設定で幅を広げると、作れることがあります。`,
+			detail: reason === "few"
+				? `レートが ±${gap} の範囲の参加者が10人に足りません。設定で幅を広げると、作れることがあります。`
+				: "レートの付かないコンテストのバーチャル参加では、参加者の当時のレートが分かりません。",
+			tone: "notice",
+		}),
+		onUnreadable: () => showToast({
+			title: "順位表を読めません",
+			detail: "AtCoder にログインしているか確認してください。読めるようになると、通知を再開します。",
 			tone: "notice",
 		}),
 	});

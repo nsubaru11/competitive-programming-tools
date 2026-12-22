@@ -152,8 +152,11 @@ function createNumberFields(fields: readonly NumberField[]): HTMLElement[] {
 	return [h("div", {className: "row"}, ...labels), error];
 }
 
-/** 設定の画面を開く。変えた内容はすぐに保存し、閉じると画面を片付ける。 */
+let settingsHost: HTMLElement | null = null;
+
+/** 設定の画面を開く。変えた内容はすぐに保存し、閉じると画面を片付ける。もう開いていれば何もしない。 */
 export function openSettingsDialog({favorites, peer, desktop}: SettingsDialogContent): void {
+	if (settingsHost?.isConnected) return;
 	const close = h("button", {type: "button", textContent: "閉じる"});
 	const dialog = h(
 		"dialog",
@@ -173,6 +176,7 @@ export function openSettingsDialog({favorites, peer, desktop}: SettingsDialogCon
 	// 枠の外を押すと閉じる
 	dialog.setAttribute("closedby", "any");
 	const host = appendToPage(dialog);
+	settingsHost = host;
 	close.addEventListener("click", () => dialog.close());
 	dialog.addEventListener("close", () => host.remove());
 	dialog.showModal();

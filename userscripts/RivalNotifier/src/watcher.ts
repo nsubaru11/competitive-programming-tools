@@ -35,6 +35,10 @@ type SessionState = {
 	/** 通知済みの AC のキー。 */
 	readonly seen: readonly string[];
 	readonly timeline: Timeline | null;
+	/** 続けて読めなかった回数。 */
+	readonly failures: number;
+	/** 読めないことを知らせた。読めるようになったら戻す。 */
+	readonly failureShown: boolean;
 	/** コンテストの終了の後の、最後の読み取りが済んだ。 */
 	readonly finished: boolean;
 };
@@ -57,8 +61,10 @@ export type WatcherOptions = {
 	readonly favorites: () => readonly string[];
 	/** 相手の AC を知らせる。 */
 	readonly onSolved: (solves: readonly Solve[]) => void;
-	/** 参加者が少なく、指定したレートの相手を作れなかったことを知らせる。 */
-	readonly onPeerUnavailable: (range: PeerRange) => void;
+	/** 指定したレートの相手を作れなかったことを知らせる。few は参加者が少ない、unrated はレートの付かないコンテスト。 */
+	readonly onPeerUnavailable: (range: PeerRange, reason: "few" | "unrated") => void;
+	/** 順位表を読めない状態が続いていることを知らせる。 */
+	readonly onUnreadable: () => void;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -76,6 +82,8 @@ const MAX_SECOND_READ_MS = 70_000;
 /** 最初の読み取りがこれより遅ければ、2回目の間隔を縮めない。 */
 const OPENING_LIMIT_MS = 30_000;
 const MAX_BACKOFF_MS = 10 * 60 * 1000;
+/** 続けてこの回数だけ読めなければ、画面に知らせる。一時的な失敗では知らせない。 */
+const UNREADABLE_FAILURES = 3;
 /** コンテストの終了から、最後の AC の判定が出そろうまで待つ時間。 */
 const FINAL_READ_DELAY_MS = 30_000;
 /** コンテスト中の通知を、終了の後に打ち切るまでの時間。 */
@@ -83,10 +91,10 @@ const LIVE_GRACE_MS = 5 * 60 * 1000;
 /** 担当のタブが閉じたとき、別のタブが引き継ぐまでの時間。 */
 const LEASE_MS = 5000;
 
-const INITIAL_STATE: SessionState = {nextReadAt: 0, seen: [], timeline: null, finished: false};
-// 形を変えるときは名前の番号も変え、以前のバージョンの値を読まないようにする
+const INITIAL_STATE: SessionState = {nextReadAt: 0, seen: [], timeline: null, failures: 0, failureShown: false, finished: false};
+// 項目の意味を変えるときは名前の番号も変え、以前のバージョンの値を読まないようにする
 const sessions = new Records<SessionState>("sessions:2", 2 * DAY_MS);
-const leases = new Records<{readonly tab: string; readonly until: number}>("leases", DAY_MS);
+const leases = new Records<{readonly tab: string; readonly until: number; readonly visible: boolean}>("leases", DAY_MS);
 
 /** 今のページで通知を出す参加。対象外のコンテストと、本番もバーチャル参加も終わったコンテストでは null。 */
 export function findSession(contestId: string, period: ContestPeriod, now: number, virtualStartMs: number | null): Session | null {
@@ -106,14 +114,17 @@ export function findSession(contestId: string, period: ContestPeriod, now: numbe
 
 /**
  * 順位表を読んで通知するタブを、参加ごとに1つに決める。このタブが担当なら true を返す。
- * 操作中のタブがあれば、そのタブが担当する。通知を見ている画面に出すため。
+ * 操作中のタブを優先し、無ければ画面に出ているタブが担当する。通知を見ている画面に出すため。
  */
-export function holdLease(id: string, tab: string, now: number, focused: boolean): boolean {
+export function holdLease(id: string, tab: string, now: number, {focused, visible}: Attention): boolean {
 	const lease = leases.get(id);
 	const mine = lease?.tab === tab;
-	if (lease && !mine && !focused && now < lease.until) return false;
-	// 毎秒は書き込まず、期限が近づいたときだけ延ばす
-	if (!lease || !mine || lease.until - now < LEASE_MS / 2) leases.set(id, {tab, until: now + LEASE_MS}, now);
+	const preferred = focused || (visible && !lease?.visible);
+	if (lease && !mine && !preferred && now < lease.until) return false;
+	// 毎秒は書き込まず、期限が近づいたときと、画面に出ているかが変わったときだけ書く
+	if (!lease || !mine || lease.visible !== visible || lease.until - now < LEASE_MS / 2) {
+		leases.set(id, {tab, until: now + LEASE_MS, visible}, now);
+	}
 	return true;
 }
 
@@ -141,7 +152,6 @@ export class RivalWatcher {
 	private readonly options: WatcherOptions;
 	private readonly firstReadAt: number;
 	private reading = false;
-	private failures = 0;
 
 	constructor(options: WatcherOptions) {
 		this.options = options;
@@ -150,17 +160,21 @@ export class RivalWatcher {
 	}
 
 	/** 1秒ごとに呼ぶ。この参加の通知が終わったら false を返す。 */
-	tick(now: number, {focused, visible}: Attention): boolean {
-		const {session, tab} = this.options;
+	tick(now: number, attention: Attention): boolean {
+		const {session, tab, onUnreadable} = this.options;
 		if (now < session.startMs) return true;
 		if (now >= session.endMs + LIVE_GRACE_MS) return false;
 
 		const settings = this.options.settings();
 		const enabled = settings.favorites[session.kind] || settings.peer[session.kind];
-		if (!enabled || !holdLease(session.id, tab, now, focused)) return true;
+		if (!enabled || !holdLease(session.id, tab, now, attention)) return true;
 		// 隠れたタブの通知は読まれないまま消えるので、デスクトップ通知を出さないなら、タブに戻るまで待つ
-		if (visible || settings.desktop) this.announce(now, settings);
-		const {nextReadAt, finished} = this.state();
+		if (attention.visible || settings.desktop) this.announce(now, settings);
+		const {nextReadAt, failures, failureShown, finished} = this.state();
+		if (attention.visible && failures >= UNREADABLE_FAILURES && !failureShown) {
+			this.save(now, {failureShown: true});
+			onUnreadable();
+		}
 		// バーチャル参加の間の AC は、終了の時刻までにすべて知らせ終わる
 		if (finished || (session.kind === "virtual" && now >= session.endMs)) return false;
 		if (!this.reading && now >= Math.max(this.firstReadAt, nextReadAt)) void this.update(now, settings);
@@ -168,7 +182,8 @@ export class RivalWatcher {
 	}
 
 	private state(): SessionState {
-		return sessions.get(this.options.session.id) ?? INITIAL_STATE;
+		// 以前のバージョンの記録に無い項目を補う
+		return {...INITIAL_STATE, ...sessions.get(this.options.session.id)};
 	}
 
 	/** この場面で通知するお気に入りの人。人ごとに OFF にした人も含む。 */
@@ -209,26 +224,25 @@ export class RivalWatcher {
 		const peerRange = peerRangeOf(settings, session.kind);
 		if (names.length === 0 && !peerRange) return;
 		this.reading = true;
-		// 読んでいる間に別のタブが担当になっても、重ねて読まないように、先に次の時刻を決める
 		const opening = this.isOpening(now);
-		this.save(now, {
-			nextReadAt: opening
-				? session.startMs + randomBetween(MIN_SECOND_READ_MS, MAX_SECOND_READ_MS)
-				: now + randomBetween(MIN_INTERVAL_MS, MAX_INTERVAL_MS),
-		});
 		try {
+			// 読んでいる間に別のタブが担当になっても、重ねて読まないように、先に次の時刻を決める
+			this.save(now, {
+				nextReadAt: opening
+					? session.startMs + randomBetween(MIN_SECOND_READ_MS, MAX_SECOND_READ_MS)
+					: now + randomBetween(MIN_INTERVAL_MS, MAX_INTERVAL_MS),
+			});
 			if (session.kind === "live") await this.readOfficial(names, peerRange, now);
 			else await this.readBoth(names, peerRange, now);
-			this.failures = 0;
 			// 最後の読み取りの結果は、次の tick で知らせてから止まる
-			if (session.kind === "live" && now >= session.endMs + FINAL_READ_DELAY_MS) this.save(now, {finished: true});
+			const finished = session.kind === "live" && now >= session.endMs + FINAL_READ_DELAY_MS;
+			this.save(now, {failures: 0, failureShown: false, finished});
 		} catch (error) {
-			// あとで読み直すので、画面には出さない
 			console.warn("[AtCoder Rival Notifier]", error);
 			// 開始の直後は混み合うので、失敗に数えず、2回目の時刻に読む
 			if (opening) return;
-			this.failures++;
-			this.save(now, {nextReadAt: now + Math.min(MIN_INTERVAL_MS * 2 ** this.failures, MAX_BACKOFF_MS)});
+			const failures = this.state().failures + 1;
+			this.save(now, {failures, nextReadAt: now + Math.min(MIN_INTERVAL_MS * 2 ** failures, MAX_BACKOFF_MS)});
 		} finally {
 			this.reading = false;
 		}
@@ -245,9 +259,9 @@ export class RivalWatcher {
 		// レートの相手を OFF にしている間も読み続け、ON に戻したときに同じ相手を使う
 		const range = peerRange ?? stored?.peerRange ?? null;
 		const chosen = live && stored && isSameRange(stored.peerRange, range) ? stored.peerNames : null;
-		const {tasks, people, peers} = await read(contestId, "official", {names, peers: range && selectPeers(kind, range, chosen)});
+		const {tasks, people, peers, rated} = await read(contestId, "official", {names, peers: range && selectPeers(kind, range, chosen)});
 		const peer = range && createPeer(range.rating, peers, tasks);
-		if (peerRange && !peer && !chosen) onPeerUnavailable(peerRange);
+		if (peerRange && !peer && !chosen) onPeerUnavailable(peerRange, live || rated ? "few" : "unrated");
 		const timeline = {
 			tasks,
 			official: people,

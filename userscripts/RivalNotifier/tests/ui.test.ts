@@ -74,9 +74,13 @@ describe("openSettingsDialog", () => {
 		expect(error.hidden).toBe(true);
 	});
 
-	test("閉じると画面を片付ける", () => {
+	test("開いている間は重ねて開かず、閉じると画面を片付ける", () => {
 		const dialog = open();
+		expect(open()).toBe(dialog);
+		expect(document.body.childElementCount).toBe(1);
 		dialog.close();
 		expect(document.body.childElementCount).toBe(0);
+		open();
+		expect(document.body.childElementCount).toBe(1);
 	});
 });

@@ -57,6 +57,8 @@ export type StandingsSlice = {
 	readonly peers: readonly Participant[];
 	/** people に、いまバーチャル参加をしている人がいる。 */
 	readonly ongoing: boolean;
+	/** レートの付くコンテストか。付かなければ、参加者のコンテスト前のレートは分からない。 */
+	readonly rated: boolean;
 };
 
 type RawRow = {
@@ -64,6 +66,8 @@ type RawRow = {
 	readonly Rating: number;
 	/** コンテスト前のレート。結果が確定するまでと、レートの付かないコンテストでは 0。 */
 	readonly OldRating: number;
+	/** レートの変動の対象か。 */
+	readonly IsRated: boolean;
 	readonly IsTeam: boolean;
 	/** バーチャルの順位表では、参加中の人の経過時間が入る。参加を終えた人は -1。 */
 	readonly Additional: Readonly<Record<string, number>> | null;
@@ -72,6 +76,8 @@ type RawRow = {
 
 /** サイトの順位表の JSON のうち、読む項目だけの型。 */
 export type RawStandings = {
+	/** レートが確定した。レートの付かないコンテストでは false のまま。 */
+	readonly Fixed: boolean;
 	readonly TaskInfo: readonly {readonly Assignment: string; readonly TaskName: string; readonly TaskScreenName: string}[];
 	readonly StandingsData: readonly RawRow[];
 };
@@ -94,6 +100,7 @@ export function sliceStandings(raw: RawStandings, {names, peers: selection}: Sta
 		return {name: row.UserScreenName, submitted: hasSubmitted(row), solved: Object.fromEntries(solved)};
 	};
 	const rows = raw.StandingsData.filter(row => !row.IsTeam);
+	const rated = raw.Fixed || rows.some(row => row.IsRated);
 	const pick = (chosen: readonly string[]): readonly RawRow[] => {
 		const wanted = new Set(chosen);
 		return rows.filter(row => wanted.has(row.UserScreenName));
@@ -102,7 +109,9 @@ export function sliceStandings(raw: RawStandings, {names, peers: selection}: Sta
 		if (!selection) return [];
 		if (selection.by === "name") return pick(selection.names);
 		const {by, range} = selection;
-		const ratingOf = (row: RawRow): number => (by === "currentRating" ? row.Rating : row.OldRating);
+		if (by === "formerRating" && !rated) return [];
+		// レートが確定するまでは、いまのレートがコンテスト前のレートになる
+		const ratingOf = (row: RawRow): number => (by === "formerRating" && raw.Fixed ? row.OldRating : row.Rating);
 		const near = rows
 			.filter(row => ratingOf(row) > 0 && Math.abs(ratingOf(row) - range.rating) <= range.gap)
 			.filter(row => by === "currentRating" || hasSubmitted(row))
@@ -117,6 +126,7 @@ export function sliceStandings(raw: RawStandings, {names, peers: selection}: Sta
 		people: people.map(toParticipant),
 		peers: pickPeers().map(toParticipant),
 		ongoing: people.some(row => Number(row.Additional?.["standings.virtualElapsed"] ?? -1) >= 0),
+		rated,
 	};
 }
 
