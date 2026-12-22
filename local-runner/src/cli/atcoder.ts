@@ -255,7 +255,7 @@ export async function pollSubmissionFinal(
 			// 確定。この時点で実行時間・メモリも埋まっている。
 			return {status: snapshot.status, execTime: snapshot.execTime, memory: snapshot.memory};
 		}
-		// ジャッジ中はサーバ推奨間隔(Interval)を尊重。まだ Result 未反映等の一過性状態なら最小間隔で再試行。
+		// ジャッジ中はサーバーの推奨間隔(Interval)を尊重。まだ Result 未反映等の一過性状態なら最小間隔で再試行。
 		const waitMs = Math.max(snapshot.intervalMs, CLI_CONFIG.submissionPollIntervalMs);
 		await shared.sleep(waitMs);
 	}

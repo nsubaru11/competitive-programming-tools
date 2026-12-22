@@ -2,7 +2,7 @@ import java.io.*;
 import java.net.*;
 import java.nio.charset.*;
 import java.nio.file.*;
-import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.*;
 import java.util.*;
 import java.util.function.*;
 import java.util.regex.*;
@@ -17,7 +17,7 @@ import com.sun.source.tree.*;
 import com.sun.source.util.*;
 
 /**
- * javac の構文木・シンボル解決を正典として提出用 Java ソースを生成します。
+ * javac の構文木・シンボル解決を正典として提出用 Java ソースを生成する。
  */
 final class JavaSourceTransformer {
 	private static final Charset UTF_8 = StandardCharsets.UTF_8;
@@ -147,8 +147,8 @@ final class JavaSourceTransformer {
 	}
 
 	/**
-	 * ライブラリのフォルダにある型の索引を作ります。フォルダの名前や階層は問いません。
-	 * 型とパッケージの名前は、ライブラリをコンパイルしたときの構文木から取得します。
+	 * ライブラリのフォルダにある型の索引を作る。フォルダの名前や階層は問わない。
+	 * 型とパッケージの名前は、ライブラリをコンパイルしたときの構文木から取得する。
 	 */
 	private JavaLibraryIndex libraryIndex(final Path root) throws IOException {
 		final List<Path> sources = librarySources(root);
@@ -168,7 +168,7 @@ final class JavaSourceTransformer {
 	}
 
 	/**
-	 * ライブラリのフォルダにある Java のソースを、名前の順で返します。package-info と module-info は型ではないので除きます。
+	 * ライブラリのフォルダにある Java のソースを、名前の順で返す。package-info と module-info は型ではないので除く。
 	 */
 	private List<Path> librarySources(final Path root) throws IOException {
 		final List<Path> sources = new ArrayList<>();
@@ -193,8 +193,8 @@ final class JavaSourceTransformer {
 	}
 
 	/**
-	 * 展開順を決めます。依存先は使う型の直後に置き、末尾へ回すと決めたパッケージの型は最後に並べます。
-	 * ほかの型から使われない型を起点に名前順でたどるので、同じ型の組み合わせなら常に同じ順序になります。
+	 * 展開順を決める。依存先は使う型の直後に置き、末尾へ回すと決めたパッケージの型は最後に並べる。
+	 * ほかの型から使われない型を起点に名前順でたどるので、同じ型の組み合わせなら常に同じ順序になる。
 	 */
 	private List<Path> collectDependencies(final Analysis analysis, final JavaLibraryIndex index, final Map<Path, JavaBundleNames.Unit> libraries) {
 		final TreeSet<Path> required = new TreeSet<>();
@@ -328,7 +328,7 @@ final class JavaSourceTransformer {
 	}
 
 	/**
-	 * 提出先が起動するクラスを決めます。候補が複数なら {@code Main} という名前のものを選び、決められなければ失敗します。
+	 * 提出先が起動するクラスを決める。候補が複数なら {@code Main} という名前のものを選び、決められなければ失敗する。
 	 */
 	private MainClass findMainClass(final Analysis analysis) {
 		final List<MainClass> candidates = new ArrayList<>();

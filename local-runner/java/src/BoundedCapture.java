@@ -1,24 +1,24 @@
 import java.io.*;
 
 /**
- * サイズ上限付きのバイト出力バッファです。
+ * サイズ上限付きのバイト出力バッファ。
  * <p>
- * 上限を超えた書き込みは破棄し、{@link #isTruncated()} を {@code true} にします。
- * 無限ループ等による大量出力でメモリを食い潰さないための防御です。
+ * 上限を超えた書き込みは破棄し、{@link #isTruncated()} を {@code true} にする。
+ * 無限ループ等による大量出力でメモリを食い潰さないための防御。
  * </p>
  */
 final class BoundedCapture extends ByteArrayOutputStream {
 	/**
-	 * 最大保持サイズです。
+	 * 最大保持サイズ。
 	 */
 	private final int limit;
 	/**
-	 * 上限超過が発生したかどうかです。
+	 * 上限超過が発生したかどうか。
 	 */
 	private boolean truncated;
 
 	/**
-	 * インスタンスを構築します。
+	 * インスタンスを構築する。
 	 *
 	 * @param limit 最大保持サイズ
 	 */
@@ -29,7 +29,7 @@ final class BoundedCapture extends ByteArrayOutputStream {
 	}
 
 	/**
-	 * バッファが切り詰められたかを返します。
+	 * バッファが切り詰められたかを返す。
 	 *
 	 * @return 切り詰め済みなら true
 	 */

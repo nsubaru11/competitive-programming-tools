@@ -7,16 +7,16 @@ import * as logging from "../utils/logging";
 
 // 常駐 JVM(Dispatcher)1つの起動、停止と、1件ずつの通信。通信の形は java/src/PROTOCOL.md にある。
 
-export interface DispatcherCompileResult {
+export type DispatcherCompileResult = {
 	kind: "compile";
 	exitCode: number;
 	diagnostics: string;
 	diagnosticItems?: CompilerDiagnostic[];
 	requiresIsolation?: boolean;
 	timedOut?: boolean;
-}
+};
 
-export interface DispatcherTransformResult {
+export type DispatcherTransformResult = {
 	kind: "transform";
 	exitCode: number;
 	sourceCode: string;
@@ -26,7 +26,7 @@ export interface DispatcherTransformResult {
 	/** 変換で変えたことの要約(JSON)。失敗したときは無い。 */
 	summary?: LocalRunnerTransformSummary;
 	timedOut?: boolean;
-}
+};
 
 type DispatcherResponse = DispatcherRunResult | DispatcherCompileResult | DispatcherTransformResult;
 type DispatcherKind = DispatcherResponse["kind"];

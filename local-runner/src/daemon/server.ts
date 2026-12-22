@@ -86,11 +86,11 @@ export function createRunnerServer(requestShutdown: () => void, isReady = () => 
 	return http.createServer(async (req, res) => {
 		// 実行の記録の Wait は、この時刻から数える
 		const receivedAt = Date.now();
-		// CORS/Origin ゲート。ブラウザからの要求は Origin ヘッダを必ず伴うため、
+		// CORS/Origin ゲート。ブラウザからの要求は Origin ヘッダーを必ず伴うため、
 		// 許可した競プロジャッジのサイト以外からの実行を「実処理の前に」拒否する。
 		// （悪意あるサイトの単純 POST は応答を読めないだけで副作用＝任意コード実行は起きてしまうため、
-		//   CORS 応答ヘッダだけでなくサーバ側で 403 を返して実行そのものを止める必要がある。）
-		// Origin ヘッダの無い要求（CLI/bun の fetch 等、非ブラウザ）は従来どおり許可する。
+		//   CORS 応答ヘッダーだけでなくサーバー側で 403 を返して実行そのものを止める必要がある。）
+		// Origin ヘッダーの無い要求（CLI/bun の fetch 等、非ブラウザ）は従来どおり許可する。
 		const origin = typeof req.headers.origin === "string" ? req.headers.origin : undefined;
 		const originAllowed = isAllowedOrigin(origin, EXTRA_ORIGINS);
 		if (origin && originAllowed) {

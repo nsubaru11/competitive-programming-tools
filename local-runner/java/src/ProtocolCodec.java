@@ -3,14 +3,14 @@ import java.nio.file.*;
 import java.util.*;
 
 /**
- * {@link ProtocolCodec#parse(String)} の結果です。正しい要求か、プロトコル違反かのいずれか。
+ * {@link ProtocolCodec#parse(String)} の結果。正しい要求か、プロトコル違反かのいずれか。
  */
 sealed interface ParseOutcome permits ValidRequest, ProtocolError {}
 
 /**
- * ワイヤ形式（PROTOCOL.md 2, 4）と型の相互変換を担います。
+ * ワイヤ形式（PROTOCOL.md 2, 4）と型の相互変換を担う。
  * <p>
- * 文字列・Base64・タブ・コマンド名を扱う唯一の場所で、実行ロジック（{@link Executor}）とは独立しています。
+ * 文字列・Base64・タブ・コマンド名を扱う唯一の場所で、実行ロジック（{@link Executor}）とは独立している。
  * </p>
  */
 final class ProtocolCodec {
@@ -40,7 +40,7 @@ final class ProtocolCodec {
 	private ProtocolCodec() {}
 
 	/**
-	 * 受信した 1 行を解析します。失敗は例外ではなく {@link ProtocolError} として返します。
+	 * 受信した 1 行を解析する。失敗は例外ではなく {@link ProtocolError} として返す。
 	 *
 	 * @param line 受信したコマンド行
 	 * @return 解析結果
@@ -90,7 +90,7 @@ final class ProtocolCodec {
 	}
 
 	/**
-	 * 応答を 1 行へ符号化します。{@link Response} は sealed なので網羅がコンパイラ保証されます。
+	 * 応答を 1 行へ符号化する。{@link Response} は sealed なので網羅がコンパイラ保証される。
 	 *
 	 * @param response 応答
 	 * @return プロトコル形式の 1 行
@@ -173,14 +173,14 @@ final class ProtocolCodec {
 }
 
 /**
- * 正しく受理できた要求です。
+ * 正しく受理できた要求。
  *
  * @param request 受理した要求
  */
 record ValidRequest(Request request) implements ParseOutcome {}
 
 /**
- * プロトコル違反です。要求ID {@link ProtocolCodec#PROTOCOL_ERROR_ID} の {@link ErrorResponse} に変換されます。
+ * プロトコル違反。要求ID {@link ProtocolCodec#PROTOCOL_ERROR_ID} の {@link ErrorResponse} に変換される。
  *
  * @param reason 違反理由
  */

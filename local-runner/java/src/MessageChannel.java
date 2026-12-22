@@ -3,11 +3,11 @@ import java.nio.charset.*;
 
 /**
  * 通信の最下層。バイト/行の入出力に加え、型付きメッセージ ⇄ 行 の変換（{@link ProtocolCodec} への委譲）を
- * ここで完結させます。
+ * ここで完結させる。
  * <p>
  * これより上の層は文字列・Base64・タブを一切意識せず、{@link Response} を選んで {@link #send(Response)} する
- * だけでよく、「書く前に必ず符号化する」という暗黙の制約がシグネチャの制約に変わります。変換ロジック自体は
- * {@link ProtocolCodec} に置き、本クラスはその呼び出しと行 IO だけを担います。
+ * だけでよく、「書く前に必ず符号化する」という暗黙の制約がシグネチャの制約に変わる。変換ロジック自体は
+ * {@link ProtocolCodec} に置き、本クラスはその呼び出しと行 IO だけを担う。
  * </p>
  */
 final class MessageChannel implements AutoCloseable {
@@ -21,7 +21,7 @@ final class MessageChannel implements AutoCloseable {
 	}
 
 	/**
-	 * 次の要求を受信して解析します。空行は読み飛ばし、ストリーム終端なら {@code null} を返します。
+	 * 次の要求を受信して解析する。空行は読み飛ばし、ストリーム終端なら {@code null} を返す。
 	 *
 	 * @return 解析結果。終端なら {@code null}
 	 * @throws IOException 読み込みに失敗した場合
@@ -35,8 +35,8 @@ final class MessageChannel implements AutoCloseable {
 	}
 
 	/**
-	 * 応答を 1 つ送ります。符号化はここで行うので、呼び出し側は型を選ぶだけです。
-	 * 行区切りは PROTOCOL.md 2 に従い LF 固定です。
+	 * 応答を 1 つ送る。符号化はここで行うので、呼び出し側は型を選ぶだけでよい。
+	 * 行区切りは PROTOCOL.md 2 に従い LF 固定。
 	 *
 	 * @param response 送信する応答
 	 * @throws IOException 書き込みに失敗した場合

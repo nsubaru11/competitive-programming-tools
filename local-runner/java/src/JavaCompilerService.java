@@ -6,18 +6,18 @@ import java.util.*;
 import javax.tools.*;
 
 /**
- * 常駐 JVM 内の Java コンパイラ（{@link ToolProvider} 経由）でコンパイルする専任クラスです。
+ * 常駐 JVM 内の Java コンパイラ（{@link ToolProvider} 経由）でコンパイルする専任クラス。
  * <p>
- * 外部 {@code javac} プロセスの JVM 起動コストを無くすのが目的です。
+ * 外部 {@code javac} プロセスの JVM 起動コストを無くすのが目的。
  * </p>
  */
 final class JavaCompilerService {
 	/**
-	 * javac の {@code --release} に渡す値の環境変数名（JDK が提出先より新しいときだけ server が設定する）
+	 * javac の {@code --release} に渡す値の環境変数名（JDK が提出先より新しいときだけ server が設定する）。
 	 */
 	private static final String RELEASE_ENV = "LOCAL_RUNNER_JAVAC_RELEASE";
 	/**
-	 * 解析とコンパイルを提出先の Java バージョンに揃える javac オプション
+	 * 解析とコンパイルを提出先の Java バージョンに揃える javac オプション。
 	 */
 	static final List<String> RELEASE_OPTIONS = resolveReleaseOptions();
 	private static final Charset UTF_8 = StandardCharsets.UTF_8;
@@ -57,7 +57,7 @@ final class JavaCompilerService {
 	}
 
 	/**
-	 * 指定ソースをコンパイルします。
+	 * 指定ソースをコンパイルする。
 	 *
 	 * @param sourceFile      コンパイル対象の .java
 	 * @param outputDirectory .class 出力先

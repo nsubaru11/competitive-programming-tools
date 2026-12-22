@@ -8,14 +8,14 @@ import * as options from "./options";
 import * as source from "./source";
 
 /**
- * テスト対象（actual）と参照実装（expected）を同じ入力（.in）で実行し、標準出力を比較します。
+ * テスト対象（actual）と参照実装（expected）を同じ入力（.in）で実行し、標準出力を比較する。
  * expected 側の出力を「正解」扱いにして、既存の test/localtest と同じ判定・表示ロジック
- * （evaluateRun / printSampleResult）をそのまま再利用します。
+ * （evaluateRun / printSampleResult）をそのまま再利用する。
  *
  * 引数順は sourceFile を先頭に置く他コマンド（test/localtest/run）に合わせ、
- * テスト対象である actualSourceFile を先頭にします。testDir の自動探索も actual 側の
- * ソース位置を基準に行います（サンプルは actual と同じ場所に置かれているのが通常のため）。
- * 一方、比較結果の表示（expected vs actual）は既存の WA 差分表示と同じ並びのまま変えません。
+ * テスト対象である actualSourceFile を先頭にする。testDir の自動探索も actual 側の
+ * ソース位置を基準に行う（サンプルは actual と同じ場所に置かれているのが通常のため）。
+ * 一方、比較結果の表示（expected vs actual）は既存の WA 差分表示と同じ並びのまま変えない。
  */
 export class CrossCheck implements Command {
 	readonly name = "crosscheck";
@@ -25,7 +25,7 @@ export class CrossCheck implements Command {
 		["crosscheck --random [options] <actualSourceFile> <expectedSourceFile>", "generate inputs until the outputs differ"],
 	] as const;
 
-	/** ローカルの .in を入力として与え、2つのコードの実行結果を突き合わせます。 **/
+	/** ローカルの .in を入力として与え、2つのコードの実行結果を突き合わせる。 */
 	async execute(args: readonly string[]): Promise<number> {
 		const display: sampleJudge.SampleDisplayOptions = {};
 		let expectedLang: string | undefined;

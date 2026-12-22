@@ -6,8 +6,8 @@ import com.sun.source.tree.*;
 import com.sun.source.util.*;
 
 /**
- * 解答の import 欄を並べ直します。java、javax、その他、コメントにする行、static の順にまとめ、まとまりの間に空行を置きます。
- * まとまりの中は名前順です。解答の import に付いたコメントは、その行と一緒に動かします。
+ * 解答の import 欄を並べ直す。java、javax、その他、コメントにする行、static の順にまとめ、まとまりの間に空行を置く。
+ * まとまりの中は名前順にする。解答の import に付いたコメントは、その行と一緒に動かす。
  */
 final class JavaImportBlock {
 	/** import の後ろの、同じ行に収まるコメント。 */
@@ -16,7 +16,7 @@ final class JavaImportBlock {
 	private JavaImportBlock() {}
 
 	/**
-	 * import 欄全体を置き換える編集を作ります。解答に import が無ければ、{@code insertAt} に追加分を入れます。
+	 * import 欄全体を置き換える編集を作る。解答に import が無ければ、{@code insertAt} に追加分を入れる。
 	 *
 	 * @param commented コメントにする解答の import
 	 * @param added     解答に足す import

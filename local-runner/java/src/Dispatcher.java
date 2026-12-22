@@ -1,17 +1,17 @@
 import java.io.*;
 
 /**
- * ローカルランナー用の常駐ディスパッチャです。
+ * ローカルランナー用の常駐ディスパッチャ。
  * <p>
- * 標準入力から 1 行 1 コマンドの簡易プロトコル（PROTOCOL.md 参照）を受け取り、配線のみを行います。
- * 通信は型付きの {@link MessageChannel}、実行は {@link Executor} に委譲し、符号化・復号は一切扱いません。
+ * 標準入力から 1 行 1 コマンドの簡易プロトコル（PROTOCOL.md 参照）を受け取り、配線のみを行う。
+ * 通信は型付きの {@link MessageChannel}、実行は {@link Executor} に委譲し、符号化・復号は一切扱わない。
  * </p>
  */
 public final class Dispatcher {
 	private Dispatcher() {}
 
 	/**
-	 * ディスパッチャのエントリポイントです。
+	 * ディスパッチャのエントリポイント。
 	 *
 	 * @param args コマンドライン引数（未使用）
 	 * @throws IOException プロトコルの入出力に失敗した場合
@@ -28,7 +28,7 @@ public final class Dispatcher {
 	}
 
 	/**
-	 * 解析済みの受信メッセージに応じて応答を書き戻します。
+	 * 解析済みの受信メッセージに応じて応答を書き戻す。
 	 *
 	 * @param incoming 解析結果（正しい要求かプロトコル違反）
 	 * @param executor 実行本体

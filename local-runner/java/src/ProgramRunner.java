@@ -11,22 +11,22 @@ import java.util.concurrent.atomic.*;
 import com.sun.management.ThreadMXBean;
 
 /**
- * コンパイル済みクラスを実行する専任クラスです。
+ * コンパイル済みクラスを実行する専任クラス。
  * <p>
  * 使い捨ての {@link URLClassLoader} でクラスを隔離ロードし、リフレクションで {@code main} を呼び、
  * 出力捕捉（{@link BoundedCapture}）と JVM グローバル状態の差し替え（{@link StandardStreamsGuard}）を
- * 用いて実行時間・標準出力・標準エラーを収集します。
+ * 用いて実行時間・標準出力・標準エラーを収集する。
  * </p>
  */
 final class ProgramRunner {
 	private static final long NANOS_PER_MILLI = 1_000_000L;
 	private static final int DEFAULT_CAPTURE_LIMIT_BYTES = 2 << 20;
 	/**
-	 * 出力バッファの環境変数名
+	 * 出力バッファの環境変数名。
 	 */
 	private static final String CAPTURE_LIMIT_ENV = "LOCAL_RUNNER_CAPTURE_LIMIT_BYTES";
 	/**
-	 * 標準出力/標準エラーで保持する最大バイト数
+	 * 標準出力/標準エラーで保持する最大バイト数。
 	 */
 	private static final int MAX_CAPTURE_BYTES = resolveCaptureLimitBytes();
 
@@ -122,7 +122,7 @@ final class ProgramRunner {
 	}
 
 	/**
-	 * 出力保持上限を決定します。
+	 * 出力保持上限を決定する。
 	 *
 	 * @return 上限バイト数
 	 */
@@ -139,7 +139,7 @@ final class ProgramRunner {
 	}
 
 	/**
-	 * 指定クラスの {@code main} メソッドを呼び出します。
+	 * 指定クラスの {@code main} メソッドを呼び出す。
 	 *
 	 * @param classLoader   実行対象のクラスローダー
 	 * @param mainClassName 実行対象クラス名
@@ -156,19 +156,19 @@ final class ProgramRunner {
 	}
 
 	/**
-	 * 例外から実行対象クラスおよびその内部クラスに関連するスタックトレースのみを抽出します。
+	 * 例外から実行対象クラスおよびその内部クラスに関連するスタックトレースのみを抽出する。
 	 *
 	 * @param throwable     例外
 	 * @param mainClassName 実行対象クラス名
 	 * @return 抽出済みスタックトレース
 	 */
 	private static String filterMainStackTrace(final Throwable throwable, final String mainClassName) {
-		Throwable cause = throwable instanceof InvocationTargetException targetException ? targetException.getTargetException() : throwable;
+		final Throwable cause = throwable instanceof InvocationTargetException targetException ? targetException.getTargetException() : throwable;
 
-		StringBuilder sb = new StringBuilder();
+		final StringBuilder sb = new StringBuilder();
 		sb.append(cause.toString()).append("\n");
-		for (StackTraceElement element : cause.getStackTrace()) {
-			String className = element.getClassName();
+		for (final StackTraceElement element : cause.getStackTrace()) {
+			final String className = element.getClassName();
 			if (className.equals(mainClassName) || className.startsWith(mainClassName + "$"))
 				sb.append("\tat ").append(element).append("\n");
 		}
@@ -176,7 +176,7 @@ final class ProgramRunner {
 	}
 
 	/**
-	 * 指定クラスを実行します。
+	 * 指定クラスを実行する。
 	 *
 	 * @param classDirectory クラスファイルを含むディレクトリ
 	 * @param mainClassName  実行対象クラス名

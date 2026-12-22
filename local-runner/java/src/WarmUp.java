@@ -3,8 +3,8 @@ import java.nio.charset.*;
 import java.util.*;
 
 /**
- * Local Runner の起動時に、解答の変換、コンパイル、実行の経路を温めます。
- * ライブラリが無くても動くよう、標準の入出力だけを使います。
+ * Local Runner の起動時に、解答の変換、コンパイル、実行の経路を温める。
+ * ライブラリが無くても動くよう、標準の入出力だけを使う。
  */
 public final class WarmUp {
 	private static final int REPEAT = 20_000;

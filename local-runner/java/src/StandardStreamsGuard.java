@@ -2,11 +2,11 @@ import java.io.*;
 import java.util.concurrent.atomic.*;
 
 /**
- * 1 回の実行で差し替える JVM グローバル状態の退避・差し替え・確実な復元を 1 か所に隔離する RAII です。
+ * 1 回の実行で差し替える JVM グローバル状態の退避・差し替え・確実な復元を 1 か所に隔離する RAII。
  * <p>
  * 常駐 JVM で最も壊れやすい部分（{@code System.in/out/err}・デフォルト uncaught ハンドラ・
  * コンテキストクラスローダの差し替え）をこのクラスだけに閉じ込め、try-with-resources で
- * 例外時も必ず元に戻します。
+ * 例外時も必ず元に戻す。
  * </p>
  */
 final class StandardStreamsGuard implements AutoCloseable {
@@ -19,7 +19,7 @@ final class StandardStreamsGuard implements AutoCloseable {
 	private boolean restoreStreams = true;
 
 	/**
-	 * グローバル状態を退避し、標準入出力と uncaught ハンドラを差し替えます。
+	 * グローバル状態を退避し、標準入出力と uncaught ハンドラを差し替える。
 	 *
 	 * @param standardInput 差し替える標準入力の内容
 	 * @param out           差し替える標準出力（捕捉用）
@@ -34,7 +34,7 @@ final class StandardStreamsGuard implements AutoCloseable {
 	}
 
 	/**
-	 * コンテキストクラスローダーを実行用に差し替えます（復元時に元へ戻します）。
+	 * コンテキストクラスローダーを実行用に差し替える（復元時に元へ戻す）。
 	 *
 	 * @param classLoader 実行用クラスローダー
 	 */
@@ -43,7 +43,7 @@ final class StandardStreamsGuard implements AutoCloseable {
 	}
 
 	/**
-	 * 標準入出力を差し替えたままにします。提出コードのスレッドが残り、JVM を再利用しないときに使います。
+	 * 標準入出力を差し替えたままにする。提出コードのスレッドが残り、JVM を再利用しないときに使う。
 	 */
 	void keepStreamsRedirected() {
 		restoreStreams = false;
