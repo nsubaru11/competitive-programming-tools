@@ -7,7 +7,7 @@ CP Toolkit を使うだけなら、[CpToolkit/README.md](./CpToolkit/README.md) 
 ## 開発の流れ
 
 1. `userscripts/<ScriptName>/src/main.ts` を編集します。必要に応じて `@cp-tools/shared` を import します。
-2. `meta.json` で UserScript のヘッダー(`@match` など)を定義します。
+2. `meta.json` で UserScript のヘッダー（`@match` など）を定義します。
 3. `bun run build` で `dist/<ScriptName>.user.js` を生成します。
 4. Tampermonkey に `dist/*.user.js` の URL を登録します。
 
@@ -21,18 +21,16 @@ CP Toolkit を使うだけなら、[CpToolkit/README.md](./CpToolkit/README.md) 
 <ScriptName>/
 ├── meta.json
 ├── src/main.ts
-└── dist/<ScriptName>.user.js   # 生成物(直接編集しない)
+└── dist/<ScriptName>.user.js   # 生成物（直接編集しない）
 ```
 
 ## コマンド
 
-リポジトリのルートで実行します。
+リポジトリのルートで実行します。型検査、ビルド、テストのコマンドは、[AGENTS.md の「検証」](../AGENTS.md#検証)の表にあります。
+
+ソースを変えるたびに自動でビルドするには、次のコマンドを使います。
 
 ```powershell
-bun install
-bun run --cwd userscripts typecheck
-bun run --cwd userscripts build
-bun run --cwd userscripts test
 bun run --cwd userscripts watch
 ```
 
@@ -64,9 +62,9 @@ bun run --cwd userscripts dev
 
 ## 型定義
 
-- `tsconfig.json`: `build.ts` と `scripts/` を型チェックします。
-- `CpToolkit/src/*/tsconfig.json`: CP Toolkit を層ごとに型チェックします。
-- `CpToolkit/types/`: 型の無いライブラリと、CSS の読み込みの型定義です。
+- `tsconfig.json`：`build.ts` と `scripts/` を型チェックします。
+- `CpToolkit/src/*/tsconfig.json`：CP Toolkit を層ごとに型チェックします。
+- `CpToolkit/types/`：型の無いライブラリと、CSS の読み込みの型定義です。
 
 ## shared との関係
 
@@ -76,16 +74,16 @@ CP Toolkit は `@cp-tools/shared` の Local Runner API、ジャッジ、提出�
 
 次の8本は CP Toolkit へ統合しました。今後は更新しません。最終版は [Release](https://github.com/nsubaru11/competitive-programming-tools/releases/tag/legacy-userscripts-final) から入手できます。利用者向けの手順は [旧スクリプトからの移行](./CpToolkit/README.md#7-旧スクリプトからの移行) にあります。
 
-| スクリプト                         | CP Toolkit の機能                     |
-|------------------------------------|---------------------------------------|
-| AtCoder Custom Default Submissions | AC 提出へのボタン(既定の絞り込みは廃止) |
-| AtCoder Easy Test for Java         | Easy Test+、連携サーバー                       |
-| AtCoder Highlighter                | 問題文の強調表示                      |
-| AtCoder Listing Tasks              | 問題のドロップダウン                  |
-| AtCoder Markdown Copier            | 問題文のコピー                        |
-| AtCoder Performance Overlay        | レーティンググラフにパフォーマンスを表示 |
-| AtCoder Widen Container            | ページ幅の拡張                        |
-| Java Code Submitter                | 提出補助                              |
+| スクリプト                         | CP Toolkit の機能                         |
+|------------------------------------|-------------------------------------------|
+| AtCoder Custom Default Submissions | AC 提出へのボタン（既定の絞り込みは廃止） |
+| AtCoder Easy Test for Java         | Easy Test+、連携サーバー                  |
+| AtCoder Highlighter                | 問題文の強調表示                          |
+| AtCoder Listing Tasks              | 問題のドロップダウン                      |
+| AtCoder Markdown Copier            | 問題文のコピー                            |
+| AtCoder Performance Overlay        | レーティンググラフにパフォーマンスを表示  |
+| AtCoder Widen Container            | ページ幅の拡張                            |
+| Java Code Submitter                | 提出補助                                  |
 
 別リポジトリの [Paiza Language Selector](https://github.com/nsubaru11/userscripts/blob/main/src/paiza-language-selector.user.js) も paiza の言語選択へ統合しました。
 

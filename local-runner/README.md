@@ -2,8 +2,8 @@
 
 競技プログラミングの解答を手元で実行、判定、提出するためのツールです。Java の解答は、JDK があればそのまま動きます。C++、C、Python、Go、Rust、Kotlin、C# は定義を用意してあり、処理系を自分で入れると使えます。設定を足せば、ほかの言語も動かせます。次の2つからなります。
 
-- **CLI**: AtCoder のサンプルでのテスト、提出、提出用コードの作成を行います。
-- **サーバー**: 解答をコンパイルして実行します。Java を速く動かすために常駐します。[CP Toolkit](../userscripts/CpToolkit/README.md) からも接続できます。
+- **CLI**：AtCoder のサンプルでのテスト、提出、提出用コードの作成を行います。
+- **サーバー**：解答をコンパイルして実行します。Java を速く動かすために常駐します。[CP Toolkit](../userscripts/CpToolkit/README.md) からも接続できます。
 
 [CP Toolkit](../userscripts/CpToolkit/README.md) の提出補助でライブラリを展開するには、Local Runner と[ライブラリの設定](#java-のライブラリを使う)が必要です。
 
@@ -46,7 +46,7 @@ curl -s https://api.github.com/repos/nsubaru11/competitive-programming-tools/rel
 unzip local-runner-*.zip
 ```
 
-[GitHub CLI](https://cli.github.com/)(`gh`)を使うなら、どちらの環境でも次のコマンドで入手できます。展開は、上のコマンドと同じです。
+[GitHub CLI](https://cli.github.com/)（`gh`）を使うなら、どちらの環境でも次のコマンドで入手できます。展開は、上のコマンドと同じです。
 
 ```bash
 gh release download --repo nsubaru11/competitive-programming-tools --pattern 'local-runner-*.zip'
@@ -122,7 +122,7 @@ lr update
 - サーバーは `127.0.0.1` にだけ接続を許します。同じネットワークのほかの端末からは接続できません。
 - ブラウザからの要求は、対応するジャッジサイトからのものだけを受け付けます。設定の `server.extraOrigins` に書いたオリジンは、追加で受け付けます。
 - 同じ PC で動くプログラムからの要求は拒否できません。
-- Local Runner 自身が外部と通信するのは、AtCoder(`lr test`、`lr submit`)、`lr gen` で指定した問題のサイト(AtCoder、yukicoder、Codeforces、AOJ、Library Checker の問題を置く GitHub)、更新の確認とダウンロードのための GitHub だけです。実行する解答が行う通信は制限しません。
+- Local Runner 自身が外部と通信するのは、AtCoder（`lr test`、`lr submit`）、`lr gen` で指定した問題のサイト（AtCoder、yukicoder、Codeforces、AOJ、Library Checker の問題を置く GitHub）、更新の確認とダウンロードのための GitHub だけです。実行する解答が行う通信は制限しません。
 - 実行するコードはサンドボックスに入らず、起動したユーザーの権限で動きます。内容を確認していないコードは実行しないでください。
 - `REVEL_SESSION` は AtCoder のログイン情報です。他人に渡さないでください。
 
@@ -156,7 +156,7 @@ lr update
 
 **同じ実行環境では1台のサーバーを共用してください。** 実行・変換コマンドと `lr serve` は、同じポートで起動中のサーバーの準備完了を待ちます。`lr status` は準備中に `starting`、実行できるようになると `running` と表示します。
 
-`taskScreenName` は URL の `/tasks/` より後ろの部分です(例: `abc448_d`)。`sourceFile` の拡張子は省けます(`D` で `D.java` や `D.cpp` を探す)。
+`taskScreenName` は URL の `/tasks/` より後ろの部分です（例：`abc448_d`）。`sourceFile` の拡張子は省けます（`D` で `D.java` や `D.cpp` を探す）。
 
 完全指定では正式な `taskScreenName` とソースファイル名を渡します。たとえば典型90問の 001 は `lr test typical90_a Q001.java`、鉄則本の A01 は `lr test tessoku_book_a A01.java` です。コンテスト名とタスク ID が異なる場合は [JSON の対応表](./data/atcoder-task-exceptions.json)から URL を復元します。照合範囲と更新方法は [AtCoder の URL 復元](./docs/ATCODER_TASK_URLS.md)を参照してください。
 
@@ -178,17 +178,17 @@ lr update
 
 オプションは引数の前後どちらに置いても構いません。
 
-| オプション                    | 対象                                                    | 説明                                                                                           |
-|-------------------------------|---------------------------------------------------------|------------------------------------------------------------------------------------------------|
-| `-f`, `--force`               | `lr submit`、`lr tomain`、`lr gen`                      | `lr submit`: サンプルが AC でなくても提出します。`lr tomain` と `lr gen`: 上書きします。       |
-| `-d`, `--debug[=true\|false]` | `lr test`、`lr localtest`、`lr run`                     | デバッグの有効と無効を切り替えます(既定は有効)。                                               |
-| `--lang=<name>`               | ソースを受け取るコマンド                                | 言語を設定での名前で選びます(既定は拡張子から)。`lr crosscheck` の比較相手は `--expected-lang` |
-| `--no-header`                 | ソースを受け取るコマンド                                | 先頭にヘッダーを付けません。                                                                   |
-| `--header=<name>`             | ソースを受け取るコマンド                                | `lr setheader` で `<name>` に設定したファイルをヘッダーに使います(既定は言語のヘッダー)。      |
-| `--full`                      | `lr test`、`lr localtest`、`lr submit`、`lr crosscheck` | WA の差分を折りたたまず、全行を表示します(`--max-lines` より優先)。                            |
-| `--wa-only`                   | `lr test`、`lr localtest`、`lr submit`、`lr crosscheck` | WA の差分のうち、一致しない行だけを表示します。                                                |
-| `--max-lines=N`               | `lr test`、`lr localtest`、`lr submit`、`lr crosscheck` | WA の差分を折りたたむ行数を変えます(既定は 20)。                                               |
-| `--time-limit=N`              | `lr localtest`、`lr run`、`lr crosscheck`               | 実行時間の警告に使う制限(ms)。既定は 2000。表示だけで、実行は打ち切りません。                  |
+| オプション                    | 対象                                                    | 説明                                                                                             |
+|-------------------------------|---------------------------------------------------------|--------------------------------------------------------------------------------------------------|
+| `-f`, `--force`               | `lr submit`、`lr tomain`、`lr gen`                      | `lr submit`：サンプルが AC でなくても提出します。`lr tomain` と `lr gen`：上書きします。         |
+| `-d`, `--debug[=true\|false]` | `lr test`、`lr localtest`、`lr run`                     | デバッグの有効と無効を切り替えます（既定は有効）。                                               |
+| `--lang=<name>`               | ソースを受け取るコマンド                                | 言語を設定での名前で選びます（既定は拡張子から）。`lr crosscheck` の比較相手は `--expected-lang` |
+| `--no-header`                 | ソースを受け取るコマンド                                | 先頭にヘッダーを付けません。                                                                     |
+| `--header=<name>`             | ソースを受け取るコマンド                                | `lr setheader` で `<name>` に設定したファイルをヘッダーに使います（既定は言語のヘッダー）。      |
+| `--full`                      | `lr test`、`lr localtest`、`lr submit`、`lr crosscheck` | WA の差分を折りたたまず、全行を表示します（`--max-lines` より優先）。                            |
+| `--wa-only`                   | `lr test`、`lr localtest`、`lr submit`、`lr crosscheck` | WA の差分のうち、一致しない行だけを表示します。                                                  |
+| `--max-lines=N`               | `lr test`、`lr localtest`、`lr submit`、`lr crosscheck` | WA の差分を折りたたむ行数を変えます（既定は 20）。                                               |
+| `--time-limit=N`              | `lr localtest`、`lr run`、`lr crosscheck`               | 実行時間の警告に使う制限（ms）。既定は 2000。表示だけで、実行は打ち切りません。                  |
 
 ### 実行例
 
@@ -196,7 +196,7 @@ lr update
 # AtCoder のサンプルでテストする
 lr test abc448_d D.java
 
-# 提出と同じ条件(DEBUG を無効)でテストする
+# 提出と同じ条件（DEBUG を無効）でテストする
 lr test --debug=false abc448_d D.java
 
 # 手元の .in と .out でテストする
@@ -211,10 +211,10 @@ lr localtest --full D.java
 # 提出する
 lr submit abc448_d D.java
 
-# C++ の解答をテストする(GCC の導入が要る)
+# C++ の解答をテストする（GCC の導入が要る）
 lr test abc448_d D.cpp
 
-# Python の解答を PyPy でテストする(PyPy の導入が要る)
+# Python の解答を PyPy でテストする（PyPy の導入が要る）
 lr test --lang=pypy abc448_d D.py
 ```
 
@@ -253,16 +253,16 @@ lr test --lang=pypy abc448_d D.py
 
 ソースの拡張子から言語を選びます。`--lang=<名前>` を付けると、その言語で実行します。
 
-| 拡張子  | 名前      | 言語                                                          | 必要な処理系                | 動作の確認 |
-|---------|-----------|---------------------------------------------------------------|-----------------------------|------------|
-| `.java` | `java`    | Java                                                          | JDK 24 以降                 | 済み       |
-| `.cpp`  | `cpp`     | C++23(GCC。既定は `-Og`)                                      | GCC 15(`g++`)               | 済み       |
-| `.c`    | `c`       | C23                                                           | GCC 15(`gcc`)               | 済み       |
-| `.py`   | `cpython` | Python(CPython)。`--lang=pypy`、`--lang=codon` でも動きます。 | `python3`、`pypy3`、`codon` | 済み       |
-| `.go`   | `go`      | Go                                                            | `go`                        | 未検証     |
-| `.rs`   | `rust`    | Rust。外部のクレートは使えません。                            | `rustc`                     | 未検証     |
-| `.kt`   | `kotlin`  | Kotlin(Kotlin/JVM)                                            | `kotlinc` と `java`         | WSL で確認 |
-| `.cs`   | `csharp`  | C#                                                            | .NET 9 SDK とランタイム     | 未検証     |
+| 拡張子  | 名前      | 言語                                                            | 必要な処理系                | 動作の確認 |
+|---------|-----------|-----------------------------------------------------------------|-----------------------------|------------|
+| `.java` | `java`    | Java                                                            | JDK 24 以降                 | 済み       |
+| `.cpp`  | `cpp`     | C++23（GCC。既定は `-Og`）                                      | GCC 15（`g++`）             | 済み       |
+| `.c`    | `c`       | C23                                                             | GCC 15（`gcc`）             | 済み       |
+| `.py`   | `cpython` | Python（CPython）。`--lang=pypy`、`--lang=codon` でも動きます。 | `python3`、`pypy3`、`codon` | 済み       |
+| `.go`   | `go`      | Go                                                              | `go`                        | 未検証     |
+| `.rs`   | `rust`    | Rust。外部のクレートは使えません。                              | `rustc`                     | 未検証     |
+| `.kt`   | `kotlin`  | Kotlin(Kotlin/JVM)                                              | `kotlinc` と `java`         | WSL で確認 |
+| `.cs`   | `csharp`  | C#                                                              | .NET 9 SDK とランタイム     | 未検証     |
 
 Java 以外の処理系は、サーバーと同じ環境（Windows の既定は WSL）にインストールしてください。PATH にない処理系は `languages` にパスを指定します。`lr stop`、`lr serve` の順に実行して再起動すると、`lr status` で使用可能な言語と、処理系が見つからなかった言語を確認できます。
 
@@ -270,7 +270,7 @@ Java 以外の処理系は、サーバーと同じ環境（Windows の既定は 
 
 `.py` の既定の実行環境を PyPy にするなど、拡張子と言語の対応は `extensions` で変更できます。言語の追加や切り替えの書き方は[設定リファレンス](./docs/SETTINGS.md)を参照してください。
 
-サンプルの結果には、実行時間とメモリを表示します。Java 以外は `mem=`(プロセスが使ったメモリの最大値)、Java は `alloc=`(実行中に確保したメモリの合計)で、意味が違います。
+サンプルの結果には、実行時間とメモリを表示します。Java 以外は `mem=`（プロセスが使ったメモリの最大値）、Java は `alloc=`（実行中に確保したメモリの合計）で、意味が違います。
 
 `lr submit` は、言語に合わせて AtCoder の提出先の言語を選びます。設定の `submit` に合う言語がフォームに無いときは、近い言語で代用せずに、候補を表示して止まります。
 
@@ -308,7 +308,7 @@ lr setlib C:\path\to\library\src
 
 ## DEBUG の扱い
 
-手元の実行(`lr test`、`lr localtest`、`lr run`)では既定でデバッグを有効にし、`--debug=false` で無効にできます。提出物(`lr submit`、`lr tomain`、`lr toclip`)と `lr crosscheck` で比較する両方の解答では、常に無効にします。
+手元の実行（`lr test`、`lr localtest`、`lr run`）では既定でデバッグを有効にし、`--debug=false` で無効にできます。提出物（`lr submit`、`lr tomain`、`lr toclip`）と `lr crosscheck` で比較する両方の解答では、常に無効にします。
 
 C・C++ の既定設定では、デバッグ時に `-DLOCAL` を付けてコンパイルします。ソース内のデバッグ用変数は既定では書き換えません。切り替えるには、言語に応じて `debugFlag`（例：`"DEBUG"`）またはコンパイル引数 `debugArgs` を設定します。対応する宣言や指定例は、設定リファレンスの [Java](docs/SETTINGS.md#languagesjava) と [Java 以外の言語](docs/SETTINGS.md#java-以外の言語)を参照してください。
 
@@ -316,7 +316,7 @@ C・C++ の既定設定では、デバッグ時に `-DLOCAL` を付けてコン�
 
 ## 提出用ヘッダー
 
-提出物の先頭に付けるコメントなどのファイルを、`lr setheader` で設定できます。言語の既定のヘッダーと、名前付きのヘッダーの2通りがあります。ソースを受け取るコマンド(`lr run`、`lr test`、`lr localtest`、`lr crosscheck`、`lr submit`、`lr tomain`、`lr toclip`)と CP Toolkit の「テンプレートとヘッダー・フッター」が使います。言語の名前には、設定での名前(`java`、`cpp`、`pypy` など)か、言語の種類(`python3` など)を書きます。
+提出物の先頭に付けるコメントなどのファイルを、`lr setheader` で設定できます。言語の既定のヘッダーと、名前付きのヘッダーの2通りがあります。ソースを受け取るコマンド（`lr run`、`lr test`、`lr localtest`、`lr crosscheck`、`lr submit`、`lr tomain`、`lr toclip`）と CP Toolkit の「テンプレートとヘッダー・フッター」が使います。言語の名前には、設定での名前（`java`、`cpp`、`pypy` など）か、言語の種類（`python3` など）を書きます。
 
 ```bash
 # java の既定のヘッダー。--header を付けなければこれを使う
@@ -332,8 +332,8 @@ lr setheader short C:\path\to\short.txt
 - 設定が無ければヘッダーは付けません。設定したファイルが見つからないときや、`--header=<name>` の名前に設定が無いときは、警告を出し、ヘッダーを付けずに続けます。
 - 名前付きのヘッダーは `--header=<name>` や CP Toolkit の「ヘッダーの名前」で選べます。CP Toolkit では、設定が無い名前はエラーとして知らせます。
 - `--no-header` で、ヘッダーを付けずに出力します。
-- 変換後のソースがヘッダーの全文で始まるとき(`lr toclip` の出力をそのまま使ったときなど)は、重ねて付けません。
-- どのコマンドも、ライブラリの展開(変換)、ヘッダーの付与、コンパイルの順に行い、提出するソースそのものを1回だけ実行します。`lr submit` は、サンプルを実行したソースをそのまま提出します。
+- 変換後のソースがヘッダーの全文で始まるとき（`lr toclip` の出力をそのまま使ったときなど）は、重ねて付けません。
+- どのコマンドも、ライブラリの展開（変換）、ヘッダーの付与、コンパイルの順に行い、提出するソースそのものを1回だけ実行します。`lr submit` は、サンプルを実行したソースをそのまま提出します。
 - ソースを受け取るコマンドは、変換の結果を次のように表示します。分からない項目と、変えていない項目は出しません。
 
   ```text
@@ -345,17 +345,17 @@ lr setheader short C:\path\to\short.txt
   Line offset: header +7, imports +4.
   ```
 
-  `Transform` は元のソースから変えたこと(起動クラスの改名、DEBUG の値と行、package の削除、bundle のコマンド)、`Header` は使ったヘッダーの設定の名前と付けた行数(後ろの空行を含む)です。`Source` は元と最終のソースの行数と大きさで、AtCoder の上限(512 KiB)を超えると警告します。
-- エラーの行番号が元のソースとずれるときは、ずれた行数を `Line offset: header +2, imports +4.` のように表示します。エラーの行番号からこの行数を引くと、元のソースの行になります。`imports` は、Java でライブラリが使う import を足した分などです。Java の変換で見つかったコンパイルエラー(名前の誤りなど)は元のソースの行のままなので、表示しません。変換でずれる行数が分からないときは、Java は `imports (unknown)`、`bundle` を設定した言語は `bundle (unknown)` と表示します。
+  `Transform` は元のソースから変えたこと（起動クラスの改名、DEBUG の値と行、package の削除、bundle のコマンド）、`Header` は使ったヘッダーの設定の名前と付けた行数（後ろの空行を含む）です。`Source` は元と最終のソースの行数と大きさで、AtCoder の上限（512 KiB）を超えると警告します。
+- エラーの行番号が元のソースとずれるときは、ずれた行数を `Line offset: header +2, imports +4.` のように表示します。エラーの行番号からこの行数を引くと、元のソースの行になります。`imports` は、Java でライブラリが使う import を足した分などです。Java の変換で見つかったコンパイルエラー（名前の誤りなど）は元のソースの行のままなので、表示しません。変換でずれる行数が分からないときは、Java は `imports (unknown)`、`bundle` を設定した言語は `bundle (unknown)` と表示します。
 
 ## 実行時間の警告
 
 実行時間は、制限の 80% を超えると黄色、制限以上で赤で表示します。
 
-- `lr test`、`lr submit`: 問題ページの実行時間制限を使います。
-- `lr localtest`、`lr run`、`lr crosscheck`: 制限が分からないので 2000ms を使います。`--time-limit=3000` のように指定できます。
+- `lr test`、`lr submit`：問題ページの実行時間制限を使います。
+- `lr localtest`、`lr run`、`lr crosscheck`：制限が分からないので 2000ms を使います。`--time-limit=3000` のように指定できます。
 
-どちらも表示だけで、実行は設定の `run.timeoutMs`(既定は10秒)まで続きます。手元の実行は本番より速く出やすいので、目安として見てください。
+どちらも表示だけで、実行は設定の `run.timeoutMs`（既定は10秒）まで続きます。手元の実行は本番より速く出やすいので、目安として見てください。
 
 ## 提出の準備
 

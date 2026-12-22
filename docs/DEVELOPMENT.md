@@ -26,21 +26,57 @@ Easy Test+ の実行先を変更する場合は、[開発メモ](../userscripts/
 
 - パッケージマネージャは Bun。配布物は CI と同じ版（`package.json` の `packageManager`）でビルドします。版が違うと出力が変わり、CI の配布物の検査が失敗します。CI の workflow は `bun-version` を省き、`setup-bun` が `packageManager` を読むので、版を上げるときは `packageManager` だけを変えます。`bun run check:docs` は、固定版と一致するリテラル以外の `bun-version` と、別ファイルを参照する `bun-version-file` をエラーにします。
 - `@ts-nocheck` と `@ts-ignore` は使いません。
-- 型を消すだけで JS にならない構文(引数プロパティ、`enum`、`namespace`)は使いません。`tsconfig.base.json` の `erasableSyntaxOnly` で検査します。
+- 型を消すだけで JS にならない構文（引数プロパティ、`enum`、`namespace`）は使いません。`tsconfig.base.json` の `erasableSyntaxOnly` で検査します。
 - 共通の設定は `tsconfig.base.json` に置きます。
 - 文字列に埋め込んだコードには、直前に言語のコメント（`/* language=JavaScript format=false */` など）を付けます。JetBrains の IDE が、その言語として色分けと補完をします。TypeScript では `format=false` も付け、IDE の整形で配布物の中身が変わるのを防ぎます。HTML は IDE が自動で判別するので付けません。
 - `userscripts/*/dist/*.user.js` は生成物なので、`src/` を編集して再ビルドします。
 
+## 書き方
+
+既存のコードに合わせます。次の決まりは、迷いやすいものだけを挙げています。書式を検査する道具（lint）は使わないので、変更のときに自分で確かめます。
+
+### TypeScript
+
+- インデントはタブ、文字列は二重引用符、文末はセミコロンです。項目を1行に1つずつ並べたときは、最後の項目にもカンマを付けます。
+- 引数が1つのアロー関数は、括弧を付けずに `x => …` と書きます。型注釈、分割代入、型引数があるときだけ `(x: number) => …` のように付けます。
+- 公開する関数は `export function` で宣言し、戻り値の型を書きます。返すオブジェクトに複数の操作があるときは、型に名前を付け、操作の説明も型に書きます。
+- export は名前付きだけを使います。
+- クラスが実装するものと、外部との境界は `interface`、データの形は `type` で書きます。性能計測のコード（`userscripts/CpToolkit/bench/`）は、データの形にも `interface` を使っています。
+- エラーの文言は英語で書きます。性能計測のコードは日本語です。
+
+import は間を空けずに、次の順に並べます。同じ組の中は、モジュールの指定の名前順です。
+
+1. Bun と Node.js の標準モジュール（`bun:test`、`node:fs` など）。Node.js のものは `node:` を付けます。
+2. パッケージ（`@cp-tools/shared`、`turndown` など）
+3. CP Toolkit の層の別名。`@catalog`、`@data`、`@domain`、`@application`、`@adapters`、`@features`、`@ui`、`@app` の順です。
+4. 上のフォルダ（`../`）
+5. 同じフォルダと下のフォルダ（`./`）
+
+### ファイル名
+
+| 場所                                  | 書き方                                                               |
+|---------------------------------------|----------------------------------------------------------------------|
+| `local-runner/src/`                   | キャメルケース（`runResponse.ts`）。コマンドのクラスはパスカルケース |
+| `userscripts/`、`shared/`、`scripts/` | ケバブケース（`runner-order.ts`）                                    |
+
+### Java
+
+- import は標準の型もオンデマンド（`java.util.*`）で書きます。同じ名前の型とぶつかるときだけ、型を指定します。
+- 引数とローカル変数には、書き換えないかぎり `final` を付けます。
+
+### コメントとテスト
+
+- コメントは日本語の常体で書きます。`/** */` は句点で終えます。
+- 説明は、名前と型から分からないこと（理由、制約、失敗したときの動き）に書きます。長い関数とクラスには、役割の説明を1文は付けます。
+- テスト名は、確かめる動きを日本語の文で書きます。関数名やクラス名をそのまま使う `describe` は英語のままです。
+
+### 文書
+
+- 日本語の文章の括弧とコロンは、コードのコメントも含めて、全角の「（）」「：」にします。コードスパン、URL、英語の名前、画面の文言は元のまま書きます。
+
 ## 変更後の確認
 
-```powershell
-bun install
-bun run --cwd userscripts typecheck
-bun run --cwd userscripts build
-bun run --cwd userscripts test
-bun run --cwd local-runner typecheck
-bun run check:docs
-```
+変更した場所ごとのコマンドは、[AGENTS.md の「検証」](../AGENTS.md#検証)の表にあります。リポジトリを取得した直後は、先に `bun install` を実行します。
 
 `check:docs` は、AGENTS.md、README、docs などの文書にあるリンク切れ（tools 自身の GitHub 上の URL を含む）、存在しない `bun run` のスクリプト、AGENTS.md の行数、workflow が入れる Bun と `packageManager` の一致を確かめます（`scripts/check-docs.ts`）。
 

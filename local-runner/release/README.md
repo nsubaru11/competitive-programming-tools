@@ -15,7 +15,7 @@ Windows（WSL）で動作を確認しています。
 | `local-runner/bin/start-local-runner.sh` | サーバーを起動するスクリプト。CLI が自動で使います。                  |
 | `local-runner/settings.schema.json`      | 設定ファイルの項目の定義。エディターが補完に使います。                |
 
-設定ファイル(`local-runner.settings.json`)は、初めて設定したときにこのフォルダに作られます。
+設定ファイル（`local-runner.settings.json`）は、初めて設定したときにこのフォルダに作られます。
 
 <a id="必須"></a>
 
@@ -51,8 +51,8 @@ Tab キーの補完を使うには、PowerShell のプロファイル（`$PROFIL
 
 ## 詳しい使い方
 
-- [README](https://github.com/nsubaru11/competitive-programming-tools/blob/main/local-runner/README.md): コマンド、言語、ライブラリ、提出用ヘッダー、CP Toolkit とのつなぎ方
-- [SETTINGS.md](https://github.com/nsubaru11/competitive-programming-tools/blob/main/local-runner/docs/SETTINGS.md): 設定ファイルの項目と、パスの書き方
+- [README](https://github.com/nsubaru11/competitive-programming-tools/blob/main/local-runner/README.md)：コマンド、言語、ライブラリ、提出用ヘッダー、CP Toolkit とのつなぎ方
+- [SETTINGS.md](https://github.com/nsubaru11/competitive-programming-tools/blob/main/local-runner/docs/SETTINGS.md)：設定ファイルの項目と、パスの書き方
 
 ## ライセンス
 

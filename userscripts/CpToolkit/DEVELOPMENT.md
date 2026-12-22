@@ -67,7 +67,7 @@ README、詳細ページ、変更履歴には、機能の説明と利用上の�
 
 ### 版の付け方
 
-版は `メジャー.マイナー.パッチ` の3つの数で表し、変更の大きさで上げる位置を決めます。上げた位置より右の数は 0 に戻します(1.4.2 の次のマイナーは 1.5.0)。
+版は `メジャー.マイナー.パッチ` の3つの数で表し、変更の大きさで上げる位置を決めます。上げた位置より右の数は 0 に戻します（1.4.2 の次のマイナーは 1.5.0）。
 
 | 上げる位置 | 対象の変更                                                                                                                                               | コミットの種類の目安 |
 |------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------|
@@ -75,7 +75,7 @@ README、詳細ページ、変更履歴には、機能の説明と利用上の�
 | マイナー   | 利用者から見える機能の追加と変更。機能や設定項目の追加、既定値の変更、表示や動作の仕様の変更、対応するページの追加                                       | `feat`               |
 | パッチ     | 仕様を変えない修正。不具合の修正、性能の改善、見た目の崩れの修正、文言の誤りの修正                                                                       | `fix`、`perf`        |
 
-- 配布物(`dist/CpToolkit.user.js`)が変わる変更では、必ず版を上げます。版が同じだと、Tampermonkey の自動更新で利用者に届きません。
+- 配布物（`dist/CpToolkit.user.js`）が変わる変更では、必ず版を上げます。版が同じだと、Tampermonkey の自動更新で利用者に届きません。
 - 文書、テスト、画像だけの変更では上げません。
 - 前回の push から次の push までに複数の変更があるときは、その中で最も大きい変更に合わせて1回だけ上げます。機能の追加と不具合の修正を一緒に push するなら、マイナーを1つ上げます。
 - 迷ったら、利用者が更新後に何かを新しく知る必要があるかで決めます。知る必要がなければパッチ、新しくできることや変わったことがあればマイナー、設定や使い方を直す必要があればメジャーです。
@@ -94,7 +94,7 @@ app ──► features ──► application ──► catalog ──► domain 
 |---------------|-------------------------------------------------|-----------------------------|
 | `domain`      | 判断と規則                                      | なし                        |
 | `catalog`     | YAML を読み込み、型を付けたデータ               | なし                        |
-| `application` | 手順とポート(外部とのインターフェース)          | なし                        |
+| `application` | 手順とポート（外部とのインターフェース）        | なし                        |
 | `ui`          | サイトと機能に依存しない部品                    | DOM                         |
 | `adapters`    | ポートの実装。外部との接続                      | DOM、`GM_*`、`unsafeWindow` |
 | `features`    | ON/OFF の単位。画面への配置とイベントの接続だけ | DOM                         |
@@ -136,7 +136,7 @@ app ──► features ──► application ──► catalog ──► domain 
 | `shared` のコード                         | `tests/shared/<ファイル>.test.ts`                                          |
 | 全体の規則、データ、配布物                | `tests/architecture.test.ts`、`tests/data.test.ts`、`tests/bundle.test.ts` |
 
-- サービスの代役は `tests/support/fakes.ts`、画面の操作(待つ、キーを押す、カーソルを乗せる)は `tests/support/dom.ts` に置き、各ファイルで作り直しません。
+- サービスの代役は `tests/support/fakes.ts`、画面の操作（待つ、キーを押す、カーソルを乗せる）は `tests/support/dom.ts` に置き、各ファイルで作り直しません。
 - DOM、`localStorage`、URL、キー操作とツールチップの登録は、`tests/setup/dom.ts` がテストごとに元に戻します。各ファイルで片付けを書かず、前のテストの状態に頼りません。
 
 ## データ
@@ -191,22 +191,22 @@ YAML の型は `scripts/gen-data-types.ts` が `<name>.d.yaml.ts` として生�
 
 同一ページでの実行枠は [RunnerQueue](src/application/execution/sample-batch.ts) が管理し、コンパイルエラーや利用制限の共有と中止は全サンプル実行の組ごとに管理します。C++ のヘッダーの検出には [共通の判別規則](src/domain/execution/cpp-libraries.ts) を使います。
 
-AOJ の入出力例の API(`judgedat.u-aizu.ac.jp`)は、`data/judges/aoj.yaml` の `connect` に書きます。送るのは問題の番号だけです。
+AOJ の入出力例の API（`judgedat.u-aizu.ac.jp`）は、`data/judges/aoj.yaml` の `connect` に書きます。送るのは問題の番号だけです。
 
 Library Checker の判定の API は表示中のサイトとは別のホストにあるので、`data/judges/library-checker.yaml` の `connect` に書きます。「提出結果の通知」を ON にしていれば（このサイトでは既定で OFF）、提出のたびに使います。送るのは提出番号だけで、Cookie は付けません。
 
-ページで読み込むライブラリ(KaTeX、Prettify)と、別スレッド(Web Worker)で読み込む Pyodide、TypeScript、ruby.wasm は `data/libraries.yaml` と `data/runners.yaml` に置き、npm の版番号か GitHub のコミットの SHA で固定して、integrity で検証します。読み込んだ先でさらに別のファイルを検証なしで読むもの(Prettify の `run_prettify.js` など)は使いません。Pyodide は AtCoder と同じ Python の版の系列から選びます。
+ページで読み込むライブラリ（KaTeX、Prettify）と、別スレッド（Web Worker）で読み込む Pyodide、TypeScript、ruby.wasm は `data/libraries.yaml` と `data/runners.yaml` に置き、npm の版番号か GitHub のコミットの SHA で固定して、integrity で検証します。読み込んだ先でさらに別のファイルを検証なしで読むもの（Prettify の `run_prettify.js` など）は使いません。Pyodide は AtCoder と同じ Python の版の系列から選びます。
 
 ### 更新の確認
 
-新しいバージョンがあるかは、導入されたスクリプト自身のヘッダーの `@updateURL` を取得して確かめます(`application/update/update-checker.ts`)。URL をコードに持たないので、GitHub から入れても Greasy Fork から入れても、入れた場所を見に行きます。Greasy Fork は配布のときにこの項目を自分の URL へ書き換えます。
+新しいバージョンがあるかは、導入されたスクリプト自身のヘッダーの `@updateURL` を取得して確かめます（`application/update/update-checker.ts`）。URL をコードに持たないので、GitHub から入れても Greasy Fork から入れても、入れた場所を見に行きます。Greasy Fork は配布のときにこの項目を自分の URL へ書き換えます。
 
-- 取得するのはヘッダーだけ(`Range` で先頭の 8KB)。`@version` を今のバージョンと比べます。
+- 取得するのはヘッダーだけ（`Range` で先頭の 8KB）。`@version` を今のバージョンと比べます。
 - 通信してよい配布元は `data/update.yaml` の `connect` に書きます。ここに無い配布元から導入した場合は、確かめません。Tampermonkey が接続の許可を求める画面を出さないようにするためです。
 - 自動確認は前回から24時間以上経っているときに行います。手動確認は間隔にかかわらず行います。失敗した場合は直前の取得結果を保持し、手動確認では失敗を表示します。
 - 知らせるのはバージョンごとに1回。設定画面には、新しいバージョンがある間ずっとリンクを出します。
 - 更新は、`@downloadURL` を新しいタブで開くだけ。入れ替えは UserScript の管理ツールが行います。
-- ページごとに ON/OFF する機能ではないので、`features` の機能としては登録せず、起動の処理(`app/bootstrap.ts`)と設定画面に組み込みます。
+- ページごとに ON/OFF する機能ではないので、`features` の機能としては登録せず、起動の処理（`app/bootstrap.ts`）と設定画面に組み込みます。
 - 開発版で手動確認すると、導入済みのローダーの `@require` と同じローカルファイルを読み直し、先頭の `@buildTime` を表示中のビルドと比較します。
 
 ### テンプレートとヘッダー・フッター
@@ -240,17 +240,17 @@ Local Runner の既定の URL は `http://localhost:8080` です。利用者に�
 
 次の機能は AtCoder のページが使う仕組みに合わせています。
 
-| 機能                       | 参照したもの                                                                                                                                                                             |
-|----------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 言語の切り替えボタン       | コンテストのページの言語の処理(`#select-lang select.current`、`defaultLang` の記憶)                                                                                                      |
-| 提出結果の通知             | コンテストのページの判定待ちの処理(`submissions/me/status/json` と応答の `Interval`)                                                                                                     |
-| Clar の通知                | コンテストのページの Clar の処理(`clarifications/count`、1分の間隔、開始直後を避ける)                                                                                                    |
-| 提出結果による問題の色分け | 自分の提出一覧(`/contests/<id>/submissions/me`)                                                                                                                                          |
-| 最初の問題へのボタン       | 開始のポップアップ(`#modal-contest-start`)と、ヘッダーのユーザー名の後ろの役割(`Guest` なら参加していない)。ポップアップは、開始前に読み込んだページでは参加者にも「閉じる」しか出さない |
-| 解説のドロップダウン       | 解説一覧の、問題へのリンクを持つ `h3` と、直後の欄の箇条書き(解説がない問題には無い)                                                                                                     |
-| 順位表のラップタイム       | 順位表の `#standings-tbody` の行と、`td.standings-result` の最後の段落(先頭の列は合計)                                                                                                   |
-| バーチャル参加             | 参加のページの開始時刻(`#main-container time.fixtime-second`)、ページの `getServerTime`                                                                                                  |
-| 問題の正誤の色             | AtCoder Problems の表の配色に近い、Bootstrap の `#c3e6cb` と `#f5c6cb`                                                                                                                   |
+| 機能                       | 参照したもの                                                                                                                                                                                 |
+|----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 言語の切り替えボタン       | コンテストのページの言語の処理（`#select-lang select.current`、`defaultLang` の記憶）                                                                                                        |
+| 提出結果の通知             | コンテストのページの判定待ちの処理（`submissions/me/status/json` と応答の `Interval`）                                                                                                       |
+| Clar の通知                | コンテストのページの Clar の処理（`clarifications/count`、1分の間隔、開始直後を避ける）                                                                                                      |
+| 提出結果による問題の色分け | 自分の提出一覧（`/contests/<id>/submissions/me`）                                                                                                                                            |
+| 最初の問題へのボタン       | 開始のポップアップ（`#modal-contest-start`）と、ヘッダーのユーザー名の後ろの役割（`Guest` なら参加していない）。ポップアップは、開始前に読み込んだページでは参加者にも「閉じる」しか出さない |
+| 解説のドロップダウン       | 解説一覧の、問題へのリンクを持つ `h3` と、直後の欄の箇条書き（解説がない問題には無い）                                                                                                       |
+| 順位表のラップタイム       | 順位表の `#standings-tbody` の行と、`td.standings-result` の最後の段落（先頭の列は合計）                                                                                                     |
+| バーチャル参加             | 参加のページの開始時刻（`#main-container time.fixtime-second`）、ページの `getServerTime`                                                                                                    |
+| 問題の正誤の色             | AtCoder Problems の表の配色に近い、Bootstrap の `#c3e6cb` と `#f5c6cb`                                                                                                                       |
 
 提出結果の通知は、AtCoder 以外では次の仕組みに合わせています。判定の通知が無いサイトの処理は `src/adapters/results/` にあり、判定を待つ提出の記憶もサイトごとに分けます。判定が速く、ページを開いた時点で終わっていることがあるので、提出ボタンのクリックを起点にします。番号がすぐに分からない AOJ は、押した後の記録を `after-submit.ts` で対応させます。判定の通知をもともと出すサイトの処理は `src/adapters/notices/` にあり、サイトの通知の要素を読み取り、置き換えるときは隠します。実際の提出で確かめていないのは、AtCoder 以外の提出結果の通知と通知デザイン、AOJ と Library Checker の Easy Test+ の「Test & Submit」です。AOJ のサイト自身の通知（ブラウザの通知）が判定の結果も送るかも、確かめていません（2026-12-14 時点）。
 
@@ -277,14 +277,6 @@ Local Runner の既定の URL は `http://localhost:8080` です。利用者に�
 
 ## コマンド
 
-リポジトリのルートで実行します。
-
-```powershell
-bun run --cwd userscripts typecheck
-bun run --cwd userscripts build
-bun run --cwd userscripts test
-```
-
-`test` は配布物も検査するので、先に `build` を実行します。
+型検査、ビルド、テストのコマンドは、[AGENTS.md の「検証」](../../AGENTS.md#検証)の表にあります。テストは配布物も検査するので、先にビルドします。
 
 ブラウザで動きを確かめる手順は [userscripts/README.md](../README.md#ブラウザでの確認) にあります。

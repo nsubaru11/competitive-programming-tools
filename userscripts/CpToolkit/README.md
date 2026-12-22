@@ -318,15 +318,15 @@ KaTeX、Prettify、Pyodide、TypeScript、ruby.wasm、AtCoder Library は、版�
 <details>
 <summary><b>AtCoder への通信の頻度</b></summary>
 <ul>
-<li><strong>提出結果の通知</strong>: 判定中の提出があるときだけ確認します。AtCoder ではサイトの指定に従った間隔（下限は1秒）で確認し、最長30分で打ち切ります。通信に失敗すると確認間隔を延ばします。</li>
-<li><strong>Clar の通知</strong>: コンテスト中に1分に1回確認します。開始から5分は確認しません。</li>
-<li><strong>提出結果による問題の色分け</strong>: 問題一覧を開いたときと、ドロップダウンを初めて開いたときに、自分の提出一覧を全ページ順に取得します。開始から5分は取得しません。</li>
-<li><strong>問題のドロップダウン</strong>: コンテストごとに1回取得し、10日間記憶します。</li>
-<li><strong>解説の一覧表示</strong>: 画面に表示された解説だけを、0.5秒間隔で取得します。</li>
-<li><strong>解説のドロップダウン</strong>: メニューを初めて開いたときに、解説一覧を1回取得します。</li>
-<li><strong>最初の問題へのボタン</strong>: ボタンを押したときに問題一覧を取得します。記憶した一覧があれば取得しません。</li>
-<li><strong>次のコンテスト</strong>: 「次のコンテスト」を開いたときだけ取得し、1時間記憶します。</li>
-<li><strong>レーティンググラフにパフォーマンスを表示</strong>: ユーザーのページを開いたときに1回取得します。</li>
+<li><strong>提出結果の通知</strong>：判定中の提出があるときだけ確認します。AtCoder ではサイトの指定に従った間隔（下限は1秒）で確認し、最長30分で打ち切ります。通信に失敗すると確認間隔を延ばします。</li>
+<li><strong>Clar の通知</strong>：コンテスト中に1分に1回確認します。開始から5分は確認しません。</li>
+<li><strong>提出結果による問題の色分け</strong>：問題一覧を開いたときと、ドロップダウンを初めて開いたときに、自分の提出一覧を全ページ順に取得します。開始から5分は取得しません。</li>
+<li><strong>問題のドロップダウン</strong>：コンテストごとに1回取得し、10日間記憶します。</li>
+<li><strong>解説の一覧表示</strong>：画面に表示された解説だけを、0.5秒間隔で取得します。</li>
+<li><strong>解説のドロップダウン</strong>：メニューを初めて開いたときに、解説一覧を1回取得します。</li>
+<li><strong>最初の問題へのボタン</strong>：ボタンを押したときに問題一覧を取得します。記憶した一覧があれば取得しません。</li>
+<li><strong>次のコンテスト</strong>：「次のコンテスト」を開いたときだけ取得し、1時間記憶します。</li>
+<li><strong>レーティンググラフにパフォーマンスを表示</strong>：ユーザーのページを開いたときに1回取得します。</li>
 <li><strong>Easy Test+</strong> は、提出ページで入出力例を取得します。AtCoder のコードテストで実行するときはコードと入力を送ります。</li>
 </ul>
 </details>
@@ -347,10 +347,10 @@ AtCoder Custom Default Submissions、AtCoder Easy Test for Java、AtCoder Highli
 <p>移行後は設定をサイト間で共有します。CP Toolkit で設定済みの項目は引き継ぎ時に上書きしません。</p>
 <p>引き継ぐ設定は次のとおりです。</p>
 <ul>
-<li><strong>AtCoder Easy Test for Java</strong>: 編集中のコードの事前コンパイルなどの設定、Local Runner（連携サーバー）の URL</li>
-<li><strong>AtCoder Highlighter</strong>: 強調の色</li>
-<li><strong>AtCoder Widen Container</strong>: ページ幅</li>
-<li><strong>Paiza Language Selector</strong>: 自動で選ぶ言語</li>
+<li><strong>AtCoder Easy Test for Java</strong>：編集中のコードの事前コンパイルなどの設定、Local Runner（連携サーバー）の URL</li>
+<li><strong>AtCoder Highlighter</strong>：強調の色</li>
+<li><strong>AtCoder Widen Container</strong>：ページ幅</li>
+<li><strong>Paiza Language Selector</strong>：自動で選ぶ言語</li>
 </ul>
 </details>
 

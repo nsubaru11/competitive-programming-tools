@@ -10,6 +10,7 @@
 ## 守ること
 
 - 開発の方針（配布物は生成物で直接編集しない、`erasableSyntaxOnly`、`@ts-ignore` を使わない、Bun のバージョン）は [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) の「方針」に従う。
+- コードの書き方（アロー関数、import の順、戻り値の型、コメント、テスト名）は [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) の「書き方」に従う。
 - 配布物が変わる変更では、`userscripts/CpToolkit/meta.json` の `version` を上げる。版番号と同じコミットで変更履歴を更新する。[DEVELOPMENT.md](userscripts/CpToolkit/DEVELOPMENT.md) の「版の付け方」と「変更履歴の書き方」に従う。文書、テスト、画像だけの変更では上げない。
 - Local Runner を配布する版は、`local-runner/package.json` の `version` を上げ、`local-runner-v<版>` のタグを push する。手順は [local-runner/docs/DEVELOPMENT.md](local-runner/docs/DEVELOPMENT.md) の「配布」に従う。
 - 判断済みの事項は [docs/DECISIONS.md](docs/DECISIONS.md) にある。提案の前に確かめ、覆す根拠があるときだけ理由を添えて示す。
@@ -34,6 +35,7 @@
 | UserScript              | `bun run build:userscripts` のあと `bun run test:userscripts`                                              |
 | UserScript の画面や動き | 上に加えて、下の「ブラウザでの確認」                                                                       |
 | Local Runner            | `bun run test:runner`（JDK 24 の `javac` が PATH に必要）                                                  |
+| 性能計測（`bench/`）    | `bun run typecheck:bench` と `bun test userscripts/CpToolkit/bench/harness`                                |
 | 文書（AGENTS.md、docs） | `bun run check:docs`（リンク切れ、存在しないスクリプト、AGENTS.md の行数、Bun のバージョンの一致）         |
 | コード全体の品質        | ビルドしたあと `bun run quality --check`（約1分）。調査は [docs/QUALITY_REVIEW.md](docs/QUALITY_REVIEW.md) |
 
