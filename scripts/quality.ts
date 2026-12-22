@@ -24,7 +24,8 @@ type Metrics = {
 	strictErrors: Record<string, number>;
 	distBytes: number;
 	distByArea: Record<string, number>;
-	vulnerabilities: number;
+	/** 照会先に通信できず、測れなかったときは null。 */
+	vulnerabilities: number | null;
 };
 
 function run(cwd: string, ...command: string[]): {code: number; output: string} {
@@ -88,10 +89,14 @@ function distSize() {
 	return {bytes: Buffer.byteLength(text), byArea};
 }
 
-function vulnerabilities(): number {
+/** bun audit だけは通信が要る。失敗しても、ほかの指標の結果は出す。 */
+function vulnerabilities(): number | null {
 	const {output} = run(".", "bun", "audit");
 	if (/No vulnerabilities found/.test(output)) return 0;
-	return Number(required(/(\d+) vulnerabilit/.exec(output), "bun audit", output));
+	const count = /(\d+) vulnerabilit/.exec(output)?.[1];
+	if (count !== undefined) return Number(count);
+	console.error(`bun audit could not be measured:\n${output.trim().slice(-2000)}\n`);
+	return null;
 }
 
 function measure(): Metrics {
@@ -127,13 +132,14 @@ function compare(now: Metrics, base: Metrics): Array<[string, string, string, bo
 		rows.push([key, String(count), String(before), count > before]);
 	}
 	rows.push(["配布物(バイト)", String(now.distBytes), String(base.distBytes), now.distBytes > base.distBytes * (1 + SIZE_TOLERANCE)]);
-	rows.push(["依存の脆弱性", String(now.vulnerabilities), String(base.vulnerabilities), now.vulnerabilities > base.vulnerabilities]);
+	rows.push(["依存の脆弱性", String(now.vulnerabilities ?? "未計測"), String(base.vulnerabilities), (now.vulnerabilities ?? 0) > (base.vulnerabilities ?? 0)]);
 	return rows;
 }
 
 const {values} = parseArgs({options: {check: {type: "boolean"}, update: {type: "boolean"}}});
 const now = measure();
 if (values.update) {
+	if (now.vulnerabilities === null) throw new Error("The baseline was not updated because bun audit could not be measured.");
 	writeFileSync(BASELINE, `${JSON.stringify(now, null, "\t")}\n`);
 	console.log(`updated ${BASELINE}`);
 }
@@ -142,4 +148,5 @@ console.log("| 指標 | 今 | 基準値 | 判定 |\n|---|---|---|---|");
 for (const [label, current, before, worse] of rows) console.log(`| ${label} | ${current} | ${before} | ${worse ? "悪化" : ""} |`);
 console.log(`\n配布物の内訳(KB): ${Object.entries(now.distByArea).sort((a, b) => b[1] - a[1]).map(([name, size]) => `${name} ${(size / 1024).toFixed(0)}`).join("、")}`);
 console.log(`Local Runner で実行されなかったテスト: ${now.runnerSkipped}件(${now.platform})`);
-if (values.check && rows.some(([, , , worse]) => worse)) process.exit(1);
+// 測れなかった項目があれば、悪化が無いとは言えない
+if (values.check && (now.vulnerabilities === null || rows.some(([, , , worse]) => worse))) process.exit(1);
