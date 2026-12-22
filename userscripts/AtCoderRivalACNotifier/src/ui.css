@@ -51,10 +51,10 @@ a {
 }
 
 .toast {
+	position: relative;
 	width: min(360px, calc(100vw - 40px));
-	padding: 10px 14px;
+	padding: 12px 36px 12px 12px;
 	border: 1px solid var(--rn-border);
-	border-left: 4px solid var(--rn-success);
 	border-radius: 8px;
 	background: var(--rn-surface);
 	box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
@@ -62,8 +62,56 @@ a {
 	overflow-wrap: anywhere;
 }
 
-.toast[data-tone="notice"] {
-	border-left-color: var(--rn-accent);
+.close {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	color: var(--rn-text-muted);
+	font-size: 16px;
+	line-height: 1;
+}
+
+.entries {
+	display: grid;
+	gap: 10px;
+	max-height: 60vh;
+	overflow-y: auto;
+}
+
+.entry {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	font-size: 13px;
+}
+
+.badge {
+	--rn-tone: var(--rn-success);
+	flex: none;
+	min-width: 36px;
+	padding: 0 6px;
+	border: 1.5px solid transparent;
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--rn-tone) 14%, transparent);
+	color: var(--rn-tone);
+	font-size: 18px;
+	font-weight: 600;
+	line-height: 33px;
+	text-align: center;
+	text-decoration: none;
+}
+
+.badge.dashed {
+	border: 1.5px dashed var(--rn-tone);
+	background: transparent;
+}
+
+.badge.notice {
+	--rn-tone: var(--rn-accent);
 }
 
 .toast-title {
@@ -71,23 +119,72 @@ a {
 	font-weight: 600;
 }
 
-.toast-detail, .toast details {
+.toast-detail {
 	color: var(--rn-text-muted);
-	font-size: 13px;
 }
 
-.toast summary {
-	width: fit-content;
-	color: var(--rn-accent);
-	cursor: pointer;
+.toast-detail + button {
+	margin-top: 6px;
 }
 
-.toast ul {
-	max-height: 40vh;
-	margin: 4px 0 0;
-	padding: 0;
-	overflow-y: auto;
-	list-style: none;
+.result {
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.penalty {
+	color: var(--rn-danger);
+}
+
+/* 見出しの行に直接置くので、サイトの明るい背景に合わせ、暗い配色には変えない */
+.meter {
+	position: relative;
+	/* 見出しの大きな文字の中央に合わせる */
+	top: -4px;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin-left: 16px;
+	color: #333333;
+	font-size: 14px;
+	vertical-align: middle;
+	white-space: nowrap;
+}
+
+.meter-bar {
+	position: relative;
+	width: 120px;
+	height: 10px;
+	border-radius: 5px;
+	background: #e3e6ea;
+	overflow: hidden;
+}
+
+/* 通知を出す半数の位置 */
+.meter-bar::after {
+	content: "";
+	position: absolute;
+	inset: 0 auto 0 50%;
+	width: 2px;
+	margin-left: -1px;
+	background: rgb(0 0 0 / 45%);
+}
+
+.meter-fill {
+	display: block;
+	height: 100%;
+	background: #2da44e;
+	transition: width 0.4s ease-out;
+}
+
+.meter-count {
+	font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.meter-fill {
+		transition: none;
+	}
 }
 
 dialog {

@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, spyOn, test} from "bun:test";
-import {contestIdOf, findVirtualStart, readFavorites} from "../src/site";
+import {contestIdOf, findVirtualStart, readFavorites, taskIdOf} from "../src/site";
 
 const START = "2026-12-22 18:05:00+0900";
 const REGISTERED = `<div id="main-container"><time class="fixtime fixtime-second">${START}</time></div>`;
@@ -31,6 +31,14 @@ function openPage(path: string, body = ""): void {
 function submitForms(): void {
 	for (const form of document.querySelectorAll("form")) form.dispatchEvent(new Event("submit", {cancelable: true}));
 }
+
+describe("taskIdOf", () => {
+	test("問題のページだけから ID を読む", () => {
+		expect(taskIdOf("/contests/abc350/tasks/abc350_a")).toBe("abc350_a");
+		expect(taskIdOf("/contests/abc350/tasks")).toBeNull();
+		expect(taskIdOf("/contests/abc350/tasks/abc350_a/editorial")).toBeNull();
+	});
+});
 
 describe("contestIdOf", () => {
 	test("コンテストのページだけから ID を取り出す", () => {

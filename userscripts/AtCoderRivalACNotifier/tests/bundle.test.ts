@@ -110,8 +110,8 @@ describe("配布物", () => {
 		await tick(now + 1000);
 		await tick(now + 1000);
 		expect(requests).toEqual(["standings/json"]);
-		expect(toastTitles()).toEqual(["alice が A を AC"]);
-		expect(notifications).toMatchObject([{title: "alice が A を AC", text: "Problem A・3:00"}]);
+		expect(toastTitles()).toEqual(["alice"]);
+		expect(notifications).toMatchObject([{title: "A alice 3:00", text: "Problem A"}]);
 	});
 
 	test("バーチャルの登録のボタンを押すと、次に開いたページから自分の経過時間に合わせて知らせる", async () => {
@@ -135,10 +135,22 @@ describe("配布物", () => {
 		expect(requests).toEqual(["virtual"]);
 		await tick(virtualStart);
 		await tick(virtualStart + 2 * MINUTE_MS);
-		expect(toastTitles()).toEqual(["bob が A を AC"]);
+		expect(toastTitles()).toEqual(["bob"]);
 		await tick(virtualStart + 3 * MINUTE_MS);
-		expect(toastTitles()).toEqual(["bob が A を AC", "alice が A を AC"]);
+		expect(toastTitles()).toEqual(["bob", "alice"]);
 		expect(notifications).toEqual([]);
+	});
+
+	test("問題のページでは、レートの近い人の AC の人数をメーターで出す", async () => {
+		const rows = Array.from({length: 10}, (_, index) => rawRow(`user${index}`, [index + 1]));
+		serve({"standings/json": rawStandings(rows, false)});
+		hasFocus.mockReturnValue(true);
+		document.body.innerHTML = '<div id="row"><span class="h2">A - Problem A</span></div>';
+		now = START + 4 * MINUTE_MS;
+		await run({settings: {peerRating: 1200}});
+		await tick(now);
+		await tick(now + 1000);
+		expect(document.querySelector("#row > div")?.shadowRoot?.querySelector(".meter-count")?.textContent).toBe("10/10人");
 	});
 
 	test("終わったコンテストでは何も読まず、設定だけを開ける", async () => {

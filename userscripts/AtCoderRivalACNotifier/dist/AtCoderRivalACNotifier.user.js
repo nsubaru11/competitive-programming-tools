@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name        AtCoder Rival AC Notifier
 // @namespace   https://github.com/nsubaru11
-// @version     1.0.0
-// @description AtCoder のお気に入りの人が問題を AC すると通知します。コンテスト中とバーチャル参加に対応し、指定したレートの相手も作れます。
+// @version     1.1.0
+// @description AtCoder のお気に入りの人が問題を AC すると通知します。コンテスト中とバーチャル参加に対応し、指定したレートの人たちの AC の人数も分かります。
 // @author      nsubaru
 // @license     0BSD
 // @homepageURL https://github.com/nsubaru11/competitive-programming-tools/tree/main/userscripts/AtCoderRivalACNotifier
@@ -26,21 +26,26 @@
 	// AtCoderRivalACNotifier/src/rivals.ts
 	var MIN_PEERS = 10;
 
-	function peerName(rating) {
-		return `レート ${rating} の相手`;
-	}
-
-	function createPeer(rating, peers, tasks) {
+	function createPeerGroup(peers, tasks) {
 		if (peers.length < MIN_PEERS) return null;
-		const half = Math.ceil(peers.length / 2);
-		const solved = tasks.flatMap(({id}) => {
-			const times = peers
+		const timesOf = (id) => {
+			return peers
 				.flatMap(({solved: {[id]: result}}) => (result ? [result.elapsedMs] : []))
 				.sort((a, b) => a - b);
-			const elapsedMs = times[half - 1];
-			return elapsedMs === undefined ? [] : [[id, {elapsedMs, penalty: 0}]];
+		};
+		return {size: peers.length, times: Object.fromEntries(tasks.map(({id}) => [id, timesOf(id)]))};
+	}
+
+	function peerSolves(rating, {size, times}, tasks) {
+		const count = Math.ceil(size / 2);
+		return tasks.flatMap((task) => {
+			const elapsedMs = times[task.id]?.[count - 1];
+			return elapsedMs === undefined ? [] : [{user: `レート${rating}相当`, task, elapsedMs, penalty: 0, count}];
 		});
-		return {name: peerName(rating), submitted: true, solved: Object.fromEntries(solved)};
+	}
+
+	function countSolved({times}, taskId, elapsedMs) {
+		return times[taskId]?.filter((time) => time <= elapsedMs).length ?? 0;
 	}
 
 	function preferOfficial(official, virtual) {
@@ -49,15 +54,17 @@
 		return [...entered, ...virtual.filter(({name}) => !names.has(name))];
 	}
 
-	function solvesUntil(elapsedMs, people, tasks) {
-		return people
-			.flatMap(({name, solved}) =>
-				tasks.flatMap((task) => {
-					const result = solved[task.id];
-					return result && result.elapsedMs <= elapsedMs ? [{...result, user: name, task}] : [];
-				}),
-			)
-			.sort((a, b) => a.elapsedMs - b.elapsedMs);
+	function solvesOf(people, tasks) {
+		return people.flatMap(({name, solved}) =>
+			tasks.flatMap((task) => {
+				const result = solved[task.id];
+				return result ? [{...result, user: name, task}] : [];
+			}),
+		);
+	}
+
+	function solvesUntil(elapsedMs, solves) {
+		return solves.filter((solve) => solve.elapsedMs <= elapsedMs).sort((a, b) => a.elapsedMs - b.elapsedMs);
 	}
 
 	function solveKey({user, task}) {
@@ -72,42 +79,32 @@
 		return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 	}
 
-	function titleOf({user, task}) {
-		return `${user} が ${task.label} を AC`;
+	function formatPenalty(penalty) {
+		return penalty > 0 ? `(${penalty})` : "";
 	}
 
-	function resultOf({elapsedMs, penalty}) {
-		return [formatElapsed(elapsedMs), ...(penalty > 0 ? [`ペナルティ ${penalty}`] : [])].join("・");
-	}
-
-	function lineOf(solve) {
-		return `${titleOf(solve)}（${resultOf(solve)}）`;
-	}
-
-	function summaryTitle(solves) {
-		return `${solves.length} 件の AC`;
+	function solverOf({user, count}) {
+		return count === undefined ? user : `${user}の${count}人がAC`;
 	}
 
 	function pageMessages(solves) {
-		if (solves.length > MAX_SEPARATE) {
-			const users = [...new Set(solves.map(({user}) => user))];
-			return [{title: summaryTitle(solves), detail: users.join("、"), lines: solves.map(lineOf)}];
-		}
-		return solves.map((solve) => ({
-			title: titleOf(solve),
-			detail: `${solve.task.name}・${resultOf(solve)}`,
-			taskId: solve.task.id,
-		}));
+		if (solves.length <= MAX_SEPARATE) return solves.map((solve) => [{task: solve.task, solves: [solve]}]);
+		const byTask = Map.groupBy(solves, ({task}) => task.id);
+		return [[...byTask.values()].flatMap((group) => (group[0] ? [{task: group[0].task, solves: group}] : []))];
 	}
 
 	function desktopMessage(solves) {
-		const [first] = pageMessages(solves);
-		if (!first || solves.length === 1) return first ?? null;
+		const lineOf = (solve) => {
+			return `${solve.task.label} ${solverOf(solve)} ${formatElapsed(solve.elapsedMs)}${formatPenalty(solve.penalty)}`;
+		};
+		const [first] = solves;
+		if (!first) return null;
+		if (solves.length === 1) return {title: lineOf(first), text: first.task.name, taskId: first.task.id};
 		const rest = solves.length - MAX_DESKTOP_LINES;
 		const lines = solves.slice(0, MAX_DESKTOP_LINES).map(lineOf);
 		return {
-			title: summaryTitle(solves),
-			detail: [...lines, ...(rest > 0 ? [`ほか ${rest} 件`] : [])].join(`
+			title: `${solves.length} 件の AC`,
+			text: [...lines, ...(rest > 0 ? [`ほか ${rest} 件`] : [])].join(`
 `),
 		};
 	}
@@ -207,6 +204,10 @@
 	function contestIdOf(pathname) {
 		const id = /^\/contests\/([^/?#]+)/.exec(pathname)?.[1];
 		return id === undefined || id === "archive" ? null : id;
+	}
+
+	function taskIdOf(pathname) {
+		return /^\/contests\/[^/]+\/tasks\/([^/]+)\/?$/.exec(pathname)?.[1] ?? null;
 	}
 
 	function readFavorites() {
@@ -396,10 +397,10 @@ a {
 }
 
 .toast {
+	position: relative;
 	width: min(360px, calc(100vw - 40px));
-	padding: 10px 14px;
+	padding: 12px 36px 12px 12px;
 	border: 1px solid var(--rn-border);
-	border-left: 4px solid var(--rn-success);
 	border-radius: 8px;
 	background: var(--rn-surface);
 	box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
@@ -407,8 +408,56 @@ a {
 	overflow-wrap: anywhere;
 }
 
-.toast[data-tone="notice"] {
-	border-left-color: var(--rn-accent);
+.close {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	color: var(--rn-text-muted);
+	font-size: 16px;
+	line-height: 1;
+}
+
+.entries {
+	display: grid;
+	gap: 10px;
+	max-height: 60vh;
+	overflow-y: auto;
+}
+
+.entry {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	font-size: 13px;
+}
+
+.badge {
+	--rn-tone: var(--rn-success);
+	flex: none;
+	min-width: 36px;
+	padding: 0 6px;
+	border: 1.5px solid transparent;
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--rn-tone) 14%, transparent);
+	color: var(--rn-tone);
+	font-size: 18px;
+	font-weight: 600;
+	line-height: 33px;
+	text-align: center;
+	text-decoration: none;
+}
+
+.badge.dashed {
+	border: 1.5px dashed var(--rn-tone);
+	background: transparent;
+}
+
+.badge.notice {
+	--rn-tone: var(--rn-accent);
 }
 
 .toast-title {
@@ -416,23 +465,72 @@ a {
 	font-weight: 600;
 }
 
-.toast-detail, .toast details {
+.toast-detail {
 	color: var(--rn-text-muted);
-	font-size: 13px;
 }
 
-.toast summary {
-	width: fit-content;
-	color: var(--rn-accent);
-	cursor: pointer;
+.toast-detail + button {
+	margin-top: 6px;
 }
 
-.toast ul {
-	max-height: 40vh;
-	margin: 4px 0 0;
-	padding: 0;
-	overflow-y: auto;
-	list-style: none;
+.result {
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.penalty {
+	color: var(--rn-danger);
+}
+
+/* 見出しの行に直接置くので、サイトの明るい背景に合わせ、暗い配色には変えない */
+.meter {
+	position: relative;
+	/* 見出しの大きな文字の中央に合わせる */
+	top: -4px;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin-left: 16px;
+	color: #333333;
+	font-size: 14px;
+	vertical-align: middle;
+	white-space: nowrap;
+}
+
+.meter-bar {
+	position: relative;
+	width: 120px;
+	height: 10px;
+	border-radius: 5px;
+	background: #e3e6ea;
+	overflow: hidden;
+}
+
+/* 通知を出す半数の位置 */
+.meter-bar::after {
+	content: "";
+	position: absolute;
+	inset: 0 auto 0 50%;
+	width: 2px;
+	margin-left: -1px;
+	background: rgb(0 0 0 / 45%);
+}
+
+.meter-fill {
+	display: block;
+	height: 100%;
+	background: #2da44e;
+	transition: width 0.4s ease-out;
+}
+
+.meter-count {
+	font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.meter-fill {
+		transition: none;
+	}
 }
 
 dialog {
@@ -542,10 +640,9 @@ input[aria-invalid="true"] {
 		return element;
 	}
 
-	function appendToPage(element) {
+	function createHost(element) {
 		const host = h("div");
 		host.attachShadow({mode: "open"}).append(h("style", {textContent: ui_default}), element);
-		document.body.append(host);
 		return host;
 	}
 
@@ -555,30 +652,13 @@ input[aria-invalid="true"] {
 		if (toastList?.isConnected) return toastList;
 		toastList = h("div", {className: "toasts"});
 		toastList.setAttribute("role", "status");
-		appendToPage(toastList);
+		document.body.append(createHost(toastList));
 		return toastList;
 	}
 
-	function showToast({title, detail, href, lines, tone}) {
-		const heading =
-			href === undefined ? title : h("a", {href, target: "_blank", rel: "noopener", textContent: title});
-		const toast = h(
-			"div",
-			{className: "toast"},
-			h("div", {className: "toast-title"}, heading),
-			h("div", {className: "toast-detail", textContent: detail}),
-		);
-		toast.dataset.tone = tone;
-		if (lines) {
-			toast.append(
-				h(
-					"details",
-					{},
-					h("summary", {textContent: "一覧"}),
-					h("ul", {}, ...lines.map((line) => h("li", {textContent: line}))),
-				),
-			);
-		}
+	function showToast(...entries) {
+		const close = h("button", {type: "button", className: "close", textContent: "×", ariaLabel: "閉じる"});
+		const toast = h("div", {className: "toast"}, h("div", {className: "entries"}, ...entries), close);
 		const dismiss = () => {
 			clearTimeout(timer);
 			toast.remove();
@@ -590,10 +670,103 @@ input[aria-invalid="true"] {
 			clearTimeout(timer);
 			timer = start();
 		});
-		toast.addEventListener("click", (event) => {
-			if (!(event.target instanceof Element && event.target.closest("details"))) dismiss();
-		});
+		toast.addEventListener("click", dismiss);
 		getToastList().append(toast);
+	}
+
+	function createResult({elapsedMs, penalty}) {
+		return h(
+			"span",
+			{className: "result"},
+			formatElapsed(elapsedMs),
+			h("span", {className: "penalty", textContent: formatPenalty(penalty)}),
+		);
+	}
+
+	function showSolves(groups, hrefOf) {
+		showToast(
+			...groups.map(({task, solves}) => {
+				const badge = h("a", {
+					className: "badge",
+					href: hrefOf(task.id),
+					target: "_blank",
+					rel: "noopener",
+					title: task.name,
+					textContent: task.label,
+				});
+				badge.classList.toggle(
+					"dashed",
+					solves.every(({count}) => count !== undefined),
+				);
+				const [first] = solves;
+				const lines =
+					groups.length === 1 && solves.length === 1 && first
+						? [
+								h("div", {className: "toast-title", textContent: solverOf(first)}),
+								h("div", {className: "toast-detail"}, createResult(first)),
+							]
+						: solves.map((solve) => h("div", {}, `${solverOf(solve)} `, createResult(solve)));
+				return h("div", {className: "entry"}, badge, h("div", {}, ...lines));
+			}),
+		);
+	}
+
+	function showNotice({title, detail, action}) {
+		const body = h(
+			"div",
+			{},
+			h("div", {className: "toast-title", textContent: title}),
+			h("div", {className: "toast-detail", textContent: detail}),
+		);
+		if (action) {
+			const button = h("button", {type: "button", textContent: action.label});
+			button.addEventListener("click", action.onClick);
+			body.append(button);
+		}
+		showToast(
+			h(
+				"div",
+				{className: "entry"},
+				h("span", {className: "badge notice", textContent: "i", ariaHidden: "true"}),
+				body,
+			),
+		);
+	}
+
+	var meter = null;
+
+	function createMeter(heading) {
+		const label = h("span");
+		const fill = h("span", {className: "meter-fill"});
+		const bar = h("span", {className: "meter-bar", role: "meter", ariaValueMin: "0"}, fill);
+		const count = h("span", {className: "meter-count"});
+		const frame = h("span", {className: "meter"}, label, bar, count);
+		const host = createHost(frame);
+		host.style.display = "inline";
+		heading.after(host);
+		return {host, frame, label, bar, fill, count};
+	}
+
+	function showMeter(progress) {
+		const heading = document.querySelector(".h2");
+		if (!progress || !heading) {
+			meter?.host.remove();
+			meter = null;
+			return;
+		}
+		if (!meter?.host.isConnected) meter = createMeter(heading);
+		const {rating, gap, size, solved} = progress;
+		const name = `レート${rating}相当`;
+		meter.frame.title = `レートが ${rating} ± ${gap} の${size}人のうち、AC した人数です。中央の線は、通知を出す半数です。`;
+		meter.label.textContent = name;
+		Object.assign(meter.bar, {
+			ariaLabel: `${name}で AC した人数`,
+			ariaValueMax: String(size),
+			ariaValueNow: String(solved),
+			ariaValueText: `${size}人中${solved}人`,
+		});
+		meter.fill.style.width = `${(solved / size) * 100}%`;
+		meter.count.textContent = `${solved}/${size}人`;
 	}
 
 	function createToggle({label, checked, onChange}) {
@@ -654,7 +827,7 @@ input[aria-invalid="true"] {
 			createScenes(peer.scenes),
 			h("p", {
 				textContent:
-					"コンテスト前のレートがこの範囲の人の、半数が AC した時刻に通知します。レートが空欄なら作りません。",
+					"コンテスト前のレートがこの範囲の人の、半数が AC した時刻に通知します。問題のページには、AC した人数をメーターで出します。レートが空欄なら、どちらも出しません。",
 			}),
 			...createNumberFields(peer.rating),
 			h("h3", {textContent: "デスクトップ通知"}),
@@ -662,7 +835,8 @@ input[aria-invalid="true"] {
 		);
 		dialog.setAttribute("aria-labelledby", TITLE_ID);
 		dialog.setAttribute("closedby", "any");
-		const host = appendToPage(dialog);
+		const host = createHost(dialog);
+		document.body.append(host);
 		settingsHost = host;
 		close.addEventListener("click", () => dialog.close());
 		dialog.addEventListener("close", () => host.remove());
@@ -684,7 +858,7 @@ input[aria-invalid="true"] {
 	var LIVE_GRACE_MS = 5 * 60 * 1000;
 	var LEASE_MS = 5000;
 	var INITIAL_STATE = {nextReadAt: 0, seen: [], timeline: null, failures: 0, failureShown: false, finished: false};
-	var sessions = new Records("sessions", 2 * DAY_MS);
+	var sessions = new Records("sessions:2", 2 * DAY_MS);
 	var leases = new Records("leases", DAY_MS);
 
 	function findSession(contestId, period, now, virtualStartMs) {
@@ -758,6 +932,22 @@ input[aria-invalid="true"] {
 			return true;
 		}
 
+		progress(taskId, now) {
+			const range = peerRangeOf(this.options.settings(), this.options.session.kind);
+			const {timeline} = this.state();
+			if (!range || !timeline?.peers || !isSameRange(timeline.peerRange, range)) return null;
+			return {
+				...range,
+				size: timeline.peers.size,
+				solved: countSolved(timeline.peers, taskId, this.elapsedMs(now)),
+			};
+		}
+
+		elapsedMs(now) {
+			const {kind, startMs} = this.options.session;
+			return kind === "live" ? Infinity : now - startMs;
+		}
+
 		state() {
 			return sessions.get(this.options.session.id) ?? INITIAL_STATE;
 		}
@@ -775,17 +965,16 @@ input[aria-invalid="true"] {
 			const {session, onSolved} = this.options;
 			const {timeline, seen} = this.state();
 			if (!timeline) return;
+			const {tasks, peers, peerRange} = timeline;
 			const enabled = new Set(this.favorites(settings).filter((name) => !settings.muted.includes(name)));
 			const rivals = preferOfficial(timeline.official, timeline.virtual).filter(({name}) => enabled.has(name));
-			const peers =
-				timeline.peer && isSameRange(timeline.peerRange, peerRangeOf(settings, session.kind))
-					? [timeline.peer]
-					: [];
-			const elapsedMs = session.kind === "live" ? Infinity : now - session.startMs;
+			const peerEnabled = isSameRange(peerRange, peerRangeOf(settings, session.kind));
+			const solves = [
+				...solvesOf(rivals, tasks),
+				...(peers && peerRange && peerEnabled ? peerSolves(peerRange.rating, peers, tasks) : []),
+			];
 			const known = new Set(seen);
-			const fresh = solvesUntil(elapsedMs, [...rivals, ...peers], timeline.tasks).filter(
-				(solve) => !known.has(solveKey(solve)),
-			);
+			const fresh = solvesUntil(this.elapsedMs(now), solves).filter((solve) => !known.has(solveKey(solve)));
 			if (fresh.length === 0) return;
 			this.save(now, {seen: [...seen, ...fresh.map(solveKey)]});
 			onSolved(fresh);
@@ -837,14 +1026,14 @@ input[aria-invalid="true"] {
 				names,
 				peers: range && selectPeers(kind, range, chosen),
 			});
-			const peer = range && createPeer(range.rating, peers, tasks);
-			if (peerRange && !peer && !chosen) onPeerUnavailable(peerRange, live || rated ? "few" : "unrated");
+			const group = createPeerGroup(peers, tasks);
+			if (peerRange && !group && !chosen) onPeerUnavailable(peerRange, live || rated ? "few" : "unrated");
 			const timeline = {
 				tasks,
 				official: people,
 				virtual: stored?.virtual ?? [],
 				virtualPending: !live,
-				peer,
+				peers: group,
 				peerNames: live ? (chosen ?? peers.map(({name}) => name)) : [],
 				names,
 				peerRange: range,
@@ -929,15 +1118,13 @@ input[aria-invalid="true"] {
 
 	function notify(contestId, solves) {
 		const tasksUrl = `https://atcoder.jp/contests/${contestId}/tasks`;
-		for (const {title, detail, lines, taskId} of pageMessages(solves)) {
-			showToast({title, detail, lines, tone: "solved", href: taskId && `${tasksUrl}/${taskId}`});
-		}
+		for (const groups of pageMessages(solves)) showSolves(groups, (taskId) => `${tasksUrl}/${taskId}`);
 		const message = loadSettings().desktop && !document.hasFocus() ? desktopMessage(solves) : null;
 		if (!message) return;
 		const url = message.taskId ? `${tasksUrl}/${message.taskId}` : tasksUrl;
 		GM_notification({
 			title: message.title,
-			text: message.detail,
+			text: message.text,
 			timeout: NOTIFICATION_TIMEOUT_MS,
 			onclick: () => GM_openInTab(url, {active: true}),
 		});
@@ -950,6 +1137,7 @@ input[aria-invalid="true"] {
 		if (!contestId || !period || currentUser() === "") return;
 		const session = findSession(contestId, period, serverNow(), await findVirtualStart(contestId));
 		if (!session) return;
+		const taskId = taskIdOf(location.pathname);
 		const watcher = new RivalWatcher({
 			session,
 			tab: crypto.randomUUID(),
@@ -958,22 +1146,29 @@ input[aria-invalid="true"] {
 			favorites: readFavorites,
 			onSolved: (solves) => notify(contestId, solves),
 			onPeerUnavailable: ({rating, gap}, reason) =>
-				showToast({
+				showNotice({
 					title: `レート ${rating} の相手を作れません`,
-					detail:
-						reason === "few"
-							? `レートが ±${gap} の範囲の参加者が10人に足りません。設定で幅を広げると、作れることがあります。`
-							: "レートの付かないコンテストのバーチャル参加では、参加者の当時のレートが分かりません。",
-					tone: "notice",
+					...(reason === "few"
+						? {
+								detail: `±${gap} の範囲の参加者が10人未満です。範囲を広げてみてください。`,
+								action: {label: "設定を開く", onClick: openSettings},
+							}
+						: {
+								detail: "レートの付かないコンテストのバーチャル参加では、参加者の当時のレートが分かりません。",
+							}),
 				}),
 			onUnreadable: () =>
-				showToast({
+				showNotice({
 					title: "順位表を読めません",
 					detail: "AtCoder にログインしているか確認してください。読めるようになると、通知を再開します。",
-					tone: "notice",
 				}),
 		});
-		startTicker(1000, () => watcher.tick(serverNow(), {focused: document.hasFocus(), visible: !document.hidden}));
+		startTicker(1000, () => {
+			const now = serverNow();
+			const active = watcher.tick(now, {focused: document.hasFocus(), visible: !document.hidden});
+			if (taskId !== null) showMeter(watcher.progress(taskId, now));
+			return active;
+		});
 	}
 
 	start();

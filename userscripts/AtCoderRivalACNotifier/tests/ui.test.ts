@@ -1,29 +1,56 @@
 import {describe, expect, jest, mock, test} from "bun:test";
-import {openSettingsDialog, type SettingsDialogContent, showToast} from "../src/ui";
+import type {Solve} from "../src/rivals";
+import {openSettingsDialog, type SettingsDialogContent, showMeter, showNotice, showSolves} from "../src/ui";
+import {MINUTE_MS, TASKS} from "./fixtures";
 
 const shadow = (): ShadowRoot => document.body.lastElementChild!.shadowRoot!;
 
-describe("showToast", () => {
+describe("画面内の通知", () => {
 	const toasts = (): HTMLElement[] => [...shadow().querySelectorAll<HTMLElement>(".toast")];
+	const hrefOf = (taskId: string): string => `https://atcoder.jp/${taskId}`;
+	const [a, b] = [TASKS[0]!, TASKS[1]!];
+	const alice: Solve = {user: "alice", task: a, elapsedMs: MINUTE_MS, penalty: 1};
+	const peers: Solve = {user: "レート1200相当", task: a, elapsedMs: 2 * MINUTE_MS, penalty: 0, count: 6};
 
-	test("題名から問題を開け、クリックで消える", () => {
-		showToast({title: "alice が A を AC", detail: "Problem A・1:00", href: "https://atcoder.jp/", tone: "solved"});
-		expect(shadow().querySelector("a")?.target).toBe("_blank");
+	test("1件なら、問題の記号の横に名前、時刻、ペナルティを出し、クリックで消える", () => {
+		showSolves([{task: a, solves: [alice]}], hrefOf);
+		const badge = shadow().querySelector<HTMLAnchorElement>("a.badge")!;
+		expect([badge.textContent, badge.href, badge.target]).toEqual(["A", hrefOf("abc350_a"), "_blank"]);
+		expect(shadow().querySelector(".toast-title")?.textContent).toBe("alice");
+		expect(shadow().querySelector(".toast-detail")?.textContent).toBe("1:00(1)");
+		expect(shadow().querySelector(".penalty")?.textContent).toBe("(1)");
 		toasts()[0]!.click();
 		expect(toasts()).toHaveLength(0);
 	});
 
-	test("一覧を開くクリックでは消えない", () => {
-		showToast({title: "4 件の AC", detail: "alice", lines: ["1", "2", "3", "4"], tone: "solved"});
-		shadow().querySelector("summary")!.click();
-		expect(toasts()).toHaveLength(1);
-		expect(shadow().querySelectorAll("li")).toHaveLength(4);
+	test("まとめた通知は、問題ごとに全員を並べる", () => {
+		showSolves([{task: a, solves: [alice, peers]}, {task: b, solves: [{...alice, task: b, penalty: 0}]}], hrefOf);
+		const entries = [...shadow().querySelectorAll(".entry > div")];
+		expect(entries.map(entry => [...entry.children].map(({textContent}) => textContent))).toEqual([
+			["alice 1:00(1)", "レート1200相当の6人がAC 2:00"],
+			["alice 1:00"],
+		]);
+	});
+
+	test("レートの近い人たちだけの AC は、記号を点線で囲む", () => {
+		for (const [solves, dashed] of [[[peers], true], [[alice], false], [[alice, peers], false]] as const) {
+			showSolves([{task: a, solves}], hrefOf);
+			expect([...shadow().querySelectorAll(".badge")].at(-1)?.classList.contains("dashed")).toBe(dashed);
+		}
+	});
+
+	test("お知らせのボタンを押すと、対処の画面を開いて消える", () => {
+		const onClick = mock(() => undefined);
+		showNotice({title: "作れません", detail: "", action: {label: "設定を開く", onClick}});
+		shadow().querySelector<HTMLButtonElement>(".entry button")!.click();
+		expect(onClick).toHaveBeenCalledTimes(1);
+		expect(toasts()).toHaveLength(0);
 	});
 
 	test("時間が経つと消え、カーソルを乗せている間は残る", () => {
 		jest.useFakeTimers();
 		try {
-			showToast({title: "alice が A を AC", detail: "", tone: "solved"});
+			showSolves([{task: a, solves: [alice]}], hrefOf);
 			const [toast] = toasts();
 			toast!.dispatchEvent(new Event("pointerenter"));
 			jest.advanceTimersByTime(60_000);
@@ -34,6 +61,37 @@ describe("showToast", () => {
 		} finally {
 			jest.useRealTimers();
 		}
+	});
+});
+
+describe("showMeter", () => {
+	const progress = {rating: 1200, gap: 100, size: 40, solved: 10};
+	const HEADING = '<div id="row"><span class="h2">A - Problem A</span><span id="task-lang-btn"></span></div>';
+	const meters = (): Element[] => [...document.querySelectorAll("#row > div")];
+	const fill = (): HTMLElement => meters()[0]!.shadowRoot!.querySelector<HTMLElement>(".meter-fill")!;
+
+	test("見出しの右に出し、同じメーターを伸ばす", () => {
+		document.body.innerHTML = HEADING;
+		showMeter(progress);
+		const [first] = meters();
+		expect(first?.previousElementSibling?.className).toBe("h2");
+		expect(fill().style.width).toBe("25%");
+		showMeter({...progress, solved: 20});
+		expect(meters()).toEqual([first!]);
+		expect(fill().style.width).toBe("50%");
+		expect(first?.shadowRoot?.querySelector(".meter")?.textContent).toBe("レート1200相当20/40人");
+		// 見出しの文字を読む他のスクリプトに、メーターの文字を混ぜない
+		expect(document.querySelector("#row")?.textContent).toBe("A - Problem A");
+	});
+
+	test("数えられなくなったら片付け、見出しが無いページでは何もしない", () => {
+		document.body.innerHTML = HEADING;
+		showMeter(progress);
+		showMeter(null);
+		expect(meters()).toHaveLength(0);
+		document.body.innerHTML = "";
+		showMeter(progress);
+		expect(document.body.childElementCount).toBe(0);
 	});
 });
 

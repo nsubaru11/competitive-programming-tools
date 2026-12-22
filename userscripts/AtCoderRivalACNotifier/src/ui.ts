@@ -1,14 +1,13 @@
+import {formatElapsed, formatPenalty, type Solve, solverOf, type TaskSolves} from "./rivals";
 import css from "./ui.css" with {type: "text"};
+import type {PeerProgress} from "./watcher";
 
-export type Toast = {
+/** AC 以外のお知らせ。 */
+export type Notice = {
 	readonly title: string;
 	readonly detail: string;
-	/** 題名のリンク。新しいタブで開く。 */
-	readonly href?: string | undefined;
-	/** 「一覧」を開くと読める、1行ずつの内容。 */
-	readonly lines?: readonly string[] | undefined;
-	/** solved は相手の AC、notice は設定などのお知らせ。 */
-	readonly tone: "solved" | "notice";
+	/** 対処の画面を開くボタン。 */
+	readonly action?: {readonly label: string; readonly onClick: () => void};
 };
 
 /** 画面で切り替える項目。 */
@@ -61,11 +60,10 @@ function h<K extends keyof HTMLElementTagNameMap>(
 	return element;
 }
 
-/** サイトの CSS と干渉しないよう、Shadow DOM の中に入れてページに足す。取り除くときは、返した要素を消す。 */
-function appendToPage(element: HTMLElement): HTMLElement {
+/** サイトの CSS や、見出しの文字を読む他のスクリプトと干渉しないよう、Shadow DOM の中に入れる。返した要素をページに足す。 */
+function createHost(element: HTMLElement): HTMLElement {
 	const host = h("div");
 	host.attachShadow({mode: "open"}).append(h("style", {textContent: css}), element);
-	document.body.append(host);
 	return host;
 }
 
@@ -75,24 +73,14 @@ function getToastList(): HTMLElement {
 	if (toastList?.isConnected) return toastList;
 	toastList = h("div", {className: "toasts"});
 	toastList.setAttribute("role", "status");
-	appendToPage(toastList);
+	document.body.append(createHost(toastList));
 	return toastList;
 }
 
 /** 画面の右上に通知を出す。クリックするか時間が経つと消える。カーソルを乗せている間は消えない。 */
-export function showToast({title, detail, href, lines, tone}: Toast): void {
-	const heading = href === undefined ? title : h("a", {href, target: "_blank", rel: "noopener", textContent: title});
-	const toast = h(
-		"div",
-		{className: "toast"},
-		h("div", {className: "toast-title"}, heading),
-		h("div", {className: "toast-detail", textContent: detail}),
-	);
-	toast.dataset.tone = tone;
-	if (lines) {
-		toast.append(h("details", {}, h("summary", {textContent: "一覧"}), h("ul", {}, ...lines.map(line => h("li", {textContent: line})))));
-	}
-
+function showToast(...entries: readonly HTMLElement[]): void {
+	const close = h("button", {type: "button", className: "close", textContent: "×", ariaLabel: "閉じる"});
+	const toast = h("div", {className: "toast"}, h("div", {className: "entries"}, ...entries), close);
 	const dismiss = (): void => {
 		clearTimeout(timer);
 		toast.remove();
@@ -104,11 +92,84 @@ export function showToast({title, detail, href, lines, tone}: Toast): void {
 		clearTimeout(timer);
 		timer = start();
 	});
-	// 一覧を開閉したり、文字を選んだりするクリックでは消さない
-	toast.addEventListener("click", event => {
-		if (!(event.target instanceof Element && event.target.closest("details"))) dismiss();
-	});
+	toast.addEventListener("click", dismiss);
 	getToastList().append(toast);
+}
+
+/** 時刻と、赤いペナルティ。 */
+function createResult({elapsedMs, penalty}: Solve): HTMLElement {
+	return h("span", {className: "result"}, formatElapsed(elapsedMs), h("span", {className: "penalty", textContent: formatPenalty(penalty)}));
+}
+
+/** 相手の AC を知らせる。左に問題の記号を大きく出し、押すと問題を開く。 */
+export function showSolves(groups: readonly TaskSolves[], hrefOf: (taskId: string) => string): void {
+	showToast(...groups.map(({task, solves}) => {
+		const badge = h("a", {className: "badge", href: hrefOf(task.id), target: "_blank", rel: "noopener", title: task.name, textContent: task.label});
+		// 1人の AC と見分けられるように、レートの近い人たちだけなら点線で囲む
+		badge.classList.toggle("dashed", solves.every(({count}) => count !== undefined));
+		const [first] = solves;
+		const lines = groups.length === 1 && solves.length === 1 && first
+			? [h("div", {className: "toast-title", textContent: solverOf(first)}), h("div", {className: "toast-detail"}, createResult(first))]
+			: solves.map(solve => h("div", {}, `${solverOf(solve)} `, createResult(solve)));
+		return h("div", {className: "entry"}, badge, h("div", {}, ...lines));
+	}));
+}
+
+/** AC 以外のことを知らせる。 */
+export function showNotice({title, detail, action}: Notice): void {
+	const body = h("div", {}, h("div", {className: "toast-title", textContent: title}), h("div", {className: "toast-detail", textContent: detail}));
+	if (action) {
+		const button = h("button", {type: "button", textContent: action.label});
+		button.addEventListener("click", action.onClick);
+		body.append(button);
+	}
+	showToast(h("div", {className: "entry"}, h("span", {className: "badge notice", textContent: "i", ariaHidden: "true"}), body));
+}
+
+type Meter = {
+	readonly host: HTMLElement;
+	readonly frame: HTMLElement;
+	readonly label: HTMLElement;
+	readonly bar: HTMLElement;
+	readonly fill: HTMLElement;
+	readonly count: HTMLElement;
+};
+
+let meter: Meter | null = null;
+
+function createMeter(heading: Element): Meter {
+	const label = h("span");
+	const fill = h("span", {className: "meter-fill"});
+	const bar = h("span", {className: "meter-bar", role: "meter", ariaValueMin: "0"}, fill);
+	const count = h("span", {className: "meter-count"});
+	const frame = h("span", {className: "meter"}, label, bar, count);
+	const host = createHost(frame);
+	host.style.display = "inline";
+	heading.after(host);
+	return {host, frame, label, bar, fill, count};
+}
+
+/** 問題の見出しの右に、レートの近い人のうち何人が AC したかをメーターで出す。null なら片付ける。 */
+export function showMeter(progress: PeerProgress | null): void {
+	const heading = document.querySelector(".h2");
+	if (!progress || !heading) {
+		meter?.host.remove();
+		meter = null;
+		return;
+	}
+	if (!meter?.host.isConnected) meter = createMeter(heading);
+	const {rating, gap, size, solved} = progress;
+	const name = `レート${rating}相当`;
+	meter.frame.title = `レートが ${rating} ± ${gap} の${size}人のうち、AC した人数です。中央の線は、通知を出す半数です。`;
+	meter.label.textContent = name;
+	Object.assign(meter.bar, {
+		ariaLabel: `${name}で AC した人数`,
+		ariaValueMax: String(size),
+		ariaValueNow: String(solved),
+		ariaValueText: `${size}人中${solved}人`,
+	});
+	meter.fill.style.width = `${(solved / size) * 100}%`;
+	meter.count.textContent = `${solved}/${size}人`;
 }
 
 function createToggle({label, checked, onChange}: Toggle): HTMLElement {
@@ -167,7 +228,7 @@ export function openSettingsDialog({favorites, peer, desktop}: SettingsDialogCon
 		...createPeople(favorites.people),
 		h("h3", {textContent: "指定したレートの相手"}),
 		createScenes(peer.scenes),
-		h("p", {textContent: "コンテスト前のレートがこの範囲の人の、半数が AC した時刻に通知します。レートが空欄なら作りません。"}),
+		h("p", {textContent: "コンテスト前のレートがこの範囲の人の、半数が AC した時刻に通知します。問題のページには、AC した人数をメーターで出します。レートが空欄なら、どちらも出しません。"}),
 		...createNumberFields(peer.rating),
 		h("h3", {textContent: "デスクトップ通知"}),
 		createToggle(desktop),
@@ -175,7 +236,8 @@ export function openSettingsDialog({favorites, peer, desktop}: SettingsDialogCon
 	dialog.setAttribute("aria-labelledby", TITLE_ID);
 	// 枠の外を押すと閉じる
 	dialog.setAttribute("closedby", "any");
-	const host = appendToPage(dialog);
+	const host = createHost(dialog);
+	document.body.append(host);
 	settingsHost = host;
 	close.addEventListener("click", () => dialog.close());
 	dialog.addEventListener("close", () => host.remove());

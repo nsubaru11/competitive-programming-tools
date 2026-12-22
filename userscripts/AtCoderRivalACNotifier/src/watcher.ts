@@ -1,4 +1,4 @@
-import {createPeer, preferOfficial, type Solve, solveKey, solvesUntil} from "./rivals";
+import {countSolved, createPeerGroup, type PeerGroup, peerSolves, preferOfficial, type Solve, solveKey, solvesOf, solvesUntil} from "./rivals";
 import type {ContestPeriod} from "./site";
 import type {Participant, PeerRange, PeerSelection, readStandings, Task} from "./standings";
 import {Records, type Settings} from "./storage";
@@ -20,9 +20,9 @@ type Timeline = {
 	readonly virtual: readonly Participant[];
 	/** バーチャルの順位表を読む必要がある。まだ読んでいないか、前に読んだときに参加中の人がいた。 */
 	readonly virtualPending: boolean;
-	/** レートで作った相手。作らないか、参加者が少なければ null。 */
-	readonly peer: Participant | null;
-	/** コンテスト中に、peer のもとにした登録者。次に読むときも同じ人を選ぶ。 */
+	/** レートの近い人たち。相手を作らないか、参加者が少なければ null。 */
+	readonly peers: PeerGroup | null;
+	/** コンテスト中に、peers に選んだ登録者。次に読むときも同じ人を選ぶ。 */
 	readonly peerNames: readonly string[];
 	/** 読み取りに使った条件。変わったら読み直す。 */
 	readonly names: readonly string[];
@@ -41,6 +41,12 @@ type SessionState = {
 	readonly failureShown: boolean;
 	/** コンテストの終了の後の、最後の読み取りが済んだ。 */
 	readonly finished: boolean;
+};
+
+/** 1つの問題を、レートの近い人のうち何人が AC したか。 */
+export type PeerProgress = PeerRange & {
+	readonly size: number;
+	readonly solved: number;
 };
 
 /** 利用者がこのタブを見ているか。 */
@@ -93,7 +99,7 @@ const LEASE_MS = 5000;
 
 const INITIAL_STATE: SessionState = {nextReadAt: 0, seen: [], timeline: null, failures: 0, failureShown: false, finished: false};
 // 形を変えるときは名前に番号を付け、以前のバージョンの値を読まないようにする
-const sessions = new Records<SessionState>("sessions", 2 * DAY_MS);
+const sessions = new Records<SessionState>("sessions:2", 2 * DAY_MS);
 const leases = new Records<{readonly tab: string; readonly until: number; readonly visible: boolean}>("leases", DAY_MS);
 
 /** 今のページで通知を出す参加。対象外のコンテストと、本番もバーチャル参加も終わったコンテストでは null。 */
@@ -181,6 +187,20 @@ export class RivalWatcher {
 		return true;
 	}
 
+	/** レートの近い人の、いまの AC の人数。相手を作らない設定か、まだ読んでいなければ null。担当でないタブでも使える。 */
+	progress(taskId: string, now: number): PeerProgress | null {
+		const range = peerRangeOf(this.options.settings(), this.options.session.kind);
+		const {timeline} = this.state();
+		if (!range || !timeline?.peers || !isSameRange(timeline.peerRange, range)) return null;
+		return {...range, size: timeline.peers.size, solved: countSolved(timeline.peers, taskId, this.elapsedMs(now))};
+	}
+
+	/** 知らせてよい AC の時刻の上限。コンテスト中は、読んだ結果をすべて知らせる。 */
+	private elapsedMs(now: number): number {
+		const {kind, startMs} = this.options.session;
+		return kind === "live" ? Infinity : now - startMs;
+	}
+
 	private state(): SessionState {
 		return sessions.get(this.options.session.id) ?? INITIAL_STATE;
 	}
@@ -199,12 +219,13 @@ export class RivalWatcher {
 		const {session, onSolved} = this.options;
 		const {timeline, seen} = this.state();
 		if (!timeline) return;
+		const {tasks, peers, peerRange} = timeline;
 		const enabled = new Set(this.favorites(settings).filter(name => !settings.muted.includes(name)));
 		const rivals = preferOfficial(timeline.official, timeline.virtual).filter(({name}) => enabled.has(name));
-		const peers = timeline.peer && isSameRange(timeline.peerRange, peerRangeOf(settings, session.kind)) ? [timeline.peer] : [];
-		const elapsedMs = session.kind === "live" ? Infinity : now - session.startMs;
+		const peerEnabled = isSameRange(peerRange, peerRangeOf(settings, session.kind));
+		const solves = [...solvesOf(rivals, tasks), ...(peers && peerRange && peerEnabled ? peerSolves(peerRange.rating, peers, tasks) : [])];
 		const known = new Set(seen);
-		const fresh = solvesUntil(elapsedMs, [...rivals, ...peers], timeline.tasks).filter(solve => !known.has(solveKey(solve)));
+		const fresh = solvesUntil(this.elapsedMs(now), solves).filter(solve => !known.has(solveKey(solve)));
 		if (fresh.length === 0) return;
 		this.save(now, {seen: [...seen, ...fresh.map(solveKey)]});
 		onSolved(fresh);
@@ -259,14 +280,14 @@ export class RivalWatcher {
 		const range = peerRange ?? stored?.peerRange ?? null;
 		const chosen = live && stored && isSameRange(stored.peerRange, range) ? stored.peerNames : null;
 		const {tasks, people, peers, rated} = await read(contestId, "official", {names, peers: range && selectPeers(kind, range, chosen)});
-		const peer = range && createPeer(range.rating, peers, tasks);
-		if (peerRange && !peer && !chosen) onPeerUnavailable(peerRange, live || rated ? "few" : "unrated");
+		const group = createPeerGroup(peers, tasks);
+		if (peerRange && !group && !chosen) onPeerUnavailable(peerRange, live || rated ? "few" : "unrated");
 		const timeline = {
 			tasks,
 			official: people,
 			virtual: stored?.virtual ?? [],
 			virtualPending: !live,
-			peer,
+			peers: group,
 			peerNames: live ? chosen ?? peers.map(({name}) => name) : [],
 			names,
 			peerRange: range,

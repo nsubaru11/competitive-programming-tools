@@ -50,6 +50,11 @@ export function contestIdOf(pathname: string): string | null {
 	return id === undefined || id === "archive" ? null : id;
 }
 
+/** 問題のページなら、その問題の ID を返す。 */
+export function taskIdOf(pathname: string): string | null {
+	return /^\/contests\/[^/]+\/tasks\/([^/]+)\/?$/.exec(pathname)?.[1] ?? null;
+}
+
 /** AtCoder のお気に入り。自分は除く。 */
 export function readFavorites(): readonly string[] {
 	const names = readJson("fav");

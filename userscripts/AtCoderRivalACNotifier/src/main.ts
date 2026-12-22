@@ -1,8 +1,8 @@
 import {desktopMessage, pageMessages, type Solve} from "./rivals";
-import {contestIdOf, contestPeriod, currentUser, findVirtualStart, readFavorites, serverNow} from "./site";
+import {contestIdOf, contestPeriod, currentUser, findVirtualStart, readFavorites, serverNow, taskIdOf} from "./site";
 import {readStandings} from "./standings";
 import {changeSettings, DEFAULT_PEER_GAP, loadSettings, parseRating, type Settings} from "./storage";
-import {openSettingsDialog, showToast} from "./ui";
+import {openSettingsDialog, showMeter, showNotice, showSolves} from "./ui";
 import {findSession, RivalWatcher} from "./watcher";
 import {startTicker} from "./worker";
 
@@ -59,15 +59,13 @@ function openSettings(): void {
 /** 画面内に通知し、このタブを操作していなければデスクトップにも通知する。 */
 function notify(contestId: string, solves: readonly Solve[]): void {
 	const tasksUrl = `https://atcoder.jp/contests/${contestId}/tasks`;
-	for (const {title, detail, lines, taskId} of pageMessages(solves)) {
-		showToast({title, detail, lines, tone: "solved", href: taskId && `${tasksUrl}/${taskId}`});
-	}
+	for (const groups of pageMessages(solves)) showSolves(groups, taskId => `${tasksUrl}/${taskId}`);
 	const message = loadSettings().desktop && !document.hasFocus() ? desktopMessage(solves) : null;
 	if (!message) return;
 	const url = message.taskId ? `${tasksUrl}/${message.taskId}` : tasksUrl;
 	GM_notification({
 		title: message.title,
-		text: message.detail,
+		text: message.text,
 		timeout: NOTIFICATION_TIMEOUT_MS,
 		// 通知のクリックはページの操作ではないので、window.open だとブロックされる
 		onclick: () => GM_openInTab(url, {active: true}),
@@ -84,6 +82,7 @@ async function start(): Promise<void> {
 	const session = findSession(contestId, period, serverNow(), await findVirtualStart(contestId));
 	if (!session) return;
 
+	const taskId = taskIdOf(location.pathname);
 	const watcher = new RivalWatcher({
 		session,
 		tab: crypto.randomUUID(),
@@ -91,20 +90,23 @@ async function start(): Promise<void> {
 		settings: loadSettings,
 		favorites: readFavorites,
 		onSolved: solves => notify(contestId, solves),
-		onPeerUnavailable: ({rating, gap}, reason) => showToast({
+		onPeerUnavailable: ({rating, gap}, reason) => showNotice({
 			title: `レート ${rating} の相手を作れません`,
-			detail: reason === "few"
-				? `レートが ±${gap} の範囲の参加者が10人に足りません。設定で幅を広げると、作れることがあります。`
-				: "レートの付かないコンテストのバーチャル参加では、参加者の当時のレートが分かりません。",
-			tone: "notice",
+			...(reason === "few"
+				? {detail: `±${gap} の範囲の参加者が10人未満です。範囲を広げてみてください。`, action: {label: "設定を開く", onClick: openSettings}}
+				: {detail: "レートの付かないコンテストのバーチャル参加では、参加者の当時のレートが分かりません。"}),
 		}),
-		onUnreadable: () => showToast({
+		onUnreadable: () => showNotice({
 			title: "順位表を読めません",
 			detail: "AtCoder にログインしているか確認してください。読めるようになると、通知を再開します。",
-			tone: "notice",
 		}),
 	});
-	startTicker(1000, () => watcher.tick(serverNow(), {focused: document.hasFocus(), visible: !document.hidden}));
+	startTicker(1000, () => {
+		const now = serverNow();
+		const active = watcher.tick(now, {focused: document.hasFocus(), visible: !document.hidden});
+		if (taskId !== null) showMeter(watcher.progress(taskId, now));
+		return active;
+	});
 }
 
 void start();
