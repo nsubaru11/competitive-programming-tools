@@ -183,7 +183,7 @@
 						"pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*$"
 					},
 					"compile": {
-						"description": "コンパイルの引数の並び。{command}、{source}、{output}、{dir} が置き換わる。空の並びならコンパイルしない。",
+						"description": "コンパイルの引数の並び。{command}、{source}、{output}、{dir} が置き換わる。{project} は setup が builtin:dotnet-project のときだけ使える。空の並びならコンパイルしない。",
 						"type": "array",
 						"items": {
 							"type": "string"

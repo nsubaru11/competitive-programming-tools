@@ -165,18 +165,20 @@ response     = ready | pong | run-ack | result | compiled | transformed | error
 ping         = "PING"
 run-req      = "RUN"     TAB id TAB b64 TAB b64 TAB b64       ; classDir, mainClass, stdin
 compile-req  = "COMPILE" TAB id TAB b64 TAB b64               ; sourceFile, outDir
-transform-req = "TRANSFORM" TAB id TAB b64 TAB b64 TAB flag TAB flag [ TAB flag ]
+transform-req = "TRANSFORM" TAB id TAB b64 TAB b64 TAB flag TAB b64 TAB flag
+                                                              ; sourceCode, librarySourceRoot, debug, debugFlag, validate
 
 ready        = "READY"
 pong         = "PONG"
 run-ack      = "RUN"
-result       = "RESULT"   TAB id TAB int TAB int TAB b64 TAB b64 TAB flag TAB flag TAB int TAB flag
+result       = "RESULT"   TAB id TAB int TAB int TAB b64 TAB b64 TAB flag TAB flag TAB memory TAB flag
 compiled     = "COMPILED" TAB id TAB int TAB flag TAB b64 TAB b64
 transformed  = "TRANSFORMED" TAB id TAB int TAB b64 TAB b64 TAB b64 TAB b64 TAB b64
 error        = "ERROR"    TAB id TAB b64
 
 id           = ("protocol" | 1*DIGIT)
 int          = 1*DIGIT
+memory       = int | "-1"                                     ; 計測できないときは -1
 flag         = "0" | "1"
 b64          = <RFC 4648 標準 Base64, UTF-8 バイト列>
 TAB          = %x09
@@ -188,7 +190,7 @@ TAB          = %x09
 - daemon → JVM へ送ってよい要求コマンドは **`PING` / `RUN` / `COMPILE` / `TRANSFORM`**。応答系トークン（`RESULT` 等）を要求として送ってはいけません。
 - `RUN` のフィールドが 5 未満 → `ERROR  protocol  b64("Malformed RUN command.")`
 - `COMPILE` のフィールドが 4 未満 → `ERROR  protocol  b64("Malformed COMPILE command.")`
-- `TRANSFORM` のフィールドが 6 未満 → `ERROR  protocol  b64("Malformed TRANSFORM command.")`
+- `TRANSFORM` のフィールドが 7 未満 → `ERROR  protocol  b64("Malformed TRANSFORM command.")`
 - 先頭トークンが未知 → `ERROR  protocol  b64("Unknown command: <token>")`
 
 ## 6. 出力上限・メモリ・隔離判定
@@ -225,11 +227,11 @@ TAB          = %x09
 
 以下はワイヤ上のメッセージではなく、daemon 側の運用ルール。
 
-| 対象                    | 既定タイムアウト                       | 超過時の挙動                                                                      |
-|-------------------------|----------------------------------------|-----------------------------------------------------------------------------------|
-| 起動（`READY` まで）    | 10 秒                                  | JVM を SIGKILL し起動失敗                                                         |
-| `RUN`                   | 10 秒（設定の `run.timeoutMs`）        | JVM を SIGKILL し、当該要求を `timeLimitExceeded` 扱い。すぐに JVM を再起動       |
-| `COMPILE` / `TRANSFORM` | 30 秒（設定の `run.compileTimeoutMs`） | 同上（コンパイル・変換のタイムアウト）                                            |
+| 対象                    | 既定タイムアウト                       | 超過時の挙動                                                                |
+|-------------------------|----------------------------------------|-----------------------------------------------------------------------------|
+| 起動（`READY` まで）    | 10 秒                                  | JVM を SIGKILL し起動失敗                                                   |
+| `RUN`                   | 10 秒（設定の `run.timeoutMs`）        | JVM を SIGKILL し、当該要求を `timeLimitExceeded` 扱い。すぐに JVM を再起動 |
+| `COMPILE` / `TRANSFORM` | 30 秒（設定の `run.compileTimeoutMs`） | 同上（コンパイル・変換のタイムアウト）                                      |
 
 無限ループ等で停止しない実行対象は、同一 JVM 内のスレッドとして動くため、daemon がプロセスごと強制終了します。
 
@@ -276,12 +278,12 @@ COMPILED	1	0	0		W10=
 
 ## 9. 実装上の対応箇所
 
-| 役割           | Java（`Dispatcher.java`）                 | TypeScript（`dispatcherProcess.ts`） |
-|----------------|-------------------------------------------|--------------------------------------|
-| 起動通知       | `Ready` を `MessageChannel.send` で送る   | `start`（`READY` 行を待機）          |
-| 要求の符号化   | —                                         | `encodeField`（Base64）＋タブ連結    |
-| 要求の解析     | `ProtocolCodec`                           | —                                    |
-| 応答の組み立て | `ProtocolCodec`                           | —                                    |
-| ソース変換     | `JavaSourceTransformer`                   | `request("transform", …)`            |
-| 応答の解析     | —                                         | `receive` / `parseResponse`          |
-| 相関 ID        | 受信した `id` をそのまま応答へ            | `nextRequestId` を採番               |
+| 役割           | Java（`Dispatcher.java`）               | TypeScript（`dispatcherProcess.ts`） |
+|----------------|-----------------------------------------|--------------------------------------|
+| 起動通知       | `Ready` を `MessageChannel.send` で送る | `start`（`READY` 行を待機）          |
+| 要求の符号化   | —                                       | `encodeField`（Base64）＋タブ連結    |
+| 要求の解析     | `ProtocolCodec`                         | —                                    |
+| 応答の組み立て | `ProtocolCodec`                         | —                                    |
+| ソース変換     | `JavaSourceTransformer`                 | `request("transform", …)`            |
+| 応答の解析     | —                                       | `receive` / `parseResponse`          |
+| 相関 ID        | 受信した `id` をそのまま応答へ          | `nextRequestId` を採番               |

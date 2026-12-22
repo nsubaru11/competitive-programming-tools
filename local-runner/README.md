@@ -261,7 +261,7 @@ lr test --lang=pypy abc448_d D.py
 | `.py`   | `cpython` | Python（CPython）。`--lang=pypy`、`--lang=codon` でも動きます。 | `python3`、`pypy3`、`codon` | 済み       |
 | `.go`   | `go`      | Go                                                              | `go`                        | 未検証     |
 | `.rs`   | `rust`    | Rust。外部のクレートは使えません。                              | `rustc`                     | 未検証     |
-| `.kt`   | `kotlin`  | Kotlin(Kotlin/JVM)                                              | `kotlinc` と `java`         | WSL で確認 |
+| `.kt`   | `kotlin`  | Kotlin(Kotlin/JVM)                                              | `kotlinc` と `java`         | 済み       |
 | `.cs`   | `csharp`  | C#                                                              | .NET 9 SDK とランタイム     | 未検証     |
 
 Java 以外の処理系は、サーバーと同じ環境（Windows の既定は WSL）にインストールしてください。PATH にない処理系は `languages` にパスを指定します。`lr stop`、`lr serve` の順に実行して再起動すると、`lr status` で使用可能な言語と、処理系が見つからなかった言語を確認できます。

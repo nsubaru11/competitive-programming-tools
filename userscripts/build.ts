@@ -373,8 +373,7 @@ async function bundle(
 		define: {CP_TOOLKIT_DEVELOPMENT_BUILD: JSON.stringify(developmentBuild)},
 		banner,
 		footer,
-		alias: {"@shared": join(scriptDir, "../shared/src")},
-	} as Parameters<typeof Bun.build>[0]);
+	});
 
 	if (!result.success) {
 		for (const log of result.logs) console.error(log.message);

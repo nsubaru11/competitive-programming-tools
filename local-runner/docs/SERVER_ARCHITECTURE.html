@@ -177,7 +177,8 @@
 <body>
 <main>
 	<header><h1>Local Runner の処理経路と実測</h1>
-		<p>エディタの「実行」から標準出力が返るまで。2026年11月27日、WSL 2 上のサーバーで確認しました。</p></header>
+		<p>エディタの「実行」から標準出力が返るまでの処理と、その実測です。処理の説明は今の実装に合わせています。
+			実測は2026年11月27日に WSL 2 上のサーバーで行いました。常駐 JVM を変換とコンパイル用、実行用の2つに分ける前（2026年12月22日より前）の値です。</p></header>
 	<nav aria-label="目次"><a href="#flow">全体図</a><a href="#startup">起動</a><a href="#java">Java の解析と実行</a><a
 		href="#commands">各処理系と PATH</a><a href="#http">HTTP の応答</a><a href="#timing">計測結果</a><a
 		href="#parallel">サンプルの並列実行</a><a href="#files">実装の対応表</a></nav>
@@ -306,12 +307,12 @@
 		<tr>
 			<td>CPython / PyPy</td>
 			<td>準備ではソースをバイト列として読み、組み込みの compile() で構文とエンコーディングを検査します。py_compile
-				モジュールの起動と .pyc の書き込みを省きます。各入力は従来どおり独立したインタープリターでソースを実行します。
+				モジュールの起動と .pyc の書き込みを省きます。各入力は独立したインタープリターでソースを実行します。
 			</td>
 		</tr>
 		<tr>
 			<td>Codon</td>
-			<td>codon build --release の実行ファイルを複数入力で共有します。今回、この既定フラグは変更していません。</td>
+			<td>codon build --release の実行ファイルを複数入力で共有します。</td>
 		</tr>
 		<tr>
 			<td>Go / Rust</td>
@@ -714,80 +715,57 @@
 		で6,000万回、CPython で60万回反復します。
 		C++ は GCC の -Og -pipe、CPython は WSL の 3.13.7 です。タイムアウトやメモリ上限付近はこの表の計測対象外です。</p>
 	<p>直列処理の従来版に4件ずつ送る対照実験では、C++ の整数演算が802 ms、CPython の整数入出力が139 msでした（各3組の中央値）。
-		編集直後はコンパイル時間もかかります。Kotlin の今回の prepare は3,777 msで、準備と8ケースを合わせた目安は4.15秒から3.90秒です。
+		編集直後はコンパイル時間もかかります。この計測の Kotlin の prepare は3,777 msで、準備と8ケースを合わせた目安は4.15秒から3.90秒です。
 		同じ ID で再テストするときは、表の全件時間の差がそのまま効きます。CPU 周波数やホスト負荷は固定していません。</p>
 	<p>CPU 競合を確かめるため、サーバーと子プロセスを taskset で同じ1論理CPUに固定し、試験的に4枠を許可しました。
 		C++ の整数演算は1・2・4並列で全件が768・733・733 ms、各ケースが92・181・352 msでした（各3組）。
 		Bun の os.availableParallelism() は通常16、同じ固定条件で1を返しました。現在の設定でも、この固定条件では1枠になります。
 		CPU 使用時間の割当や空きメモリが異なる環境でも4プロセスを支えられるかは別途確認が必要です。</p>
-	<h2 id="files">責務と変更ファイル</h2>
-	<p>Bun の Local Runner 用テストは WSL で235件すべて成功しました。JDK 24 のソース変換・実行テストと TypeScript
-		の型検査も成功しています。</p>
+	<h2 id="files">実装の対応表</h2>
+	<p>場所は local-runner フォルダからの相対パスです。同じフォルダのファイルは、2つ目からフォルダを省いています。</p>
 	<table>
 		<thead>
 		<tr>
 			<th>場所</th>
-			<th>責務と今回の変更</th>
+			<th>責務</th>
 		</tr>
 		</thead>
 		<tbody>
 		<tr>
 			<td>src/settings/defaults.json、settings.ts、settings.schema.json</td>
-			<td>言語の引数・準備処理・設定値の検証を定義します。利用者の設定で配列を上書きできます。</td>
+			<td>言語の引数、準備処理、上限の既定値と、設定値の検証を定義します。利用者の設定で配列を上書きできます。</td>
+		</tr>
+		<tr>
+			<td>src/daemon/lifecycle.ts、compilerSetup.ts、headerUnit.ts、dotnetProject.ts</td>
+			<td>起動の進行、共有資材の準備、GCC のヘッダーユニット、.NET のプロジェクト生成・復元を分担します。lifecycle.ts は、実行枠の上限を OS の利用可能 CPU 数で制限して実行エンジンに渡します。</td>
 		</tr>
 		<tr>
 			<td>src/daemon/languages.ts、gccEnvironment.ts、processRunner.ts</td>
 			<td>使える言語の選択、WSL マウントと GCC 実体の判定、子プロセスへの環境の引き渡しを分担します。</td>
 		</tr>
 		<tr>
-			<td>src/daemon/lifecycle.ts、compilerSetup.ts、headerUnit.ts、dotnetProject.ts</td>
-			<td>起動の進行、共有資材の準備、GCC のヘッダーユニット、.NET のプロジェクト生成・復元を分けています。</td>
+			<td>src/daemon/commandEngine.ts、kotlinRuntime.ts、src/utils/runSlots.ts</td>
+			<td>コマンド言語のコンパイル、キャッシュ、ケース別の作業場所での実行、Kotlin の配置と JAR の読み取り、全クライアント共通の先着順の枠管理を分担します。</td>
 		</tr>
 		<tr>
-			<td>src/daemon/commandEngine.ts、kotlinRuntime.ts</td>
-			<td>共通エンジンがコンパイル、キャッシュ、実行を扱います。Kotlin の配置と JAR
-				を読む処理は専用ファイルに分けました。
-			</td>
+			<td>src/daemon/javaEngine.ts、dispatcher.ts、dispatcherProcess.ts</td>
+			<td>Java の変換・コンパイル・実行の手順、2つの常駐 JVM への要求の振り分け、JVM 1つの起動・停止・通信を分担します。</td>
 		</tr>
 		<tr>
 			<td>java/src/JavaLibraryIndex.java、JavaBundleNames.java、JavaSourceTransformer.java、JavaImportBlock.java</td>
-			<td>
-				共有するライブラリ情報、解答ごとの改名、提出用ソースの組み立てを分けています。利用者のライブラリの名前・パスをコードに固定しません。
-			</td>
+			<td>共有するライブラリ情報、解答ごとの改名、提出用ソースの組み立てを分担します。利用者のライブラリの名前・パスをコードに固定しません。</td>
 		</tr>
 		<tr>
 			<td>java/src/Executor.java、JavaAnalysisTask.java、JavaCompilerService.java</td>
 			<td>要求の振り分け、解析タスクとファイルの寿命、検証済みタスクの再利用と出力の検査を分担します。</td>
 		</tr>
 		<tr>
-			<td>java/test/ProgramRunnerTest.java、src/daemon/commandEngine.test.ts、languages.test.ts</td>
-			<td>検証後の本文の一致・不一致、復元の共有と出力の分離、GCC の環境・設定の境界を確認します。</td>
+			<td>src/daemon/server.ts、src/cli/ensureServer.ts、src/cli/commands/StatusCommand.ts</td>
+			<td>サーバーの有効枠数を CLI に伝え、lr status に表示します。</td>
 		</tr>
 		<tr>
-			<td>src/utils/runSlots.ts、daemon/commandEngine.ts、kotlinRuntime.ts</td>
-			<td>全クライアント共通の先着順の枠管理、ケース別の作業場所、Kotlin の起動引数の再利用を分担します。</td>
-		</tr>
-		<tr>
-			<td>src/settings/defaults.json、settings.ts、settings.schema.json、src/config.ts、daemon/lifecycle.ts</td>
-			<td>上限の既定値と入力検証を定義し、OS の利用可能 CPU 数で制限した値を実行エンジンに渡します。</td>
-		</tr>
-		<tr>
-			<td>daemon/server.ts、types/index.ts、cli/ensureServer.ts、commands/StatusCommand.ts</td>
-			<td>サーバーの有効枠数を CLI に伝え、status に表示します。</td>
-		</tr>
-		<tr>
-			<td>cli/commands/source.ts、CrossCheck.ts、cli/sampleJudge.ts、localSamples.ts、reportCases.ts</td>
+			<td>src/cli/commands/source.ts、CrossCheck.ts、src/cli/sampleJudge.ts、localSamples.ts、reportCases.ts</td>
 			<td>再準備の共有、参照解の成功判定、実行時の入力読み込み、番号順の出力と集計を担当します。</td>
-		</tr>
-		<tr>
-			<td>settings.test.ts、commandEngine.test.ts、source.test.ts、reportCases.test.ts</td>
-			<td>
-				設定値、実プロセスの同時実行数とファイル分離、失効時の再準備、表示順・先読み・通信失敗時の回収を検証しました。
-			</td>
-		</tr>
-		<tr>
-			<td>README.md、docs/SETTINGS.md、docs/DEVELOPMENT.md、本資料</td>
-			<td>利用できる言語、設定、起動と実行経路、検証条件を更新しました。</td>
 		</tr>
 		</tbody>
 	</table>

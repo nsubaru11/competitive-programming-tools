@@ -29,15 +29,15 @@
 
 変更した場所に合うものだけを実行する。時間のかかるビルドや全件の実行は、頼まれたときだけ行う。最後の編集の後に同じ検証を済ませていれば、やり直さない。
 
-| 変更した場所            | コマンド                                                                                                   |
-|-------------------------|------------------------------------------------------------------------------------------------------------|
-| TypeScript              | `bun run typecheck:userscripts`、`bun run typecheck:runner`、`bun run typecheck:shared`                    |
-| UserScript              | `bun run build:userscripts` のあと `bun run test:userscripts`                                              |
-| UserScript の画面や動き | 上に加えて、下の「ブラウザでの確認」                                                                       |
-| Local Runner            | `bun run test:runner`（JDK 24 の `javac` が PATH に必要）                                                  |
-| 性能計測（`bench/`）    | `bun run typecheck:bench` と `bun test userscripts/CpToolkit/bench/harness`                                |
-| 文書（AGENTS.md、docs） | `bun run check:docs`（リンク切れ、存在しないスクリプト、AGENTS.md の行数、Bun のバージョンの一致）         |
-| コード全体の品質        | ビルドしたあと `bun run quality --check`（約1分）。調査は [docs/QUALITY_REVIEW.md](docs/QUALITY_REVIEW.md) |
+| 変更した場所            | コマンド                                                                                                     |
+|-------------------------|--------------------------------------------------------------------------------------------------------------|
+| TypeScript              | `bun run typecheck:userscripts`、`bun run typecheck:runner`、`bun run typecheck:shared`                      |
+| UserScript              | `bun run build:userscripts` のあと `bun run test:userscripts`                                                |
+| UserScript の画面や動き | 上に加えて、下の「ブラウザでの確認」                                                                         |
+| Local Runner            | `bun run test:runner`（JDK 24 の `javac` が PATH に必要）                                                    |
+| 性能計測（`bench/`）    | `bun run typecheck:bench` と `bun test userscripts/CpToolkit/bench/harness`                                  |
+| 文書（AGENTS.md、docs） | `bun run check:docs`（リンク切れ、存在しないスクリプト、AGENTS.md の行数、Bun のバージョンの一致）           |
+| コード全体の品質        | ビルドしたあと `bun run quality --check`（約1分半）。調査は [docs/QUALITY_REVIEW.md](docs/QUALITY_REVIEW.md) |
 
 - フォルダを指定するときは `bun run --cwd <フォルダ> <スクリプト>` と書く。`bun --cwd <フォルダ> run <スクリプト>` は何も実行せずに正常終了する。
 - 配布物の一致検査（CI）は、`package.json` の `packageManager` の Bun でビルドした出力と比べる（workflow は `bun-version` を省き、`setup-bun` が `packageManager` を読む）。手元のバージョンが違うときは `bunx --bun bun@<バージョン> run build:userscripts` でビルドする。Bun を上げるときは、`packageManager` だけを変える。
