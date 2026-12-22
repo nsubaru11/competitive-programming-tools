@@ -161,7 +161,7 @@ export function openSettingsDialog({favorites, peer, desktop}: SettingsDialogCon
 	const dialog = h(
 		"dialog",
 		{},
-		h("header", {}, h("h2", {id: TITLE_ID, textContent: "AtCoder Rival Notifier の設定"}), close),
+		h("header", {}, h("h2", {id: TITLE_ID, textContent: "AtCoder Rival AC Notifier の設定"}), close),
 		h("h3", {textContent: "お気に入りの人"}),
 		createScenes(favorites.scenes),
 		...createPeople(favorites.people),

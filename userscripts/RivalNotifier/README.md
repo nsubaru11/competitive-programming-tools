@@ -1,4 +1,4 @@
-# AtCoder Rival Notifier
+# AtCoder Rival AC Notifier
 
 AtCoder のお気に入りの人が問題を AC すると、「○○ が C を AC」と通知する UserScript です。コンテスト中とバーチャル参加中に使えます。お気に入りの人のほかに、指定したレートの仮想の相手も作れます。
 

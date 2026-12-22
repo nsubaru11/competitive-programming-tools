@@ -91,7 +91,7 @@ export async function findVirtualStart(contestId: string): Promise<number | null
 		return startMs;
 	} catch (error) {
 		// 次に開いたページで読み直す
-		console.warn("[AtCoder Rival Notifier]", error);
+		console.warn("[AtCoder Rival AC Notifier]", error);
 		return saved.startMs;
 	}
 }

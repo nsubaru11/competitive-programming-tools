@@ -238,7 +238,7 @@ export class RivalWatcher {
 			const finished = session.kind === "live" && now >= session.endMs + FINAL_READ_DELAY_MS;
 			this.save(now, {failures: 0, failureShown: false, finished});
 		} catch (error) {
-			console.warn("[AtCoder Rival Notifier]", error);
+			console.warn("[AtCoder Rival AC Notifier]", error);
 			// 開始の直後は混み合うので、失敗に数えず、2回目の時刻に読む
 			if (opening) return;
 			const failures = this.state().failures + 1;

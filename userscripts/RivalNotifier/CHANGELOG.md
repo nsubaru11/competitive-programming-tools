@@ -1,4 +1,4 @@
-# AtCoder Rival Notifier の変更履歴
+# AtCoder Rival AC Notifier の変更履歴
 
 新しい版から順に、使えるようになった機能、修正した不具合、更新時に必要な操作をまとめています。日付は日本時間です。
 

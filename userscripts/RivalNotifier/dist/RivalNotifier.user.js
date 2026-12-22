@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name        AtCoder Rival Notifier
+// @name        AtCoder Rival AC Notifier
 // @namespace   https://github.com/nsubaru11
 // @version     1.0.0
 // @description AtCoder のお気に入りの人が問題を AC すると通知します。コンテスト中とバーチャル参加に対応し、指定したレートの相手も作れます。
@@ -243,7 +243,7 @@
 			save(startMs, false);
 			return startMs;
 		} catch (error) {
-			console.warn("[AtCoder Rival Notifier]", error);
+			console.warn("[AtCoder Rival AC Notifier]", error);
 			return saved.startMs;
 		}
 	}
@@ -646,7 +646,7 @@ input[aria-invalid="true"] {
 		const dialog = h(
 			"dialog",
 			{},
-			h("header", {}, h("h2", {id: TITLE_ID, textContent: "AtCoder Rival Notifier の設定"}), close),
+			h("header", {}, h("h2", {id: TITLE_ID, textContent: "AtCoder Rival AC Notifier の設定"}), close),
 			h("h3", {textContent: "お気に入りの人"}),
 			createScenes(favorites.scenes),
 			...createPeople(favorites.people),
@@ -814,7 +814,7 @@ input[aria-invalid="true"] {
 				const finished = session.kind === "live" && now >= session.endMs + FINAL_READ_DELAY_MS;
 				this.save(now, {failures: 0, failureShown: false, finished});
 			} catch (error) {
-				console.warn("[AtCoder Rival Notifier]", error);
+				console.warn("[AtCoder Rival AC Notifier]", error);
 				if (opening) return;
 				const failures = this.state().failures + 1;
 				this.save(now, {failures, nextReadAt: now + Math.min(MIN_INTERVAL_MS * 2 ** failures, MAX_BACKOFF_MS)});

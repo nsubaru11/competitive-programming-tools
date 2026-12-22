@@ -2,7 +2,7 @@
 
 UserScript の開発環境です。TypeScript で開発し、Bun で1ファイルの `.user.js` にまとめて、[Tampermonkey](https://www.tampermonkey.net/) 向けに配布します。
 
-使うだけなら、[CP Toolkit](./CpToolkit/README.md) と [AtCoder Rival Notifier](./RivalNotifier/README.md) の説明を参照してください。
+使うだけなら、[CP Toolkit](./CpToolkit/README.md) と [AtCoder Rival AC Notifier](./RivalNotifier/README.md) の説明を参照してください。
 
 ## 開発の流れ
 
@@ -15,7 +15,7 @@ UserScript の開発環境です。TypeScript で開発し、Bun で1ファイ�
 
 `build` は `scripts/format-output.ts` で配布物をソースと同じ書式に整形します。IDE で整形し直す必要はありません。配布物の先頭の `@formatter:off` が、IDE の整形の対象から外します。
 
-問題を解くときの便利ツールは CP Toolkit に追加します。手順は [CpToolkit/DEVELOPMENT.md](./CpToolkit/DEVELOPMENT.md) を参照してください。それ以外の機能は、[AtCoder Rival Notifier](#atcoder-rival-notifier) のように独立したスクリプトにします（[P-14](../docs/DECISIONS.md#p-14-cp-toolkit-は便利ツールに徹し最低限の装備にする)）。
+問題を解くときの便利ツールは CP Toolkit に追加します。手順は [CpToolkit/DEVELOPMENT.md](./CpToolkit/DEVELOPMENT.md) を参照してください。それ以外の機能は、[AtCoder Rival AC Notifier](#atcoder-rival-ac-notifier) のように独立したスクリプトにします（[P-14](../docs/DECISIONS.md#p-14-cp-toolkit-は便利ツールに徹し最低限の装備にする)）。
 
 ```text
 <ScriptName>/
@@ -64,14 +64,14 @@ bun run --cwd userscripts dev
 
 - `tsconfig.json`：`build.ts` と `scripts/` を型チェックします。
 - `CpToolkit/src/*/tsconfig.json`：CP Toolkit を層ごとに型チェックします。
-- `RivalNotifier/tsconfig.json`：AtCoder Rival Notifier のソースとテストを型チェックします。
+- `RivalNotifier/tsconfig.json`：AtCoder Rival AC Notifier のソースとテストを型チェックします。
 - `CpToolkit/types/`：型の無いライブラリと、CSS の読み込みの型定義です。
 
 ## shared との関係
 
 CP Toolkit は `@cp-tools/shared` の Local Runner API、ジャッジ、提出一覧のクエリ、Java の変換を使います。Local Runner の CLI と共通なのは、Local Runner API の型と、AtCoder の URL の生成などの補助関数です。
 
-## AtCoder Rival Notifier
+## AtCoder Rival AC Notifier
 
 お気に入りの人の AC を通知するスクリプトです。機能が1つなので、CP Toolkit のような層には分けず、`src/` に役割ごとのファイルを並べます。`shared` は使いません。
 
@@ -91,7 +91,7 @@ CP Toolkit は `@cp-tools/shared` の Local Runner API、ジャッジ、提出�
 - 単独でテストするときは、`RivalNotifier` のフォルダで `bun test tests` を実行します。`tests/bundle.test.ts` は配布物を動かすので、先にビルドします。
 - バージョンと変更履歴は、CP Toolkit の[バージョンの付け方](./CpToolkit/DEVELOPMENT.md#バージョンの付け方)と[変更履歴の書き方](./CpToolkit/DEVELOPMENT.md#変更履歴の書き方)に従います。文書は日本語だけです。
 
-順位表を読む間隔やレートの相手の作り方を決めた理由は、[D-14](../docs/DECISIONS.md#d-14-atcoder-rival-notifier-の作り) にあります。
+順位表を読む間隔やレートの相手の作り方を決めた理由は、[D-14](../docs/DECISIONS.md#d-14-atcoder-rival-ac-notifier-の作り) にあります。
 
 ## 更新を終了したスクリプト
 
