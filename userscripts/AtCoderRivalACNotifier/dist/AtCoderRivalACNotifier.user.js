@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name        AtCoder Rival AC Notifier
 // @namespace   https://github.com/nsubaru11
-// @version     1.1.0
-// @description AtCoder のお気に入りの人が問題を AC すると通知します。コンテスト中とバーチャル参加に対応し、指定したレートの人たちの AC の人数も分かります。
+// @version     1.2.0
+// @description AtCoder のお気に入りの人が問題を AC すると通知します。コンテスト中とバーチャル参加に対応し、自分とレートの近い人のうち何人が AC したかも分かります。
 // @author      nsubaru
 // @license     0BSD
 // @homepageURL https://github.com/nsubaru11/competitive-programming-tools/tree/main/userscripts/AtCoderRivalACNotifier
@@ -185,8 +185,12 @@
 	}
 
 	// AtCoderRivalACNotifier/src/site.ts
-	var VIRTUAL_START_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
-	var virtualStarts = new Records("virtual-starts", VIRTUAL_START_LIFETIME_MS);
+	var HOUR_MS = 60 * 60 * 1000;
+	var RECORD_LIFETIME_MS = 30 * 24 * HOUR_MS;
+	var OWN_RATING_FRESH_MS = 6 * HOUR_MS;
+	var OWN_RATING_TIMEOUT_MS = 5000;
+	var virtualStarts = new Records("virtual-starts", RECORD_LIFETIME_MS);
+	var ownRatings = new Records("own-rating", RECORD_LIFETIME_MS);
 
 	function pageGlobals() {
 		return unsafeWindow;
@@ -217,6 +221,30 @@
 	function readFavorites() {
 		const names = readJson("fav");
 		return Array.isArray(names) ? names.filter((name) => typeof name === "string" && name !== currentUser()) : [];
+	}
+
+	function readOwnRating() {
+		return ownRatings.get(currentUser())?.rating ?? null;
+	}
+
+	async function updateOwnRating() {
+		const user = currentUser();
+		const now = serverNow();
+		const saved = ownRatings.get(user);
+		if (user === "" || (saved && now - saved.readAt < OWN_RATING_FRESH_MS)) return;
+		const url = `https://atcoder.jp/users/${user}/history/json`;
+		try {
+			const response = await fetch(url, {signal: AbortSignal.timeout(OWN_RATING_TIMEOUT_MS)});
+			if (!response.ok) throw new Error(`Failed to read ${url}: HTTP ${response.status}`);
+			const history = await response.json();
+			ownRatings.set(
+				user,
+				{rating: history.findLast(({IsRated}) => IsRated)?.NewRating ?? null, readAt: now},
+				now,
+			);
+		} catch (error) {
+			console.warn("[AtCoder Rival AC Notifier]", error);
+		}
 	}
 
 	function parseVirtualStart(page) {
@@ -611,7 +639,7 @@ input[type="checkbox"] {
 }
 
 input[type="text"] {
-	width: 96px;
+	width: 112px;
 	padding: 4px 8px;
 	border: 1px solid var(--rn-border);
 	border-radius: 6px;
@@ -824,11 +852,11 @@ input[aria-invalid="true"] {
 			h("h3", {textContent: "お気に入りの人"}),
 			createScenes(favorites.scenes),
 			...createPeople(favorites.people),
-			h("h3", {textContent: "指定したレートの相手"}),
+			h("h3", {textContent: "レートの近い人"}),
 			createScenes(peer.scenes),
 			h("p", {
 				textContent:
-					"コンテスト前のレートがこの範囲の人の、半数が AC した時刻に通知します。問題のページには、AC した人数をメーターで出します。レートが空欄なら、どちらも出しません。",
+					"コンテスト前のレートがこの範囲の人の、半数が AC した時刻に通知します。問題のページには、AC した人数をメーターで出します。レートが空欄なら自分のレートを使います。",
 			}),
 			...createNumberFields(peer.rating),
 			h("h3", {textContent: "デスクトップ通知"}),
@@ -893,8 +921,9 @@ input[aria-invalid="true"] {
 		return true;
 	}
 
-	function peerRangeOf({peer, peerRating, peerGap}, kind) {
-		return peer[kind] && peerRating !== null ? {rating: peerRating, gap: peerGap} : null;
+	function peerRangeOf({peer, peerRating, peerGap}, kind, ownRating) {
+		const rating = peerRating ?? ownRating;
+		return peer[kind] && rating !== null ? {rating, gap: peerGap} : null;
 	}
 
 	function isSameRange(a, b) {
@@ -960,9 +989,10 @@ input[aria-invalid="true"] {
 
 		progress(taskId, now) {
 			const {session, settings} = this.options;
-			const range = peerRangeOf(settings(), session.kind);
+			const state = this.state();
+			const range = this.peerRange(settings(), state);
 			if (!range || now < session.startMs) return null;
-			const {timeline} = this.state();
+			const {timeline} = state;
 			if (!timeline || !isSameRange(timeline.peerRange, range)) return {...range, counted: null};
 			const {peers} = timeline;
 			return (
@@ -987,18 +1017,24 @@ input[aria-invalid="true"] {
 			return settings.favorites[session.kind] ? favorites() : [];
 		}
 
+		peerRange(settings, state) {
+			const {session, ownRating} = this.options;
+			return peerRangeOf(settings, session.kind, state.ownRating ?? ownRating());
+		}
+
 		save(now, changes) {
 			sessions.set(this.options.session.id, {...this.state(), ...changes}, now);
 		}
 
 		announce(now, settings) {
-			const {session, onSolved} = this.options;
-			const {timeline, seen} = this.state();
+			const {onSolved} = this.options;
+			const state = this.state();
+			const {timeline, seen} = state;
 			if (!timeline) return;
 			const {tasks, peers, peerRange} = timeline;
 			const enabled = new Set(this.favorites(settings).filter((name) => !settings.muted.includes(name)));
 			const rivals = preferOfficial(timeline.official, timeline.virtual).filter(({name}) => enabled.has(name));
-			const peerEnabled = isSameRange(peerRange, peerRangeOf(settings, session.kind));
+			const peerEnabled = isSameRange(peerRange, this.peerRange(settings, state));
 			const solves = [
 				...solvesOf(rivals, tasks),
 				...(peers && peerRange && peerEnabled ? peerSolves(peerRange, peers, tasks) : []),
@@ -1018,7 +1054,7 @@ input[aria-invalid="true"] {
 		async update(now, settings) {
 			const {session} = this.options;
 			const names = this.favorites(settings);
-			const peerRange = peerRangeOf(settings, session.kind);
+			const peerRange = this.peerRange(settings, this.state());
 			if (names.length === 0 && !peerRange) return;
 			this.reading = true;
 			const opening = this.isOpening(now);
@@ -1027,6 +1063,7 @@ input[aria-invalid="true"] {
 					nextReadAt: opening
 						? session.startMs + randomBetween(MIN_SECOND_READ_MS, MAX_SECOND_READ_MS)
 						: now + randomBetween(MIN_INTERVAL_MS, MAX_INTERVAL_MS),
+					...(peerRange && settings.peerRating === null ? {ownRating: peerRange.rating} : {}),
 				});
 				if (session.kind === "live") await this.readOfficial(names, peerRange, now);
 				else await this.readBoth(names, peerRange, now);
@@ -1136,7 +1173,8 @@ input[aria-invalid="true"] {
 
 		range() {
 			const settings = this.options.settings();
-			return peerRangeOf(settings, "live") ?? peerRangeOf(settings, "virtual");
+			const ownRating = this.options.ownRating();
+			return peerRangeOf(settings, "live", ownRating) ?? peerRangeOf(settings, "virtual", ownRating);
 		}
 	}
 
@@ -1155,8 +1193,15 @@ input[aria-invalid="true"] {
 		onSettingsChange();
 	}
 
-	function openSettings() {
+	async function prepareOwnRating() {
+		const {peer, peerRating} = loadSettings();
+		if (peerRating === null && (peer.live || peer.virtual)) await updateOwnRating();
+	}
+
+	async function openSettings() {
+		await updateOwnRating();
 		const settings = loadSettings();
+		const ownRating = readOwnRating();
 		const scenes = (target) =>
 			SCENES.map(([scene, label]) => ({
 				label,
@@ -1190,7 +1235,12 @@ input[aria-invalid="true"] {
 			peer: {
 				scenes: scenes("peer"),
 				rating: [
-					numberField("レート", settings.peerRating, "例：1200", (value) => ({peerRating: value})),
+					numberField(
+						"レート",
+						settings.peerRating,
+						ownRating === null ? "例：1200" : `自分：${ownRating}`,
+						(value) => ({peerRating: value}),
+					),
 					numberField("±", settings.peerGap, String(DEFAULT_PEER_GAP), (value) => ({
 						peerGap: value ?? DEFAULT_PEER_GAP,
 					})),
@@ -1218,13 +1268,15 @@ input[aria-invalid="true"] {
 		});
 	}
 
-	function watchSession(session, taskId) {
+	async function watchSession(session, taskId) {
+		await prepareOwnRating();
 		const watcher = new RivalWatcher({
 			session,
 			tab: crypto.randomUUID(),
 			read: readStandings,
 			settings: loadSettings,
 			favorites: readFavorites,
+			ownRating: readOwnRating,
 			onSolved: (solves) => notify(session.contestId, solves),
 			onPeerUnavailable: ({rating, gap}, reason) =>
 				showNotice({
@@ -1257,14 +1309,22 @@ input[aria-invalid="true"] {
 	}
 
 	async function showResult(contestId, taskId, findCurrentSession) {
-		const counter = new ResultCounter({contestId, read: readStandings, settings: loadSettings});
+		const counter = new ResultCounter({
+			contestId,
+			read: readStandings,
+			settings: loadSettings,
+			ownRating: readOwnRating,
+		});
 		let ended = false;
 		const show = () => {
 			if (!ended) showMeter(counter.progress(taskId));
 		};
 		const update = async () => {
 			show();
-			if (!ended && !document.hidden && (await counter.update(serverNow()))) show();
+			if (ended || document.hidden) return;
+			await prepareOwnRating();
+			show();
+			if (!ended && (await counter.update(serverNow()))) show();
 		};
 		onSettingsChange = () => void update();
 		document.addEventListener("visibilitychange", async () => {
@@ -1273,7 +1333,7 @@ input[aria-invalid="true"] {
 			if (ended) return;
 			if (!session) return update();
 			ended = true;
-			watchSession(session, taskId);
+			await watchSession(session, taskId);
 		});
 		await update();
 	}
@@ -1287,7 +1347,7 @@ input[aria-invalid="true"] {
 		const findCurrentSession = async () =>
 			findSession(contestId, period, serverNow(), await findVirtualStart(contestId));
 		const session = await findCurrentSession();
-		if (session) watchSession(session, taskId);
+		if (session) await watchSession(session, taskId);
 		else if (taskId !== null && isSupported(contestId, period))
 			await showResult(contestId, taskId, findCurrentSession);
 	}

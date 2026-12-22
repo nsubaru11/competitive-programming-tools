@@ -1,5 +1,5 @@
 import {desktopMessage, pageMessages, type Solve} from "./rivals";
-import {contestIdOf, contestPeriod, currentUser, findVirtualStart, readFavorites, serverNow, taskIdOf} from "./site";
+import {contestIdOf, contestPeriod, currentUser, findVirtualStart, readFavorites, readOwnRating, serverNow, taskIdOf, updateOwnRating} from "./site";
 import {readStandings} from "./standings";
 import {changeSettings, DEFAULT_PEER_GAP, loadSettings, parseRating, type Settings} from "./storage";
 import {openSettingsDialog, showMeter, showNotice, showSolves} from "./ui";
@@ -19,8 +19,16 @@ function saveSettings(update: (current: Settings) => Partial<Settings>): void {
 	onSettingsChange();
 }
 
-function openSettings(): void {
+/** 相手のレートが空欄なら、代わりに使う自分のレートを調べておく。 */
+async function prepareOwnRating(): Promise<void> {
+	const {peer, peerRating} = loadSettings();
+	if (peerRating === null && (peer.live || peer.virtual)) await updateOwnRating();
+}
+
+async function openSettings(): Promise<void> {
+	await updateOwnRating();
 	const settings = loadSettings();
+	const ownRating = readOwnRating();
 	const scenes = (target: "favorites" | "peer") => SCENES.map(([scene, label]) => ({
 		label,
 		checked: settings[target][scene],
@@ -52,7 +60,7 @@ function openSettings(): void {
 		peer: {
 			scenes: scenes("peer"),
 			rating: [
-				numberField("レート", settings.peerRating, "例：1200", value => ({peerRating: value})),
+				numberField("レート", settings.peerRating, ownRating === null ? "例：1200" : `自分：${ownRating}`, value => ({peerRating: value})),
 				numberField("±", settings.peerGap, String(DEFAULT_PEER_GAP), value => ({peerGap: value ?? DEFAULT_PEER_GAP})),
 			],
 		},
@@ -81,13 +89,15 @@ function notify(contestId: string, solves: readonly Solve[]): void {
 }
 
 /** 本番かバーチャル参加の間、相手の AC を知らせ、問題のページにメーターを出す。 */
-function watchSession(session: Session, taskId: string | null): void {
+async function watchSession(session: Session, taskId: string | null): Promise<void> {
+	await prepareOwnRating();
 	const watcher = new RivalWatcher({
 		session,
 		tab: crypto.randomUUID(),
 		read: readStandings,
 		settings: loadSettings,
 		favorites: readFavorites,
+		ownRating: readOwnRating,
 		onSolved: solves => notify(session.contestId, solves),
 		onPeerUnavailable: ({rating, gap}, reason) => showNotice({
 			title: `レート ${rating} の相手を作れません`,
@@ -115,15 +125,18 @@ function watchSession(session: Session, taskId: string | null): void {
 
 /** 終わったコンテストの問題のページに、最終の人数のメーターを出す。バーチャル参加が始まったら、そちらに切り替える。 */
 async function showResult(contestId: string, taskId: string, findCurrentSession: () => Promise<Session | null>): Promise<void> {
-	const counter = new ResultCounter({contestId, read: readStandings, settings: loadSettings});
+	const counter = new ResultCounter({contestId, read: readStandings, settings: loadSettings, ownRating: readOwnRating});
 	let ended = false;
 	const show = (): void => {
 		if (!ended) showMeter(counter.progress(taskId));
 	};
 	const update = async (): Promise<void> => {
 		show();
-		// 開いただけでまだ見ていないタブでは、順位表を読まない
-		if (!ended && !document.hidden && await counter.update(serverNow())) show();
+		// 開いただけでまだ見ていないタブでは、何も読まない
+		if (ended || document.hidden) return;
+		await prepareOwnRating();
+		show();
+		if (!ended && await counter.update(serverNow())) show();
 	};
 	onSettingsChange = () => void update();
 	document.addEventListener("visibilitychange", async () => {
@@ -133,7 +146,7 @@ async function showResult(contestId: string, taskId: string, findCurrentSession:
 		if (ended) return;
 		if (!session) return update();
 		ended = true;
-		watchSession(session, taskId);
+		await watchSession(session, taskId);
 	});
 	await update();
 }
@@ -147,7 +160,7 @@ async function start(): Promise<void> {
 	const taskId = taskIdOf(location.pathname);
 	const findCurrentSession = async () => findSession(contestId, period, serverNow(), await findVirtualStart(contestId));
 	const session = await findCurrentSession();
-	if (session) watchSession(session, taskId);
+	if (session) await watchSession(session, taskId);
 	else if (taskId !== null && isSupported(contestId, period)) await showResult(contestId, taskId, findCurrentSession);
 }
 

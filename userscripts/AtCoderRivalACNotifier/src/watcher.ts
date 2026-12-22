@@ -41,6 +41,8 @@ type SessionState = {
 	readonly failureShown: boolean;
 	/** コンテストの終了の後の、最後の読み取りが済んだ。 */
 	readonly finished: boolean;
+	/** この参加で使う自分のレート。設定のレートが空欄のときに、最初に順位表を読んだ時点の値を残す。 */
+	readonly ownRating?: number;
 };
 
 /** 終わったコンテストの、レートの近い人の結果。 */
@@ -73,9 +75,11 @@ export type WatcherOptions = {
 	/** いまの設定とお気に入り。変更をすぐに反映するため、毎回読む。 */
 	readonly settings: () => Settings;
 	readonly favorites: () => readonly string[];
+	/** 自分のいまのレート。分からなければ null。 */
+	readonly ownRating: () => number | null;
 	/** 相手の AC を知らせる。 */
 	readonly onSolved: (solves: readonly Solve[]) => void;
-	/** 指定したレートの相手を作れなかったことを知らせる。few は参加者が少ない、unrated はレートの付かないコンテスト。 */
+	/** レートの相手を作れなかったことを知らせる。few は参加者が少ない、unrated はレートの付かないコンテスト。 */
 	readonly onPeerUnavailable: (range: PeerRange, reason: "few" | "unrated") => void;
 	/** 順位表を読めない状態が続いていることを知らせる。 */
 	readonly onUnreadable: () => void;
@@ -149,9 +153,10 @@ export function holdLease(id: string, tab: string, now: number, {focused, visibl
 	return true;
 }
 
-/** この場面でレートの相手を作る範囲。作らないなら null。 */
-function peerRangeOf({peer, peerRating, peerGap}: Settings, kind: Session["kind"]): PeerRange | null {
-	return peer[kind] && peerRating !== null ? {rating: peerRating, gap: peerGap} : null;
+/** この場面でレートの相手を作る範囲。設定のレートが空欄なら、自分のレートを使う。作らないなら null。 */
+function peerRangeOf({peer, peerRating, peerGap}: Settings, kind: Session["kind"], ownRating: number | null): PeerRange | null {
+	const rating = peerRating ?? ownRating;
+	return peer[kind] && rating !== null ? {rating, gap: peerGap} : null;
 }
 
 function isSameRange(a: PeerRange | null, b: PeerRange | null): boolean {
@@ -219,9 +224,10 @@ export class RivalWatcher {
 	/** レートの近い人の、いまの AC の人数。相手を作らない設定か、作れなかったか、開始前なら null。担当でないタブでも使える。 */
 	progress(taskId: string, now: number): PeerProgress | null {
 		const {session, settings} = this.options;
-		const range = peerRangeOf(settings(), session.kind);
+		const state = this.state();
+		const range = this.peerRange(settings(), state);
 		if (!range || now < session.startMs) return null;
-		const {timeline} = this.state();
+		const {timeline} = state;
 		if (!timeline || !isSameRange(timeline.peerRange, range)) return {...range, counted: null};
 		const {peers} = timeline;
 		return peers && {...range, counted: {size: peers.size, solved: countSolved(peers, taskId, this.elapsedMs(now))}};
@@ -243,18 +249,25 @@ export class RivalWatcher {
 		return settings.favorites[session.kind] ? favorites() : [];
 	}
 
+	/** この参加でレートの相手を作る範囲。参加の間に自分のレートが変わっても、相手が入れ替わらないように、最初の値を使う。 */
+	private peerRange(settings: Settings, state: SessionState): PeerRange | null {
+		const {session, ownRating} = this.options;
+		return peerRangeOf(settings, session.kind, state.ownRating ?? ownRating());
+	}
+
 	private save(now: number, changes: Partial<SessionState>): void {
 		sessions.set(this.options.session.id, {...this.state(), ...changes}, now);
 	}
 
 	private announce(now: number, settings: Settings): void {
-		const {session, onSolved} = this.options;
-		const {timeline, seen} = this.state();
+		const {onSolved} = this.options;
+		const state = this.state();
+		const {timeline, seen} = state;
 		if (!timeline) return;
 		const {tasks, peers, peerRange} = timeline;
 		const enabled = new Set(this.favorites(settings).filter(name => !settings.muted.includes(name)));
 		const rivals = preferOfficial(timeline.official, timeline.virtual).filter(({name}) => enabled.has(name));
-		const peerEnabled = isSameRange(peerRange, peerRangeOf(settings, session.kind));
+		const peerEnabled = isSameRange(peerRange, this.peerRange(settings, state));
 		const solves = [...solvesOf(rivals, tasks), ...(peers && peerRange && peerEnabled ? peerSolves(peerRange, peers, tasks) : [])];
 		const known = new Set(seen);
 		const fresh = solvesUntil(this.elapsedMs(now), solves).filter(solve => !known.has(solveKey(solve)));
@@ -273,7 +286,7 @@ export class RivalWatcher {
 	private async update(now: number, settings: Settings): Promise<void> {
 		const {session} = this.options;
 		const names = this.favorites(settings);
-		const peerRange = peerRangeOf(settings, session.kind);
+		const peerRange = this.peerRange(settings, this.state());
 		if (names.length === 0 && !peerRange) return;
 		this.reading = true;
 		const opening = this.isOpening(now);
@@ -283,6 +296,7 @@ export class RivalWatcher {
 				nextReadAt: opening
 					? session.startMs + randomBetween(MIN_SECOND_READ_MS, MAX_SECOND_READ_MS)
 					: now + randomBetween(MIN_INTERVAL_MS, MAX_INTERVAL_MS),
+				...(peerRange && settings.peerRating === null ? {ownRating: peerRange.rating} : {}),
 			});
 			if (session.kind === "live") await this.readOfficial(names, peerRange, now);
 			else await this.readBoth(names, peerRange, now);
@@ -352,7 +366,7 @@ export class RivalWatcher {
 
 /** 終わったコンテストの結果から、レートの近い人の AC の人数を調べる。結果はもう変わらないので、1つのコンテストを1回だけ読む。 */
 export class ResultCounter {
-	private readonly options: Pick<WatcherOptions, "read" | "settings"> & {readonly contestId: string};
+	private readonly options: Pick<WatcherOptions, "read" | "settings" | "ownRating"> & {readonly contestId: string};
 	/** 読んでいる途中の結果の ID。 */
 	private readonly reading = new Set<string>();
 	private failed = false;
@@ -394,6 +408,7 @@ export class ResultCounter {
 	/** 終わったコンテストだけの切り替えは無いので、どちらかの場面で相手を作るなら数える。 */
 	private range(): PeerRange | null {
 		const settings = this.options.settings();
-		return peerRangeOf(settings, "live") ?? peerRangeOf(settings, "virtual");
+		const ownRating = this.options.ownRating();
+		return peerRangeOf(settings, "live", ownRating) ?? peerRangeOf(settings, "virtual", ownRating);
 	}
 }

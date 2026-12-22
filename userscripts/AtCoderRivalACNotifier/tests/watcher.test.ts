@@ -34,6 +34,8 @@ function createScene(session: Session, boards: Boards, initial: Partial<Settings
 		boards,
 		settings: {...DEFAULTS, ...initial},
 		favorites: ["alice", "bob"] as readonly string[],
+		/** 自分のいまのレート。 */
+		ownRating: null as number | null,
 		failing: false,
 		/** レートの付くコンテスト。 */
 		rated: true,
@@ -53,6 +55,7 @@ function createScene(session: Session, boards: Boards, initial: Partial<Settings
 				read,
 				settings: () => scene.settings,
 				favorites: () => scene.favorites,
+				ownRating: () => scene.ownRating,
 				onSolved: solves => void scene.announced.push(solves.map(solveKey)),
 				onPeerUnavailable: (range, reason) => void scene.unavailable.push({...range, reason}),
 				onUnreadable: () => void scene.unreadable++,
@@ -72,7 +75,7 @@ function createScene(session: Session, boards: Boards, initial: Partial<Settings
 		},
 		/** 終わったコンテストの問題のページを開く。 */
 		openResult(): ResultCounter {
-			return new ResultCounter({contestId: session.contestId, read, settings: () => scene.settings});
+			return new ResultCounter({contestId: session.contestId, read, settings: () => scene.settings, ownRating: () => scene.ownRating});
 		},
 	};
 	return scene;
@@ -459,6 +462,68 @@ describe("レートの近い人の AC の人数", () => {
 		const tick = scene.openTab("tab");
 		await tick(0);
 		expect(tick.solvedAt(5 * MINUTE_MS)).toBeNull();
+	});
+});
+
+describe("設定のレートが空欄のとき", () => {
+	const peers = Array.from({length: 10}, (_, index) => participant(`user${index}`, [index + 1]));
+
+	test("自分のレートの相手を作り、参加の間にレートが変わっても入れ替えない", async () => {
+		const scene = createScene(LIVE, {peers});
+		scene.favorites = [];
+		scene.ownRating = 1200;
+		const tick = scene.openTab("tab");
+		await tick(FIRST_READ_MS);
+		expect(scene.reads).toMatchObject([{peers: {by: "currentRating", range: {rating: 1200, gap: 100}}}]);
+
+		scene.ownRating = 1250;
+		await tick(SECOND_READ_MS);
+		await scene.openTab("other")(SECOND_READ_MS + INTERVAL_MS);
+		expect(scene.reads.slice(1)).toMatchObject([{peers: {by: "name"}}, {peers: {by: "name"}}]);
+		expect(scene.announced).toEqual([["レート1200±100/abc350_a"]]);
+	});
+
+	test("次の参加では、新しいレートを使う", async () => {
+		const scene = createScene(VIRTUAL, {peers});
+		scene.ownRating = 1200;
+		await scene.openTab("tab")(0);
+		const next = createScene({...VIRTUAL, id: "abc350@next"}, {peers});
+		next.ownRating = 1250;
+		await next.openTab("tab")(0);
+		expect(next.reads[0]).toMatchObject({peers: {range: {rating: 1250}}});
+	});
+
+	test("レートを入力すると、そのレートの相手に変える", async () => {
+		const scene = createScene(VIRTUAL, {peers});
+		scene.ownRating = 1200;
+		const tick = scene.openTab("tab");
+		await tick(0);
+		scene.settings = {...scene.settings, peerRating: 1600};
+		await tick(INTERVAL_MS);
+		expect(scene.reads.filter(({board}) => board === "official")).toMatchObject([
+			{peers: {range: {rating: 1200}}},
+			{peers: {range: {rating: 1600}}},
+		]);
+	});
+
+	test("自分にレートが無ければ、相手を作らず、お気に入りの人だけを知らせる", async () => {
+		const scene = createScene(VIRTUAL, {peers, official: [participant("alice", [1])]});
+		const tick = scene.openTab("tab");
+		await tick(0);
+		await tick(MINUTE_MS);
+		expect(scene.reads[0]).toMatchObject({board: "official", peers: null});
+		expect(scene.announced).toEqual([["alice/abc350_a"]]);
+		expect(tick.solvedAt(MINUTE_MS)).toBeNull();
+		expect(scene.unavailable).toEqual([]);
+	});
+
+	test("終わったコンテストでは、いまの自分のレートで数える", async () => {
+		const scene = createScene(LIVE, {peers});
+		const counter = scene.openResult();
+		expect(await counter.update(START)).toBe(false);
+		scene.ownRating = 1200;
+		expect(await counter.update(START)).toBe(true);
+		expect(counter.progress("abc350_a")).toEqual({rating: 1200, gap: 100, counted: {size: 10, solved: 10}});
 	});
 });
 

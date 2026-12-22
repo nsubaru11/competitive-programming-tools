@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, spyOn, test} from "bun:test";
-import {contestIdOf, findVirtualStart, readFavorites, taskIdOf} from "../src/site";
+import {contestIdOf, findVirtualStart, readFavorites, readOwnRating, taskIdOf, updateOwnRating} from "../src/site";
 
 const START = "2026-12-22 18:05:00+0900";
 const REGISTERED = `<div id="main-container"><time class="fixtime fixtime-second">${START}</time></div>`;
@@ -53,6 +53,65 @@ describe("readFavorites", () => {
 		expect(readFavorites()).toEqual([]);
 		localStorage.setItem("fav", JSON.stringify(["alice", "me", "bob"]));
 		expect(readFavorites()).toEqual(["alice", "bob"]);
+	});
+});
+
+describe("自分のレート", () => {
+	const HOUR_MS = 60 * 60 * 1000;
+	const result = (rating: number, rated = true) => ({IsRated: rated, NewRating: rating});
+	const openAt = (now: number, userScreenName = "me"): void => {
+		Object.assign(globalThis, {unsafeWindow: {userScreenName, getServerTime: () => now}});
+	};
+
+	test("成績の履歴から、レートの付いた最後のコンテストの後のレートを読む", async () => {
+		expect(readOwnRating()).toBeNull();
+		fetchMock.mockResolvedValueOnce(Response.json([result(1150), result(1204), result(0, false)]));
+		await updateOwnRating();
+		expect(readOwnRating()).toBe(1204);
+		expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(["https://atcoder.jp/users/me/history/json"]);
+	});
+
+	test("しばらくは読み直さず、時間がたてば読み直す", async () => {
+		fetchMock.mockResolvedValueOnce(Response.json([result(1204)]));
+		await updateOwnRating();
+		openAt(6 * HOUR_MS - 1);
+		await updateOwnRating();
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		openAt(6 * HOUR_MS);
+		fetchMock.mockResolvedValueOnce(Response.json([result(1204), result(1250)]));
+		await updateOwnRating();
+		expect(readOwnRating()).toBe(1250);
+	});
+
+	test("読めなければ前のレートを使い、次に読み直す", async () => {
+		fetchMock.mockResolvedValueOnce(Response.json([result(1204)]));
+		await updateOwnRating();
+		openAt(6 * HOUR_MS);
+		fetchMock.mockResolvedValueOnce(new Response("", {status: 503}));
+		await updateOwnRating();
+		expect(readOwnRating()).toBe(1204);
+		expect(warn).toHaveBeenCalledTimes(1);
+		fetchMock.mockResolvedValueOnce(Response.json([result(1250)]));
+		await updateOwnRating();
+		expect(readOwnRating()).toBe(1250);
+	});
+
+	test("レートが無いことも記憶し、別のユーザーの記録とは分ける", async () => {
+		fetchMock.mockResolvedValueOnce(Response.json([]));
+		await updateOwnRating();
+		await updateOwnRating();
+		expect(readOwnRating()).toBeNull();
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		openAt(0, "other");
+		fetchMock.mockResolvedValueOnce(Response.json([result(800)]));
+		await updateOwnRating();
+		expect(readOwnRating()).toBe(800);
+	});
+
+	test("ログインしていなければ読まない", async () => {
+		openAt(0, "");
+		await updateOwnRating();
+		expect(fetchMock).not.toHaveBeenCalled();
 	});
 });
 

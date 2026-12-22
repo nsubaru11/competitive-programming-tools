@@ -20,9 +20,22 @@ type VirtualStart = {
 	readonly stale: boolean;
 };
 
+type OwnRating = {
+	/** レートの付くコンテストに参加したことがなければ null。 */
+	readonly rating: number | null;
+	readonly readAt: number;
+};
+
+const HOUR_MS = 60 * 60 * 1000;
 /** 開始時刻を予約して登録できるので、余裕を持って残す。 */
-const VIRTUAL_START_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
-const virtualStarts = new Records<VirtualStart>("virtual-starts", VIRTUAL_START_LIFETIME_MS);
+const RECORD_LIFETIME_MS = 30 * 24 * HOUR_MS;
+/** 自分のレートを読み直すまでの時間。同じ日に2つのコンテストがあっても、2つ目では新しいレートを使える長さにする。 */
+const OWN_RATING_FRESH_MS = 6 * HOUR_MS;
+/** 応答が無いときに、自分のレートを待たずに通知を始めるまでの時間。 */
+const OWN_RATING_TIMEOUT_MS = 5000;
+
+const virtualStarts = new Records<VirtualStart>("virtual-starts", RECORD_LIFETIME_MS);
+const ownRatings = new Records<OwnRating>("own-rating", RECORD_LIFETIME_MS);
 
 function pageGlobals(): PageGlobals {
 	return unsafeWindow as PageGlobals;
@@ -59,6 +72,29 @@ export function taskIdOf(pathname: string): string | null {
 export function readFavorites(): readonly string[] {
 	const names = readJson("fav");
 	return Array.isArray(names) ? names.filter(name => typeof name === "string" && name !== currentUser()) : [];
+}
+
+/** 最後に読んだ自分のレート。まだ読んでいないか、レートが無ければ null。 */
+export function readOwnRating(): number | null {
+	return ownRatings.get(currentUser())?.rating ?? null;
+}
+
+/** 自分のレートを、公開されている成績の履歴から調べて記録する。読んだばかりなら何もしない。 */
+export async function updateOwnRating(): Promise<void> {
+	const user = currentUser();
+	const now = serverNow();
+	const saved = ownRatings.get(user);
+	if (user === "" || (saved && now - saved.readAt < OWN_RATING_FRESH_MS)) return;
+	const url = `https://atcoder.jp/users/${user}/history/json`;
+	try {
+		const response = await fetch(url, {signal: AbortSignal.timeout(OWN_RATING_TIMEOUT_MS)});
+		if (!response.ok) throw new Error(`Failed to read ${url}: HTTP ${response.status}`);
+		const history = await response.json() as ReadonlyArray<{readonly IsRated: boolean; readonly NewRating: number}>;
+		ownRatings.set(user, {rating: history.findLast(({IsRated}) => IsRated)?.NewRating ?? null, readAt: now}, now);
+	} catch (error) {
+		// 前に読んだレートがあれば使い続け、次に開いたページで読み直す
+		console.warn("[AtCoder Rival AC Notifier]", error);
+	}
 }
 
 /** 参加のページに表示された開始時刻を読む。登録していなければ null。 */

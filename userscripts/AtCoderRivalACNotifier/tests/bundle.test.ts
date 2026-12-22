@@ -6,6 +6,8 @@ import {MINUTE_MS, rawRow, rawStandings} from "./fixtures";
 
 const START = Date.parse("2026-12-22T18:00:00+09:00");
 const DURATION_MS = 100 * MINUTE_MS;
+/** 自分の成績の履歴。 */
+const HISTORY = "users/me/history/json";
 
 describe("配布物", () => {
 	let code: string;
@@ -77,8 +79,9 @@ describe("配布物", () => {
 	}
 
 	const HEADING = '<div id="row"><span class="h2">A - Problem A</span></div>';
+	const meter = () => document.querySelector("#row > div")?.shadowRoot?.querySelector(".meter");
 	/** メーターに出ている人数。 */
-	const count = () => document.querySelector("#row > div")?.shadowRoot?.querySelector(".meter-count")?.textContent;
+	const count = () => meter()?.querySelector(".meter-count")?.textContent;
 
 	const toastTitles = (): string[] => [...document.querySelectorAll("body > div")]
 		.flatMap(host => [...host.shadowRoot?.querySelectorAll(".toast-title") ?? []].map(({textContent}) => textContent));
@@ -99,11 +102,12 @@ describe("配布物", () => {
 		listen.mockClear();
 	});
 
+	/** 指定が無ければ、自分にはレートが無いことにする。 */
 	function serve(responses: Readonly<Record<string, unknown>>): void {
 		const respond = async (input: unknown): Promise<Response> => {
-			const path = String(input).replace("https://atcoder.jp/contests/abc350/", "");
+			const path = String(input).replace(/^https:\/\/atcoder\.jp\/(contests\/abc350\/)?/, "");
 			requests.push(path);
-			const body = responses[path];
+			const body = {[HISTORY]: [], ...responses}[path];
 			return typeof body === "string" ? new Response(body) : Response.json(body);
 		};
 		fetchMock.mockImplementation(respond as typeof fetch);
@@ -117,7 +121,7 @@ describe("配布物", () => {
 		await run();
 		await tick(now + 1000);
 		await tick(now + 1000);
-		expect(requests).toEqual(["standings/json"]);
+		expect(requests).toEqual([HISTORY, "standings/json"]);
 		expect(toastTitles()).toEqual(["alice"]);
 		expect(notifications).toMatchObject([{title: "A alice 3:00", text: "Problem A"}]);
 	});
@@ -140,7 +144,7 @@ describe("配布物", () => {
 
 		history.replaceState(null, "", "/contests/abc350/tasks");
 		await run();
-		expect(requests).toEqual(["virtual"]);
+		expect(requests).toEqual(["virtual", HISTORY]);
 		await tick(virtualStart);
 		await tick(virtualStart + 2 * MINUTE_MS);
 		expect(toastTitles()).toEqual(["bob"]);
@@ -188,17 +192,39 @@ describe("配布物", () => {
 		expect(count()).toBe("3/10人");
 	});
 
-	test("レートが空欄なら、終わったコンテストでは何も読まず、設定で入力するとメーターを出す", async () => {
+	test("レートが空欄なら、自分のレートに近い人の人数を出す", async () => {
+		serve({
+			[HISTORY]: [{IsRated: true, NewRating: 1204}],
+			"standings/json": rawStandings(Array.from({length: 10}, (_, index) => rawRow(`user${index}`, [index + 1]))),
+		});
+		document.body.innerHTML = HEADING;
+		now = START + 1000 * MINUTE_MS;
+		const stored: Record<string, unknown> = {};
+		await run(stored);
+		expect(meter()?.textContent).toBe("レート1204±10010/10人");
+		expect(requests).toEqual([HISTORY, "standings/json"]);
+		// 値を保存すると、レートが変わっても追従しなくなる
+		expect(stored).toEqual({});
+
+		commands.get("設定を開く")!();
+		await settle();
+		const input = document.body.lastElementChild!.shadowRoot!.querySelector<HTMLInputElement>("input[type=text]")!;
+		expect([input.value, input.placeholder]).toEqual(["", "自分：1204"]);
+	});
+
+	test("自分にレートが無ければ、終わったコンテストでは順位表を読まず、設定で入力するとメーターを出す", async () => {
 		localStorage.setItem("fav", JSON.stringify(["alice"]));
 		serve({"standings/json": rawStandings(Array.from({length: 10}, (_, index) => rawRow(`user${index}`, [index + 1])))});
 		document.body.innerHTML = HEADING;
 		now = START + 1000 * MINUTE_MS;
 		const stored: Record<string, unknown> = {};
 		await run(stored);
-		expect(requests).toEqual([]);
+		expect(requests).toEqual([HISTORY]);
+		expect(meter()).toBeUndefined();
 		expect(tickers).toHaveLength(0);
 
 		commands.get("設定を開く")!();
+		await settle();
 		const labels = [...document.body.lastElementChild!.shadowRoot!.querySelectorAll("label:has(input[type=checkbox])")];
 		expect(labels.map(({textContent}) => textContent)).toEqual([
 			"コンテスト中",

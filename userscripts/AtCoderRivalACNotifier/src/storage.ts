@@ -11,7 +11,7 @@ export type Settings = {
 	readonly peer: Scenes;
 	/** コンテストのページを操作していないときは、デスクトップ通知も出す。 */
 	readonly desktop: boolean;
-	/** 仮想の相手のレート。null なら作らない。 */
+	/** 仮想の相手のレート。null なら自分のレートを使う。 */
 	readonly peerRating: number | null;
 	/** 仮想の相手のもとにする参加者の、レートの差の上限。 */
 	readonly peerGap: number;
