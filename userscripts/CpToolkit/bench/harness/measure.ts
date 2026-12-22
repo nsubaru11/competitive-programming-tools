@@ -52,7 +52,7 @@ const store = new FixtureStore();
 let failures = 0;
 const browser = await chromium.launch({args: ["--disable-features=Translate", "--no-first-run"]});
 
-const LONGTASK_JS = `(() => { if (window.top !== window) return;
+const LONGTASK_JS = /* language=JavaScript format=false */ `(() => { if (window.top !== window) return;
  window.__lt = {n: 0, total: 0, max: 0};
  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { __lt.n++; __lt.total += e.duration; __lt.max = Math.max(__lt.max, e.duration); } }).observe({type: "longtask", buffered: true}); } catch {}
 })();`;

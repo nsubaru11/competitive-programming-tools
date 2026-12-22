@@ -18,7 +18,7 @@ export const wideLayout = defineFeature({
 	start({options}) {
 		// 空欄ならページ本来の幅のままにする
 		if (options.width === "") return () => {};
-		const style = injectStyle(`:root {--cp-main-width: ${options.width};}\n${css}`);
+		const style = injectStyle(/* language=CSS format=false */ `:root {--cp-main-width: ${options.width};}\n${css}`);
 		return () => style.remove();
 	},
 });

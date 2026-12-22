@@ -26,13 +26,13 @@ export type ProcessOptions = {
 	timeoutMs: number;
 	/** 標準出力と標準エラー出力のそれぞれについて、取り込む量の上限。 */
 	outputLimitBytes: number;
-	/** 中断されたら、プロセスを止めて CanceledError を投げる。 */
+	/** 中断されたら、プロセスを止めて {@link CanceledError} を投げる。 */
 	signal?: AbortSignal;
 };
 
 export type MeasuredOptions = ProcessOptions & {
 	stackBytes: number;
-	/** ensureLauncher が返した起動プログラム。無ければ prlimit と Bun の計測で代用する。 */
+	/** {@link ensureLauncher} が返した起動プログラム。無ければ prlimit と Bun の計測で代用する。 */
 	launcher: string | null;
 	/** 起動プログラムが結果を書くファイル。実行のたびに別の名前にする。 */
 	reportFile: string;
@@ -132,7 +132,7 @@ async function spawnAndCollect(
 	}
 }
 
-/** コンパイルなどのコマンドを実行する。制限時間を過ぎたら止め、中断されたら CanceledError を投げる。 */
+/** コンパイルなどのコマンドを実行する。制限時間を過ぎたら止め、中断されたら {@link CanceledError} を投げる。 */
 export async function runCommand(cmd: string[], options: ProcessOptions): Promise<ProcessOutcome> {
 	const {killed, canceled, ...result} = await spawnAndCollect(cmd, options, options.timeoutMs);
 	if (canceled) throw new CanceledError();
@@ -167,7 +167,7 @@ function hasPrlimit(): boolean {
 	return prlimitAvailable;
 }
 
-/** 解答を実行し、時間とメモリを測る。スタックの上限を上げ、制限時間を過ぎたら止める。中断されたら CanceledError を投げる。 */
+/** 解答を実行し、時間とメモリを測る。スタックの上限を上げ、制限時間を過ぎたら止める。中断されたら {@link CanceledError} を投げる。 */
 export async function runMeasured(cmd: string[], options: MeasuredOptions): Promise<ProcessOutcome> {
 	if (options.launcher === null) {
 		const wrapped = hasPrlimit() ? ["prlimit", `--stack=${options.stackBytes}`, ...cmd] : cmd;

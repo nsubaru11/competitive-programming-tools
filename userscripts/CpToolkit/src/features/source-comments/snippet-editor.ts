@@ -9,7 +9,7 @@ import type {Selection} from "./snippet-list";
 export const ALL_SITES = "all";
 
 export type EditorValues = Omit<SnippetDraft, "kind" | "site"> & {
-	/** 使うサイトの ID か ALL_SITES。 */
+	/** 使うサイトの ID か {@link ALL_SITES}。 */
 	readonly site: string;
 };
 

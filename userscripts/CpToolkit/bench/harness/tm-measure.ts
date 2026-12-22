@@ -72,7 +72,7 @@ const conditions = loadConditions({analysisBuild});
 const scriptIdByTmName = new Map<string, string>();
 const tmName = (name: string) => `${name.replace(/[() -]+/g, "-").replace(/-$/, "")}.user.js`;
 for (const c of Object.values(conditions)) for (const s of c.scripts) scriptIdByTmName.set(tmName(s.name), s.id);
-const LONGTASK_JS = `(() => { if (window.top !== window) return;
+const LONGTASK_JS = /* language=JavaScript format=false */ `(() => { if (window.top !== window) return;
  window.__lt = {n: 0, total: 0};
  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { __lt.n++; __lt.total += e.duration; } }).observe({type: "longtask", buffered: true}); } catch {}
 })();`;

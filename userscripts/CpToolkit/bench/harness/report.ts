@@ -638,7 +638,7 @@ const SUMMARY_ROWS: Array<[string, string, Fmt, string]> = [
 const DOM_ROWS: Array<[string, keyof DomOut]> = [["DOM 操作", "ops"], ["同じ操作の繰り返し", "repeated"], ["複数のスクリプトや機能が触った要素", "shared"], ["DOM の検索の回数", "queries"], ["querySelectorAll が調べた要素の数", "qsa_nodes"], ["強制レイアウトの疑い", "forced"]];
 const totalRuns = (rows: Array<{runs: number}>) => runsOf(rows);
 
-const md = `# CP Toolkit ${VERSION} の性能
+const md = /* language=Markdown format=false */ `# CP Toolkit ${VERSION} の性能
 
 統合前の UserScript 群と、CP Toolkit ${VERSION}(コミット \`${source.commit.slice(0, 7)}\`)を、実際の Tampermonkey で同じ条件で動かして比べた結果です。このファイルは \`bench/run.sh\` が生成しました。測り方と再現の手順は [計測の実行手順](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/bench/README.md) にあります。
 

@@ -6,7 +6,7 @@ public final class JavaSourceTransformerTest {
 		final Path root = Files.createTempDirectory("java-source-transformer-test-");
 		try {
 			final Path ds = Files.createDirectories(root.resolve("lib/ds"));
-			Files.writeString(ds.resolve("UnionFind.java"), """
+			Files.writeString(ds.resolve("UnionFind.java"), /* language=JAVA */ """
 					package lib.ds;
 					import java.util.Arrays;
 					public final class UnionFind {
@@ -14,12 +14,12 @@ public final class JavaSourceTransformerTest {
 						public UnionFind(int n) { root = new int[n]; Arrays.setAll(root, i -> i); }
 					}
 					""", StandardCharsets.UTF_8);
-			Files.writeString(ds.resolve("UnusedTree.java"), """
+			Files.writeString(ds.resolve("UnusedTree.java"), /* language=JAVA */ """
 					package lib.ds;
 					public final class UnusedTree {}
 					""", StandardCharsets.UTF_8);
 			final Path graph = Files.createDirectories(root.resolve("lib/graph"));
-			Files.writeString(graph.resolve("Kruskal.java"), """
+			Files.writeString(graph.resolve("Kruskal.java"), /* language=JAVA */ """
 					package lib.graph;
 					import lib.ds.UnionFind;
 					public final class Kruskal {
@@ -28,14 +28,14 @@ public final class JavaSourceTransformerTest {
 					""", StandardCharsets.UTF_8);
 
 			final Path math = Files.createDirectories(root.resolve("lib/math"));
-			Files.writeString(math.resolve("Mint.java"), """
+			Files.writeString(math.resolve("Mint.java"), /* language=JAVA */ """
 					package lib.math;
 					public final class Mint {
 						public static int one() { return 1; }
 					}
 					""", StandardCharsets.UTF_8);
 			final Path io = Files.createDirectories(root.resolve("lib/io"));
-			Files.writeString(io.resolve("Input.java"), """
+			Files.writeString(io.resolve("Input.java"), /* language=JAVA */ """
 					package lib.io;
 					public final class Input {
 						public static int read() { return 0; }
@@ -43,7 +43,7 @@ public final class JavaSourceTransformerTest {
 					""", StandardCharsets.UTF_8);
 
 			final JavaSourceTransformer transformer = new JavaSourceTransformer(java.util.List.of("lib.io"));
-			final String wildcardSource = """
+			final String wildcardSource = /* language=JAVA */ """
 					import java.util.*;
 					import lib.ds.*;
 					public final class A {
@@ -75,14 +75,14 @@ public final class JavaSourceTransformerTest {
 			check(summary.addedImports().equals(java.util.List.of("java.util.Arrays")) && summary.bundledFiles().equals(java.util.List.of("lib/ds/UnionFind.java")), String.valueOf(summary));
 			check(wildcard.summary().addedImports().isEmpty(), String.valueOf(wildcard.summary()));
 
-			Files.writeString(graph.resolve("Connectivity.java"), """
+			Files.writeString(graph.resolve("Connectivity.java"), /* language=JAVA */ """
 					package lib.graph;
 					public class Connectivity {
 						public record Result(int value) {}
 						public static Result solve() { return new Result(7); }
 					}
 					""");
-			final SourceTransformResult inferred = transformer.transform("""
+			final SourceTransformResult inferred = transformer.transform(/* language=JAVA */ """
 					import lib.graph.Connectivity;
 					class A {
 						public static void main(String[] args) {
@@ -94,7 +94,7 @@ public final class JavaSourceTransformerTest {
 			check(inferred.exitCode() == 0, inferred.diagnostics());
 			check(inferred.sourceCode().contains("var res") && execute(inferred.sourceCode()).equals("7"), inferred.sourceCode());
 
-			final SourceTransformResult transitive = transformer.transform("""
+			final SourceTransformResult transitive = transformer.transform(/* language=JAVA */ """
 					import lib.graph.Kruskal;
 					public final class A {
 						public static void main(String[] args) { Kruskal.create(); }
@@ -104,7 +104,7 @@ public final class JavaSourceTransformerTest {
 			check(transitive.inlinedClasses().equals(java.util.List.of("lib.graph.Kruskal", "lib.ds.UnionFind")), "transitive classpath dependency was not collected: " + transitive.inlinedClasses());
 
 			final java.util.List<String> expectedOrder = java.util.List.of("lib.graph.Kruskal", "lib.ds.UnionFind", "lib.math.Mint", "lib.io.Input");
-			final String orderSource = """
+			final String orderSource = /* language=JAVA */ """
 					import lib.ds.*;
 					import lib.graph.*;
 					import lib.io.*;
@@ -129,7 +129,7 @@ public final class JavaSourceTransformerTest {
 			check(implicit.exitCode() != 0, "a library type without an import was resolved");
 			check(implicit.diagnostics().contains("cant.resolve"), implicit.diagnostics());
 
-			final String renameSource = """
+			final String renameSource = /* language=JAVA */ """
 					package example;
 					public final class Solver {
 						private static final boolean DEBUG = true;
@@ -148,7 +148,7 @@ public final class JavaSourceTransformerTest {
 			check(renamed.sourceCode().contains("new Main()"), "class reference was not renamed");
 			check(renamed.sourceCode().contains("String Solver ="), "unrelated identifier was renamed");
 
-			final SourceTransformResult annotated = transformer.transform("""
+			final SourceTransformResult annotated = transformer.transform(/* language=JAVA */ """
 					@SuppressWarnings({"unused", "rawtypes"})
 					public final class Solver {
 						@SuppressWarnings("Solver") Solver() {}
@@ -161,7 +161,7 @@ public final class JavaSourceTransformerTest {
 			checkImportLayout(transformer, root);
 			checkNameResolution(transformer, root);
 
-			final SourceTransformResult overloaded = transformer.transform("""
+			final SourceTransformResult overloaded = transformer.transform(/* language=JAVA */ """
 					final class Helper {
 						public static int main(int[] values) { return values.length; }
 					}
@@ -173,7 +173,7 @@ public final class JavaSourceTransformerTest {
 			check(overloaded.sourceCode().contains("class Helper"), "class without a real main was renamed");
 			check(overloaded.sourceCode().contains("public final class Main"), "class with a real main was not renamed");
 
-			final SourceTransformResult preferred = transformer.transform("""
+			final SourceTransformResult preferred = transformer.transform(/* language=JAVA */ """
 					final class Tool {
 						public static void main(String[] args) {}
 					}
@@ -184,7 +184,7 @@ public final class JavaSourceTransformerTest {
 			check(preferred.exitCode() == 0, preferred.diagnostics());
 			check(preferred.sourceCode().contains("class Tool"), "Main was not preferred among main methods");
 
-			final SourceTransformResult ambiguous = transformer.transform("""
+			final SourceTransformResult ambiguous = transformer.transform(/* language=JAVA */ """
 					final class First {
 						public static void main(String[] args) {}
 					}
@@ -195,7 +195,7 @@ public final class JavaSourceTransformerTest {
 			check(ambiguous.exitCode() != 0, "ambiguous main unexpectedly succeeded");
 			check(ambiguous.diagnostics().contains("First, Second"), ambiguous.diagnostics());
 
-			final SourceTransformResult nested = transformer.transform("""
+			final SourceTransformResult nested = transformer.transform(/* language=JAVA */ """
 					public final class Outer {
 						static final class Inner {
 							public static void main(String[] args) {}
@@ -215,7 +215,7 @@ public final class JavaSourceTransformerTest {
 
 			// フォルダの名前と階層は自由で、パッケージは package 宣言から決める
 			final Path renamedRoot = Files.createDirectories(root.resolve("renamed/any-folder"));
-			Files.writeString(renamedRoot.resolve("Counter.java"), """
+			Files.writeString(renamedRoot.resolve("Counter.java"), /* language=JAVA */ """
 					package mylib.util;
 					public final class Counter {
 						public static final int ZERO = 0;
@@ -223,7 +223,7 @@ public final class JavaSourceTransformerTest {
 					}
 					""", StandardCharsets.UTF_8);
 			final JavaSourceTransformer renamedLibrary = new JavaSourceTransformer(java.util.List.of());
-			final SourceTransformResult renamedImport = renamedLibrary.transform("""
+			final SourceTransformResult renamedImport = renamedLibrary.transform(/* language=JAVA */ """
 					import mylib.util.Counter;
 					public final class A {
 						public static void main(String[] args) { Counter.next(1); }
@@ -232,7 +232,7 @@ public final class JavaSourceTransformerTest {
 			check(renamedImport.exitCode() == 0, renamedImport.diagnostics());
 			check(renamedImport.inlinedClasses().equals(java.util.List.of("mylib.util.Counter")), renamedImport.inlinedClasses().toString());
 			check(renamedImport.sourceCode().contains("// import mylib.util.Counter;"), "library import outside lib was not commented");
-			final SourceTransformResult renamedStatic = renamedLibrary.transform("""
+			final SourceTransformResult renamedStatic = renamedLibrary.transform(/* language=JAVA */ """
 					import static mylib.util.Counter.ZERO;
 					public final class A {
 						public static void main(String[] args) { int value = ZERO; }
@@ -258,7 +258,7 @@ public final class JavaSourceTransformerTest {
 	}
 
 	private static void checkImportLayout(final JavaSourceTransformer transformer, final Path root) throws Exception {
-		Files.writeString(Files.createDirectories(root.resolve("lib/util")).resolve("Mixed.java"), """
+		Files.writeString(Files.createDirectories(root.resolve("lib/util")).resolve("Mixed.java"), /* language=JAVA */ """
 				package lib.util;
 				import java.io.*;
 				import java.util.function.*;
@@ -268,7 +268,7 @@ public final class JavaSourceTransformerTest {
 				import static java.lang.Math.*;
 				public final class Mixed { public static int one() { return abs(-1); } }
 				""");
-		final SourceTransformResult result = transformer.transform("""
+		final SourceTransformResult result = transformer.transform(/* language=JAVA */ """
 				// header
 				import java.util.stream.*;
 
@@ -281,7 +281,7 @@ public final class JavaSourceTransformerTest {
 				}
 				""", root, false, "", true);
 		check(result.exitCode() == 0, result.diagnostics());
-		check(result.sourceCode().startsWith("""
+		check(result.sourceCode().startsWith(/* language=JAVA suffix="}" */ """
 				// header
 				import java.io.*;
 				// 一覧
@@ -304,7 +304,7 @@ public final class JavaSourceTransformerTest {
 	}
 
 	private static void checkNameResolution(final JavaSourceTransformer transformer, final Path root) throws Exception {
-		final String source = """
+		final String source = /* language=JAVA */ """
 				class Main1 {}
 				class Main { int value() { return 7; } }
 				record Other(int Main) { static <Main> int id(int Main) { return Main; } }
@@ -326,7 +326,7 @@ public final class JavaSourceTransformerTest {
 		check(result.sourceCode().contains("record Other(int Main) { static <Main> int id(int Main) { return Main; } }"), result.sourceCode());
 		check(execute(result.sourceCode()).equals("ok731"), "renaming changed execution");
 
-		final String untouched = """
+		final String untouched = /* language=JAVA */ """
 				import java.util.Date;
 				class Other { record Main(int n) {} }
 				class Solver {
@@ -343,7 +343,7 @@ public final class JavaSourceTransformerTest {
 		check(ordinary.sourceCode().equals(untouched.replace("class Solver", "public class Main")), ordinary.sourceCode());
 		check(execute(ordinary.sourceCode()).equals(execute(untouched, "Solver", false)), ordinary.sourceCode());
 
-		final String qualifiedEntry = """
+		final String qualifiedEntry = /* language=JAVA */ """
 				package sol;
 				class Main {
 					static int value = 3;
@@ -384,14 +384,14 @@ public final class JavaSourceTransformerTest {
 		final SourceTransformResult typeUse = transformer.transform("import java.lang.annotation.*; @Target(ElementType.TYPE_USE) @interface Mark {} class Solver { public static void main(@Mark String... a) {} }", root, false, "", true);
 		check(typeUse.exitCode() == 0, typeUse.diagnostics());
 		// 無関係なスコープで同じ名前が使われても、record の表示名は元のまま。
-		final SourceTransformResult separate = transformer.transform("""
+		final SourceTransformResult separate = transformer.transform(/* language=JAVA */ """
 				record Result(int n) {}
 				class Other { static class Result {} }
 				class Solver { public static void main(String[] a) { System.out.print(new Result(7)); } }
 				""", root, false, "", true);
 		check(separate.exitCode() == 0 && execute(separate.sourceCode()).equals("Result[n=7]"), separate.diagnostics());
 
-		Files.writeString(pkg.resolve("Factory.java"), """
+		Files.writeString(pkg.resolve("Factory.java"), /* language=JAVA */ """
 				package extra;
 				public class Factory { public record Result(int n) {} public class Inner<T> {} }
 				""");
@@ -400,7 +400,7 @@ public final class JavaSourceTransformerTest {
 			final SourceTransformResult member = transformer.transform(code, root, false, "", true);
 			check(member.exitCode() == 0 && member.sourceCode().contains("new Factory.Result(7)") && execute(member.sourceCode()).equals("Result[n=7]"), member.diagnostics());
 		}
-		final SourceTransformResult inner = transformer.transform("""
+		final SourceTransformResult inner = transformer.transform(/* language=JAVA */ """
 				import extra.Factory;
 				import extra.Factory.*;
 				class Solver { public static void main(String[] a) {
@@ -410,7 +410,7 @@ public final class JavaSourceTransformerTest {
 				} }
 				""", root, false, "", true);
 		check(inner.exitCode() == 0 && execute(inner.sourceCode()).equals("Inner"), inner.diagnostics());
-		Files.writeString(pkg.resolve("UsesResult.java"), """
+		Files.writeString(pkg.resolve("UsesResult.java"), /* language=JAVA */ """
 				package extra;
 				import extra.Factory.Result;
 				public class UsesResult { public static int n() { return new Result(3).n(); } }
@@ -464,7 +464,7 @@ public final class JavaSourceTransformerTest {
 		check(inherited.exitCode() == 0, inherited.diagnostics());
 		check(inherited.sourceCode().contains("State1.tag()") && execute(inherited.sourceCode()).equals("3"), inherited.sourceCode());
 
-		final SourceTransformResult sameFile = transformer.transform("""
+		final SourceTransformResult sameFile = transformer.transform(/* language=JAVA */ """
 				package sol;
 				public class Main {
 					static class Util { static int n() { return 8; } }
@@ -500,7 +500,7 @@ public final class JavaSourceTransformerTest {
 	}
 
 	private static void checkQualificationScopes(final JavaSourceTransformer transformer, final Path root) throws Exception {
-		final String scopes = """
+		final String scopes = /* language=JAVA */ """
 				class Base { int base = 1; }
 				class Solver extends Base {
 					static int n = 7;
@@ -527,7 +527,7 @@ public final class JavaSourceTransformerTest {
 			checkEquivalent(transformer, root, "import " + imported + "; class Solver { public static void main(String[] a) { int java = 1; System.out.print(List.of(java).size() + names.List.n()); } }");
 		}
 		Files.writeString(pkg.resolve("Dates.java"), "package names; import java.sql.*; public class Dates { public static Date epoch() { return new Date(0); } }");
-		checkEquivalent(transformer, root, """
+		checkEquivalent(transformer, root, /* language=JAVA */ """
 				import java.util.*;
 				class Solver { public static void main(String[] a) {
 					int java = 1;

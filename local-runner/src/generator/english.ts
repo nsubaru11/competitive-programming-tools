@@ -6,7 +6,7 @@ const LOWER = "abcdefghijklmnopqrstuvwxyz";
 const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const DIGITS = "0123456789";
 
-const M = "⟨(\\d+)⟩";
+const M = /* language=JSRegexp */ "⟨(\\d+)⟩";
 
 /** 読むだけでよい文。入力の形に影響しない。 */
 const IGNORABLE = [
@@ -78,7 +78,7 @@ const COUNT_WORDS: Record<string, number> = {a: 1, an: 1, one: 1, single: 1, two
 
 /** "consisting of characters 0 and 1" のように、使う文字を並べる書き方。文字と、その書き方を除いた文を返す。 */
 function listedCharacters(text: string, state: State): {charset: string; rest: string} {
-	const one = `(?:⟨\\d+⟩|["'“‘\`][^"'”’\`\\s]["'”’\`](?:-?s)?)`;
+	const one = /* language=JSRegexp */ `(?:⟨\\d+⟩|["'“‘\`][^"'”’\`\\s]["'”’\`](?:-?s)?)`;
 	const found = text.match(new RegExp(`,?\\s*(?:and )?(?:it )?(?:consists?|consisting) (?:only )?of (?:only )?(?:the )?(?:characters? |symbols? |letters? )?(${one}(?:(?:, ?| and | or |, and )${one})+)(?: only)?`, "i"));
 	if (!found) return {charset: "", rest: text};
 	const characters = [...found[1]!.matchAll(new RegExp(one, "g"))].map((m) => {

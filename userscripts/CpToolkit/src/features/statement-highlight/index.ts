@@ -100,7 +100,7 @@ export const statementHighlight = defineFeature({
 	live: true,
 	preload: preloadBoldMathFonts,
 	start({options}) {
-		const style = injectStyle(`:root {
+		const style = injectStyle(/* language=CSS format=false */ `:root {
 	--cp-number-color: ${options.numberColor};
 	--cp-variable-color: ${options.variableColor};
 	--cp-time-color: ${options.timeColor};

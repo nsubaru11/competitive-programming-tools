@@ -28,6 +28,7 @@ Easy Test+ 3.6.0 の実行先設定と速度検証を再開する場合は、[�
 - `@ts-nocheck` と `@ts-ignore` は使いません。
 - 型を消すだけで JS にならない構文(引数プロパティ、`enum`、`namespace`)は使いません。`tsconfig.base.json` の `erasableSyntaxOnly` で検査します。
 - 共通の設定は `tsconfig.base.json` に置きます。
+- 文字列に埋め込んだコードには、直前に言語のコメント（`/* language=JavaScript format=false */` など）を付けます。JetBrains の IDE が、その言語として色分けと補完をします。TypeScript では `format=false` も付け、IDE の整形で配布物の中身が変わるのを防ぎます。HTML は IDE が自動で判別するので付けません。
 - `userscripts/*/dist/*.user.js` は生成物なので、`src/` を編集して再ビルドします。
 
 ## 変更後の確認

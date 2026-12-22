@@ -11,7 +11,7 @@ public final class ProgramRunnerTest {
 		final Path root = Files.createTempDirectory("program-runner-test-");
 		try {
 			testVerifiedCompile(root);
-			final ExecutionResult unjoined = run(root, "unjoined", """
+			final ExecutionResult unjoined = run(root, "unjoined", /* language=JAVA */ """
 					public class Main {
 						public static void main(String[] args) {
 							new Thread(null, () -> {
@@ -25,7 +25,7 @@ public final class ProgramRunnerTest {
 			check(unjoined.timeMillis() >= 200, "time ignored the unjoined thread: " + unjoined.timeMillis());
 			check(!unjoined.leftoverThreads(), "finished thread was reported as leftover");
 
-			final ExecutionResult stdin = run(root, "stdin", """
+			final ExecutionResult stdin = run(root, "stdin", /* language=JAVA */ """
 					import java.util.Scanner;
 					public class Main {
 						public static void main(String[] args) {
@@ -35,7 +35,7 @@ public final class ProgramRunnerTest {
 					""", "41\n");
 			check(text(stdin.stdout()).trim().equals("42"), "unjoined thread could not read stdin: " + text(stdin.stdout()));
 
-			final ExecutionResult failed = run(root, "failed", """
+			final ExecutionResult failed = run(root, "failed", /* language=JAVA */ """
 					public class Main {
 						public static void main(String[] args) {
 							new Thread(() -> { throw new IllegalStateException("boom"); }).start();
@@ -44,7 +44,7 @@ public final class ProgramRunnerTest {
 					""");
 			check(failed.exitCode() == 1, "exception in an unjoined thread was lost");
 
-			final ExecutionResult allocated = run(root, "allocated", """
+			final ExecutionResult allocated = run(root, "allocated", /* language=JAVA */ """
 					public class Main {
 						public static void main(String[] args) {
 							new Thread(() -> System.out.println(new byte[10_000_000].length)).start();
@@ -53,7 +53,7 @@ public final class ProgramRunnerTest {
 					""");
 			check(allocated.memoryBytes() >= 10_000_000L, "allocation of an unjoined thread was not measured: " + allocated.memoryBytes());
 
-			final ExecutionResult daemon = run(root, "daemon", """
+			final ExecutionResult daemon = run(root, "daemon", /* language=JAVA */ """
 					public class Main {
 						public static void main(String[] args) {
 							Thread thread = new Thread(() -> {
@@ -70,7 +70,7 @@ public final class ProgramRunnerTest {
 			check(System.out != ORIGINAL_OUT, "streams were restored while a thread was left over");
 			restoreStreams();
 
-			final String parallel = """
+			final String parallel = /* language=JAVA */ """
 					import java.util.stream.IntStream;
 					public class Main {
 						public static void main(String[] args) {
@@ -86,7 +86,7 @@ public final class ProgramRunnerTest {
 			}
 
 			final long runnerThreadId = Thread.currentThread().threadId();
-			final ExecutionResult async = run(root, "async", """
+			final ExecutionResult async = run(root, "async", /* language=JAVA */ """
 					import java.util.concurrent.ForkJoinPool;
 					public class Main {
 						public static void main(String[] args) {

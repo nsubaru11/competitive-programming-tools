@@ -7,7 +7,7 @@ import {BrowserRunner, type RunnerWorker, startWorker, WORKER_TIME_LIMIT_MS, Wor
 // 標準入出力の差し替えは contextlib の非公開クラスを使わずに書く。
 // 提出は sys.stdin と print のほかに、open(0)、os.read(0)、open("/dev/stdin")、sys.stdout.buffer、os.write(1) でも
 // 読み書きするので、入力も出力もファイルに置いて、fd 0〜2 と /dev/stdin などにつなぐ。
-const SETUP_CODE = `
+const SETUP_CODE = /* language=Python format=false */ `
 import contextlib, gc, os, platform, sys
 
 for __name in ("stdin", "stdout", "stderr"):

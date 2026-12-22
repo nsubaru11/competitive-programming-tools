@@ -42,14 +42,14 @@ type DispatcherProcessOptions = {
 };
 
 type RequestOptions<K extends DispatcherKind> = {
-	/** encodeField で符号化した値か、数字のフラグ。 */
+	/** {@link encodeField} で符号化した値か、数字のフラグ。 */
 	readonly fields: readonly string[];
 	readonly timeoutMs: number;
 	/** 時間切れのときに返す結果。 */
 	readonly timedOut: () => DispatcherResultOf<K>;
 	/** 順番待ちを終え、JVM へ送る直前に呼ぶ。 */
 	readonly onSend?: () => void;
-	/** 中断されたら、順番待ちなら送らず、処理中なら JVM を止めて、CanceledError を投げる。 */
+	/** 中断されたら、順番待ちなら送らず、処理中なら JVM を止めて、{@link CanceledError} を投げる。 */
 	readonly signal?: AbortSignal | undefined;
 };
 

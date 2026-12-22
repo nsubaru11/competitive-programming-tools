@@ -14,7 +14,7 @@ function clipboardCommands(): ClipboardCommand[] {
 					"-NoProfile",
 					"-NonInteractive",
 					"-Command",
-					"[Console]::InputEncoding = [Text.UTF8Encoding]::new($false); Set-Clipboard -Value ([Console]::In.ReadToEnd())",
+					/* language=PowerShell format=false */ "[Console]::InputEncoding = [Text.UTF8Encoding]::new($false); Set-Clipboard -Value ([Console]::In.ReadToEnd())",
 				],
 			}];
 		case "darwin":

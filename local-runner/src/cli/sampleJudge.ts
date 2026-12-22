@@ -44,8 +44,8 @@ export async function postLocalRunner(program: PreparedProgram, stdinText: strin
 }
 
 /**
- * ソースコードを1回実行し、（expectedOutput を渡せば）判定まで行って SampleResult を返す。
- * 「1件実行して判定する」という最小単位で、test/localtest/submit のサンプル判定（evaluateSample）と
+ * ソースコードを1回実行し、（expectedOutput を渡せば）判定まで行って {@link SampleResult} を返す。
+ * 「1件実行して判定する」という最小単位で、test/localtest/submit のサンプル判定（{@link evaluateSample}）と
  * crosscheck の2コード比較（一方の出力をもう一方の expectedOutput として渡す）の両方がこれを共有する。
  * expectedOutput 省略時は判定せず、実行結果（ステータス・出力）だけを返す。
  */
@@ -159,7 +159,7 @@ function formatWaDiff(expected: string, actual: string, options: SampleDisplayOp
 	return out.join("\n");
 }
 
-/** WA の不一致行数と全行数を返す。formatWaDiff と同じ行整形ルールで判定する。 */
+/** WA の不一致行数と全行数を返す。{@link formatWaDiff} と同じ行整形ルールで判定する。 */
 function getWaMismatchStats(expected: string, actual: string): {mismatch: number; total: number} {
 	const exp = toComparableLines(expected);
 	const act = toComparableLines(actual);

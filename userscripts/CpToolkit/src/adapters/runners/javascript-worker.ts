@@ -2,7 +2,7 @@
  * 別スレッドで JavaScript を Node.js の提出に近い形で動かすコード。
  * 標準入力を読む `fs`、`readline`、`process.stdin` と、`console.log` の出力を代わりに用意する。
  */
-export const JAVASCRIPT_WORKER_SOURCE = String.raw`
+export const JAVASCRIPT_WORKER_SOURCE = /* language=JavaScript format=false */ String.raw`
 const realSetTimeout = self.setTimeout.bind(self);
 const realClearTimeout = self.clearTimeout.bind(self);
 const channel = new MessageChannel();

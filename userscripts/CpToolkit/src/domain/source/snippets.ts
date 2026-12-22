@@ -19,7 +19,7 @@ export type SnippetDraft = SnippetBody & {
 	readonly kind: SnippetKind;
 	/** 空なら、画面で既定の名前を表示する。 */
 	readonly name: string;
-	/** 言語の種類(languages.yaml の id)か ALL_LANGUAGES。 */
+	/** 言語の種類(languages.yaml の id)か {@link ALL_LANGUAGES}。 */
 	readonly language: string;
 	/** 使うサイトの ID。省略すると、すべてのサイトで使う。 */
 	readonly site?: string;

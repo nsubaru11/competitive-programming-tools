@@ -88,7 +88,7 @@ export function isHeaderName(name: string): boolean {
 	return /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(name);
 }
 
-/** 設定ファイルを読む。ファイルが無ければ空にし、JSON として読めないか項目が正しくなければ SettingsError にする。 */
+/** 設定ファイルを読む。ファイルが無ければ空にし、JSON として読めないか項目が正しくなければ {@link SettingsError} にする。 */
 export function readUserSettings(file: string): UserSettings {
 	let text: string;
 	try {
@@ -108,7 +108,7 @@ export function readUserSettings(file: string): UserSettings {
 	return parsed;
 }
 
-/** 誤りが1つでもあれば、ファイルの場所と項目ごとの理由を並べた SettingsError にする。 */
+/** 誤りが1つでもあれば、ファイルの場所と項目ごとの理由を並べた {@link SettingsError} にする。 */
 function throwIfInvalid(errors: readonly string[], file: string): void {
 	if (errors.length > 0) {
 		throw new SettingsError(`Invalid settings in ${file}:\n${errors.map((line) => `  ${line}`).join("\n")}`);
@@ -119,7 +119,7 @@ function assertValidSettings(user: UserSettings, file: string): void {
 	throwIfInvalid(validateAgainstSchema(user, schema), file);
 }
 
-/** 設定ファイルを書く。正しくない内容は書かずに SettingsError にする。 */
+/** 設定ファイルを書く。正しくない内容は書かずに {@link SettingsError} にする。 */
 export function writeUserSettings(file: string, user: UserSettings): void {
 	assertValidSettings(user, file);
 	fs.writeFileSync(file, `${JSON.stringify(user, null, "\t")}\n`, "utf8");

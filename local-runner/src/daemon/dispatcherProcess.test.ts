@@ -8,7 +8,7 @@ import {DispatcherProcess, encodeField} from "./dispatcherProcess";
 // JDK が無くても通信の扱いを確かめられるよう、同じ形で応答する小さなプログラムを JVM の代わりに使う。
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dispatcher-process-"));
 const script = path.join(dir, "fake.ts");
-fs.writeFileSync(script, `
+fs.writeFileSync(script, /* language=TypeScript format=false */ `
 const encode = (text: string) => Buffer.from(text).toString("base64");
 const decode = (text = "") => Buffer.from(text, "base64").toString();
 if (process.env.FAKE_STARTUP === "garbage") console.log("Error: could not start");

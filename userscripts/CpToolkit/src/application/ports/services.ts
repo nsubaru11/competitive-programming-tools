@@ -22,7 +22,7 @@ export type HttpRequest = {
 	readonly headers?: Readonly<Record<string, string>>;
 	readonly body?: string;
 	readonly timeoutMs?: number | undefined;
-	/** 中止の知らせを受け取る関数。知らせが届いたら通信を切り、send は RequestStoppedError で終わる。 */
+	/** 中止の知らせを受け取る関数。知らせが届いたら通信を切り、send は {@link RequestStoppedError} で終わる。 */
 	readonly onStop?: ((listener: () => void) => () => void) | undefined;
 };
 

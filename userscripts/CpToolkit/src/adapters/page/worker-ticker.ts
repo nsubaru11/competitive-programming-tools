@@ -1,6 +1,6 @@
 import type {Ticker} from "@application/ports/services";
 
-const WORKER_SOURCE = "onmessage = ({data}) => setInterval(() => postMessage(0), data);";
+const WORKER_SOURCE = /* language=JavaScript format=false */ "onmessage = ({data}) => setInterval(() => postMessage(0), data);";
 
 function tickOnPage(intervalMs: number, listener: () => void): () => void {
 	const timer = setInterval(listener, intervalMs);

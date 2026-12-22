@@ -131,7 +131,7 @@ export class LocalRunnerClient {
 
 	/**
 	 * ソースを実行する。サーバーはコンパイルが終わるのを待ってから実行し、コンパイルエラーも実行の結果として返す。
-	 * 中止されたら通信を切り、RequestStoppedError を投げる。サーバーは切断を見て、解答を止める。
+	 * 中止されたら通信を切り、{@link RequestStoppedError} を投げる。サーバーは切断を見て、解答を止める。
 	 */
 	run(sourceCode: string, input: string, compilerName?: string, onStop?: RunOptions["onStop"]): Promise<LocalRunnerRunResponse> {
 		return this.post({mode: "run", sourceCode, ...(compilerName !== undefined && {compilerName}), stdin: input, debug: true}, 90_000, onStop);

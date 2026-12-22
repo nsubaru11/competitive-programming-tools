@@ -36,7 +36,7 @@ export function watchNotices(
 ): () => void {
 	// 通知のライブラリは、表示の動きで style を書き換えるので、属性とスタイルシートで隠す
 	const style = document.createElement("style");
-	style.textContent = `[${HIDDEN_ATTRIBUTE}] { display: none !important; }`;
+	style.textContent = /* language=CSS format=false */ `[${HIDDEN_ATTRIBUTE}] { display: none !important; }`;
 	document.head.append(style);
 	const seen = new WeakSet<Element>();
 	const take = (notice: Element): void => {

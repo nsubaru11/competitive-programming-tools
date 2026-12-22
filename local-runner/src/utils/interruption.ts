@@ -14,7 +14,7 @@ export class CanceledError extends Error {
 export class PreparationTimeoutError extends Error {
 }
 
-/** work を待つ。先に signal が中断されたら、待つのをやめて CanceledError を投げる。work そのものは止めない。 */
+/** work を待つ。先に signal が中断されたら、待つのをやめて {@link CanceledError} を投げる。work そのものは止めない。 */
 export async function untilAborted<T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
 	if (signal === undefined) return work;
 	const {promise: aborted, reject} = Promise.withResolvers<never>();

@@ -2,7 +2,7 @@
  * 別スレッドで ruby.wasm を動かすコード。実行ごとに新しい VM を使い、次の VM は先に作っておく。
  * 読み込むファイルは integrity を確かめる。
  */
-export const RUBY_WORKER_SOURCE = String.raw`
+export const RUBY_WORKER_SOURCE = /* language=JavaScript format=false */ String.raw`
 let module;
 let spare = null;
 

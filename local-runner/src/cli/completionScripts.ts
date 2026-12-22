@@ -2,7 +2,7 @@ import type {SHELLS} from "./completion";
 
 /** シェルに読み込ませるスクリプト。候補は CLI に問い合わせるので、更新でコマンドが増えても書き換えは要らない。 */
 export const COMPLETION_SCRIPTS: Record<(typeof SHELLS)[number], string> = {
-	powershell: `Register-ArgumentCompleter -Native -CommandName lr, lr.cmd, local-runner, local-runner.exe -ScriptBlock {
+	powershell: /* language=PowerShell format=false */ `Register-ArgumentCompleter -Native -CommandName lr, lr.cmd, local-runner, local-runner.exe -ScriptBlock {
 	param($wordToComplete, $commandAst, $cursorPosition)
 	$words = @($commandAst.CommandElements | Select-Object -Skip 1 |
 		Where-Object { $_.Extent.EndOffset -lt $cursorPosition } | ForEach-Object { $_.Extent.Text })
@@ -14,7 +14,7 @@ export const COMPLETION_SCRIPTS: Record<(typeof SHELLS)[number], string> = {
 	}
 }
 `,
-	bash: `_lr_completion() {
+	bash: /* language="Shell Script" format=false */ `_lr_completion() {
 	local current="\${COMP_WORDS[COMP_CWORD]}" line
 	COMPREPLY=()
 	while IFS= read -r line; do

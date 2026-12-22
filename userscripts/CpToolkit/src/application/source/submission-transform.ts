@@ -26,7 +26,7 @@ type FallbackIssue = JavaTransformIssue | "ambiguousDebugFlag";
 type FallbackResult = {readonly sourceCode: string; readonly issue: FallbackIssue | null};
 
 /**
- * 言語ごとに、Local Runner を使わずに行う処理。言語を足すときは LANGUAGE_SUPPORT に登録する。
+ * 言語ごとに、Local Runner を使わずに行う処理。言語を足すときは {@link LANGUAGE_SUPPORT} に登録する。
  * 登録の無い言語も、Local Runner があれば変換できる。
  */
 export type LanguageSupport = {

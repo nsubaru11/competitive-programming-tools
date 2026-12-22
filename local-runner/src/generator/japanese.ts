@@ -9,7 +9,7 @@ const CHARSETS: ReadonlyArray<readonly [RegExp, string]> = [
 ];
 
 /** 数式を置き換えた印。 */
-const M = "⟨(\\d+)⟩";
+const M = /* language=JSRegexp */ "⟨(\\d+)⟩";
 
 const literal = (text: string) => text.replace(/\\mathrm|\\texttt|[{}`"'「」 ]/g, "");
 

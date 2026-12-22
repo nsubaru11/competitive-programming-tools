@@ -1,5 +1,5 @@
 /** 別スレッドで TypeScript を JavaScript に変換するコード。型は検査せず、文法の誤りだけを CE にする。 */
-export const TYPESCRIPT_WORKER_SOURCE = String.raw`
+export const TYPESCRIPT_WORKER_SOURCE = /* language=JavaScript format=false */ String.raw`
 self.onmessage = async ({data}) => {
 	if (data.type === "load") {
 		try {

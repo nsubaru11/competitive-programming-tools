@@ -7,7 +7,7 @@ const EDITORIAL_BODY = "#main-container > div.row > div:nth-child(2)";
 // 200ms では AtCoder から 429 が返った
 const LOAD_INTERVAL_MS = 500;
 
-const css = `.cp-editorial {margin-top: 0.3em; font-size: smaller;}
+const css = /* language=CSS format=false */ `.cp-editorial {margin-top: 0.3em; font-size: smaller;}
 ${EDITORIAL_BODY} > ul > li {font-size: larger;}
 pre code {tab-size: 4;}`;
 

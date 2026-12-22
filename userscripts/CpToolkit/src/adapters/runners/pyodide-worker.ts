@@ -1,5 +1,5 @@
 /** 別スレッドで Pyodide を動かすコード。pyodide.js は integrity を確かめてから読み込む。 */
-export const PYODIDE_WORKER_SOURCE = `
+export const PYODIDE_WORKER_SOURCE = /* language=JavaScript format=false */ `
 let pyodide;
 self.onmessage = async ({data}) => {
 	if (data.type === "load") {

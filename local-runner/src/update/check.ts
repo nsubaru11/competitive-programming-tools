@@ -6,7 +6,7 @@ import {findNewerRelease} from "./update";
 /** 起動時に配布元で見つけた、より新しいバージョン。無いか、確かめていなければ null。 */
 let availableVersion: string | null = null;
 
-/** checkForUpdate が見つけた、より新しいバージョン。 */
+/** {@link checkForUpdate} が見つけた、より新しいバージョン。 */
 export function latestVersion(): string | null {
 	return availableVersion;
 }

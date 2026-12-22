@@ -4,7 +4,7 @@ import type {SamplePair, Task} from "../types";
 import {CLI_CONFIG} from "../config";
 
 /**
- * AtCoder のサンプルケース（パース済み SamplePair[]）を永続キャッシュする。
+ * AtCoder のサンプルケース（パース済み {@link SamplePair}[]）を永続キャッシュする。
  *
  * 設計方針:
  * - 生 HTML ではなく抽出後のサンプルのみを保存する（1件あたり概ね数 KB）。

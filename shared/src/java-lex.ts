@@ -7,7 +7,7 @@ export const JAVA_IDENTIFIER = /^[\p{ID_Start}\p{Sc}\p{Pc}$][\p{ID_Continue}\p{S
 
 /**
  * Java の字句を読む。Unicode エスケープはコメントや引用符より先に Java コンパイラが解釈するので、
- * 訳していないソースにエスケープがあれば読み切れないものとする。decoded なら、decodeUnicodeEscapes で訳したあとのソースとして読む。
+ * 訳していないソースにエスケープがあれば読み切れないものとする。decoded なら、{@link decodeUnicodeEscapes} で訳したあとのソースとして読む。
  */
 export function scanJava(source: string, decoded = false): {tokens: JavaToken[]; complete: boolean} {
 	const tokens: JavaToken[] = [];

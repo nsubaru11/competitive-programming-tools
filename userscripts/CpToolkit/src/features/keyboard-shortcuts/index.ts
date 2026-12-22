@@ -47,7 +47,7 @@ const PAGE_KEYS = {
 
 /** 項目を表示するサイト。動かないサイトの設定画面には出さない。 */
 const NOT_YUKICODER = ["atcoder", "codeforces", "aoj", "libraryChecker", "paiza"];
-/** 入出力例をコピーできるサイト。SAMPLE_ROUTES のあるサイトに合わせる。 */
+/** 入出力例をコピーできるサイト。{@link SAMPLE_ROUTES} のあるサイトに合わせる。 */
 const SAMPLE_SITES = ["atcoder", "codeforces", "yukicoder"];
 /** Easy Test+ が動くサイト。 */
 const EASY_TEST_SITES = [...SAMPLE_SITES, "aoj", "libraryChecker"];

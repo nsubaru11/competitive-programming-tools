@@ -4,7 +4,7 @@ import path from "node:path";
 import {runCompiler} from "./processRunner";
 
 // restore の入力は一定。解答とコンパイルの中間・最終出力は build の引数でプログラムごとに渡す。
-const project = `<Project Sdk="Microsoft.NET.Sdk">
+const project = /* language=XML format=false */ `<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<OutputType>Exe</OutputType>
 		<TargetFramework>net9.0</TargetFramework>

@@ -66,7 +66,7 @@ export const efficientLayout = defineFeature({
 			ioStyle.before(details);
 			details.append(ioStyle);
 		}
-		injectStyle(`:root {--cp-sample-width: ${options.sampleWidth}vw; --cp-sample-max-width: ${options.maxSampleWidth}vw;}\n${css}`);
+		injectStyle(/* language=CSS format=false */ `:root {--cp-sample-width: ${options.sampleWidth}vw; --cp-sample-max-width: ${options.maxSampleWidth}vw;}\n${css}`);
 		for (const row of document.querySelectorAll<HTMLElement>(".cp-samples-row")) {
 			row.dataset.width = options.widthMode;
 			if (options.widthMode === "fixed") row.style.width = `calc(var(--cp-sample-width) * ${row.children.length})`;

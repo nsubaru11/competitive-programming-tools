@@ -357,7 +357,7 @@ async function formatUserscriptOutput(name: string, raw: string, banner: string,
 	return `${banner}\n// @formatter:off\n${notices}${await formatOutput(body)}`;
 }
 
-/** 結果はファイルに書かずに受け取る。配布物を書くのは replaceFile の1回だけにする。 */
+/** 結果はファイルに書かずに受け取る。配布物を書くのは {@link replaceFile} の1回だけにする。 */
 async function bundle(
 	name: string,
 	banner: string,
@@ -407,10 +407,8 @@ async function buildDev(name: string): Promise<void> {
 	// どのビルドが動いているかを、ページ側から確かめられるようにする
 	const builtAt = new Date().toISOString();
 	const bodyUrl = pathToFileURL(bodyFile).href;
-	const stamp = [
-		`document.documentElement.dataset.userscriptBuild = ${JSON.stringify(builtAt)};`,
-		`console.info(${JSON.stringify(`[${name}] dev build ${builtAt}`)});`,
-	].join("\n");
+	const stamp = /* language=JavaScript format=false */ `document.documentElement.dataset.userscriptBuild = ${JSON.stringify(builtAt)};
+console.info(${JSON.stringify(`[${name}] dev build ${builtAt}`)});`;
 	const meta = await loadMeta(name);
 	// GM_info の版は導入した loader のヘッダーの値なので、導入し直さなくても本体の版が出るように差し替える
 	const gmInfo = `{...GM_info, script: {...GM_info.script, version: ${JSON.stringify(meta.version)}}}`;

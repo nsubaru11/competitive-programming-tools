@@ -10,7 +10,7 @@ export type PrepareOptions = {
 	readonly header: string | null;
 };
 
-/** 変換とコンパイルを行う。signal が中断されたら、できるだけ早く CanceledError を投げる。 */
+/** 変換とコンパイルを行う。signal が中断されたら、できるだけ早く {@link CanceledError} を投げる。 */
 export type PrepareFunction = (
 	language: string,
 	sourceCode: string,
@@ -56,7 +56,7 @@ export class PreparationQueue {
 
 	/**
 	 * コンパイルの結果を待つ。待っている間は、このソースのコンパイルを中断しない。
-	 * signal が中断されたら待つのをやめて CanceledError を投げる。コンパイルは、結果を次に使えるように続ける。
+	 * signal が中断されたら待つのをやめて {@link CanceledError} を投げる。コンパイルは、結果を次に使えるように続ける。
 	 */
 	async wait(language: string, sourceCode: string, options: PrepareOptions, signal?: AbortSignal): Promise<LocalRunnerPrepareResponse> {
 		const job = this.obtain(language, sourceCode, options);

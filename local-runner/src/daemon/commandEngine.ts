@@ -118,7 +118,7 @@ export class CommandEngine {
 		return this.programs.size;
 	}
 
-	/** bundle と DEBUG の書き換えを行う。実行の前と、提出物を作るときの両方で通す。時間切れなら PreparationTimeoutError を投げる。 */
+	/** bundle と DEBUG の書き換えを行う。実行の前と、提出物を作るときの両方で通す。時間切れなら {@link PreparationTimeoutError} を投げる。 */
 	async transformSource(
 		language: CommandLanguage,
 		sourceCode: string,
@@ -158,7 +158,7 @@ export class CommandEngine {
 	}
 
 	/**
-	 * ソースを変換してコンパイルし、実行に使う programId を返す。中断されたら CanceledError を、時間切れなら PreparationTimeoutError を投げる。
+	 * ソースを変換してコンパイルし、実行に使う programId を返す。中断されたら {@link CanceledError} を、時間切れなら {@link PreparationTimeoutError} を投げる。
 	 * finish は、変換したソースをコンパイルの前に仕上げる(ヘッダーを付けるなど)。
 	 */
 	async prepare(
@@ -190,7 +190,7 @@ export class CommandEngine {
 
 	/**
 	 * コンパイル済みのプログラムを実行する。programId を知らないか、作業フォルダが消えていれば null を返す。
-	 * signal が中断されたら、順番待ちをやめるか実行を止めて、CanceledError を投げる。
+	 * signal が中断されたら、順番待ちをやめるか実行を止めて、{@link CanceledError} を投げる。
 	 */
 	async run(programId: string, stdin: string, signal?: AbortSignal): Promise<RunOutcome | null> {
 		return this.programs.use(programId, async (program) => {

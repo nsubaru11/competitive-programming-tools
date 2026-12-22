@@ -10,7 +10,7 @@ export class RunSlots {
 		this.free = limit;
 	}
 
-	/** 枠が空くのを待って work を動かす。始める前に signal が中断されたら、動かさずに CanceledError を投げる。 */
+	/** 枠が空くのを待って work を動かす。始める前に signal が中断されたら、動かさずに {@link CanceledError} を投げる。 */
 	async run<T>(work: () => Promise<T>, signal?: AbortSignal): Promise<T> {
 		await this.acquire(signal);
 		try {

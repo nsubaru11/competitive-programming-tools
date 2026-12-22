@@ -170,7 +170,7 @@ describe.skipIf(python === null || cc === null)("CommandEngine", () => {
 
 	test(".NET の restore を共有し、異なる解答のビルド先を分ける", async () => {
 		const compiler = path.join(dir, "fake-dotnet");
-		fs.writeFileSync(compiler, `#!/bin/sh
+		fs.writeFileSync(compiler, /* language="Shell Script" format=false */ `#!/bin/sh
 set -eu
 case "$1" in
 	restore) echo restore >> "$0.log" ;;
@@ -202,18 +202,16 @@ esac
 	test("2ケースが同時に動き、同じ名前の作業ファイルと計測結果が混ざらない", async () => {
 		const engine = createEngine({maxParallelRuns: 2});
 		const markers = fs.mkdtempSync(path.join(dir, "markers-"));
-		const code = [
-			"from pathlib import Path",
-			"import time",
-			"value = input()",
-			"start = time.monotonic_ns()",
-			"Path('scratch.txt').write_text(value)",
-			"markers = Path(" + JSON.stringify(markers) + ")",
-			"(markers / value).touch()",
-			"while len(list(markers.iterdir())) < 2: time.sleep(.01)",
-			"time.sleep(.04)",
-			"print(Path('scratch.txt').read_text(), start, time.monotonic_ns())",
-		].join("\n");
+		const code = /* language=Python format=false */ `from pathlib import Path
+import time
+value = input()
+start = time.monotonic_ns()
+Path('scratch.txt').write_text(value)
+markers = Path(${JSON.stringify(markers)})
+(markers / value).touch()
+while len(list(markers.iterdir())) < 2: time.sleep(.01)
+time.sleep(.04)
+print(Path('scratch.txt').read_text(), start, time.monotonic_ns())`;
 		const prepared = await engine.prepare(pythonLanguage, code, false);
 		if (prepared.status !== "success") throw new Error(prepared.diagnostics);
 		const jobs = await Promise.all(["a", "b", "c", "d"].map(input => engine.run(prepared.programId, input)));
