@@ -8,9 +8,9 @@ describe("レートの近い人たち", () => {
 	}), TASKS)!;
 
 	test("半数が AC した時刻を1回の AC とし、半数に届かない問題は含めない", () => {
-		const solves = peerSolves(1200, group, TASKS);
+		const solves = peerSolves({rating: 1200, gap: 100}, group, TASKS);
 		expect(solves.map(({task, elapsedMs}) => [task.label, elapsedMs / MINUTE_MS])).toEqual([["A", 6], ["B", 60]]);
-		expect(solves.map(solverOf)).toEqual(["レート1200相当の6人がAC", "レート1200相当の6人がAC"]);
+		expect(solves.map(solverOf)).toEqual(["レート1200±100の6人がAC", "レート1200±100の6人がAC"]);
 	});
 
 	test("経過時間までに AC した人数を数える", () => {

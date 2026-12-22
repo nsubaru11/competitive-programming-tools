@@ -1,4 +1,4 @@
-import {formatElapsed, formatPenalty, type Solve, solverOf, type TaskSolves} from "./rivals";
+import {formatElapsed, formatPenalty, peerNameOf, type Solve, solverOf, type TaskSolves} from "./rivals";
 import css from "./ui.css" with {type: "text"};
 import type {PeerProgress} from "./watcher";
 
@@ -160,7 +160,7 @@ export function showMeter(progress: PeerProgress | null): void {
 	if (!meter?.host.isConnected) meter = createMeter(heading);
 	const {rating, gap, counted} = progress;
 	const {size, solved} = counted ?? {size: 1, solved: 0};
-	const name = `レート${rating}相当`;
+	const name = peerNameOf(progress);
 	meter.frame.title = `コンテスト前のレートが ${rating} ± ${gap} の人のうち、AC した人数です。中央の線は、通知を出す半数です。`;
 	meter.label.textContent = name;
 	Object.assign(meter.bar, {

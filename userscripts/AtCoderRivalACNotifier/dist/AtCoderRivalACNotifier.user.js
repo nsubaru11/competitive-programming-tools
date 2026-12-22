@@ -36,11 +36,15 @@
 		return {size: peers.length, times: Object.fromEntries(tasks.map(({id}) => [id, timesOf(id)]))};
 	}
 
-	function peerSolves(rating, {size, times}, tasks) {
+	function peerNameOf({rating, gap}) {
+		return `レート${rating}±${gap}`;
+	}
+
+	function peerSolves(range, {size, times}, tasks) {
 		const count = Math.ceil(size / 2);
 		return tasks.flatMap((task) => {
 			const elapsedMs = times[task.id]?.[count - 1];
-			return elapsedMs === undefined ? [] : [{user: `レート${rating}相当`, task, elapsedMs, penalty: 0, count}];
+			return elapsedMs === undefined ? [] : [{user: peerNameOf(range), task, elapsedMs, penalty: 0, count}];
 		});
 	}
 
@@ -752,7 +756,7 @@ input[aria-invalid="true"] {
 		if (!meter?.host.isConnected) meter = createMeter(heading);
 		const {rating, gap, counted} = progress;
 		const {size, solved} = counted ?? {size: 1, solved: 0};
-		const name = `レート${rating}相当`;
+		const name = peerNameOf(progress);
 		meter.frame.title = `コンテスト前のレートが ${rating} ± ${gap} の人のうち、AC した人数です。中央の線は、通知を出す半数です。`;
 		meter.label.textContent = name;
 		Object.assign(meter.bar, {
@@ -971,7 +975,7 @@ input[aria-invalid="true"] {
 			const peerEnabled = isSameRange(peerRange, peerRangeOf(settings, session.kind));
 			const solves = [
 				...solvesOf(rivals, tasks),
-				...(peers && peerRange && peerEnabled ? peerSolves(peerRange.rating, peers, tasks) : []),
+				...(peers && peerRange && peerEnabled ? peerSolves(peerRange, peers, tasks) : []),
 			];
 			const known = new Set(seen);
 			const fresh = solvesUntil(this.elapsedMs(now), solves).filter((solve) => !known.has(solveKey(solve)));

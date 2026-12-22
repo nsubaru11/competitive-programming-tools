@@ -226,7 +226,7 @@ export class RivalWatcher {
 		const enabled = new Set(this.favorites(settings).filter(name => !settings.muted.includes(name)));
 		const rivals = preferOfficial(timeline.official, timeline.virtual).filter(({name}) => enabled.has(name));
 		const peerEnabled = isSameRange(peerRange, peerRangeOf(settings, session.kind));
-		const solves = [...solvesOf(rivals, tasks), ...(peers && peerRange && peerEnabled ? peerSolves(peerRange.rating, peers, tasks) : [])];
+		const solves = [...solvesOf(rivals, tasks), ...(peers && peerRange && peerEnabled ? peerSolves(peerRange, peers, tasks) : [])];
 		const known = new Set(seen);
 		const fresh = solvesUntil(this.elapsedMs(now), solves).filter(solve => !known.has(solveKey(solve)));
 		if (fresh.length === 0) return;

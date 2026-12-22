@@ -10,7 +10,7 @@ describe("画面内の通知", () => {
 	const hrefOf = (taskId: string): string => `https://atcoder.jp/${taskId}`;
 	const [a, b] = [TASKS[0]!, TASKS[1]!];
 	const alice: Solve = {user: "alice", task: a, elapsedMs: MINUTE_MS, penalty: 1};
-	const peers: Solve = {user: "レート1200相当", task: a, elapsedMs: 2 * MINUTE_MS, penalty: 0, count: 6};
+	const peers: Solve = {user: "レート1200±100", task: a, elapsedMs: 2 * MINUTE_MS, penalty: 0, count: 6};
 
 	test("1件なら、問題の記号の横に名前、時刻、ペナルティを出し、クリックで消える", () => {
 		showSolves([{task: a, solves: [alice]}], hrefOf);
@@ -27,7 +27,7 @@ describe("画面内の通知", () => {
 		showSolves([{task: a, solves: [alice, peers]}, {task: b, solves: [{...alice, task: b, penalty: 0}]}], hrefOf);
 		const entries = [...shadow().querySelectorAll(".entry > div")];
 		expect(entries.map(entry => [...entry.children].map(({textContent}) => textContent))).toEqual([
-			["alice 1:00(1)", "レート1200相当の6人がAC 2:00"],
+			["alice 1:00(1)", "レート1200±100の6人がAC 2:00"],
 			["alice 1:00"],
 		]);
 	});
@@ -77,12 +77,12 @@ describe("showMeter", () => {
 		showMeter({...progressOf(0), counted: null});
 		const [first] = meters();
 		expect(document.querySelector("#row")?.firstElementChild).toBe(first!);
-		expect([fill().style.width, text()]).toEqual(["0%", "レート1200相当集計中"]);
+		expect([fill().style.width, text()]).toEqual(["0%", "レート1200±100集計中"]);
 		showMeter(progressOf(10));
 		expect(fill().style.width).toBe("25%");
 		showMeter(progressOf(20));
 		expect(meters()).toEqual([first!]);
-		expect([fill().style.width, text()]).toEqual(["50%", "レート1200相当20/40人"]);
+		expect([fill().style.width, text()]).toEqual(["50%", "レート1200±10020/40人"]);
 		// 見出しの文字を読む他のスクリプトに、メーターの文字を混ぜない
 		expect(document.querySelector("#row")?.textContent).toBe("A - Problem A");
 	});

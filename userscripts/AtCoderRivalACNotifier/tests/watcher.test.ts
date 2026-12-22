@@ -131,7 +131,7 @@ describe("コンテスト中", () => {
 		scene.boards = {peers: [...registered(5), ...late]};
 		await tick(SECOND_READ_MS + INTERVAL_MS);
 		await tick(SECOND_READ_MS + INTERVAL_MS + 1000);
-		expect(scene.announced).toEqual([["レート1200相当/abc350_a"]]);
+		expect(scene.announced).toEqual([["レート1200±100/abc350_a"]]);
 		expect(scene.reads.map(({peers}) => peers?.by)).toEqual(["currentRating", "name", "name"]);
 	});
 
@@ -242,7 +242,7 @@ describe("お気に入りの人とレートの相手の切り替え", () => {
 		official: [participant("alice", [4]), participant("bob", [4])],
 		peers: Array.from({length: 10}, () => participant("user", [4])),
 	};
-	const PEER_KEY = "レート1200相当/abc350_a";
+	const PEER_KEY = "レート1200±100/abc350_a";
 
 	/** 開始の4分後に、最初の読み取りの結果を知らせる。 */
 	async function announcedIn(session: Session, settings: Partial<Settings>): Promise<string[]> {
@@ -350,7 +350,7 @@ describe("バーチャル参加中", () => {
 		const tick = scene.openTab("tab");
 		await tick(0);
 		await tick(4 * MINUTE_MS);
-		expect(scene.announced).toEqual([["レート1200相当/abc350_a"]]);
+		expect(scene.announced).toEqual([["レート1200±100/abc350_a"]]);
 		expect(scene.reads).toHaveLength(1);
 	});
 
@@ -386,7 +386,7 @@ describe("バーチャル参加中", () => {
 			{by: "formerRating", range: {rating: 1200, gap: 100}},
 			{by: "formerRating", range: {rating: 1200, gap: 300}},
 		]);
-		expect(scene.announced).toEqual([["レート1200相当/abc350_a"]]);
+		expect(scene.announced).toEqual([["レート1200±300/abc350_a"]]);
 	});
 
 	test("途中で開いたタブは、読み取った結果を使って、それまでの AC をまとめて知らせる", async () => {

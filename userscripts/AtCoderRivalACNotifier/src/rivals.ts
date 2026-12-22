@@ -1,8 +1,8 @@
-import type {Participant, Task, TaskResult} from "./standings";
+import type {Participant, PeerRange, Task, TaskResult} from "./standings";
 
 /** 相手が1つの問題を AC したこと。 */
 export type Solve = TaskResult & {
-	/** 相手の名前。レートの近い人たちでは「レート1200相当」。 */
+	/** 相手の名前。レートの近い人たちでは「レート1200±100」。 */
 	readonly user: string;
 	readonly task: Task;
 	/** レートの近い人たちのうち、AC した人数。1人の AC なら無い。 */
@@ -28,13 +28,18 @@ export function createPeerGroup(peers: readonly Participant[], tasks: readonly T
 	return {size: peers.length, times: Object.fromEntries(tasks.map(({id}) => [id, timesOf(id)]))};
 }
 
+/** 通知とメーターに出す、レートの近い人たちの名前。 */
+export function peerNameOf({rating, gap}: PeerRange): string {
+	return `レート${rating}±${gap}`;
+}
+
 /** レートの近い人たちの半数が AC した時刻を、1回の AC とする。AC した人が半数に満たない問題は含めない。 */
-export function peerSolves(rating: number, {size, times}: PeerGroup, tasks: readonly Task[]): readonly Solve[] {
+export function peerSolves(range: PeerRange, {size, times}: PeerGroup, tasks: readonly Task[]): readonly Solve[] {
 	const count = Math.ceil(size / 2);
 	return tasks.flatMap(task => {
 		const elapsedMs = times[task.id]?.[count - 1];
-		// 名前は空白や日本語を含むので、AtCoder のユーザー名とは重ならない
-		return elapsedMs === undefined ? [] : [{user: `レート${rating}相当`, task, elapsedMs, penalty: 0, count}];
+		// 名前は日本語を含むので、AtCoder のユーザー名とは重ならない
+		return elapsedMs === undefined ? [] : [{user: peerNameOf(range), task, elapsedMs, penalty: 0, count}];
 	});
 }
 
