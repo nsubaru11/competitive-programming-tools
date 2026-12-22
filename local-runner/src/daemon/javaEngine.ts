@@ -7,10 +7,10 @@ import type {CompileEntry} from "../types";
 import * as config from "../config";
 import {resolveLibrarySourceRoot} from "../javaLibrary/prepare";
 import * as formatter from "../utils/formatter";
+import {CanceledError, PreparationTimeoutError} from "../utils/interruption";
 import * as logging from "../utils/logging";
 import * as compiler from "./compiler";
 import * as dispatcher from "./dispatcher";
-import {CanceledError} from "./processRunner";
 import {compileErrorResponse, notRunResponse} from "./runResponse";
 
 // Java の変換、コンパイル、実行。常駐 JVM(dispatcher.ts)と javac のキャッシュ(compiler.ts)を使う。
@@ -18,6 +18,7 @@ import {compileErrorResponse, notRunResponse} from "./runResponse";
 
 export async function transformJavaCode(sourceCode: string, debug: boolean, validate = true): Promise<LocalRunnerTransformResponse> {
 	const result = await dispatcher.queueDispatcherTransform(sourceCode, resolveLibrarySourceRoot(), debug, config.SETTINGS.languages.java.debugFlag ?? "", validate);
+	if (result.timedOut) throw new PreparationTimeoutError(result.diagnostics);
 	return {
 		status: result.exitCode === 0 ? "success" : "compileError",
 		sourceCode: result.sourceCode,

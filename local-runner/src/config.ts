@@ -146,7 +146,7 @@ export const RUNNER_CONFIG = {
 	programRootDir: path.join(runnerBaseDir, "programs"),
 	launcherSourceFile: path.join(PROJECT_ROOT, "local-runner", "native", "launcher.c"),
 	launcherFile: path.join(runnerBaseDir, "launcher"),
-	// header unit は作るのに数秒かかるので、stop で消える baseDir ではなくホームに置く。
+	// header unit は作るのに数秒かかるので、WSL の再起動で消える baseDir ではなくホームに置く。
 	headerUnitCacheDir: path.join(os.homedir(), ".cache", "competitive-programming", "local-runner", "header-units"),
 };
 

@@ -9,6 +9,7 @@ import {
 	type LocalRunnerTransformResponse,
 } from "@cp-tools/shared";
 import * as formatter from "../utils/formatter";
+import {PreparationTimeoutError} from "../utils/interruption";
 import * as logging from "../utils/logging";
 import type {CommandEngine, CommandLanguage} from "./commandEngine";
 import {hasJavaProgram, prepareJavaCode, runJavaProgram, transformJavaCode} from "./javaEngine";
@@ -163,6 +164,18 @@ const prepareInQueue: PrepareFunction = async (name, sourceCode, {debug, validat
 
 const preparations = new PreparationQueue(prepareInQueue, PREPARE_CACHE_MAX);
 
+/** 時間切れを、コンパイルエラーの応答にする。覚える前に応答へ変えると、同じソースの次の要求でやり直せない。 */
+function reportTimeout(sourceCode: string): (error: unknown) => LocalRunnerTransformResponse {
+	return (error) => {
+		if (!(error instanceof PreparationTimeoutError)) throw error;
+		return {...NO_JAVA_TRANSFORM, status: "compileError", sourceCode, diagnostics: error.message};
+	};
+}
+
+function waitForPreparation(language: RunnerLanguage, sourceCode: string, options: PrepareOptions): Promise<LocalRunnerPrepareResponse> {
+	return preparations.wait(language.name, sourceCode, options).catch(reportTimeout(sourceCode));
+}
+
 /** 提出用に変換する。コンパイルはしない。 */
 export function transformSource(
 	language: RunnerLanguage,
@@ -173,7 +186,7 @@ export function transformSource(
 	const transformed = language.command === null
 		? transformJavaCode(sourceCode, debug, validate)
 		: transformCommandCode(language.command, sourceCode, debug);
-	return transformed.then((response) => withLineOffset(language, sourceCode, response));
+	return transformed.then((response) => withLineOffset(language, sourceCode, response)).catch(reportTimeout(sourceCode));
 }
 
 /** 事前コンパイルを順番待ちに入れる。結果は、実行の要求が来たときに使う。 */
@@ -191,10 +204,10 @@ function programExists(language: RunnerLanguage, programId: string): boolean {
  * CLI はプログラムが消えたときに同じソースで prepare し直すので、消えた programId をもう一度返さない。
  */
 export async function prepareSource(language: RunnerLanguage, sourceCode: string, options: PrepareOptions): Promise<LocalRunnerPrepareResponse> {
-	const prepared = await preparations.wait(language.name, sourceCode, options);
+	const prepared = await waitForPreparation(language, sourceCode, options);
 	if (prepared.status !== "success" || !prepared.programId || programExists(language, prepared.programId)) return prepared;
 	preparations.forget(language.name, sourceCode, options);
-	return preparations.wait(language.name, sourceCode, options);
+	return waitForPreparation(language, sourceCode, options);
 }
 
 /**
@@ -211,7 +224,7 @@ export async function runSource(
 	const options = {...RUN_PREPARE_OPTIONS, debug};
 	// コンパイルの結果が追い出されていたら、作り直して1回だけやり直す
 	for (let attempt = 0; attempt < 2; attempt++) {
-		const prepared = await preparations.wait(language.name, sourceCode, options);
+		const prepared = await waitForPreparation(language, sourceCode, options);
 		// コンパイルエラーも、診断を出したソースが元より増えた行数を返す。
 		// Java の変換の前に javac が見つけたエラーは元のソースのままなので、変換の行数は 0 になる
 		const lineOffset = prepared.lineOffset ? {lineOffset: prepared.lineOffset} : {};

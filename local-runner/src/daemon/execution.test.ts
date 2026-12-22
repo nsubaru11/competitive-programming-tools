@@ -1,11 +1,12 @@
-import {describe, expect, test} from "bun:test";
+import {afterAll, describe, expect, test} from "bun:test";
 import type {LocalRunnerTransformResponse} from "@cp-tools/shared";
-import type {CommandLanguage} from "./commandEngine";
+import {PreparationTimeoutError} from "../utils/interruption";
+import type {CommandEngine, CommandLanguage} from "./commandEngine";
 import type {RunnerLanguage} from "./languages";
 
 // 利用者の設定を読まないよう、テスト用の設定ファイルを使う。
 await import("../testSettings");
-const {withLineOffset} = await import("./execution");
+const {prepareSource, runSource, setCommandEngine, setLanguages, transformSource, withLineOffset} = await import("./execution");
 
 const java: RunnerLanguage = {name: "java", family: "java", displayName: "Java", label: "Java", match: [], command: null};
 const command = (bundle: string[] | null): RunnerLanguage => ({...java, name: "cpp", family: "cpp", command: {bundle} as unknown as CommandLanguage});
@@ -32,5 +33,46 @@ describe("withLineOffset", () => {
 	test("コマンドで動かす言語は、bundle が無ければ変換の行数は 0、あれば分からない", () => {
 		expect(withLineOffset(command(null), "int main() {}\n", response("// h\n\nint main() {}\n"), 2).lineOffset).toEqual({header: 2, transform: 0});
 		expect(withLineOffset(command(["bundle"]), "int main() {}\n", response("int main() {}\n")).lineOffset).toEqual({header: 0, transform: null});
+	});
+});
+
+describe("コンパイルの時間切れ", () => {
+	afterAll(() => setLanguages([], []));
+
+	const language = command(null);
+	const compiled = {status: "success", programId: `1-${"0".repeat(32)}`, sourceCode: "int main() {}\n"} as const;
+
+	/** 指定した回数だけ時間切れになる実行環境。 */
+	function useEngine(timeouts: number) {
+		let calls = 0;
+		const attempt = async <T>(result: T): Promise<T> => {
+			if (++calls <= timeouts) throw new PreparationTimeoutError("Compilation timed out after 300ms.");
+			return result;
+		};
+		setLanguages([language], []);
+		setCommandEngine({
+			prepare: () => attempt(compiled),
+			transformSource: () => attempt({ok: true, sourceCode: compiled.sourceCode}),
+			has: () => true,
+			run: async () => ({exitCode: 0, signal: null, timedOut: false, stdout: "ok\n", stderr: "", stdoutTruncated: false, stderrTruncated: false, timeMs: 1, peakMemoryKb: 1, language: "cpp", startedAt: 0}),
+		} as unknown as CommandEngine);
+		return () => calls;
+	}
+
+	test("実行にはコンパイルエラーを返し、同じソースの次の実行でやり直す", async () => {
+		const calls = useEngine(1);
+		const run = () => runSource(language, "int main() {} // run\n", "", true, Date.now());
+		expect(await run()).toMatchObject({status: "compileError", stderr: "Compilation timed out after 300ms."});
+		expect(await run()).toMatchObject({status: "success", stdout: "ok\n"});
+		expect(calls()).toBe(2);
+	});
+
+	test("prepare と transform にも、診断として返す", async () => {
+		useEngine(2);
+		const timedOut = {status: "compileError", diagnostics: "Compilation timed out after 300ms.", inlinedClasses: [], diagnosticItems: []};
+		const source = "int main() {} // prepare\n";
+		expect(await prepareSource(language, source, {debug: true, validate: false, header: null})).toMatchObject({...timedOut, sourceCode: source});
+		expect(await transformSource(language, source, true, true)).toMatchObject({...timedOut, sourceCode: source});
+		expect(await prepareSource(language, source, {debug: true, validate: false, header: null})).toMatchObject({status: "success"});
 	});
 });

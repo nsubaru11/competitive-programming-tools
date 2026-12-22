@@ -1,5 +1,5 @@
 import type {LocalRunnerPrepareResponse} from "@cp-tools/shared";
-import {CanceledError} from "./processRunner";
+import {CanceledError} from "../utils/interruption";
 import {md5} from "../utils/hash";
 
 /** コンパイルの条件。同じソースでも、条件が違えば別のものとして扱う。 */
@@ -91,7 +91,7 @@ export class PreparationQueue {
 		result.then(() => {
 			job.settled = true;
 		}, () => {
-			// 中断や内部エラーの結果は覚えず、次の要求でやり直す
+			// 中断、時間切れ、内部エラーの結果は覚えず、次の要求でやり直す
 			job.settled = true;
 			if (this.jobs.get(key) === job) this.jobs.delete(key);
 		});

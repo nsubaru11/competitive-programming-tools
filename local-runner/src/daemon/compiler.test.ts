@@ -5,7 +5,7 @@ import path from "node:path";
 
 // 利用者の設定を読まないよう、テスト用の設定ファイルを使う。
 await import("../testSettings");
-const {hasCompiledProgram} = await import("./compiler");
+const {findCompiledProgram, hasCompiledProgram} = await import("./compiler");
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "java-programs-"));
 const programId = `1a2b-${"0".repeat(32)}`;
@@ -30,5 +30,31 @@ describe("hasCompiledProgram", () => {
 
 	test("programId の形でない値は、フォルダを見ずに false を返す", () => {
 		expect(hasCompiledProgram("../outside", root)).toBe(false);
+	});
+});
+
+describe("findCompiledProgram", () => {
+	const source = "class Main {}";
+	const createProgram = (marker: string | null) => {
+		const dir = fs.mkdtempSync(path.join(root, "program-"));
+		fs.mkdirSync(path.join(dir, "classes"));
+		fs.writeFileSync(path.join(dir, "Main.java"), source);
+		fs.writeFileSync(path.join(dir, "classes", "Main.class"), "");
+		if (marker !== null) fs.writeFileSync(path.join(dir, ".isolation"), marker);
+		return dir;
+	};
+
+	test("最後まで終わったコンパイルの結果を、隔離の要否とあわせて返す", () => {
+		expect(findCompiledProgram(createProgram("0"), source)).toEqual({requiresIsolatedProcess: false});
+		expect(findCompiledProgram(createProgram("1"), source)).toEqual({requiresIsolatedProcess: true});
+	});
+
+	test("途中で止まり、クラスの一部だけが残ったフォルダは使わない", () => {
+		expect(findCompiledProgram(createProgram(null), source)).toBeNull();
+	});
+
+	test("ソースが違うフォルダと、無いフォルダは使わない", () => {
+		expect(findCompiledProgram(createProgram("0"), "class Main { int x; }")).toBeNull();
+		expect(findCompiledProgram(path.join(root, "missing"), source)).toBeNull();
 	});
 });

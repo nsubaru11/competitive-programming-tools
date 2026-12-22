@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import {CanceledError} from "../utils/interruption";
 
 export type ProcessOutcome = {
 	/** シグナルで終わったときは -1。 */
@@ -28,13 +29,6 @@ export type ProcessOptions = {
 	/** 中断されたら、プロセスを止めて CanceledError を投げる。 */
 	signal?: AbortSignal;
 };
-
-/** 処理が中断されたことを表す。新しいソースのコンパイルに切り替えたときに起きる。 */
-export class CanceledError extends Error {
-	constructor() {
-		super("Canceled because a newer source arrived.");
-	}
-}
 
 export type MeasuredOptions = ProcessOptions & {
 	stackBytes: number;

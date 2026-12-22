@@ -97,7 +97,7 @@ export function extractTimeLimitMs(taskHtml: string): number | undefined {
 export function extractCsrfToken(html: string) {
 	const m = html.match(/name=["']csrf_token["']\s+value=["']([^"']+)["']/i);
 	if (!m) throw new Error("csrf_token not found.");
-	return m[1];
+	return decodeHtmlEntities(m[1]);
 }
 
 /**

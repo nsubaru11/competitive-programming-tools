@@ -1,7 +1,7 @@
 import {describe, expect, test} from "bun:test";
 import type {LocalRunnerPrepareResponse} from "@cp-tools/shared";
 import {type PrepareFunction, type PrepareOptions, PreparationQueue} from "./preparationQueue";
-import {CanceledError} from "./processRunner";
+import {CanceledError} from "../utils/interruption";
 
 const OPTIONS: PrepareOptions = {debug: true, validate: false};
 

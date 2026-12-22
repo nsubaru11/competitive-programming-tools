@@ -4,12 +4,13 @@ import path from "node:path";
 import {RunSlots} from "../utils/runSlots";
 import {stripAnsi} from "../utils/color";
 import {formatCompileSummary} from "../utils/formatter";
+import {CanceledError, PreparationTimeoutError} from "../utils/interruption";
 import type {CommandLanguageSettings} from "../settings/settings";
 import {CompilerSetup, setupCacheKey} from "./compilerSetup";
 import {kotlinRunArguments} from "./kotlinRuntime";
 import {isProgramId, ProgramCache} from "./programCache";
 import {canRewriteDebugFlag, DEBUG_FLAG_FAMILIES, rewriteDebugFlag} from "@cp-tools/shared";
-import {CanceledError, type ProcessOutcome, runCommand, runCompiler, runMeasured} from "./processRunner";
+import {type ProcessOutcome, runCommand, runCompiler, runMeasured} from "./processRunner";
 import {md5} from "../utils/hash";
 
 /** コンパイルと実行をコマンドで行う言語。設定の languages から作る。 */
@@ -117,7 +118,7 @@ export class CommandEngine {
 		return this.programs.size;
 	}
 
-	/** bundle と DEBUG の書き換えを行う。実行の前と、提出物を作るときの両方で通す。 */
+	/** bundle と DEBUG の書き換えを行う。実行の前と、提出物を作るときの両方で通す。時間切れなら PreparationTimeoutError を投げる。 */
 	async transformSource(
 		language: CommandLanguage,
 		sourceCode: string,
@@ -137,7 +138,9 @@ export class CommandEngine {
 					...(signal && {signal}),
 				});
 				if (outcome.exitCode !== 0 || outcome.timedOut || outcome.stdoutTruncated) {
-					return {ok: false, diagnostics: describeFailure(outcome, "The bundle command", this.options.compileTimeoutMs)};
+					const diagnostics = describeFailure(outcome, "The bundle command", this.options.compileTimeoutMs);
+					if (outcome.timedOut) throw new PreparationTimeoutError(diagnostics);
+					return {ok: false, diagnostics};
 				}
 				transformed = outcome.stdout;
 			} finally {
@@ -155,7 +158,7 @@ export class CommandEngine {
 	}
 
 	/**
-	 * ソースを変換してコンパイルし、実行に使う programId を返す。中断されたら CanceledError を投げる。
+	 * ソースを変換してコンパイルし、実行に使う programId を返す。中断されたら CanceledError を、時間切れなら PreparationTimeoutError を投げる。
 	 * finish は、変換したソースをコンパイルの前に仕上げる(ヘッダーを付けるなど)。
 	 */
 	async prepare(
@@ -171,7 +174,7 @@ export class CommandEngine {
 
 		const compileTemplate = this.compileTemplate(language, debug);
 		const programId = this.programId(language, compileTemplate, transformed.sourceCode);
-		// 中断したときや、作業フォルダを作れないなどで失敗した結果は残さず、次の要求でやり直す。
+		// 中断、時間切れや、作業フォルダを作れないなどで失敗した結果は残さず、次の要求でやり直す。
 		const program = await this.programs.get(
 			programId,
 			() => this.compile(language, compileTemplate, programId, transformed.sourceCode, signal),
@@ -274,6 +277,10 @@ export class CommandEngine {
 		this.options.log(formatCompileSummary(language.name, "NG", programId, elapsed));
 		// 端末でなくても色を付ける処理系があるので、色の指定を除く
 		const diagnostics = stripAnsi(hideDirectory(describeFailure(outcome, "Compilation", this.options.compileTimeoutMs), dir));
+		if (outcome.timedOut) {
+			fs.rmSync(dir, {recursive: true, force: true});
+			throw new PreparationTimeoutError(diagnostics);
+		}
 		return {language, dir, result: {status: "compileError", diagnostics, sourceCode}};
 	}
 

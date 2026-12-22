@@ -33,7 +33,7 @@ export type CompiledSource = PreparedSource & {program: PreparedProgram};
 export type SourceOptions = {
 	header?: shared.LocalRunnerHeaderOption;
 	/** --lang の指定。省略時は拡張子から選ぶ。 */
-	lang?: string;
+	lang?: string | undefined;
 };
 
 type ServerResult = shared.LocalRunnerTransformResponse | shared.LocalRunnerPrepareResponse;

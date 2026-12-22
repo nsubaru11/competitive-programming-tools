@@ -1,5 +1,5 @@
 import {describe, expect, test} from "bun:test";
-import {chooseSubmitLanguageIds, extractSamples, findNewestSubmissionId, isAtCoderLoginPage} from "./parser";
+import {chooseSubmitLanguageIds, extractCsrfToken, extractSamples, findNewestSubmissionId, isAtCoderLoginPage} from "./parser";
 
 const JAVA = {name: "java", family: "java", isJava: true, runtimeFileName: "Main.java"};
 
@@ -21,6 +21,16 @@ describe("isAtCoderLoginPage", () => {
 		expect(isAtCoderLoginPage("<title>Sign In - AtCoder</title>")).toBe(true);
 		expect(isAtCoderLoginPage("<title>ログイン - AtCoder</title>")).toBe(true);
 		expect(isAtCoderLoginPage('<form><input type="password" name="password"></form>')).toBe(true);
+	});
+});
+
+describe("extractCsrfToken", () => {
+	test("属性の値に書かれた HTML の参照を、元の文字に戻す", () => {
+		expect(extractCsrfToken('<input type="hidden" name="csrf_token" value="ab&#43;cd/ef&#61;" />')).toBe("ab+cd/ef=");
+	});
+
+	test("トークンの無いページは誤りにする", () => {
+		expect(() => extractCsrfToken("<form></form>")).toThrow("csrf_token not found.");
 	});
 });
 

@@ -6,6 +6,7 @@ import * as config from "../config";
 import * as formatter from "../utils/formatter";
 import * as logging from "../utils/logging";
 import * as filesystem from "../utils/filesystem";
+import {PreparationTimeoutError} from "../utils/interruption";
 import * as dispatcher from "./dispatcher";
 import {JAVA_ENV, JAVA_PATH, JAVA_VERSION} from "./javaTools";
 import {isProgramId, ProgramCache} from "./programCache";
@@ -32,32 +33,12 @@ export function getProgramId(sourceCode: string) {
 	return hashCode(sourceCode);
 }
 
-// マーカー欠落時とコンパイル失敗時のフォールバック検出（ソース正規表現）。
-// コンパイルに成功したときは Java 側のバイトコード検査（COMPILED.requiresIsolation）を使う。
-// バイトコード検査(IsolationAnalyzer.DANGEROUS_MEMBERS)と検出範囲を揃えるため、
-// System.setOut/setErr/setIn・setProperty 系・Locale/TimeZone.setDefault・
-// addShutdownHook/removeShutdownHook・Runtime.exec・ProcessBuilder も対象に含める。
-// 正規表現なのでコメント/文字列に一致して過検出しうるが、その場合は隔離（安全側）へ倒れるだけで問題ない。
-const ISOLATION_SOURCE_PATTERNS: readonly RegExp[] = [
-	/\bSystem\s*\.\s*exit\s*\(/,
-	/\bSystem\s*\.\s*(?:setOut|setErr|setIn)\s*\(/,
-	/\bSystem\s*\.\s*(?:setProperty|setProperties|clearProperty|setSecurityManager)\s*\(/,
-	/\bRuntime\s*\.\s*getRuntime\s*\(\s*\)\s*\.\s*(?:exit|halt|addShutdownHook|removeShutdownHook|exec)\s*\(/,
-	/\bnew\s+ProcessBuilder\b/,
-	/\bFileDescriptor\s*\.\s*(?:in|out|err)\b/,
-	/\bLocale\s*\.\s*setDefault\s*\(/,
-	/\bTimeZone\s*\.\s*setDefault\s*\(/,
-];
-
-function requiresIsolatedProcess(sourceCode: string) {
-	return ISOLATION_SOURCE_PATTERNS.some((pattern) => pattern.test(sourceCode));
-}
-
 function isolationMarkerPath(rootDir: string) {
 	return path.join(rootDir, ".isolation");
 }
 
 // バイトコード検査の結果をディスクに残し、再起動後のキャッシュヒットでも一貫して使えるようにする。
+// コンパイルが最後まで終わった印も兼ねる。書けなければ、再起動の後にコンパイルし直す。
 function writeIsolationMarker(rootDir: string, requiresIsolation: boolean) {
 	try {
 		fs.writeFileSync(isolationMarkerPath(rootDir), requiresIsolation ? "1" : "0", "utf8");
@@ -65,14 +46,19 @@ function writeIsolationMarker(rootDir: string, requiresIsolation: boolean) {
 	}
 }
 
-function readIsolationMarker(rootDir: string, sourceCode: string): boolean {
+/**
+ * 作業フォルダに残っている、同じソースのコンパイルの結果。無ければ null。
+ * 書き込みの途中で JVM が止まると、クラスの一部だけが残る。そのフォルダには印が無いので使わない。
+ */
+export function findCompiledProgram(rootDir: string, sourceCode: string): {readonly requiresIsolatedProcess: boolean} | null {
 	try {
-		const raw = fs.readFileSync(isolationMarkerPath(rootDir), "utf8").trim();
-		if (raw === "1") return true;
-		if (raw === "0") return false;
+		if (!fs.existsSync(path.join(rootDir, "classes", "Main.class"))) return null;
+		if (fs.readFileSync(path.join(rootDir, "Main.java"), "utf8") !== sourceCode) return null;
+		const marker = fs.readFileSync(isolationMarkerPath(rootDir), "utf8").trim();
+		return marker === "0" || marker === "1" ? {requiresIsolatedProcess: marker === "1"} : null;
 	} catch {
+		return null;
 	}
-	return requiresIsolatedProcess(sourceCode);
 }
 
 async function compileSource(sourceCode: string, hash: string): Promise<CompileEntry> {
@@ -82,19 +68,10 @@ async function compileSource(sourceCode: string, hash: string): Promise<CompileE
 	const sourceFile = path.join(rootDir, "Main.java");
 	const classFile = path.join(classDir, "Main.class");
 
-	if (fs.existsSync(sourceFile) && fs.existsSync(classFile)) {
-		const existingSource = fs.readFileSync(sourceFile, "utf8");
-		if (existingSource === sourceCode) {
-			logging.logInfo(formatter.formatCompileSummary("java", "CACHED", hash));
-			return {
-				rootDir,
-				classDir,
-				mainClass: "Main",
-				requiresIsolatedProcess: readIsolationMarker(rootDir, sourceCode),
-				status: "compiled",
-				error: null,
-			};
-		}
+	const existing = findCompiledProgram(rootDir, sourceCode);
+	if (existing) {
+		logging.logInfo(formatter.formatCompileSummary("java", "CACHED", hash));
+		return {rootDir, classDir, mainClass: "Main", ...existing, status: "compiled", error: null};
 	}
 
 	filesystem.removeDirectory(rootDir);
@@ -104,7 +81,6 @@ async function compileSource(sourceCode: string, hash: string): Promise<CompileE
 	// 常駐 Dispatcher 内の javac でコンパイルし、外部 javac の JVM 起動コストを回避する。
 	const compileStart = Date.now();
 	const compileResult = await dispatcher.queueDispatcherCompile(sourceFile, classDir);
-	const timedOut = !!compileResult.timedOut;
 	const compiled = compileResult.exitCode === 0 && fs.existsSync(classFile);
 	const errorText = compileResult.diagnostics;
 	const requiresIsolation = !!compileResult.requiresIsolation;
@@ -124,15 +100,14 @@ async function compileSource(sourceCode: string, hash: string): Promise<CompileE
 	}
 
 	logging.logWarn(formatter.formatCompileSummary("java", "NG", hash, compileTime));
+	if (compileResult.timedOut) throw new PreparationTimeoutError(errorText);
 	return {
 		rootDir,
 		classDir,
 		mainClass: "Main",
-		requiresIsolatedProcess: requiresIsolatedProcess(sourceCode),
+		requiresIsolatedProcess: false,
 		status: "error",
-		error: timedOut
-			? `Compilation timed out after ${config.RUNNER_CONFIG.compileTimeoutMs}ms.\n${errorText}`.trim()
-			: (errorText || "Compilation failed."),
+		error: errorText || "Compilation failed.",
 	};
 }
 

@@ -6,7 +6,8 @@ import {fileURLToPath} from "node:url";
 import {stripAnsi} from "../utils/color";
 import {CommandEngine, type CommandLanguage, expandArguments} from "./commandEngine";
 import {canRewriteDebugFlag, DEBUG_FLAG_FAMILIES, locateDebugFlag, rewriteDebugFlag} from "@cp-tools/shared";
-import {CanceledError, ensureLauncher, findOnPath} from "./processRunner";
+import {CanceledError, PreparationTimeoutError} from "../utils/interruption";
+import {ensureLauncher, findOnPath} from "./processRunner";
 
 describe("expandArguments", () => {
 	const values = {command: "/usr/bin/g++", source: "Main.cpp", output: "/work/program", dir: "/work"};
@@ -126,11 +127,11 @@ describe.skipIf(python === null || cc === null)("CommandEngine", () => {
 		bundle: null,
 	};
 
-	function createEngine(overrides: {runTimeoutMs?: number; outputLimitBytes?: number; launcher?: string | null; maxPrograms?: number; maxParallelRuns?: number} = {}) {
+	function createEngine(overrides: {compileTimeoutMs?: number; runTimeoutMs?: number; outputLimitBytes?: number; launcher?: string | null; maxPrograms?: number; maxParallelRuns?: number} = {}) {
 		return new CommandEngine({
 			rootDir: path.join(dir, "programs"),
 			headerUnitCacheDir: path.join(dir, "header-units"),
-			compileTimeoutMs: 30_000,
+			compileTimeoutMs: overrides.compileTimeoutMs ?? 30_000,
 			runTimeoutMs: overrides.runTimeoutMs ?? 10_000,
 			outputLimitBytes: overrides.outputLimitBytes ?? 1024 * 1024,
 			maxPrograms: overrides.maxPrograms ?? 10,
@@ -429,6 +430,23 @@ esac
 		await expect(engine.prepare(pythonLanguage, "print('again')\n", true, controller.signal)).rejects.toBeInstanceOf(CanceledError);
 		const prepared = await engine.prepare(pythonLanguage, "print('again')\n", true);
 		expect(prepared.status).toBe("success");
+	});
+
+	test("時間切れになったコンパイルと bundle は覚えず、次に同じソースを頼まれたらやり直す", async () => {
+		// 1回目だけ、制限時間より長くかかる
+		const slowOnce = (name: string, command: string) => {
+			const marker = path.join(dir, name);
+			return ["/bin/sh", "-c", `if [ -e '${marker}' ]; then ${command}; else touch '${marker}'; sleep 5; fi`];
+		};
+		const slowCompile = {...pythonLanguage, name: "slow-compile", compile: slowOnce("compiled-once", "true")};
+		const slowBundle = {...pythonLanguage, name: "slow-bundle", compile: null, bundle: slowOnce("bundled-once", "cat")};
+		for (const language of [slowCompile, slowBundle]) {
+			const engine = createEngine({compileTimeoutMs: 300});
+			const prepare = () => engine.prepare(language, "print(1)\n", true);
+			await expect(prepare()).rejects.toBeInstanceOf(PreparationTimeoutError);
+			expect(engine.size).toBe(0);
+			expect((await prepare()).status).toBe("success");
+		}
 	});
 
 	test("実行を始めた時刻を返す。前の実行を待った時間は含まない", async () => {
