@@ -279,6 +279,7 @@ function findEditor(target: SubmissionTarget, signal: AbortSignal): CodeEditor |
 	});
 }
 
+/** ページのエディタを探す。まだ無ければ、現れるか時間切れになるまで待つ。 */
 export class PageCodeEditorLocator implements CodeEditorLocator {
 	private readonly judgeId: string | undefined;
 	/** 同じ条件の探索は1本にまとめ、ページ全体の監視を重ねない。見つからなかった結果は残さない。 */
@@ -292,7 +293,7 @@ export class PageCodeEditorLocator implements CodeEditorLocator {
 
 	locate(target: SubmissionTarget, {
 		timeoutMs = DEFAULT_TIMEOUT_MS,
-		delayMs = 0
+		delayMs = 0,
 	}: EditorLookup = {}): Promise<CodeEditor | null> {
 		// AtCoder は未ログインなら提出欄がない。ログイン情報がまだ読めないときは通常どおり待つ。
 		if (this.judgeId === "atcoder" && pageGlobals().userScreenName === "") return Promise.resolve(null);

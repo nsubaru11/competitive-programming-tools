@@ -28,6 +28,7 @@ export function libraryCheckerSampleBlocks(): SampleBlockRef[] {
 	});
 }
 
+/** Library Checker の問題ページ。ページを読み込み直さずに問題を移る。エディタは Monaco。 */
 export class LibraryCheckerSite extends SinglePageSite {
 	readonly id = "libraryChecker";
 	protected readonly languageOption = '[role="option"]';

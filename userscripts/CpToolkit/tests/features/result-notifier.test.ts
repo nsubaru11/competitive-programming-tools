@@ -216,7 +216,7 @@ describe("resultNotifier", () => {
 			id: "9",
 			contestId: "abc1",
 			taskName: "A",
-			addedAt: Date.now()
+			addedAt: Date.now(),
 		}]);
 		expect(ticker.listeners.size).toBe(0);
 	});

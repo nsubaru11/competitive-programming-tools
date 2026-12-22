@@ -149,6 +149,7 @@ async function restoreCompiledEntry(programId: string): Promise<CompileEntry | n
 	}
 }
 
+/** コンパイルしたクラスを、使い捨ての JVM で実行する。常駐 JVM の中で動かすと、JVM を壊すおそれのある解答に使う。 */
 export async function runCodeInIsolatedJvm(entry: CompileEntry, standardInput: string, signal?: AbortSignal): Promise<LocalRunnerRunResponse> {
 	const result = await runCommand(
 		// 常駐 JVM と同じスタックと最適化で動かし、実行経路によって結果が変わらないようにする。

@@ -29,6 +29,7 @@ type Overview = {
 	readonly memory?: number;
 };
 
+/** Library Checker の提出の結果。提出を移動先の URL で見つけ、API で結果を読む。 */
 export class LibraryCheckerResultSource implements ResultSource {
 	readonly site = "libraryChecker";
 	readonly intervalMs = 2000;

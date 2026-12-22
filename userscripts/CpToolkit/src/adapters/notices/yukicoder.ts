@@ -16,6 +16,7 @@ function cellOf(page: Document, label: string): string {
 	return "";
 }
 
+/** yukicoder が画面に出す判定の通知。通知のリンクから提出のページを読み、問題名や時間を足す。 */
 export class YukicoderNoticeSource implements SiteNoticeSource {
 	private readonly http: HttpClient;
 

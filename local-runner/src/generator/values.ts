@@ -8,6 +8,7 @@ import {flatItems, isLiteral, type Rule, type Spec} from "./spec";
 const CAPS = {array: 6, string: 8, rows: 5, grid: 4, cases: 3, value: 10} as const;
 export const ATTEMPTS = 300;
 
+/** シードが同じなら同じ並びになる擬似乱数(mulberry32)。 */
 export class Random {
 	private state: number;
 
@@ -71,6 +72,7 @@ type ValueGenerator = {
 	sequence(name: string, length: number, start?: number): string[];
 };
 
+/** spec の範囲と条件に合う値を乱数で作る。この試行で条件を満たせなければ {@link Retry} を投げる。 */
 export function valueGenerator(spec: Spec, random: Random, caps: ReadonlyMap<string, number>, env: Env): ValueGenerator {
 	const lengths = new Map<string, number>();
 	/** 複数の並びで相異なる値の、使った分。 */

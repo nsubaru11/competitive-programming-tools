@@ -19,7 +19,7 @@ import type {
 	Notifier,
 	ScriptLoader,
 	StatementConverter,
-	Ticker
+	Ticker,
 } from "@application/ports/services";
 import type {SubmissionForm} from "@application/ports/submission-form";
 import type {ShortcutActions} from "@application/shortcuts/shortcut-actions";

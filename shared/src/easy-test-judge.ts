@@ -43,6 +43,7 @@ function withinAllowableError(x: string, y: string, allowableError: number): boo
 	return Math.abs(a2 - b2) <= Math.max(allowableError * SCALE, Math.abs(b2) * allowableError);
 }
 
+/** 実行できた結果を期待する出力と比べ、AC か WA にする。実行に失敗した結果は、その状態のまま返す。 */
 export function evaluateEasyTestOutput(
 	runResult: EasyTestRunResult,
 	expectedOutput: string,

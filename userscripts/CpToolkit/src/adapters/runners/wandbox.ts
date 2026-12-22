@@ -126,6 +126,7 @@ class WandboxRunner implements CodeRunner {
 	}
 }
 
+/** Wandbox の実行環境。コンパイラの一覧は、取得した後しばらく保存して使い回す。 */
 export class WandboxRunnerProvider implements RunnerProvider {
 	readonly deferred = "wandbox";
 	private readonly http: HttpClient;

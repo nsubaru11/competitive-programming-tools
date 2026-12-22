@@ -7,6 +7,7 @@ import {endpointForm} from "./endpoint";
 
 type Targets = {check?: (target: Endpoint, family: string) => Promise<string | undefined>; latest?: () => unknown; url?: string; host: string; enabled: boolean; judge: string | null; site?: string | null};
 
+/** 言語ごとの実行先の順番を変える画面。並べ替え、除外、URL の追加を、変えるたびに commit へ渡す。別のタブの変更と重なったら、渡さずに最新の順番へ戻す。 */
 export function createRunnerOrder(value: unknown, translate: Translate, commit: (value: string) => void, targets: Targets): HTMLElement {
 	let orders = readRunnerOrders(value) ?? {};
 	let baseline = {...orders};

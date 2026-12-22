@@ -142,6 +142,7 @@ async function postSubmitWithRetry(url: string, headers: Record<string, string>,
 	throw new Error("Unreachable submit retry state.");
 }
 
+/** AtCoder の提出ページから提出し、提出の ID と URL を返す。拒否されたら、次の言語の候補で送り直す。 */
 export async function submitToAtCoder(
 	task: Task,
 	sourceCode: string,

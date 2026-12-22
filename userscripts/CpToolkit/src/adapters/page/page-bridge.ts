@@ -18,6 +18,7 @@ function toElement(target: object): Element {
 	throw new TypeError("A page element is required.");
 }
 
+/** ページ側の jQuery、数式の描画、時計などを、unsafeWindow を通して使う。 */
 export class UnsafeWindowPageBridge implements PageBridge {
 	onChange(element: object, listener: () => void): void {
 		const jQuery = pageGlobals().jQuery;

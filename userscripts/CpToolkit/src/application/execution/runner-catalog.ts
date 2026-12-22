@@ -6,7 +6,7 @@ import {
 	judgeResult,
 	type RunOptions,
 	type RunResult,
-	type TestCase
+	type TestCase,
 } from "@domain/execution/result";
 import {aclSupport, type Builtin, type Endpoint, type RunnerTarget, targetKey} from "@domain/execution/runner-order";
 import {RunnerFailures} from "./runner-failures";

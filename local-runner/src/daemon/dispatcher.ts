@@ -102,6 +102,7 @@ export function queueDispatcherCompile(
 	});
 }
 
+/** 提出用のソースへの変換を、コンパイル用の常駐 JVM に頼む。validate が真なら、変換したソースの名前解決も確かめる。 */
 export function queueDispatcherTransform(
 	sourceCode: string,
 	librarySourceRoot: string,

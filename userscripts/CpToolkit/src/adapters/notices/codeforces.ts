@@ -82,6 +82,7 @@ function findRow(page: Document, verdict: string, note: string, used: ReadonlySe
 	return null;
 }
 
+/** Codeforces が画面の隅に出す判定の通知。通知に提出の番号が無いので、利用者の提出の一覧から同じ判定の提出を探す。 */
 export class CodeforcesNoticeSource implements SiteNoticeSource {
 	private readonly http: HttpClient;
 	private readonly retryDelays: readonly number[];

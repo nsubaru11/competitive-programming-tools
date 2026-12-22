@@ -30,6 +30,7 @@ function collectPending(contestId: string, now: number): PendingSubmission[] {
 	});
 }
 
+/** AtCoder の提出の結果。「自分の提出」のページでジャッジ中の提出を見つけ、サイトの状態取得用の JSON で結果を読む。 */
 export class AtCoderResultSource implements ResultSource {
 	readonly site = "atcoder";
 	readonly intervalMs = 1000;

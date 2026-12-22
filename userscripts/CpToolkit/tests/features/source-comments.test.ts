@@ -21,7 +21,7 @@ const target = {
 	editorElements: ["#editor"],
 	shortcut: "Ctrl+Shift+Enter",
 	submitButtons: ["#submit"],
-	problemTitle: "#main-container span.h2"
+	problemTitle: "#main-container span.h2",
 } as const;
 const judge = {id: "atcoder", name: "AtCoder", matches: [], routes: {}, navigationLists: [], variables: ["url", "task", "contest", "title", "date"], submission: target} as const;
 const taskUrl = "https://atcoder.jp/contests/abc1/tasks/abc1_a";

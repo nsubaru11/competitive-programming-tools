@@ -34,7 +34,7 @@ describe("submissionShortcuts", () => {
 			byTime: false,
 			byLength: true,
 			byCreated: false,
-			byMemory: true
+			byMemory: true,
 		}, {page: createFakePage()});
 		const links = [...document.querySelectorAll(".cp-title-control .btn-group a")];
 		expect(links.map(({textContent}) => textContent)).toEqual(["コード長", "メモリ"]);
@@ -44,7 +44,7 @@ describe("submissionShortcuts", () => {
 			byTime: false,
 			byLength: false,
 			byCreated: false,
-			byMemory: false
+			byMemory: false,
 		}, {page: createFakePage()});
 		expect(document.querySelector(".cp-title-control")).toBeNull();
 	});

@@ -86,6 +86,7 @@ export function vertexRange(spec: Spec, rule: GraphRule, env: Env): {first: numb
 	return {first, count: last - first + 1};
 }
 
+/** 辺の並びが、単純、連結、木の条件を満たすか確かめる。満たさなければ例外を投げる。 */
 export function checkGraph(spec: Spec, rule: GraphRule, u: readonly string[], v: readonly string[], env: Env): void {
 	const keys = u.map((a, i) => [a, v[i]!].sort().join("-"));
 	if (rule.simple && (new Set(keys).size !== keys.length || u.some((a, i) => a === v[i]))) fail("the graph is not simple");

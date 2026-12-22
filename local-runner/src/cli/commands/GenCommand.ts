@@ -71,6 +71,7 @@ function checkExisting(folder: string, file: string): number {
 	return 0;
 }
 
+/** 問題文を読み、ランダムな入力の作り方(gen.json)と入出力例を、解答のフォルダの中に書き出す。 */
 export class GenCommand implements Command {
 	readonly name = "gen";
 	readonly summary = "read the constraints of a problem to generate random inputs";

@@ -11,6 +11,7 @@ import {YukicoderSite, yukicoderSampleBlocks} from "./yukicoder";
 
 const CODEFORCES_MOBILE_HOST = /^m[1-3]\.codeforces\.com$/;
 
+/** 表示中のサイトの操作を作る。対応していないサイトでは null。 */
 export async function createJudgeSite(
 	judgeId: string | undefined,
 	bridge: PageBridge,

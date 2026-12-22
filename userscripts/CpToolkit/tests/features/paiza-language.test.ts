@@ -13,7 +13,7 @@ describe("paizaLanguage", () => {
 		void paizaLanguage.run({language: "Java"}, createFakeServices({
 			page,
 			judge: null,
-			editors: {locate: async () => null}
+			editors: {locate: async () => null},
 		}));
 		await wait();
 
@@ -31,7 +31,7 @@ describe("paizaLanguage", () => {
 		void paizaLanguage.run({language: " "}, createFakeServices({
 			page: createFakePage({triggerChange}),
 			judge: null,
-			editors: {locate}
+			editors: {locate},
 		}));
 		await wait();
 

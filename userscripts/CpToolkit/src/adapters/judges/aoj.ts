@@ -66,6 +66,7 @@ export function aojSubmitButton(): HTMLElement | null {
 	return buttons.find(button => button.textContent?.trim() === "Submit") ?? null;
 }
 
+/** AOJ の問題ページ。ページを読み込み直さずに問題を移る。 */
 export class AojSite extends SinglePageSite {
 	readonly id = "aoj";
 	protected readonly languageOption = ".el-select-dropdown__item";

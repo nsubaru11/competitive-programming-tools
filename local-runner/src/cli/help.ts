@@ -60,6 +60,7 @@ function visible(commands: readonly Command[]): Command[] {
 	return commands.filter(command => command.usage.length > 0);
 }
 
+/** コマンドの一覧と、共通のオプションのヘルプ。内部用のコマンドは載せない。 */
 export function globalHelp(commands: readonly Command[]): string {
 	return [
 		"Run, test and submit competitive programming solutions.",

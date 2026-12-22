@@ -42,7 +42,7 @@ describe("applySubmissionHeader", () => {
 		writeUserSettings(settingsFile, {
 			headers: {
 				java: writeHeader("java.txt", "// java"),
-				cpp: writeHeader("cpp.txt", "// cpp")
+				cpp: writeHeader("cpp.txt", "// cpp"),
 			}
 		});
 		expect(applySubmissionHeader(success, true, ["cpp"]).sourceCode).toBe(`// cpp\n\n${SOURCE}`);
@@ -54,7 +54,7 @@ describe("applySubmissionHeader", () => {
 		writeUserSettings(settingsFile, {
 			headers: {
 				python3: writeHeader("python.txt", "# python"),
-				pypy: writeHeader("pypy.txt", "# pypy")
+				pypy: writeHeader("pypy.txt", "# pypy"),
 			}
 		});
 		expect(applySubmissionHeader(success, true, ["pypy", "python3"]).sourceCode).toBe(`# pypy\n\n${SOURCE}`);

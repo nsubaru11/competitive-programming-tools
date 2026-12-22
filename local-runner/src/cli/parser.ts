@@ -21,6 +21,7 @@ function decodeHtmlEntities(text: string) {
 		.replace(/&([a-zA-Z]+);/g, (_, n) => named[n] ?? `&${n};`);
 }
 
+/** 問題ページの HTML から、入出力例を番号の順に取り出す。例が無いときと、入力と出力の組がそろわないときは例外を投げる。 */
 export function extractSamples(taskHtml: string): SamplePair[] {
 	const inputs: IndexedBlock[] = [];
 	const outputs: IndexedBlock[] = [];
@@ -206,6 +207,7 @@ export function chooseSubmitLanguageIds(
 	return [option.value];
 }
 
+/** 提出ページの HTML から、フォームの送信先と、ブラウザが一緒に送る入力欄の値を取り出す。 */
 export function extractSubmitForm(submitPageHtml: string, task: Task): SubmitForm {
 	const formMatch = submitPageHtml.match(/<form[^>]*class=["'][^"']*form-code-submit[^"']*["'][^>]*>[\s\S]*?<\/form>/i)
 		|| submitPageHtml.match(/<form[^>]*id=["']submit-form["'][^>]*>[\s\S]*?<\/form>/i)

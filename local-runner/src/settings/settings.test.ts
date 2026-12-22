@@ -217,7 +217,7 @@ describe("describeSettings", () => {
 		expect(rows.find(({name}) => name === "server.backend")).toEqual({
 			name: "server.backend",
 			value: '"wsl"',
-			changed: false
+			changed: false,
 		});
 		expect(rows.find(({name}) => name === "headers.java")?.changed).toBe(true);
 		expect(rows.find(({name}) => name === "server.extraOrigins")?.value).toBe("[]");

@@ -22,6 +22,7 @@ type ApiSubmission = {
 	readonly submissionDate: number;
 };
 
+/** AOJ の提出の結果。提出のボタンを押した時刻と問題から、利用者の最近の提出の記録を探す。 */
 export class AojResultSource implements ResultSource {
 	readonly site = "aoj";
 	readonly intervalMs = 2000;

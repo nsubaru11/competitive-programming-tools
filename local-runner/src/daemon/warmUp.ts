@@ -27,6 +27,7 @@ async function buildWarmUpSourceCode() {
 	return sourceCode;
 }
 
+/** 変換、コンパイル、実行を一通り行い、最初の実行が遅くならないようにする。2回目からは何もしない。 */
 export async function warmUpDispatcher(librarySourceRoot: string): Promise<void> {
 	if (hasDispatcherWarmedUp) {
 		return;

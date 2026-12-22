@@ -23,6 +23,7 @@ const project = /* language=XML format=false */ `<Project Sdk="Microsoft.NET.Sdk
 
 export const dotnetProjectVersion = crypto.createHash("sha256").update(project).digest("hex");
 
+/** C# のコンパイルに使うプロジェクトを、コマンドごとに1回だけ用意して使い回す。 */
 export class DotnetProjects {
 	private readonly ready = new Map<string, Promise<string>>();
 

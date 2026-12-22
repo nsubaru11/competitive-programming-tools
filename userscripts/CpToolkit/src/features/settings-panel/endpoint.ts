@@ -16,6 +16,7 @@ export function parseEndpoint(raw: string): Endpoint | undefined {
 	return {api, compiler, url: url.origin + url.pathname.slice(0, match.index)};
 }
 
+/** 実行先の URL を入力する欄。add は、登録済みの URL なら false を返す。 */
 export function endpointForm(t: Translate, add: (endpoint: Endpoint) => boolean, editing = false): HTMLElement {
 	const url = h("input", {type: "text", ariaLabel: "URL", placeholder: "http://localhost:8081", autocomplete: "off"});
 	const error = h("small", {role: "alert"});

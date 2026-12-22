@@ -22,6 +22,7 @@ import {features} from "./registry";
 // 開発版が読み込む本体の URL と時刻をビルド時に埋め込む。
 declare const CP_TOOLKIT_DEVELOPMENT_BUILD: DevelopmentBuild | null;
 
+/** 起動の手順。設定を読んで今のページに合う機能を始め、設定画面の入口と更新の確認を用意する。 */
 export function bootstrap(): void {
 	const host = new GmScriptHost();
 	// 移行前のスクリプトは、この印を見て二重に動かないようにする

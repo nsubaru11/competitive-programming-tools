@@ -55,6 +55,7 @@ function createOptionsSection(params: FeatureRowParams): HTMLElement | null {
 	return section;
 }
 
+/** 機能の詳細設定の入力欄。変えた値はすぐに保存し、ほかの項目の値で決まる欄を出し入れする。 */
 export function createFields(
 	{feature, settings, translate, shortcutDialog}: FeatureRowParams,
 	definitions: readonly [string, Feature["options"][string]][],
@@ -88,6 +89,7 @@ export function createFields(
 	return h("div", {className: "feature-fields"}, ...fields);
 }
 
+/** 機能の一覧の1行。ON/OFF の切り替え、説明、状態、詳細設定を並べる。 */
 export function createFeatureRow(params: FeatureRowParams): FeatureRow {
 	const {feature, settings, runtime, translate, showStatus} = params;
 	const title = translate(feature.title);

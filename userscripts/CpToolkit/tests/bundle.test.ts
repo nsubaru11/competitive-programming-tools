@@ -130,7 +130,7 @@ describe("配布物", () => {
 		run(createGmApi({
 			settings: {
 				version: 1,
-				features: {"wide-layout": {enabled: false, options: {width: "50%"}}}
+				features: {"wide-layout": {enabled: false, options: {width: "50%"}}},
 			}
 		}));
 		await nextTask();

@@ -45,6 +45,7 @@ function withoutNotes(source: string): string {
 	return /<|>|=|\\in/.test(stripped) ? stripped : math;
 }
 
+/** 制約の数式1つを読み、値の範囲や条件として spec に書き込む。対応していない形なら false を返す。 */
 export function applyChain(source: string, spec: Spec, names: ReadonlySet<string>): boolean {
 	const math = withoutNotes(source);
 	if (distinctPairs(math, spec)) return true;

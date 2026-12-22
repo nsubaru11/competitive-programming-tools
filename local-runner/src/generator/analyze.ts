@@ -58,6 +58,10 @@ function readClause(clause: string, spec: Spec, names: ReadonlySet<string>, inli
 	return false;
 }
 
+/**
+ * 問題文から、入力の形式、値の範囲、条件を読み取る。
+ * 読み取れなかった条件と、サンプルに合わなかったことは unreflected に残し、利用者が gen.json を直せるようにする。
+ */
 export function analyze(site: Site, problem: ProblemText): Spec {
 	let spec = emptySpec();
 	let names = new Set<string>();

@@ -12,7 +12,7 @@ function success(sourceCode: string): LocalRunnerPrepareResponse {
 		programId: `id-${sourceCode}`,
 		diagnostics: "",
 		inlinedClasses: [],
-		diagnosticItems: []
+		diagnosticItems: [],
 	};
 }
 

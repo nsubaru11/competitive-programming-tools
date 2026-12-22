@@ -55,6 +55,10 @@ const failureOf = ({reference, actual}: Outcome) => actual === undefined ? refer
 
 const indent = (text: string) => text.replace(/\n$/, "").split("\n").slice(0, 30).map(line => `  ${line}`).join("\n");
 
+/**
+ * ランダムな入力を作り、2つの解答の出力を比べる。すべて一致すれば 0 を返す。
+ * 出力の違う入力か、実行に失敗する入力が見つかったら、できるだけ小さくして fail.in に保存し、5 を返す。
+ */
 export async function runRandomCheck(options: RandomCheckOptions): Promise<number> {
 	const folder = problemFolder(options.actualSourceFile);
 	const generator = await generatorOf(options.gen ?? path.join(folder, SPEC_FILE));

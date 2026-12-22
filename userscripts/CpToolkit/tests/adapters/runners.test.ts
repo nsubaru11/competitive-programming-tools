@@ -31,7 +31,7 @@ describe("PaizaRunnerProvider の確認", () => {
 			}
 			return {
 				status: 200,
-				text: '{"exit_code": 0, "time": "0", "memory": "0", "stdout": "1", "result": "success"}'
+				text: '{"exit_code": 0, "time": "0", "memory": "0", "stdout": "1", "result": "success"}',
 			};
 		});
 		const [runner] = await new PaizaRunnerProvider(http).runnersFor(java);
@@ -124,7 +124,7 @@ describe("AtCoder のコードテスト", () => {
 		expect(await (await runner(http)).run("code", "input", {})).toMatchObject({
 			status: "OK",
 			output: "ok",
-			execTime: 12
+			execTime: 12,
 		});
 		expect(submits).toBe(2);
 		expect(statuses).toHaveLength(0);
@@ -180,7 +180,7 @@ describe("実行環境", () => {
 					build_stderr: "error",
 					time: "0",
 					memory: "0",
-				})
+				}),
 			};
 		});
 		const [runner] = await new PaizaRunnerProvider(http).runnersFor({id: "r", label: "Rust", family: "rust"});

@@ -40,7 +40,7 @@ export function toRunResponse(outcome: ProcessOutcome): LocalRunnerRunResponse {
 			status: "timeLimitExceeded",
 			exitCode: 124,
 			stderr: `Execution timed out after ${timeoutMs}ms.\n${outcome.stderr}`.trim(),
-			time: timeoutMs
+			time: timeoutMs,
 		};
 	}
 	if (outcome.signal !== null) {
