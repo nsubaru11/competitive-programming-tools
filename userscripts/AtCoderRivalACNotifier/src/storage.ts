@@ -1,3 +1,5 @@
+import {type Stage, STAGES} from "./rivals";
+
 /** 場面ごとの切り替え。live はコンテスト中、virtual はバーチャル参加中。 */
 export type Scenes = {
 	readonly live: boolean;
@@ -15,6 +17,8 @@ export type Settings = {
 	readonly peerRating: number | null;
 	/** 仮想の相手のもとにする参加者の、レートの差の上限。 */
 	readonly peerGap: number;
+	/** 通知しない段階。 */
+	readonly mutedStages: readonly Stage[];
 	/** 通知しない人。お気に入りに足した人にはすぐ通知するよう、OFF にした人だけを持つ。 */
 	readonly muted: readonly string[];
 };
@@ -44,12 +48,14 @@ export function parseRating(text: string): number | null | undefined {
 /** 設定を読む。無い項目と、形が違う項目は既定値にする。 */
 export function loadSettings(): Settings {
 	const stored = GM_getValue<Partial<Record<keyof Settings, unknown>>>(SETTINGS_KEY, {});
+	const {mutedStages} = stored;
 	return {
 		favorites: toScenes(stored.favorites),
 		peer: toScenes(stored.peer),
 		desktop: stored.desktop !== false,
 		peerRating: isRating(stored.peerRating) ? stored.peerRating : null,
 		peerGap: isRating(stored.peerGap) ? stored.peerGap : DEFAULT_PEER_GAP,
+		mutedStages: STAGES.filter(stage => Array.isArray(mutedStages) && mutedStages.includes(stage)),
 		muted: Array.isArray(stored.muted) ? stored.muted.filter(name => typeof name === "string") : [],
 	};
 }

@@ -1,4 +1,7 @@
-import {formatElapsed, formatPenalty, peerNameOf, type Solve, solverOf, type TaskSolves} from "./rivals";
+import {type LeveledContest, taskLevelOf} from "@cp-tools/shared/task-level";
+import {formatElapsed, formatPenalty, peerNameOf, type Solve, solverOf, type Stage, STAGE_NAMES, stageOf, type TaskSolves} from "./rivals";
+import {tasksUrlOf} from "./site";
+import type {Task} from "./standings";
 import css from "./ui.css" with {type: "text"};
 import type {PeerProgress} from "./watcher";
 
@@ -35,6 +38,8 @@ export type SettingsDialogContent = {
 		readonly scenes: readonly Toggle[];
 		/** 仮想の相手のレートと、その幅。 */
 		readonly rating: readonly NumberField[];
+		/** 通知する段階。 */
+		readonly stages: readonly Toggle[];
 	};
 	readonly desktop: Toggle;
 };
@@ -96,23 +101,58 @@ function showToast(...entries: readonly HTMLElement[]): void {
 	getToastList().append(toast);
 }
 
+/** 問題の記号。難しさの見当が付くように色を付け、押すと問題を開く。 */
+function createBadge(contestId: string, {id, label, name}: Task): HTMLElement {
+	const badge = h("a", {className: "badge", href: `${tasksUrlOf(contestId)}/${id}`, target: "_blank", rel: "noopener", title: name, textContent: label});
+	const kind = /^(abc|arc|agc|awc)\d/.exec(contestId)?.[1]?.toUpperCase() as LeveledContest | undefined;
+	// ABC の8問目は、Ex と書かれている回がある
+	const letter = label === "Ex" ? "H" : label;
+	if (kind) badge.dataset.level = taskLevelOf(kind, letter);
+	// 難しさの目安が無いコンテストは、後ろの問題ほど濃い青にする
+	else badge.style.setProperty("--rn-depth", String(Math.max(0, Math.min(letter.charCodeAt(0) - "A".charCodeAt(0), 7))));
+	return badge;
+}
+
+/** 段階の区切りの線と、段階ごとの色を付けた棒。 */
+function createBar(): {readonly bar: HTMLElement; readonly setProgress: (ratio: number, stage: Stage | 0) => void} {
+	const fill = h("div", {className: "bar-fill"});
+	return {
+		bar: h("div", {className: "bar"}, fill),
+		setProgress(ratio, stage) {
+			fill.style.width = `${ratio * 100}%`;
+			fill.dataset.stage = String(stage);
+		},
+	};
+}
+
 /** 時刻と、赤いペナルティ。 */
 function createResult({elapsedMs, penalty}: Solve): HTMLElement {
 	return h("span", {className: "result"}, formatElapsed(elapsedMs), h("span", {className: "penalty", textContent: formatPenalty(penalty)}));
 }
 
-/** 相手の AC を知らせる。左に問題の記号を大きく出し、押すと問題を開く。 */
-export function showSolves(groups: readonly TaskSolves[], hrefOf: (taskId: string) => string): void {
-	showToast(...groups.map(({task, solves}) => {
-		const badge = h("a", {className: "badge", href: hrefOf(task.id), target: "_blank", rel: "noopener", title: task.name, textContent: task.label});
-		// 1人の AC と見分けられるように、レートの近い人たちだけなら点線で囲む
-		badge.classList.toggle("dashed", solves.every(({count}) => count !== undefined));
-		const [first] = solves;
-		const lines = groups.length === 1 && solves.length === 1 && first
-			? [h("div", {className: "toast-title", textContent: solverOf(first)}), h("div", {className: "toast-detail"}, createResult(first))]
-			: solves.map(solve => h("div", {}, `${solverOf(solve)} `, createResult(solve)));
-		return h("div", {className: "entry"}, badge, h("div", {}, ...lines));
-	}));
+/** 1件だけの通知の中身。レートの近い人たちなら、届いた段階を棒でも示す。 */
+function createSingle(solve: Solve): HTMLElement {
+	const {user, stage} = solve;
+	const body = h("div", {className: "single"}, h("div", {}, h("div", {className: "toast-title", textContent: user})), createResult(solve));
+	if (stage) {
+		const {bar, setProgress} = createBar();
+		setProgress(stage / 4, stage);
+		body.firstElementChild?.append(h("div", {className: "stage"}, bar, `${STAGE_NAMES[stage]}がAC`));
+	}
+	return body;
+}
+
+/** 相手の AC を知らせる。左に問題の記号、右に時刻を出す。 */
+export function showSolves(contestId: string, groups: readonly TaskSolves[]): void {
+	const isSingle = groups.length === 1 && groups[0]?.solves.length === 1;
+	showToast(...groups.map(({task, solves}) => h(
+		"div",
+		{className: "entry"},
+		createBadge(contestId, task),
+		h("div", {}, ...solves.map(solve => (
+			isSingle ? createSingle(solve) : h("div", {className: "line"}, h("span", {textContent: solverOf(solve)}), createResult(solve))
+		))),
+	)));
 }
 
 /** AC 以外のことを知らせる。 */
@@ -130,23 +170,21 @@ type Meter = {
 	readonly host: HTMLElement;
 	readonly frame: HTMLElement;
 	readonly label: HTMLElement;
-	readonly bar: HTMLElement;
-	readonly fill: HTMLElement;
 	readonly count: HTMLElement;
-};
+} & ReturnType<typeof createBar>;
 
 let meter: Meter | null = null;
 
 /** 問題名の長さやブラウザの幅に左右されないよう、問題名の上に専用の行を作る。 */
 function createMeter(heading: Element): Meter {
 	const label = h("span");
-	const fill = h("div", {className: "meter-fill"});
-	const bar = h("div", {className: "meter-bar", role: "meter", ariaValueMin: "0"}, fill);
+	const {bar, setProgress} = createBar();
+	Object.assign(bar, {role: "meter", ariaValueMin: "0"});
 	const count = h("span", {className: "meter-count"});
 	const frame = h("div", {className: "meter"}, label, bar, count);
 	const host = createHost(frame);
 	heading.parentElement?.prepend(host);
-	return {host, frame, label, bar, fill, count};
+	return {host, frame, label, bar, setProgress, count};
 }
 
 /** 問題名の上に、レートの近い人のうち何人が AC したかをメーターで出す。null なら片付ける。 */
@@ -161,7 +199,7 @@ export function showMeter(progress: PeerProgress | null): void {
 	const {rating, gap, counted} = progress;
 	const {size, solved} = counted ?? {size: 1, solved: 0};
 	const name = peerNameOf(progress);
-	meter.frame.title = `コンテスト前のレートが ${rating} ± ${gap} の人のうち、AC した人数です。中央の線は半数の位置です。`;
+	meter.frame.title = `コンテスト前のレートが ${rating} ± ${gap} の人のうち、AC した人数です。線は 1/4、半数、3/4 の位置です。`;
 	meter.label.textContent = name;
 	Object.assign(meter.bar, {
 		ariaLabel: `${name}で AC した人数`,
@@ -169,7 +207,7 @@ export function showMeter(progress: PeerProgress | null): void {
 		ariaValueNow: String(solved),
 		ariaValueText: counted ? `${size}人中${solved}人` : "集計中",
 	});
-	meter.fill.style.width = `${(solved / size) * 100}%`;
+	meter.setProgress(solved / size, stageOf(solved, size));
 	meter.count.textContent = counted ? `${solved}/${size}人` : "集計中";
 }
 
@@ -179,8 +217,8 @@ function createToggle({label, checked, onChange}: Toggle): HTMLElement {
 	return h("label", {}, input, label);
 }
 
-function createScenes(scenes: readonly Toggle[]): HTMLElement {
-	return h("div", {className: "row"}, ...scenes.map(createToggle));
+function createToggles(toggles: readonly Toggle[]): HTMLElement {
+	return h("div", {className: "row"}, ...toggles.map(createToggle));
 }
 
 function createPeople(people: readonly Toggle[]): HTMLElement[] {
@@ -225,12 +263,14 @@ export function openSettingsDialog({favorites, peer, desktop}: SettingsDialogCon
 		{},
 		h("header", {}, h("h2", {id: TITLE_ID, textContent: "AtCoder Rival AC Notifier の設定"}), close),
 		h("h3", {textContent: "お気に入りの人"}),
-		createScenes(favorites.scenes),
+		createToggles(favorites.scenes),
 		...createPeople(favorites.people),
 		h("h3", {textContent: "レートの近い人"}),
-		createScenes(peer.scenes),
-		h("p", {textContent: "コンテスト前のレートがこの範囲の人の、半数が AC した時刻に通知します。問題のページには、AC した人数をメーターで出します。レートが空欄なら自分のレートを使います。"}),
+		createToggles(peer.scenes),
+		h("p", {textContent: "コンテスト前のレートがこの範囲の人のうち、何人が AC したかをメーターと通知で知らせます。レートが空欄なら自分のレートを使います。"}),
 		...createNumberFields(peer.rating),
+		h("p", {textContent: "通知する段階"}),
+		createToggles(peer.stages),
 		h("h3", {textContent: "デスクトップ通知"}),
 		createToggle(desktop),
 	);

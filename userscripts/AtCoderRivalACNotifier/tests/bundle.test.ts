@@ -232,6 +232,9 @@ describe("配布物", () => {
 			"alice",
 			"コンテスト中",
 			"バーチャル参加中",
+			"1/4",
+			"半数",
+			"3/4",
 			"コンテストのページを操作していないときに出す",
 		]);
 		const turnOff = (index: number): void => {
@@ -242,8 +245,9 @@ describe("配布物", () => {
 		turnOff(1);
 		turnOff(2);
 		turnOff(3);
+		turnOff(5);
 		expect(stored).toMatchObject({
-			settings: {favorites: {live: true, virtual: false}, peer: {live: false, virtual: true}, desktop: true, muted: ["alice"]},
+			settings: {favorites: {live: true, virtual: false}, peer: {live: false, virtual: true}, desktop: true, mutedStages: [1], muted: ["alice"]},
 		});
 
 		const [rating, gap] = document.body.lastElementChild!.shadowRoot!.querySelectorAll<HTMLInputElement>("input[type=text]");

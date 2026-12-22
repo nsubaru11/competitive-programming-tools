@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, test} from "bun:test";
 import {changeSettings, loadSettings, parseRating, Records} from "../src/storage";
 
-const DEFAULTS = {favorites: {live: true, virtual: true}, peer: {live: true, virtual: true}, desktop: true, peerRating: null, peerGap: 100, muted: []};
+const DEFAULTS = {favorites: {live: true, virtual: true}, peer: {live: true, virtual: true}, desktop: true, peerRating: null, peerGap: 100, mutedStages: [], muted: []};
 const stored = new Map<string, unknown>();
 
 Object.assign(globalThis, {
@@ -14,14 +14,14 @@ beforeEach(() => stored.clear());
 describe("設定", () => {
 	test("保存値が無いときと形が違うときは、既定値にする", () => {
 		expect(loadSettings()).toEqual(DEFAULTS);
-		stored.set("settings", {favorites: "no", peer: {live: 0}, peerRating: -5, peerGap: 0, muted: "alice"});
+		stored.set("settings", {favorites: "no", peer: {live: 0}, peerRating: -5, peerGap: 0, mutedStages: [4, "1"], muted: "alice"});
 		expect(loadSettings()).toEqual(DEFAULTS);
 	});
 
 	test("一部だけを変え、ほかの値は残す", () => {
 		changeSettings(() => ({peer: {live: false, virtual: true}, peerRating: 1200, peerGap: 50}));
-		changeSettings(({muted}) => ({muted: [...muted, "alice"]}));
-		expect(loadSettings()).toEqual({...DEFAULTS, peer: {live: false, virtual: true}, peerRating: 1200, peerGap: 50, muted: ["alice"]});
+		changeSettings(({muted}) => ({muted: [...muted, "alice"], mutedStages: [1]}));
+		expect(loadSettings()).toEqual({...DEFAULTS, peer: {live: false, virtual: true}, peerRating: 1200, peerGap: 50, mutedStages: [1], muted: ["alice"]});
 	});
 });
 

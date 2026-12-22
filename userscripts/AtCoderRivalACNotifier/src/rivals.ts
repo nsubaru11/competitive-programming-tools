@@ -1,12 +1,17 @@
 import type {Participant, PeerRange, Task, TaskResult} from "./standings";
 
+/** レートの近い人たちのうち AC した人の割合の段階。4分の1ごとに分ける。 */
+export const STAGES = [1, 2, 3] as const;
+export type Stage = typeof STAGES[number];
+export const STAGE_NAMES: Readonly<Record<Stage, string>> = {1: "1/4", 2: "半数", 3: "3/4"};
+
 /** 相手が1つの問題を AC したこと。 */
 export type Solve = TaskResult & {
 	/** 相手の名前。レートの近い人たちでは「レート1200±100」。 */
 	readonly user: string;
 	readonly task: Task;
-	/** レートの近い人たちのうち、AC した人数。1人の AC なら無い。 */
-	readonly count?: number;
+	/** レートの近い人たちが届いた段階。1人の AC なら無い。 */
+	readonly stage?: Stage;
 };
 
 /** レートの近い参加者の集まり。1人ずつの結果ではなく、人数と時刻だけを持つ。 */
@@ -33,14 +38,28 @@ export function peerNameOf({rating, gap}: PeerRange): string {
 	return `レート${rating}±${gap}`;
 }
 
-/** レートの近い人たちの半数が AC した時刻を、1回の AC とする。AC した人が半数に満たない問題は含めない。 */
+/** 段階に届く人数。 */
+function countFor(stage: Stage, size: number): number {
+	return Math.ceil(size * stage / 4);
+}
+
+/** AC した人数から、いまの段階を決める。1/4 に届いていなければ 0。 */
+export function stageOf(solved: number, size: number): Stage | 0 {
+	return STAGES.findLast(stage => solved >= countFor(stage, size)) ?? 0;
+}
+
+/** レートの近い人たちが段階に届いた時刻を、1回の AC とする。届いていない段階は含めない。 */
 export function peerSolves(range: PeerRange, {size, times}: PeerGroup, tasks: readonly Task[]): readonly Solve[] {
-	const count = Math.ceil(size / 2);
-	return tasks.flatMap(task => {
-		const elapsedMs = times[task.id]?.[count - 1];
+	return tasks.flatMap(task => STAGES.flatMap(stage => {
+		const elapsedMs = times[task.id]?.[countFor(stage, size) - 1];
 		// 名前は日本語を含むので、AtCoder のユーザー名とは重ならない
-		return elapsedMs === undefined ? [] : [{user: peerNameOf(range), task, elapsedMs, penalty: 0, count}];
-	});
+		return elapsedMs === undefined ? [] : [{user: peerNameOf(range), task, elapsedMs, penalty: 0, stage}];
+	}));
+}
+
+/** 1つの問題で複数の段階に届いていたら、上の段階だけを残す。 */
+export function latestStages(solves: readonly Solve[]): readonly Solve[] {
+	return solves.filter(({task, stage}) => !stage || !solves.some(other => other.task.id === task.id && (other.stage ?? 0) > stage));
 }
 
 /** 経過時間までに AC した人数。 */
@@ -67,9 +86,9 @@ export function solvesUntil(elapsedMs: number, solves: readonly Solve[]): readon
 	return solves.filter(solve => solve.elapsedMs <= elapsedMs).sort((a, b) => a.elapsedMs - b.elapsedMs);
 }
 
-/** 通知済みかを記憶するためのキー。人数は、登録の取り消しで変わることがあるので含めない。 */
-export function solveKey({user, task}: Solve): string {
-	return `${user}/${task.id}`;
+/** 通知済みかを記憶するためのキー。 */
+export function solveKey({user, task, stage}: Solve): string {
+	return stage ? `${user}/${task.id}/${stage}` : `${user}/${task.id}`;
 }
 
 /** 1つの問題の AC。画面内の通知は、これを1つ以上並べる。 */
@@ -102,8 +121,8 @@ export function formatPenalty(penalty: number): string {
 }
 
 /** 通知に出す相手の名前。 */
-export function solverOf({user, count}: Solve): string {
-	return count === undefined ? user : `${user}の${count}人がAC`;
+export function solverOf({user, stage}: Solve): string {
+	return stage ? `${user}の${STAGE_NAMES[stage]}がAC` : user;
 }
 
 /** 画面内の通知。少なければ1件ずつ、多ければ1つにまとめて問題ごとに並べる。 */

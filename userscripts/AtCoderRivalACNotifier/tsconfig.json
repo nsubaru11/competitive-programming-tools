@@ -1,6 +1,12 @@
 {
 	"extends": "../../tsconfig.base.json",
 	"compilerOptions": {
+		"composite": true,
+		"noEmit": false,
+		"emitDeclarationOnly": true,
+		"rootDir": ".",
+		"outDir": ".tsbuild",
+		"tsBuildInfoFile": ".tsbuild/tsconfig.tsbuildinfo",
 		"target": "ES2024",
 		"lib": [
 			"ES2024",
@@ -22,5 +28,10 @@
 	"include": [
 		"src/**/*.ts",
 		"tests/**/*.ts"
+	],
+	"references": [
+		{
+			"path": "../../shared"
+		}
 	]
 }

@@ -71,6 +71,8 @@ bun run --cwd userscripts dev
 
 CP Toolkit は `@cp-tools/shared` の Local Runner API、ジャッジ、提出一覧のクエリ、Java の変換を使います。Local Runner の CLI と共通なのは、Local Runner API の型と、AtCoder の URL の生成などの補助関数です。
 
+AtCoder Rival AC Notifier は、問題の色の決め方（`@cp-tools/shared/task-level`）だけを使います。
+
 ## 更新を終了したスクリプト
 
 次の8本は CP Toolkit へ統合しました。今後は更新しません。最終版は [Release](https://github.com/nsubaru11/competitive-programming-tools/releases/tag/legacy-userscripts-final) から入手できます。利用者向けの手順は [旧スクリプトからの移行](./CpToolkit/README.md#7-旧スクリプトからの移行) にあります。

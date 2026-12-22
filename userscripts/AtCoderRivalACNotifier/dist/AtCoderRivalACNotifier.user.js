@@ -24,6 +24,8 @@
 // @formatter:off
 (() => {
 	// AtCoderRivalACNotifier/src/rivals.ts
+	var STAGES = [1, 2, 3];
+	var STAGE_NAMES = {1: "1/4", 2: "半数", 3: "3/4"};
 	var MIN_PEERS = 10;
 
 	function createPeerGroup(peers, tasks) {
@@ -40,12 +42,28 @@
 		return `レート${rating}±${gap}`;
 	}
 
+	function countFor(stage, size) {
+		return Math.ceil((size * stage) / 4);
+	}
+
+	function stageOf(solved, size) {
+		return STAGES.findLast((stage) => solved >= countFor(stage, size)) ?? 0;
+	}
+
 	function peerSolves(range, {size, times}, tasks) {
-		const count = Math.ceil(size / 2);
-		return tasks.flatMap((task) => {
-			const elapsedMs = times[task.id]?.[count - 1];
-			return elapsedMs === undefined ? [] : [{user: peerNameOf(range), task, elapsedMs, penalty: 0, count}];
-		});
+		return tasks.flatMap((task) =>
+			STAGES.flatMap((stage) => {
+				const elapsedMs = times[task.id]?.[countFor(stage, size) - 1];
+				return elapsedMs === undefined ? [] : [{user: peerNameOf(range), task, elapsedMs, penalty: 0, stage}];
+			}),
+		);
+	}
+
+	function latestStages(solves) {
+		return solves.filter(
+			({task, stage}) =>
+				!stage || !solves.some((other) => other.task.id === task.id && (other.stage ?? 0) > stage),
+		);
 	}
 
 	function countSolved({times}, taskId, elapsedMs) {
@@ -71,8 +89,8 @@
 		return solves.filter((solve) => solve.elapsedMs <= elapsedMs).sort((a, b) => a.elapsedMs - b.elapsedMs);
 	}
 
-	function solveKey({user, task}) {
-		return `${user}/${task.id}`;
+	function solveKey({user, task, stage}) {
+		return stage ? `${user}/${task.id}/${stage}` : `${user}/${task.id}`;
 	}
 
 	var MAX_SEPARATE = 3;
@@ -87,8 +105,8 @@
 		return penalty > 0 ? `(${penalty})` : "";
 	}
 
-	function solverOf({user, count}) {
-		return count === undefined ? user : `${user}の${count}人がAC`;
+	function solverOf({user, stage}) {
+		return stage ? `${user}の${STAGE_NAMES[stage]}がAC` : user;
 	}
 
 	function pageMessages(solves) {
@@ -135,12 +153,14 @@
 
 	function loadSettings() {
 		const stored = GM_getValue(SETTINGS_KEY, {});
+		const {mutedStages} = stored;
 		return {
 			favorites: toScenes(stored.favorites),
 			peer: toScenes(stored.peer),
 			desktop: stored.desktop !== false,
 			peerRating: isRating(stored.peerRating) ? stored.peerRating : null,
 			peerGap: isRating(stored.peerGap) ? stored.peerGap : DEFAULT_PEER_GAP,
+			mutedStages: STAGES.filter((stage) => Array.isArray(mutedStages) && mutedStages.includes(stage)),
 			muted: Array.isArray(stored.muted) ? stored.muted.filter((name) => typeof name === "string") : [],
 		};
 	}
@@ -212,6 +232,10 @@
 	function contestIdOf(pathname) {
 		const id = /^\/contests\/([^/?#]+)/.exec(pathname)?.[1];
 		return id === undefined || id === "archive" ? null : id;
+	}
+
+	function tasksUrlOf(contestId) {
+		return `https://atcoder.jp/contests/${contestId}/tasks`;
 	}
 
 	function taskIdOf(pathname) {
@@ -376,6 +400,28 @@
 		}
 	}
 
+	// ../shared/src/task-level.ts
+	var LEVELS = [
+		"black",
+		"gray",
+		"brown",
+		"green",
+		"cyan",
+		"blue",
+		"yellow",
+		"orange",
+		"red",
+		"bronze",
+		"silver",
+		"gold",
+	];
+	var FIRST = {ABC: "black", ARC: "green", AGC: "yellow", AWC: "black"};
+
+	function taskLevelOf(kind, letter) {
+		const index = LEVELS.indexOf(FIRST[kind]) + letter.charCodeAt(0) - 65;
+		return LEVELS[Math.min(index, LEVELS.length - 1)];
+	}
+
 	// AtCoderRivalACNotifier/src/ui.css
 	var ui_default = `:host {
 	color-scheme: light dark;
@@ -384,7 +430,6 @@
 	--rn-text-muted: #59636e;
 	--rn-border: #d0d7de;
 	--rn-accent: #0969da;
-	--rn-success: #1a7f37;
 	--rn-danger: #cf222e;
 	font: 14px/1.5 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
 	color: var(--rn-text);
@@ -397,7 +442,6 @@
 		--rn-text-muted: #9198a1;
 		--rn-border: #3d444d;
 		--rn-accent: #4493f8;
-		--rn-success: #3fb950;
 		--rn-danger: #f85149;
 	}
 }
@@ -432,7 +476,7 @@ a {
 .toast {
 	position: relative;
 	width: min(360px, calc(100vw - 40px));
-	padding: 12px 36px 12px 12px;
+	padding: 10px 14px 10px 12px;
 	border: 1px solid var(--rn-border);
 	border-radius: 8px;
 	background: var(--rn-surface);
@@ -441,17 +485,24 @@ a {
 	overflow-wrap: anywhere;
 }
 
+/* 時刻と重ならないように角の外に置き、使うときだけ出す。通知のどこを押しても閉じるので、無くても困らない */
 .close {
 	position: absolute;
-	top: 4px;
-	right: 4px;
-	width: 24px;
-	height: 24px;
+	top: -9px;
+	right: -9px;
+	width: 22px;
+	height: 22px;
 	padding: 0;
-	border: 0;
+	border-radius: 50%;
+	background: var(--rn-surface);
 	color: var(--rn-text-muted);
-	font-size: 16px;
+	font-size: 14px;
 	line-height: 1;
+	opacity: 0;
+}
+
+.toast:hover .close, .close:focus-visible {
+	opacity: 1;
 }
 
 .entries {
@@ -465,28 +516,70 @@ a {
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	font-size: 13px;
 }
 
+.entry > :last-child, .single > :first-child {
+	flex: 1;
+	min-width: 0;
+}
+
+.single, .line {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.line {
+	justify-content: space-between;
+}
+
+.stage {
+	display: grid;
+	grid-template-columns: 1fr 54px;
+	align-items: center;
+	gap: 8px;
+	color: var(--rn-text-muted);
+	font-size: 13px;
+	white-space: nowrap;
+}
+
+.stage .bar {
+	background: light-dark(#e3e6ea, #444c56);
+}
+
+/* 色は、solve-times と同じ。種類の分からないコンテストは、後ろの問題ほど濃い青にする */
 .badge {
-	--rn-tone: var(--rn-success);
+	--rn-tone: light-dark(hsl(213 75% calc(58% - var(--rn-depth) * 5%)), hsl(213 85% calc(82% - var(--rn-depth) * 4%)));
 	flex: none;
 	min-width: 36px;
 	padding: 0 6px;
-	border: 1.5px solid transparent;
 	border-radius: 8px;
-	background: color-mix(in srgb, var(--rn-tone) 14%, transparent);
-	color: var(--rn-tone);
+	background: var(--rn-tone);
+	color: light-dark(#ffffff, #1c2128);
 	font-size: 18px;
 	font-weight: 600;
-	line-height: 33px;
+	line-height: 36px;
 	text-align: center;
 	text-decoration: none;
 }
 
-.badge.dashed {
-	border: 1.5px dashed var(--rn-tone);
-	background: transparent;
+.badge[data-level="black"] { --rn-tone: light-dark(#1b1f24, #f2f4f7); }
+.badge[data-level="gray"] { --rn-tone: light-dark(#808080, #9a9a9a); }
+.badge[data-level="brown"] { --rn-tone: light-dark(#804000, #c68b57); }
+.badge[data-level="green"] { --rn-tone: light-dark(#008000, #3fbf5a); }
+.badge[data-level="cyan"] { --rn-tone: light-dark(#0099a8, #35c7d1); }
+.badge[data-level="blue"] { --rn-tone: light-dark(#1f4fe0, #7da2ff); }
+.badge[data-level="yellow"] { --rn-tone: light-dark(#949400, #d5dc3c); }
+.badge[data-level="orange"] { --rn-tone: light-dark(#e55f00, #ff8f33); }
+.badge[data-level="red"] { --rn-tone: light-dark(#d90000, #ff6258); }
+.badge[data-level="bronze"] { --rn-tone: #b87440; --rn-shine: #f3cfae; }
+.badge[data-level="silver"] { --rn-tone: #9aa3ae; --rn-shine: #f4f7fa; }
+.badge[data-level="gold"] { --rn-tone: #d9a514; --rn-shine: #fff0b0; }
+
+/* 茶、灰、黄と見分けられるように、光沢を付ける */
+.badge:is([data-level="bronze"], [data-level="silver"], [data-level="gold"]) {
+	background: linear-gradient(135deg, var(--rn-tone) 10%, var(--rn-shine) 50%, var(--rn-tone) 90%);
+	color: #1b1f24;
 }
 
 .badge.notice {
@@ -511,6 +604,11 @@ a {
 	white-space: nowrap;
 }
 
+.single .result {
+	font-size: 18px;
+	font-weight: 600;
+}
+
 .penalty {
 	color: var(--rn-danger);
 }
@@ -527,37 +625,45 @@ a {
 	white-space: nowrap;
 }
 
-.meter-bar {
-	position: relative;
+.meter .bar {
 	width: 120px;
+}
+
+.bar {
+	--rn-tick: linear-gradient(rgb(0 0 0 / 45%) 0 0);
+	position: relative;
 	height: 10px;
 	border-radius: 5px;
 	background: #e3e6ea;
 	overflow: hidden;
 }
 
-/* 通知を出す半数の位置 */
-.meter-bar::after {
+/* 段階の区切り */
+.bar::after {
 	content: "";
 	position: absolute;
-	inset: 0 auto 0 50%;
-	width: 2px;
-	margin-left: -1px;
-	background: rgb(0 0 0 / 45%);
+	inset: 0;
+	background: var(--rn-tick) 25% 0 / 2px 100%, var(--rn-tick) 50% 0 / 2px 100%, var(--rn-tick) 75% 0 / 2px 100%;
+	background-repeat: no-repeat;
 }
 
-.meter-fill {
+/* 解いた人が増えるほど、目立つ色にする */
+.bar-fill {
 	height: 100%;
-	background: #2da44e;
-	transition: width 0.4s ease-out;
+	background: #8c959f;
+	transition: width 0.4s ease-out, background-color 0.4s ease-out;
 }
+
+.bar-fill[data-stage="1"] { background: #2da44e; }
+.bar-fill[data-stage="2"] { background: #e08700; }
+.bar-fill[data-stage="3"] { background: #d1242f; }
 
 .meter-count {
 	font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.meter-fill {
+	.bar-fill {
 		transition: none;
 	}
 }
@@ -703,6 +809,33 @@ input[aria-invalid="true"] {
 		getToastList().append(toast);
 	}
 
+	function createBadge(contestId, {id, label, name}) {
+		const badge = h("a", {
+			className: "badge",
+			href: `${tasksUrlOf(contestId)}/${id}`,
+			target: "_blank",
+			rel: "noopener",
+			title: name,
+			textContent: label,
+		});
+		const kind = /^(abc|arc|agc|awc)\d/.exec(contestId)?.[1]?.toUpperCase();
+		const letter = label === "Ex" ? "H" : label;
+		if (kind) badge.dataset.level = taskLevelOf(kind, letter);
+		else badge.style.setProperty("--rn-depth", String(Math.max(0, Math.min(letter.charCodeAt(0) - 65, 7))));
+		return badge;
+	}
+
+	function createBar() {
+		const fill = h("div", {className: "bar-fill"});
+		return {
+			bar: h("div", {className: "bar"}, fill),
+			setProgress(ratio, stage) {
+				fill.style.width = `${ratio * 100}%`;
+				fill.dataset.stage = String(stage);
+			},
+		};
+	}
+
 	function createResult({elapsedMs, penalty}) {
 		return h(
 			"span",
@@ -712,31 +845,46 @@ input[aria-invalid="true"] {
 		);
 	}
 
-	function showSolves(groups, hrefOf) {
+	function createSingle(solve) {
+		const {user, stage} = solve;
+		const body = h(
+			"div",
+			{className: "single"},
+			h("div", {}, h("div", {className: "toast-title", textContent: user})),
+			createResult(solve),
+		);
+		if (stage) {
+			const {bar, setProgress} = createBar();
+			setProgress(stage / 4, stage);
+			body.firstElementChild?.append(h("div", {className: "stage"}, bar, `${STAGE_NAMES[stage]}がAC`));
+		}
+		return body;
+	}
+
+	function showSolves(contestId, groups) {
+		const isSingle = groups.length === 1 && groups[0]?.solves.length === 1;
 		showToast(
-			...groups.map(({task, solves}) => {
-				const badge = h("a", {
-					className: "badge",
-					href: hrefOf(task.id),
-					target: "_blank",
-					rel: "noopener",
-					title: task.name,
-					textContent: task.label,
-				});
-				badge.classList.toggle(
-					"dashed",
-					solves.every(({count}) => count !== undefined),
-				);
-				const [first] = solves;
-				const lines =
-					groups.length === 1 && solves.length === 1 && first
-						? [
-								h("div", {className: "toast-title", textContent: solverOf(first)}),
-								h("div", {className: "toast-detail"}, createResult(first)),
-							]
-						: solves.map((solve) => h("div", {}, `${solverOf(solve)} `, createResult(solve)));
-				return h("div", {className: "entry"}, badge, h("div", {}, ...lines));
-			}),
+			...groups.map(({task, solves}) =>
+				h(
+					"div",
+					{className: "entry"},
+					createBadge(contestId, task),
+					h(
+						"div",
+						{},
+						...solves.map((solve) =>
+							isSingle
+								? createSingle(solve)
+								: h(
+										"div",
+										{className: "line"},
+										h("span", {textContent: solverOf(solve)}),
+										createResult(solve),
+									),
+						),
+					),
+				),
+			),
 		);
 	}
 
@@ -766,13 +914,13 @@ input[aria-invalid="true"] {
 
 	function createMeter(heading) {
 		const label = h("span");
-		const fill = h("div", {className: "meter-fill"});
-		const bar = h("div", {className: "meter-bar", role: "meter", ariaValueMin: "0"}, fill);
+		const {bar, setProgress} = createBar();
+		Object.assign(bar, {role: "meter", ariaValueMin: "0"});
 		const count = h("span", {className: "meter-count"});
 		const frame = h("div", {className: "meter"}, label, bar, count);
 		const host = createHost(frame);
 		heading.parentElement?.prepend(host);
-		return {host, frame, label, bar, fill, count};
+		return {host, frame, label, bar, setProgress, count};
 	}
 
 	function showMeter(progress) {
@@ -786,7 +934,7 @@ input[aria-invalid="true"] {
 		const {rating, gap, counted} = progress;
 		const {size, solved} = counted ?? {size: 1, solved: 0};
 		const name = peerNameOf(progress);
-		meter.frame.title = `コンテスト前のレートが ${rating} ± ${gap} の人のうち、AC した人数です。中央の線は半数の位置です。`;
+		meter.frame.title = `コンテスト前のレートが ${rating} ± ${gap} の人のうち、AC した人数です。線は 1/4、半数、3/4 の位置です。`;
 		meter.label.textContent = name;
 		Object.assign(meter.bar, {
 			ariaLabel: `${name}で AC した人数`,
@@ -794,7 +942,7 @@ input[aria-invalid="true"] {
 			ariaValueNow: String(solved),
 			ariaValueText: counted ? `${size}人中${solved}人` : "集計中",
 		});
-		meter.fill.style.width = `${(solved / size) * 100}%`;
+		meter.setProgress(solved / size, stageOf(solved, size));
 		meter.count.textContent = counted ? `${solved}/${size}人` : "集計中";
 	}
 
@@ -804,8 +952,8 @@ input[aria-invalid="true"] {
 		return h("label", {}, input, label);
 	}
 
-	function createScenes(scenes) {
-		return h("div", {className: "row"}, ...scenes.map(createToggle));
+	function createToggles(toggles) {
+		return h("div", {className: "row"}, ...toggles.map(createToggle));
 	}
 
 	function createPeople(people) {
@@ -850,15 +998,17 @@ input[aria-invalid="true"] {
 			{},
 			h("header", {}, h("h2", {id: TITLE_ID, textContent: "AtCoder Rival AC Notifier の設定"}), close),
 			h("h3", {textContent: "お気に入りの人"}),
-			createScenes(favorites.scenes),
+			createToggles(favorites.scenes),
 			...createPeople(favorites.people),
 			h("h3", {textContent: "レートの近い人"}),
-			createScenes(peer.scenes),
+			createToggles(peer.scenes),
 			h("p", {
 				textContent:
-					"コンテスト前のレートがこの範囲の人の、半数が AC した時刻に通知します。問題のページには、AC した人数をメーターで出します。レートが空欄なら自分のレートを使います。",
+					"コンテスト前のレートがこの範囲の人のうち、何人が AC したかをメーターと通知で知らせます。レートが空欄なら自分のレートを使います。",
 			}),
 			...createNumberFields(peer.rating),
+			h("p", {textContent: "通知する段階"}),
+			createToggles(peer.stages),
 			h("h3", {textContent: "デスクトップ通知"}),
 			createToggle(desktop),
 		);
@@ -1043,7 +1193,8 @@ input[aria-invalid="true"] {
 			const fresh = solvesUntil(this.elapsedMs(now), solves).filter((solve) => !known.has(solveKey(solve)));
 			if (fresh.length === 0) return;
 			this.save(now, {seen: [...seen, ...fresh.map(solveKey)]});
-			onSolved(fresh);
+			const shown = latestStages(fresh.filter(({stage}) => !stage || !settings.mutedStages.includes(stage)));
+			if (shown.length > 0) onSolved(shown);
 		}
 
 		isOpening(now) {
@@ -1208,6 +1359,15 @@ input[aria-invalid="true"] {
 				checked: settings[target][scene],
 				onChange: (checked) => saveSettings((current) => ({[target]: {...current[target], [scene]: checked}})),
 			}));
+		const muteToggle = (key, value, label) => ({
+			label,
+			checked: !settings[key].some((other) => other === value),
+			onChange: (checked) =>
+				saveSettings((current) => {
+					const others = current[key].filter((other) => other !== value);
+					return {[key]: checked ? others : [...others, value]};
+				}),
+		});
 		const numberField = (label, value, placeholder, toChanges) => ({
 			label,
 			value: String(value ?? ""),
@@ -1222,15 +1382,7 @@ input[aria-invalid="true"] {
 		openSettingsDialog({
 			favorites: {
 				scenes: scenes("favorites"),
-				people: readFavorites().map((name) => ({
-					label: name,
-					checked: !settings.muted.includes(name),
-					onChange: (checked) =>
-						saveSettings(({muted}) => {
-							const others = muted.filter((other) => other !== name);
-							return {muted: checked ? others : [...others, name]};
-						}),
-				})),
+				people: readFavorites().map((name) => muteToggle("muted", name, name)),
 			},
 			peer: {
 				scenes: scenes("peer"),
@@ -1245,6 +1397,7 @@ input[aria-invalid="true"] {
 						peerGap: value ?? DEFAULT_PEER_GAP,
 					})),
 				],
+				stages: STAGES.map((stage) => muteToggle("mutedStages", stage, STAGE_NAMES[stage])),
 			},
 			desktop: {
 				label: "コンテストのページを操作していないときに出す",
@@ -1255,8 +1408,8 @@ input[aria-invalid="true"] {
 	}
 
 	function notify(contestId, solves) {
-		const tasksUrl = `https://atcoder.jp/contests/${contestId}/tasks`;
-		for (const groups of pageMessages(solves)) showSolves(groups, (taskId) => `${tasksUrl}/${taskId}`);
+		const tasksUrl = tasksUrlOf(contestId);
+		for (const groups of pageMessages(solves)) showSolves(contestId, groups);
 		const message = loadSettings().desktop && !document.hasFocus() ? desktopMessage(solves) : null;
 		if (!message) return;
 		const url = message.taskId ? `${tasksUrl}/${message.taskId}` : tasksUrl;

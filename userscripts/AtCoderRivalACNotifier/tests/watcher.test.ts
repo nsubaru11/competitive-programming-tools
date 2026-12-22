@@ -6,7 +6,7 @@ import {type Attention, findSession, holdLease, ResultCounter, RivalWatcher, typ
 import {MINUTE_MS, participant, TASKS} from "./fixtures";
 
 const ON = {live: true, virtual: true};
-const DEFAULTS: Settings = {favorites: ON, peer: ON, desktop: true, peerRating: null, peerGap: 100, muted: []};
+const DEFAULTS: Settings = {favorites: ON, peer: ON, desktop: true, peerRating: null, peerGap: 100, mutedStages: [], muted: []};
 const START = 10_000 * MINUTE_MS;
 const LIVE: Session = {id: "abc350", kind: "live", contestId: "abc350", startMs: START, endMs: START + 100 * MINUTE_MS};
 const VIRTUAL: Session = {...LIVE, id: `abc350@${START}`, kind: "virtual"};
@@ -123,7 +123,7 @@ describe("コンテスト中", () => {
 		expect(scene.reads).toHaveLength(2);
 	});
 
-	test("レートの相手は、最初に選んだ登録者の半数が AC したら知らせる", async () => {
+	test("レートの相手は、最初に選んだ登録者を母数にして、段階に届いたら知らせる", async () => {
 		const registered = (solved: number): readonly Participant[] => {
 			return Array.from({length: 10}, (_, index) => participant(`user${index}`, index < solved ? [1] : []));
 		};
@@ -132,16 +132,22 @@ describe("コンテスト中", () => {
 		scene.favorites = [];
 		const tick = scene.openTab("tab");
 		await tick(FIRST_READ_MS);
-		scene.boards = {peers: [...registered(4), ...late]};
-		await tick(SECOND_READ_MS);
-		await tick(SECOND_READ_MS + 1000);
-		expect(scene.announced).toEqual([]);
+		for (const [index, solved] of [2, 3, 4, 5].entries()) {
+			scene.boards = {peers: [...registered(solved), ...late]};
+			await tick(SECOND_READ_MS + index * INTERVAL_MS);
+			await tick(SECOND_READ_MS + index * INTERVAL_MS + 1000);
+		}
+		expect(scene.announced).toEqual([["レート1200±100/abc350_a/1"], ["レート1200±100/abc350_a/2"]]);
+		expect(scene.reads.map(({peers}) => peers?.by)).toEqual(["currentRating", "name", "name", "name", "name"]);
+	});
 
-		scene.boards = {peers: [...registered(5), ...late]};
-		await tick(SECOND_READ_MS + INTERVAL_MS);
-		await tick(SECOND_READ_MS + INTERVAL_MS + 1000);
-		expect(scene.announced).toEqual([["レート1200±100/abc350_a"]]);
-		expect(scene.reads.map(({peers}) => peers?.by)).toEqual(["currentRating", "name", "name"]);
+	test("1回の読み取りで複数の段階に届いたら、上の段階だけを知らせる", async () => {
+		const scene = createScene(LIVE, {peers: Array.from({length: 10}, () => participant("user", [1]))}, {peerRating: 1200});
+		const tick = scene.openTab("tab");
+		await tick(FIRST_READ_MS);
+		await tick(FIRST_READ_MS + 1000);
+		await tick(FIRST_READ_MS + 2000);
+		expect(scene.announced).toEqual([["レート1200±100/abc350_a/3"]]);
 	});
 
 	test("レートの相手を作れないことは、何度読んでも1回だけ知らせる", async () => {
@@ -251,7 +257,7 @@ describe("お気に入りの人とレートの相手の切り替え", () => {
 		official: [participant("alice", [4]), participant("bob", [4])],
 		peers: Array.from({length: 10}, () => participant("user", [4])),
 	};
-	const PEER_KEY = "レート1200±100/abc350_a";
+	const PEER_KEY = "レート1200±100/abc350_a/3";
 
 	/** 開始の4分後に、最初の読み取りの結果を知らせる。 */
 	async function announcedIn(session: Session, settings: Partial<Settings>): Promise<string[]> {
@@ -282,7 +288,7 @@ describe("お気に入りの人とレートの相手の切り替え", () => {
 		const tick = scene.openTab("tab");
 		await tick(FIRST_READ_MS);
 		scene.settings = {...scene.settings, peer: {live: false, virtual: true}};
-		scene.boards = {peers: registered(5, 20)};
+		scene.boards = {peers: registered(8, 20)};
 		await tick(SECOND_READ_MS);
 		await tick(SECOND_READ_MS + 1000);
 		expect(scene.announced).toEqual([]);
@@ -359,8 +365,21 @@ describe("バーチャル参加中", () => {
 		const tick = scene.openTab("tab");
 		await tick(0);
 		await tick(4 * MINUTE_MS);
-		expect(scene.announced).toEqual([["レート1200±100/abc350_a"]]);
+		expect(scene.announced).toEqual([["レート1200±100/abc350_a/3"]]);
 		expect(scene.reads).toHaveLength(1);
+	});
+
+	test("OFF にした段階は知らせず、過ぎてから ON に戻しても知らせない", async () => {
+		const peers = Array.from({length: 12}, (_, index) => participant(`user${index}`, [index + 1]));
+		const scene = createScene(VIRTUAL, {peers}, {peerRating: 1200, mutedStages: [1, 3]});
+		scene.favorites = [];
+		const tick = scene.openTab("tab");
+		for (const minutes of [0, 3, 6]) await tick(minutes * MINUTE_MS);
+		scene.settings = {...scene.settings, mutedStages: []};
+		await tick(7 * MINUTE_MS);
+		expect(scene.announced).toEqual([["レート1200±100/abc350_a/2"]]);
+		await tick(9 * MINUTE_MS);
+		expect(scene.announced.slice(1)).toEqual([["レート1200±100/abc350_a/3"]]);
 	});
 
 	test("レートの相手を作れなければ、1回だけ知らせる", async () => {
@@ -395,7 +414,7 @@ describe("バーチャル参加中", () => {
 			{by: "formerRating", range: {rating: 1200, gap: 100}},
 			{by: "formerRating", range: {rating: 1200, gap: 300}},
 		]);
-		expect(scene.announced).toEqual([["レート1200±300/abc350_a"]]);
+		expect(scene.announced).toEqual([["レート1200±300/abc350_a/3"]]);
 	});
 
 	test("途中で開いたタブは、読み取った結果を使って、それまでの AC をまとめて知らせる", async () => {
@@ -480,7 +499,7 @@ describe("設定のレートが空欄のとき", () => {
 		await tick(SECOND_READ_MS);
 		await scene.openTab("other")(SECOND_READ_MS + INTERVAL_MS);
 		expect(scene.reads.slice(1)).toMatchObject([{peers: {by: "name"}}, {peers: {by: "name"}}]);
-		expect(scene.announced).toEqual([["レート1200±100/abc350_a"]]);
+		expect(scene.announced).toEqual([["レート1200±100/abc350_a/3"]]);
 	});
 
 	test("次の参加では、新しいレートを使う", async () => {

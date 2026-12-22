@@ -1,5 +1,5 @@
 import {describe, expect, test} from "bun:test";
-import {countSolved, createPeerGroup, desktopMessage, formatElapsed, pageMessages, peerSolves, preferOfficial, type Solve, solveKey, solverOf, solvesOf, solvesUntil} from "../src/rivals";
+import {countSolved, createPeerGroup, desktopMessage, formatElapsed, latestStages, pageMessages, peerSolves, preferOfficial, type Solve, solveKey, solverOf, solvesOf, solvesUntil, stageOf} from "../src/rivals";
 import {MINUTE_MS, participant, TASKS} from "./fixtures";
 
 describe("レートの近い人たち", () => {
@@ -7,10 +7,33 @@ describe("レートの近い人たち", () => {
 		return participant(`user${index}`, [11 - index, index < 6 ? 10 * (index + 1) : null, index < 5 ? 60 : null]);
 	}), TASKS)!;
 
-	test("半数が AC した時刻を1回の AC とし、半数に届かない問題は含めない", () => {
-		const solves = peerSolves({rating: 1200, gap: 100}, group, TASKS);
-		expect(solves.map(({task, elapsedMs}) => [task.label, elapsedMs / MINUTE_MS])).toEqual([["A", 6], ["B", 60]]);
-		expect(solves.map(solverOf)).toEqual(["レート1200±100の6人がAC", "レート1200±100の6人がAC"]);
+	const reached = peerSolves({rating: 1200, gap: 100}, group, TASKS);
+
+	test("1/4、半数、3/4 が AC した時刻を1回ずつの AC とし、届かない段階は含めない", () => {
+		expect(reached.map(({task, stage, elapsedMs}) => [task.label, stage, elapsedMs / MINUTE_MS])).toEqual([
+			["A", 1, 3],
+			["A", 2, 6],
+			["A", 3, 9],
+			["B", 1, 30],
+			["B", 2, 60],
+			["C", 1, 60],
+		]);
+		expect(reached.slice(0, 3).map(solverOf)).toEqual(["レート1200±100の1/4がAC", "レート1200±100の半数がAC", "レート1200±100の3/4がAC"]);
+		expect(new Set(reached.map(solveKey)).size).toBe(6);
+	});
+
+	test("メーターの段階は、通知と同じ人数で変わる", () => {
+		expect([0, 2, 3, 5, 6, 8, 9, 11].map(solved => stageOf(solved, 11))).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
+	});
+
+	test("同じ問題の複数の段階が重なったら、上の段階だけを残す", () => {
+		const alice = solvesOf([participant("alice", [1])], TASKS);
+		expect(latestStages([...alice, ...reached]).map(solveKey)).toEqual([
+			"alice/abc350_a",
+			"レート1200±100/abc350_a/3",
+			"レート1200±100/abc350_b/2",
+			"レート1200±100/abc350_c/1",
+		]);
 	});
 
 	test("経過時間までに AC した人数を数える", () => {

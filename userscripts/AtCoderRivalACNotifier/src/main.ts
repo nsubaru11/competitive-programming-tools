@@ -1,5 +1,5 @@
-import {desktopMessage, pageMessages, type Solve} from "./rivals";
-import {contestIdOf, contestPeriod, currentUser, findVirtualStart, readFavorites, readOwnRating, serverNow, taskIdOf, updateOwnRating} from "./site";
+import {desktopMessage, pageMessages, type Solve, STAGE_NAMES, STAGES} from "./rivals";
+import {contestIdOf, contestPeriod, currentUser, findVirtualStart, readFavorites, readOwnRating, serverNow, taskIdOf, tasksUrlOf, updateOwnRating} from "./site";
 import {readStandings} from "./standings";
 import {changeSettings, DEFAULT_PEER_GAP, loadSettings, parseRating, type Settings} from "./storage";
 import {openSettingsDialog, showMeter, showNotice, showSolves} from "./ui";
@@ -34,6 +34,14 @@ async function openSettings(): Promise<void> {
 		checked: settings[target][scene],
 		onChange: (checked: boolean) => saveSettings(current => ({[target]: {...current[target], [scene]: checked}})),
 	}));
+	const muteToggle = <K extends "muted" | "mutedStages">(key: K, value: Settings[K][number], label: string) => ({
+		label,
+		checked: !settings[key].some(other => other === value),
+		onChange: (checked: boolean) => saveSettings(current => {
+			const others = current[key].filter(other => other !== value);
+			return {[key]: checked ? others : [...others, value]};
+		}),
+	});
 	const numberField = (label: string, value: number | null, placeholder: string, toChanges: (value: number | null) => Partial<Settings>) => ({
 		label,
 		value: String(value ?? ""),
@@ -48,14 +56,7 @@ async function openSettings(): Promise<void> {
 	openSettingsDialog({
 		favorites: {
 			scenes: scenes("favorites"),
-			people: readFavorites().map(name => ({
-				label: name,
-				checked: !settings.muted.includes(name),
-				onChange: checked => saveSettings(({muted}) => {
-					const others = muted.filter(other => other !== name);
-					return {muted: checked ? others : [...others, name]};
-				}),
-			})),
+			people: readFavorites().map(name => muteToggle("muted", name, name)),
 		},
 		peer: {
 			scenes: scenes("peer"),
@@ -63,6 +64,7 @@ async function openSettings(): Promise<void> {
 				numberField("レート", settings.peerRating, ownRating === null ? "例：1200" : `自分：${ownRating}`, value => ({peerRating: value})),
 				numberField("±", settings.peerGap, String(DEFAULT_PEER_GAP), value => ({peerGap: value ?? DEFAULT_PEER_GAP})),
 			],
+			stages: STAGES.map(stage => muteToggle("mutedStages", stage, STAGE_NAMES[stage])),
 		},
 		desktop: {
 			label: "コンテストのページを操作していないときに出す",
@@ -74,8 +76,8 @@ async function openSettings(): Promise<void> {
 
 /** 画面内に通知し、このタブを操作していなければデスクトップにも通知する。 */
 function notify(contestId: string, solves: readonly Solve[]): void {
-	const tasksUrl = `https://atcoder.jp/contests/${contestId}/tasks`;
-	for (const groups of pageMessages(solves)) showSolves(groups, taskId => `${tasksUrl}/${taskId}`);
+	const tasksUrl = tasksUrlOf(contestId);
+	for (const groups of pageMessages(solves)) showSolves(contestId, groups);
 	const message = loadSettings().desktop && !document.hasFocus() ? desktopMessage(solves) : null;
 	if (!message) return;
 	const url = message.taskId ? `${tasksUrl}/${message.taskId}` : tasksUrl;

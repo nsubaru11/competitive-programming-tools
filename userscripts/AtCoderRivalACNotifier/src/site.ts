@@ -63,6 +63,11 @@ export function contestIdOf(pathname: string): string | null {
 	return id === undefined || id === "archive" ? null : id;
 }
 
+/** 問題の一覧のページ。後ろに `/` と問題の ID を付けると、問題のページになる。 */
+export function tasksUrlOf(contestId: string): string {
+	return `https://atcoder.jp/contests/${contestId}/tasks`;
+}
+
 /** 問題のページなら、その問題の ID を返す。 */
 export function taskIdOf(pathname: string): string | null {
 	return /^\/contests\/[^/]+\/tasks\/([^/]+)\/?$/.exec(pathname)?.[1] ?? null;

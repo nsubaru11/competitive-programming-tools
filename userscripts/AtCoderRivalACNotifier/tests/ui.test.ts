@@ -7,36 +7,48 @@ const shadow = (): ShadowRoot => document.body.lastElementChild!.shadowRoot!;
 
 describe("画面内の通知", () => {
 	const toasts = (): HTMLElement[] => [...shadow().querySelectorAll<HTMLElement>(".toast")];
-	const hrefOf = (taskId: string): string => `https://atcoder.jp/${taskId}`;
 	const [a, b] = [TASKS[0]!, TASKS[1]!];
 	const alice: Solve = {user: "alice", task: a, elapsedMs: MINUTE_MS, penalty: 1};
-	const peers: Solve = {user: "レート1200±100", task: a, elapsedMs: 2 * MINUTE_MS, penalty: 0, count: 6};
+	const peers: Solve = {user: "レート1200±100", task: a, elapsedMs: 2 * MINUTE_MS, penalty: 0, stage: 2};
 
 	test("1件なら、問題の記号の横に名前、時刻、ペナルティを出し、クリックで消える", () => {
-		showSolves([{task: a, solves: [alice]}], hrefOf);
+		showSolves("abc350", [{task: a, solves: [alice]}]);
 		const badge = shadow().querySelector<HTMLAnchorElement>("a.badge")!;
-		expect([badge.textContent, badge.href, badge.target]).toEqual(["A", hrefOf("abc350_a"), "_blank"]);
-		expect(shadow().querySelector(".toast-title")?.textContent).toBe("alice");
-		expect(shadow().querySelector(".toast-detail")?.textContent).toBe("1:00(1)");
+		expect([badge.textContent, badge.href, badge.target]).toEqual(["A", "https://atcoder.jp/contests/abc350/tasks/abc350_a", "_blank"]);
+		expect(shadow().querySelector(".single")?.textContent).toBe("alice1:00(1)");
 		expect(shadow().querySelector(".penalty")?.textContent).toBe("(1)");
 		toasts()[0]!.click();
 		expect(toasts()).toHaveLength(0);
 	});
 
 	test("まとめた通知は、問題ごとに全員を並べる", () => {
-		showSolves([{task: a, solves: [alice, peers]}, {task: b, solves: [{...alice, task: b, penalty: 0}]}], hrefOf);
+		showSolves("abc350", [{task: a, solves: [alice, peers]}, {task: b, solves: [{...alice, task: b, penalty: 0}]}]);
 		const entries = [...shadow().querySelectorAll(".entry > div")];
-		expect(entries.map(entry => [...entry.children].map(({textContent}) => textContent))).toEqual([
-			["alice 1:00(1)", "レート1200±100の6人がAC 2:00"],
-			["alice 1:00"],
-		]);
+		const cells = entries.map(entry => [...entry.children].map(line => [...line.children].map(({textContent}) => textContent)));
+		expect(cells).toEqual([[["alice", "1:00(1)"], ["レート1200±100の半数がAC", "2:00"]], [["alice", "1:00"]]]);
 	});
 
-	test("レートの近い人たちだけの AC は、記号を点線で囲む", () => {
-		for (const [solves, dashed] of [[[peers], true], [[alice], false], [[alice, peers], false]] as const) {
-			showSolves([{task: a, solves}], hrefOf);
-			expect([...shadow().querySelectorAll(".badge")].at(-1)?.classList.contains("dashed")).toBe(dashed);
-		}
+	test("レートの近い人たちの AC には、届いた段階を棒と文字で付ける", () => {
+		showSolves("abc350", [{task: a, solves: [peers]}]);
+		expect(shadow().querySelector(".single")?.textContent).toBe("レート1200±100半数がAC2:00");
+		const fill = shadow().querySelector<HTMLElement>(".bar-fill")!;
+		expect([fill.style.width, fill.dataset.stage]).toEqual(["50%", "2"]);
+	});
+
+	test("問題の記号の色は、コンテストの種類に合わせ、分からなければ後ろの問題ほど濃い青にする", () => {
+		const badgeOf = (contestId: string, label: string): HTMLElement => {
+			showSolves(contestId, [{task: {...a, label}, solves: [alice]}]);
+			return [...shadow().querySelectorAll<HTMLElement>(".badge")].at(-1)!;
+		};
+		expect([["abc350", "A"], ["abc299", "Ex"], ["awc0001", "B"], ["arc190", "F"], ["agc070", "F"]].map(([contest, label]) => badgeOf(contest!, label!).dataset.level))
+			.toEqual(["black", "orange", "gray", "red", "gold"]);
+		const others = ["A", "C", "Z", "001"].map(label => badgeOf("jsc2021", label));
+		expect(others.map(badge => [badge.dataset.level, badge.style.getPropertyValue("--rn-depth")])).toEqual([
+			[undefined, "0"],
+			[undefined, "2"],
+			[undefined, "7"],
+			[undefined, "0"],
+		]);
 	});
 
 	test("お知らせのボタンを押すと、対処の画面を開いて消える", () => {
@@ -50,7 +62,7 @@ describe("画面内の通知", () => {
 	test("時間が経つと消え、カーソルを乗せている間は残る", () => {
 		jest.useFakeTimers();
 		try {
-			showSolves([{task: a, solves: [alice]}], hrefOf);
+			showSolves("abc350", [{task: a, solves: [alice]}]);
 			const [toast] = toasts();
 			toast!.dispatchEvent(new Event("pointerenter"));
 			jest.advanceTimersByTime(60_000);
@@ -68,7 +80,7 @@ describe("showMeter", () => {
 	const progressOf = (solved: number) => ({rating: 1200, gap: 100, counted: {size: 40, solved}});
 	const HEADING = '<div id="row"><span class="h2">A - Problem A</span><span id="task-lang-btn"></span></div>';
 	const meters = (): Element[] => [...document.querySelectorAll("#row > div")];
-	const fill = (): HTMLElement => meters()[0]!.shadowRoot!.querySelector<HTMLElement>(".meter-fill")!;
+	const fill = (): HTMLElement => meters()[0]!.shadowRoot!.querySelector<HTMLElement>(".bar-fill")!;
 
 	const text = (): string | undefined => meters()[0]?.shadowRoot?.querySelector(".meter")?.textContent;
 
@@ -79,10 +91,10 @@ describe("showMeter", () => {
 		expect(document.querySelector("#row")?.firstElementChild).toBe(first!);
 		expect([fill().style.width, text()]).toEqual(["0%", "レート1200±100集計中"]);
 		showMeter(progressOf(10));
-		expect(fill().style.width).toBe("25%");
+		expect([fill().style.width, fill().dataset.stage]).toEqual(["25%", "1"]);
 		showMeter(progressOf(20));
 		expect(meters()).toEqual([first!]);
-		expect([fill().style.width, text()]).toEqual(["50%", "レート1200±10020/40人"]);
+		expect([fill().style.width, fill().dataset.stage, text()]).toEqual(["50%", "2", "レート1200±10020/40人"]);
 		// 見出しの文字を読む他のスクリプトに、メーターの文字を混ぜない
 		expect(document.querySelector("#row")?.textContent).toBe("A - Problem A");
 	});
@@ -101,7 +113,7 @@ describe("showMeter", () => {
 describe("openSettingsDialog", () => {
 	const DESKTOP = {label: "desktop", checked: true, onChange: () => undefined};
 	const open = (content: Partial<SettingsDialogContent> = {}): HTMLDialogElement => {
-		openSettingsDialog({favorites: {scenes: [], people: []}, peer: {scenes: [], rating: []}, desktop: DESKTOP, ...content});
+		openSettingsDialog({favorites: {scenes: [], people: []}, peer: {scenes: [], rating: [], stages: []}, desktop: DESKTOP, ...content});
 		return shadow().querySelector("dialog")!;
 	};
 
@@ -121,7 +133,7 @@ describe("openSettingsDialog", () => {
 
 	test("数として読めない欄が残る間は、理由を表示する", () => {
 		const field = {value: "", placeholder: "", onChange: (text: string) => text === "100"};
-		const dialog = open({peer: {scenes: [], rating: [{...field, label: "レート"}, {...field, label: "±"}]}});
+		const dialog = open({peer: {scenes: [], rating: [{...field, label: "レート"}, {...field, label: "±"}], stages: []}});
 		const [rating, gap] = dialog.querySelectorAll<HTMLInputElement>("input[type=text]");
 		const error = dialog.querySelector<HTMLElement>(".error")!;
 		const enter = (input: HTMLInputElement | undefined, value: string): void => {

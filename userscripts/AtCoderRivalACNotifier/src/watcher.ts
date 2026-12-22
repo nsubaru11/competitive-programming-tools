@@ -1,4 +1,4 @@
-import {countSolved, createPeerGroup, type PeerGroup, peerSolves, preferOfficial, type Solve, solveKey, solvesOf, solvesUntil} from "./rivals";
+import {countSolved, createPeerGroup, latestStages, type PeerGroup, peerSolves, preferOfficial, type Solve, solveKey, solvesOf, solvesUntil} from "./rivals";
 import type {ContestPeriod} from "./site";
 import type {Participant, PeerRange, PeerSelection, readStandings, StandingsSlice, Task} from "./standings";
 import {Records, type Settings} from "./storage";
@@ -272,8 +272,10 @@ export class RivalWatcher {
 		const known = new Set(seen);
 		const fresh = solvesUntil(this.elapsedMs(now), solves).filter(solve => !known.has(solveKey(solve)));
 		if (fresh.length === 0) return;
+		// 通知しない段階も記憶し、後で ON に戻したときに、過ぎた段階を知らせないようにする
 		this.save(now, {seen: [...seen, ...fresh.map(solveKey)]});
-		onSolved(fresh);
+		const shown = latestStages(fresh.filter(({stage}) => !stage || !settings.mutedStages.includes(stage)));
+		if (shown.length > 0) onSolved(shown);
 	}
 
 	/** コンテストが始まったばかりで、登録者を読む時間か。 */
@@ -316,7 +318,7 @@ export class RivalWatcher {
 
 	/**
 	 * 本番の順位表を読む。
-	 * コンテスト中のレートの相手は、最初に選んだ登録者から作り続ける。途中で登録した人が増えて、半数の人数が変わらないようにするため。
+	 * コンテスト中のレートの相手は、最初に選んだ登録者から作り続ける。途中で登録した人が増えて、段階に届く人数が変わらないようにするため。
 	 */
 	private async readOfficial(names: readonly string[], peerRange: PeerRange | null, now: number): Promise<Timeline> {
 		const {session: {kind, contestId}, read, onPeerUnavailable} = this.options;
