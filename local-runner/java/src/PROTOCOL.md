@@ -225,11 +225,11 @@ TAB          = %x09
 
 以下はワイヤ上のメッセージではなく、daemon 側の運用ルール。
 
-| 対象                    | 既定タイムアウト                       | 超過時の挙動                                                                      |
-|-------------------------|----------------------------------------|-----------------------------------------------------------------------------------|
-| 起動（`READY` まで）    | 10 秒                                  | JVM を SIGKILL し起動失敗                                                         |
-| `RUN`                   | 10 秒（設定の `run.timeoutMs`）        | JVM を SIGKILL し、当該要求を `timeLimitExceeded` 扱い。すぐに JVM を再起動       |
-| `COMPILE` / `TRANSFORM` | 30 秒（設定の `run.compileTimeoutMs`） | 同上（コンパイル・変換のタイムアウト）                                            |
+| 対象                    | 既定タイムアウト                       | 超過時の挙動                                                                |
+|-------------------------|----------------------------------------|-----------------------------------------------------------------------------|
+| 起動（`READY` まで）    | 10 秒                                  | JVM を SIGKILL し起動失敗                                                   |
+| `RUN`                   | 10 秒（設定の `run.timeoutMs`）        | JVM を SIGKILL し、当該要求を `timeLimitExceeded` 扱い。すぐに JVM を再起動 |
+| `COMPILE` / `TRANSFORM` | 30 秒（設定の `run.compileTimeoutMs`） | 同上（コンパイル・変換のタイムアウト）                                      |
 
 無限ループ等で停止しない実行対象は、同一 JVM 内のスレッドとして動くため、daemon がプロセスごと強制終了します。
 
@@ -276,12 +276,12 @@ COMPILED	1	0	0		W10=
 
 ## 9. 実装上の対応箇所
 
-| 役割           | Java（`Dispatcher.java`）                 | TypeScript（`dispatcherProcess.ts`） |
-|----------------|-------------------------------------------|--------------------------------------|
-| 起動通知       | `Ready` を `MessageChannel.send` で送る   | `start`（`READY` 行を待機）          |
-| 要求の符号化   | —                                         | `encodeField`（Base64）＋タブ連結    |
-| 要求の解析     | `ProtocolCodec`                           | —                                    |
-| 応答の組み立て | `ProtocolCodec`                           | —                                    |
-| ソース変換     | `JavaSourceTransformer`                   | `request("transform", …)`            |
-| 応答の解析     | —                                         | `receive` / `parseResponse`          |
-| 相関 ID        | 受信した `id` をそのまま応答へ            | `nextRequestId` を採番               |
+| 役割           | Java（`Dispatcher.java`）               | TypeScript（`dispatcherProcess.ts`） |
+|----------------|-----------------------------------------|--------------------------------------|
+| 起動通知       | `Ready` を `MessageChannel.send` で送る | `start`（`READY` 行を待機）          |
+| 要求の符号化   | —                                       | `encodeField`（Base64）＋タブ連結    |
+| 要求の解析     | `ProtocolCodec`                         | —                                    |
+| 応答の組み立て | `ProtocolCodec`                         | —                                    |
+| ソース変換     | `JavaSourceTransformer`                 | `request("transform", …)`            |
+| 応答の解析     | —                                       | `receive` / `parseResponse`          |
+| 相関 ID        | 受信した `id` をそのまま応答へ          | `nextRequestId` を採番               |
