@@ -57,7 +57,7 @@ function statusResponse(): RunnerStatusInfo {
 		uptimeMs: Date.now() - serverStartedAt,
 		javaVersion: javaTools.JAVA_VERSION,
 		runnerLabel: javaTools.RUNNER_LABEL,
-		dispatcherRunning: dispatcher.isDispatcherRunning(),
+		dispatcherRunning: dispatcher.areDispatchersRunning(),
 		librarySource: loadedLibrarySource(),
 		languages: availableLanguages().map(({name}) => name),
 		skippedLanguages: describeSkippedLanguages(),

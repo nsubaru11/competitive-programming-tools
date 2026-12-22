@@ -45,7 +45,7 @@ public final class Dispatcher {
 				final Response response = executor.handle(request);
 				channel.send(response);
 				// 提出コードのスレッドが常駐 JVM に生き残っている場合、次回以降の実行を汚染する恐れがある。
-				// 結果を返し終えた直後に JVM を落とし、daemon 側の次要求で新しい JVM を起動させる
+				// 結果を返し終えた直後に JVM を落とし、daemon に新しい JVM を起動させる
 				// （RESULT は send 内で flush 済み。daemon は RESULT のフラグでこの終了を知る）。
 				if (response instanceof Result result && result.result().leftoverThreads()) {
 					Runtime.getRuntime().halt(0);

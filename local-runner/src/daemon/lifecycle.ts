@@ -69,7 +69,7 @@ async function prepareLanguages(): Promise<void> {
 
 async function prepareJava(): Promise<void> {
 	filesystem.ensureDirectory(config.RUNNER_CONFIG.dispatcherBuildDir);
-	await dispatcher.ensureDispatcherReady();
+	await dispatcher.ensureDispatchersReady();
 	await warmUpDispatcher(resolveLibrarySourceRoot());
 }
 
@@ -119,7 +119,7 @@ function shutdown(signal: string) {
 	stopping = true;
 	ready = false;
 	logging.logInfo(`Shutting down Local Runner server (${signal})...`);
-	dispatcher.stopDispatcher();
+	dispatcher.stopDispatchers();
 	server.close(() => {
 		process.exit(0);
 	});
@@ -134,7 +134,7 @@ function shutdown(signal: string) {
 export async function startServer(): Promise<void> {
 	process.on("SIGINT", () => shutdown("SIGINT"));
 	process.on("SIGTERM", () => shutdown("SIGTERM"));
-	process.on("exit", () => dispatcher.stopDispatcher());
+	process.on("exit", () => dispatcher.stopDispatchers());
 	try {
 		const listening = once(server, "listening");
 		server.listen({host: config.RUNNER_CONFIG.host, port: config.RUNNER_CONFIG.port, exclusive: true});

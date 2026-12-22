@@ -1,6 +1,6 @@
 # ローカルランナー通信プロトコル
 
-daemon（Bun/Node 側、`local-runner/src/daemon/dispatcher.ts`）と常駐 JVM（`local-runner/java/src/Dispatcher.java`）の間で交わされる、子プロセスの標準入出力を介したテキストプロトコルの取り決めです。 Java と TypeScript の 2 実装が同じ約束に従う必要があり、両者の整合を保証するコンパイラは存在しないため、本書をその契約の正典とします。
+daemon（Bun/Node 側、`local-runner/src/daemon/dispatcherProcess.ts`）と常駐 JVM（`local-runner/java/src/Dispatcher.java`）の間で交わされる、子プロセスの標準入出力を介したテキストプロトコルの取り決めです。 Java と TypeScript の 2 実装が同じ約束に従う必要があり、両者の整合を保証するコンパイラは存在しないため、本書をその契約の正典とします。
 
 ## 1. トランスポート
 
@@ -12,7 +12,9 @@ daemon（Bun/Node 側、`local-runner/src/daemon/dispatcher.ts`）と常駐 JVM�
 | 標準出力 (stdout)   | JVM → daemon | 応答（Response）                                                                          |
 | 標準エラー (stderr) | JVM → daemon | ログのみ。daemon は `[Dispatcher]` を付けて素通しします。プロトコルの一部ではありません。 |
 
-要求と応答はこの 1 本の双方向チャネルを共有します。 **同時に処理される要求は常に 1 件だけ**で、daemon 側が直列化します（次の要求は前の応答を受け取ってから送る）。
+要求と応答はこの 1 本の双方向チャネルを共有します。 **1 つの JVM が同時に処理する要求は常に 1 件だけ**で、daemon 側が直列化します（次の要求は前の応答を受け取ってから送る）。
+
+daemon は同じ `Dispatcher` を 2 つ起動し、一方へ `TRANSFORM` と `COMPILE` を、もう一方へ `RUN` を送ります。プロトコルはどちらも同じです。
 
 ## 2. 行とフィールドの規則
 
@@ -28,7 +30,7 @@ daemon（Bun/Node 側、`local-runner/src/daemon/dispatcher.ts`）と常駐 JVM�
 要求と応答は `id` で突き合わせます。
 
 - daemon は要求ごとに **単調増加の整数を文字列化**して採番します（`"1"`, `"2"`, …）。
-- 応答には対応する要求と同じ `id` が載ります。daemon は `id` 不一致を検出するとその要求を失敗扱いにし、通信を信頼できないので JVM を再起動します。要求を待っていないときに行が届いた場合も同様に再起動します。
+- 応答には対応する要求と同じ `id` が載ります。daemon は `id` 不一致を検出するとその要求を失敗扱いにし、通信を信頼できないので JVM を止めます。要求を待っていないときに行が届いた場合や、応答の種類が要求と違う場合、診断の JSON を読めない場合も同様です。次の要求で新しい JVM を起動します。
 - プロトコル違反（不正・未知コマンド）に対する `ERROR` 応答だけは、JVM 側が固定値 `protocol` を `id` として用います。
 
 ## 3. メッセージ一覧
@@ -216,7 +218,7 @@ TAB          = %x09
 実行対象の `main` は非デーモンの専用スレッドで動きます。実行対象が作るスレッドはこの属性と実行ごとの `ThreadGroup` を継承するので、スレッドの扱いは通常の JVM と同じになります。
 
 - **非デーモンスレッド**: `join` の有無によらず、すべて終わるまで待ってから `RESULT` を返します。提出先の JVM と同じ動作で、終わらないスレッドは `RUN` のタイムアウトで打ち切られます。
-- **実行後も動くスレッド**: デーモンスレッド、または処理の残った共通プールは、提出先なら JVM の終了とともに消えるが、常駐 JVM には生き残ります。標準入出力を差し替えたままにして通信経路を守り、`RESULT` の `leftoverThreads` を `1` にして、JVM は応答の直後に終了します。daemon はこの応答を受けて JVM を切り離し、次の要求で新しい JVM を起動します。
+- **実行後も動くスレッド**: デーモンスレッド、または処理の残った共通プールは、提出先なら JVM の終了とともに消えるが、常駐 JVM には生き残ります。標準入出力を差し替えたままにして通信経路を守り、`RESULT` の `leftoverThreads` を `1` にして、JVM は応答の直後に終了します。daemon はこの応答を受けて JVM を切り離し、すぐに新しい JVM を起動します。
 - **共通プールのアイドルなワーカー**: `parallel()` の後に残るのが正常なので、再起動の対象にしません。
 
 ## 7. タイムアウトとプロセス寿命（プロトコル外・daemon 側の挙動）
@@ -226,7 +228,7 @@ TAB          = %x09
 | 対象                    | 既定タイムアウト                       | 超過時の挙動                                                                      |
 |-------------------------|----------------------------------------|-----------------------------------------------------------------------------------|
 | 起動（`READY` まで）    | 10 秒                                  | JVM を SIGKILL し起動失敗                                                         |
-| `RUN`                   | 10 秒（設定の `run.timeoutMs`）        | JVM を SIGKILL し、当該要求を `timeLimitExceeded` 扱い。次の要求時に JVM を再起動 |
+| `RUN`                   | 10 秒（設定の `run.timeoutMs`）        | JVM を SIGKILL し、当該要求を `timeLimitExceeded` 扱い。すぐに JVM を再起動       |
 | `COMPILE` / `TRANSFORM` | 30 秒（設定の `run.compileTimeoutMs`） | 同上（コンパイル・変換のタイムアウト）                                            |
 
 無限ループ等で停止しない実行対象は、同一 JVM 内のスレッドとして動くため、daemon がプロセスごと強制終了します。
@@ -274,12 +276,12 @@ COMPILED	1	0	0		W10=
 
 ## 9. 実装上の対応箇所
 
-| 役割           | Java（`Dispatcher.java`）                 | TypeScript（`dispatcher.ts`）     |
-|----------------|-------------------------------------------|-----------------------------------|
-| 起動通知       | `writeReady`（`READY` 出力）              | 起動時に `READY` 行を待機         |
-| 要求の符号化   | —                                         | `encodeField`（Base64）＋タブ連結 |
-| 要求の解析     | `ProtocolParser` / `handleCompileCommand` | —                                 |
-| 応答の組み立て | `ProtocolWriter`（`writeResult` 等）      | —                                 |
-| ソース変換     | `JavaSourceTransformer`                   | `queueDispatcherTransform`        |
-| 応答の解析     | —                                         | `handleDispatcherResponse`        |
-| 相関 ID        | 受信した `id` をそのまま応答へ            | `nextRequestId` を採番            |
+| 役割           | Java（`Dispatcher.java`）                 | TypeScript（`dispatcherProcess.ts`） |
+|----------------|-------------------------------------------|--------------------------------------|
+| 起動通知       | `Ready` を `MessageChannel.send` で送る   | `start`（`READY` 行を待機）          |
+| 要求の符号化   | —                                         | `encodeField`（Base64）＋タブ連結    |
+| 要求の解析     | `ProtocolCodec`                           | —                                    |
+| 応答の組み立て | `ProtocolCodec`                           | —                                    |
+| ソース変換     | `JavaSourceTransformer`                   | `request("transform", …)`            |
+| 応答の解析     | —                                         | `receive` / `parseResponse`          |
+| 相関 ID        | 受信した `id` をそのまま応答へ            | `nextRequestId` を採番               |

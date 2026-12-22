@@ -44,7 +44,7 @@ export async function warmUpDispatcher(librarySourceRoot: string) {
 		throw new Error(`[WarmUp] compile failed: ${firstLine(warmupEntry.error) || "unknown error"}`);
 	}
 	for (let i = 1; i <= RUNNER_CONFIG.warmUpRepeatCount; i++) {
-		const result = await dispatcher.queueDispatcherRun(warmupEntry, RUNNER_CONFIG.warmUpStdin, RUNNER_CONFIG.warmUpRunTimeoutMs);
+		const result = await dispatcher.queueDispatcherRun(warmupEntry, RUNNER_CONFIG.warmUpStdin, {timeoutMs: RUNNER_CONFIG.warmUpRunTimeoutMs});
 		if (result.timedOut) {
 			throw new Error(`[WarmUp] run ${i}/${RUNNER_CONFIG.warmUpRepeatCount} timeout ${RUNNER_CONFIG.warmUpRunTimeoutMs}ms`);
 		}
