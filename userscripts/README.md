@@ -2,7 +2,7 @@
 
 UserScript の開発環境です。TypeScript で開発し、Bun で1ファイルの `.user.js` にまとめて、[Tampermonkey](https://www.tampermonkey.net/) 向けに配布します。
 
-使うだけなら、[CP Toolkit](./CpToolkit/README.md) と [AtCoder Rival AC Notifier](./RivalNotifier/README.md) の説明を参照してください。
+使うだけなら、[CP Toolkit](./CpToolkit/README.md) と [AtCoder Rival AC Notifier](./RivalAcNotifier/README.md) の説明を参照してください。
 
 ## 開発の流れ
 
@@ -64,7 +64,7 @@ bun run --cwd userscripts dev
 
 - `tsconfig.json`：`build.ts` と `scripts/` を型チェックします。
 - `CpToolkit/src/*/tsconfig.json`：CP Toolkit を層ごとに型チェックします。
-- `RivalNotifier/tsconfig.json`：AtCoder Rival AC Notifier のソースとテストを型チェックします。
+- `RivalAcNotifier/tsconfig.json`：AtCoder Rival AC Notifier のソースとテストを型チェックします。
 - `CpToolkit/types/`：型の無いライブラリと、CSS の読み込みの型定義です。
 
 ## shared との関係
@@ -88,7 +88,7 @@ CP Toolkit は `@cp-tools/shared` の Local Runner API、ジャッジ、提出�
 
 - `sliceStandings`（`standings.ts`）は、関数を文字列にして別スレッドで動かします。関数の外の値を使うと、型検査は通りますが、実行時に失敗します。
 - 複数のタブの調整と通知済みの記録には、サイトの `localStorage` を使います。Tampermonkey の保存領域には、設定だけを置きます。
-- 単独でテストするときは、`RivalNotifier` のフォルダで `bun test tests` を実行します。`tests/bundle.test.ts` は配布物を動かすので、先にビルドします。
+- 単独でテストするときは、`RivalAcNotifier` のフォルダで `bun test tests` を実行します。`tests/bundle.test.ts` は配布物を動かすので、先にビルドします。
 - バージョンと変更履歴は、CP Toolkit の[バージョンの付け方](./CpToolkit/DEVELOPMENT.md#バージョンの付け方)と[変更履歴の書き方](./CpToolkit/DEVELOPMENT.md#変更履歴の書き方)に従います。文書は日本語だけです。
 
 順位表を読む間隔やレートの相手の作り方を決めた理由は、[D-14](../docs/DECISIONS.md#d-14-atcoder-rival-ac-notifier-の作り) にあります。

@@ -2,13 +2,13 @@
 
 AtCoder のお気に入りの人が問題を AC すると、「○○ が C を AC」と通知する UserScript です。コンテスト中とバーチャル参加中に使えます。お気に入りの人のほかに、指定したレートの仮想の相手も作れます。
 
-[インストール](https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/RivalNotifier/dist/RivalNotifier.user.js) ・ [変更履歴](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/RivalNotifier/CHANGELOG.md) ・ [不具合と要望](https://github.com/nsubaru11/competitive-programming-tools/issues)
+[インストール](https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/RivalAcNotifier/dist/RivalAcNotifier.user.js) ・ [変更履歴](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/RivalAcNotifier/CHANGELOG.md) ・ [不具合と要望](https://github.com/nsubaru11/competitive-programming-tools/issues)
 
 ## インストール
 
 1. ブラウザに [Tampermonkey](https://www.tampermonkey.net/) を入れます。
 2. Chrome などの Chromium 系のブラウザでは、Tampermonkey の拡張機能の詳細で「ユーザー スクリプトを許可する」をオンにします。
-3. [配布用のファイル](https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/RivalNotifier/dist/RivalNotifier.user.js)を開き、表示された画面でインストールします。
+3. [配布用のファイル](https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/RivalAcNotifier/dist/RivalAcNotifier.user.js)を開き、表示された画面でインストールします。
 
 ## 使い方
 

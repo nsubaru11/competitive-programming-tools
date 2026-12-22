@@ -5,7 +5,7 @@
 // @description AtCoder のお気に入りの人が問題を AC すると通知します。コンテスト中とバーチャル参加に対応し、指定したレートの相手も作れます。
 // @author      nsubaru
 // @license     0BSD
-// @homepageURL https://github.com/nsubaru11/competitive-programming-tools/tree/main/userscripts/RivalNotifier
+// @homepageURL https://github.com/nsubaru11/competitive-programming-tools/tree/main/userscripts/RivalAcNotifier
 // @supportURL  https://github.com/nsubaru11/competitive-programming-tools/issues
 // @match       https://atcoder.jp/contests/*
 // @grant       unsafeWindow
@@ -17,13 +17,13 @@
 // @run-at      document-idle
 // @icon        https://atcoder.jp/favicon.ico
 // @noframes
-// @updateURL   https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/RivalNotifier/dist/RivalNotifier.user.js
-// @downloadURL https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/RivalNotifier/dist/RivalNotifier.user.js
+// @updateURL   https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/RivalAcNotifier/dist/RivalAcNotifier.user.js
+// @downloadURL https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/RivalAcNotifier/dist/RivalAcNotifier.user.js
 // ==/UserScript==
 
 // @formatter:off
 (() => {
-	// RivalNotifier/src/rivals.ts
+	// RivalAcNotifier/src/rivals.ts
 	var MIN_PEERS = 10;
 
 	function peerName(rating) {
@@ -112,7 +112,7 @@
 		};
 	}
 
-	// RivalNotifier/src/storage.ts
+	// RivalAcNotifier/src/storage.ts
 	var DEFAULT_PEER_GAP = 100;
 	var SETTINGS_KEY = "settings";
 	var MAX_RATING = 4000;
@@ -162,7 +162,7 @@
 		lifetimeMs;
 
 		constructor(name, lifetimeMs) {
-			this.key = `rival-notifier:${name}`;
+			this.key = `rival-ac-notifier:${name}`;
 			this.lifetimeMs = lifetimeMs;
 		}
 
@@ -183,7 +183,7 @@
 		}
 	}
 
-	// RivalNotifier/src/site.ts
+	// RivalAcNotifier/src/site.ts
 	var VIRTUAL_START_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
 	var virtualStarts = new Records("virtual-starts", VIRTUAL_START_LIFETIME_MS);
 
@@ -248,7 +248,7 @@
 		}
 	}
 
-	// RivalNotifier/src/worker.ts
+	// RivalAcNotifier/src/worker.ts
 	function startWorker(source, onMessage, onError) {
 		const url = URL.createObjectURL(new Blob([source], {type: "text/javascript"}));
 		const worker = new Worker(url);
@@ -271,7 +271,7 @@
 		);
 	}
 
-	// RivalNotifier/src/standings.ts
+	// RivalAcNotifier/src/standings.ts
 	function sliceStandings(raw, {names, peers: selection}) {
 		const AC_STATUS = 1;
 		const NANOSECONDS_PER_MS = 1e6;
@@ -342,7 +342,7 @@
 		}
 	}
 
-	// RivalNotifier/src/ui.css
+	// RivalAcNotifier/src/ui.css
 	var ui_default = `:host {
 	color-scheme: light dark;
 	--rn-surface: #ffffff;
@@ -530,7 +530,7 @@ input[aria-invalid="true"] {
 }
 `;
 
-	// RivalNotifier/src/ui.ts
+	// RivalAcNotifier/src/ui.ts
 	var TOAST_DURATION_MS = 1e4;
 	var TITLE_ID = "settings-title";
 	var FAVORITES_URL = "https://atcoder.jp/settings/fav";
@@ -669,7 +669,7 @@ input[aria-invalid="true"] {
 		dialog.showModal();
 	}
 
-	// RivalNotifier/src/watcher.ts
+	// RivalAcNotifier/src/watcher.ts
 	var DAY_MS = 24 * 60 * 60 * 1000;
 	var HEURISTIC_PATTERN = /^ahc\d|heuristic/;
 	var MIN_INTERVAL_MS = 80000;
@@ -684,7 +684,7 @@ input[aria-invalid="true"] {
 	var LIVE_GRACE_MS = 5 * 60 * 1000;
 	var LEASE_MS = 5000;
 	var INITIAL_STATE = {nextReadAt: 0, seen: [], timeline: null, failures: 0, failureShown: false, finished: false};
-	var sessions = new Records("sessions:2", 2 * DAY_MS);
+	var sessions = new Records("sessions", 2 * DAY_MS);
 	var leases = new Records("leases", DAY_MS);
 
 	function findSession(contestId, period, now, virtualStartMs) {
@@ -759,7 +759,7 @@ input[aria-invalid="true"] {
 		}
 
 		state() {
-			return {...INITIAL_STATE, ...sessions.get(this.options.session.id)};
+			return sessions.get(this.options.session.id) ?? INITIAL_STATE;
 		}
 
 		favorites(settings) {
@@ -870,7 +870,7 @@ input[aria-invalid="true"] {
 		}
 	}
 
-	// RivalNotifier/src/main.ts
+	// RivalAcNotifier/src/main.ts
 	var NOTIFICATION_TIMEOUT_MS = 1e4;
 	var SCENES = [
 		["live", "コンテスト中"],

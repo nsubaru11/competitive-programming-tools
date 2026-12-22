@@ -92,8 +92,8 @@ const LIVE_GRACE_MS = 5 * 60 * 1000;
 const LEASE_MS = 5000;
 
 const INITIAL_STATE: SessionState = {nextReadAt: 0, seen: [], timeline: null, failures: 0, failureShown: false, finished: false};
-// 項目の意味を変えるときは名前の番号も変え、以前のバージョンの値を読まないようにする
-const sessions = new Records<SessionState>("sessions:2", 2 * DAY_MS);
+// 形を変えるときは名前に番号を付け、以前のバージョンの値を読まないようにする
+const sessions = new Records<SessionState>("sessions", 2 * DAY_MS);
 const leases = new Records<{readonly tab: string; readonly until: number; readonly visible: boolean}>("leases", DAY_MS);
 
 /** 今のページで通知を出す参加。対象外のコンテストと、本番もバーチャル参加も終わったコンテストでは null。 */
@@ -182,8 +182,7 @@ export class RivalWatcher {
 	}
 
 	private state(): SessionState {
-		// 以前のバージョンの記録に無い項目を補う
-		return {...INITIAL_STATE, ...sessions.get(this.options.session.id)};
+		return sessions.get(this.options.session.id) ?? INITIAL_STATE;
 	}
 
 	/** この場面で通知するお気に入りの人。人ごとに OFF にした人も含む。 */
