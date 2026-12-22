@@ -2,14 +2,14 @@
 <h1>AtCoder Rival AC Notifier</h1>
 <p><strong>お気に入りの人が問題を AC すると通知する UserScript</strong></p>
 <p>AtCoder のコンテスト中とバーチャル参加中に、誰がどの問題を解いたかを知らせます。指定したレートの人たちのうち、何人が解いたかも分かります。</p>
-<p><a href="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderRivalACNotifier/dist/AtCoderRivalACNotifier.user.js"><strong>インストール</strong></a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/AtCoderRivalACNotifier/CHANGELOG.md">変更履歴</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/issues">不具合と要望</a></p>
+<p><a href="https://greasyfork.org/scripts/612352-atcoder-rival-ac-notifier"><strong>インストール</strong></a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/AtCoderRivalACNotifier/CHANGELOG.md">変更履歴</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/issues">不具合と要望</a></p>
 </div>
 
 ## 1. インストール
 
 1. ブラウザに [Tampermonkey](https://www.tampermonkey.net/) を入れます。
 2. Chrome などの Chromium 系のブラウザでは、Tampermonkey の拡張機能の詳細で「ユーザー スクリプトを許可する」をオンにします。
-3. [配布用のファイル](https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderRivalACNotifier/dist/AtCoderRivalACNotifier.user.js)を開き、表示された画面でインストールします。
+3. [Greasy Fork のページ](https://greasyfork.org/scripts/612352-atcoder-rival-ac-notifier)からインストールします。
 
 ## 2. 使い方
 

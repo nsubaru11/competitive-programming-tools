@@ -16,7 +16,7 @@
       summary: お気に入りの人が問題を AC すると通知する UserScript です。
       image: {src: userscripts/AtCoderRivalACNotifier/docs/notifications.png, alt: お気に入りの人の AC を知らせる通知}
       links:
-        - {label: インストールの手順, href: userscripts/AtCoderRivalACNotifier/README.md#1-インストール}
+        - {label: Greasy Fork からインストール, href: https://greasyfork.org/scripts/612352-atcoder-rival-ac-notifier}
         - {label: 説明, href: userscripts/AtCoderRivalACNotifier/README.md}
     - id: local-runner
       name: Local Runner
