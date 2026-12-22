@@ -1,7 +1,7 @@
 import * as color from "./color";
 
 /** 実行時間を整形。warnMs 超は黄色、dangerMs 以上は赤で警告表示する。 */
-export function formatExecTime(timeMs: number, thresholds: ExecTimeThresholds = thresholdsFromTimeLimit()) {
+export function formatExecTime(timeMs: number, thresholds: ExecTimeThresholds = thresholdsFromTimeLimit()): string {
 	const text = `${timeMs}ms`;
 	if (timeMs >= thresholds.dangerMs) {
 		const warned = `${text} (>=${thresholds.dangerMs}ms!)`;
@@ -23,7 +23,7 @@ export function formatCompileSummary(
 	result: "OK" | "NG" | "CACHED" | "CANCELED",
 	programId: string,
 	timeMs?: number,
-) {
+): string {
 	const shortId = programId.length <= 16 ? programId : `${programId.slice(0, 16)}...`;
 	const status = result === "NG" ? color.colorizeError(result) : result === "CACHED" ? color.colorizeNote(result) : result;
 	return `[Compile] Lang=${language} Status=${status}${timeMs === undefined ? "" : ` Time=${timeMs}ms`} Id=${shortId}`;
@@ -44,7 +44,7 @@ export function formatRunSummary(result: {
 	stdoutTruncated?: boolean;
 	stderrTruncated?: boolean;
 	stderr?: string;
-}, waitMs: number, totalMs: number, modeTag: string, language: string) {
+}, waitMs: number, totalMs: number, modeTag: string, language: string): string {
 	const status = toRunLabel(result.status);
 	const parts = [
 		`[Run]`,

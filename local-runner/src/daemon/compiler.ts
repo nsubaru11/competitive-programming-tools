@@ -29,7 +29,7 @@ function hashCode(sourceCode: string) {
 	return `${sourceCode.length.toString(16)}-${digest}`;
 }
 
-export function getProgramId(sourceCode: string) {
+export function getProgramId(sourceCode: string): string {
 	return hashCode(sourceCode);
 }
 
@@ -112,7 +112,7 @@ async function compileSource(sourceCode: string, hash: string): Promise<CompileE
 }
 
 /** コンパイルキャッシュの現在のエントリ数（status 表示用）。 */
-export function getCompileCacheSize() {
+export function getCompileCacheSize(): number {
 	return compileCache.size;
 }
 

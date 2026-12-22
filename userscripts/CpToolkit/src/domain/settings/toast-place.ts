@@ -1,4 +1,4 @@
-import {normalizeOptions, option} from "./option";
+import {normalizeOptions, option, type OptionValues} from "./option";
 
 /** 画面内の通知の全体の設定を保存する ID。機能の一覧には出さない。 */
 export const TOAST_SETTINGS_ID = "toast";
@@ -55,6 +55,6 @@ export const toastSettingsOptions = {
 };
 
 /** 保存した全体の設定を読む。未保存や不正な値は既定値にする。 */
-export function readToastSettings(stored: unknown) {
+export function readToastSettings(stored: unknown): OptionValues<typeof toastSettingsOptions> {
 	return normalizeOptions(toastSettingsOptions, stored);
 }

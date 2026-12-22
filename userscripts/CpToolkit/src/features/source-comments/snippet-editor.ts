@@ -54,8 +54,20 @@ function insertTab(textarea: HTMLTextAreaElement, event: KeyboardEvent): void {
 	textarea.dispatchEvent(new Event("input"));
 }
 
+type SnippetEditor = {
+	readonly element: HTMLElement;
+	show(view: EditorView): void;
+	/** 入力中の値を変えずに、使える操作だけを合わせ直す。 */
+	showControls(view: EditorView): void;
+	read(): EditorValues;
+	focus(): void;
+	clear(): void;
+	/** 使える変数はサイトで違うので、開いているタブに合わせる。 */
+	setVariables(text: string): void;
+};
+
 /** 選んだ内容を編集する欄。 */
-export function createSnippetEditor(options: EditorOptions) {
+export function createSnippetEditor(options: EditorOptions): SnippetEditor {
 	const {translate, onInput, onCommit} = options;
 	const name = h("input", {type: "text", className: "snippet-name", placeholder: translate("sourceComments.name"), spellcheck: false});
 	name.setAttribute("aria-label", translate("sourceComments.name"));
@@ -135,7 +147,6 @@ export function createSnippetEditor(options: EditorOptions) {
 			setFormats(view.language);
 			this.showControls(view);
 		},
-		/** 入力中の値を変えずに、使える操作だけを合わせ直す。 */
 		showControls({kind, type, used, canOverride}: EditorView): void {
 			const isOverride = type === "override";
 			note.hidden = !isOverride;
@@ -162,7 +173,6 @@ export function createSnippetEditor(options: EditorOptions) {
 			name.value = "";
 			textarea.value = "";
 		},
-		/** 使える変数はサイトで違うので、開いているタブに合わせる。 */
 		setVariables(text: string): void {
 			variables.textContent = text;
 		},

@@ -18,6 +18,8 @@ interface DomNumbers {
 	observers: number;
 }
 
+type OwnerNumbers = {operations: number; writes: number};
+
 export function createOwnerLookup(path: string): OwnerLookup {
 	const map = new SourceMap(path);
 	const cache = new Map<string, string>();
@@ -116,11 +118,11 @@ export function writeAttribution(root: string, groups: Array<{step: Step; rows: 
 	appendFileSync(join(root, "SUMMARY.md"), lines.join("\n") + "\n");
 }
 
-export function summarizeDom(trace: DomTrace, owner: OwnerLookup) {
+export function summarizeDom(trace: DomTrace, owner: OwnerLookup): DomNumbers & {byOwner: Record<string, OwnerNumbers>} {
 	const owners = trace.callers.map((caller): string => caller.startsWith("CpToolkit/")
 		? owner(caller.split(" < ").filter(frame => frame.startsWith("CpToolkit/main")), 0) : caller.split("/")[0]);
 	const elements = new Map<string, Map<string, Record<string, number>>>();
-	const byOwner: Record<string, {operations: number; writes: number}> = {};
+	const byOwner: Record<string, OwnerNumbers> = {};
 	let operations = 0;
 	for (const [key, count] of trace.ops) {
 		const [element, caller, operation] = key.split("|");

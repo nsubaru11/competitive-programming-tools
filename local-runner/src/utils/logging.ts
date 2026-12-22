@@ -4,25 +4,25 @@ import {stripAnsi} from "./color";
 
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
-export function logInfo(message: string) {
+export function logInfo(message: string): void {
 	const line = formatLogLine("INFO", message);
 	process.stdout.write(`${line}\n`);
 	appendLogLine(line);
 }
 
-export function logWarn(message: string) {
+export function logWarn(message: string): void {
 	const line = formatLogLine("WARN", message);
 	process.stderr.write(`${line}\n`);
 	appendLogLine(line);
 }
 
-export function logError(message: string) {
+export function logError(message: string): void {
 	const line = formatLogLine("ERROR", message);
 	process.stderr.write(`${line}\n`);
 	appendLogLine(line);
 }
 
-export function trimForLog(text: string | null | undefined, maxLen = 72) {
+export function trimForLog(text: string | null | undefined, maxLen = 72): string {
 	if (!text) return "";
 	if (text.length <= maxLen) return text;
 	return `${text.slice(0, maxLen - 3)}...`;

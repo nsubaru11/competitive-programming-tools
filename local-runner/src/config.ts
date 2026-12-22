@@ -114,7 +114,7 @@ const runnerBaseDir = process.platform === "linux"
 	? "/dev/shm/local-runner"
 	: path.join(os.tmpdir(), "local-runner");
 
-export function resolveDispatcherSourceFile() {
+export function resolveDispatcherSourceFile(): string {
 	const sourceFile = path.join(PROJECT_ROOT, "local-runner", "java", "src", "Dispatcher.java");
 	if (!fs.existsSync(sourceFile)) throw new Error(`Dispatcher source not found: ${sourceFile}`);
 	return sourceFile;

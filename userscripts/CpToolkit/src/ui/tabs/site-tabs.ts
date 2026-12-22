@@ -9,8 +9,13 @@ type SiteTabsOptions = {
 	readonly onSelect: (id: string) => void;
 };
 
+type SiteTabs = {
+	readonly element: HTMLElement;
+	render(sites: readonly Site[], selected: string | null): void;
+};
+
 /** サイトを切り替えるタブ。設定画面とテンプレートの画面で使う。見た目は site-tabs.css。 */
-export function createSiteTabs({label, current, onSelect}: SiteTabsOptions) {
+export function createSiteTabs({label, current, onSelect}: SiteTabsOptions): SiteTabs {
 	const element = h("div", {className: "site-tabs", role: "tablist"});
 	element.setAttribute("aria-label", label);
 	return {

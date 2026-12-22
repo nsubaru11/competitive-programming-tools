@@ -53,7 +53,7 @@ export function stopDispatchers(): void {
 	runProcess.stop();
 }
 
-export function logCaptureAndBodySizeBalance() {
+export function logCaptureAndBodySizeBalance(): void {
 	if (RUNNER_CONFIG.maxBodySize < RUNNER_CONFIG.outputLimitBytes) {
 		logging.logWarn(
 			`[Config] MAX_BODY_SIZE (${RUNNER_CONFIG.maxBodySize} bytes) is smaller than run.outputLimitMb (${RUNNER_CONFIG.outputLimitBytes} bytes).`,

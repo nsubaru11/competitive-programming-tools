@@ -39,8 +39,33 @@ function initialSelection(snippets: Snippets, kind: SnippetKind, language: strin
 	return item ? {type: "item", id: item.id} : {type: "draft"};
 }
 
+type SnippetSession = {
+	readonly kind: SnippetKind;
+	/** 開いているサイトのタブ。 */
+	readonly site: string;
+	readonly selection: Selection;
+	/** タブを開き、今の言語で使っている内容を選ぶ。 */
+	showTab(next: SnippetKind, snippets?: Snippets): Snippets;
+	/** 同じ種類のタブを、表示中のサイトで選び直す。別のタブや問題の移動で内容が変わっていることがある。 */
+	reload(): Snippets;
+	showSite(next: string, snippets?: Snippets): Snippets;
+	setAutoInsert(enabled: boolean): void;
+	select(next: Selection): void;
+	endEdit(): void;
+	/** 選んでいる内容を、入力欄に出す形にする。 */
+	view(snippets: Snippets): EditorView;
+	/** 入力欄の内容を保存する。別タブの変更と競合したら、入力中の内容を別に残す。 */
+	save(values: EditorValues): {snippets: Snippets; conflict: boolean} | null;
+	use(used: boolean): Snippets;
+	duplicate(untitled: string): Snippets;
+	remove(): Snippets;
+	/** この問題だけの内容を、入力欄の内容から作る。 */
+	override(values: EditorValues): Snippets;
+	revert(): Snippets;
+};
+
 /** 管理画面で開いているタブと選んでいる内容、それに対する保存の操作。画面は持たない。 */
-export function createSnippetSession({store, task, language, onWrite, currentSite}: SessionOptions, first: SnippetKind) {
+export function createSnippetSession({store, task, language, onWrite, currentSite}: SessionOptions, first: SnippetKind): SnippetSession {
 	let kind = first;
 	/** 開いているサイトのタブ。 */
 	let site = currentSite;
@@ -81,9 +106,7 @@ export function createSnippetSession({store, task, language, onWrite, currentSit
 		get selection(): Selection {
 			return selection;
 		},
-		/** タブを開き、今の言語で使っている内容を選ぶ。 */
 		showTab: reset,
-		/** 同じ種類のタブを、表示中のサイトで選び直す。別のタブや問題の移動で内容が変わっていることがある。 */
 		reload(): Snippets {
 			site = currentSite;
 			return reset(kind);
@@ -119,7 +142,6 @@ export function createSnippetSession({store, task, language, onWrite, currentSit
 				canOverride: kind !== "template" && site === currentSite && selection.type !== "override" && snippets.overrides[kind][task()] === undefined,
 			};
 		},
-		/** 入力欄の内容を保存する。別タブの変更と競合したら、入力中の内容を別に残す。 */
 		save({name, language: target, site: owner, ...body}: EditorValues): {snippets: Snippets; conflict: boolean} | null {
 			const slot = kind;
 			const siteId = owner === ALL_SITES ? undefined : owner;
@@ -158,7 +180,6 @@ export function createSnippetSession({store, task, language, onWrite, currentSit
 			const current = selection;
 			return reset(kind, write(snippets => current.type === "item" ? removeSnippet(snippets, current.id) : snippets));
 		},
-		/** この問題だけの内容を、入力欄の内容から作る。 */
 		override({name: _name, language: _language, site: _site, ...body}: EditorValues): Snippets {
 			const slot = kind;
 			if (slot === "template") return store.read();

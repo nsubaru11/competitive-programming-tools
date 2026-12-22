@@ -60,7 +60,7 @@ type PendingRequest = {
 	readonly reject: (error: Error) => void;
 };
 
-export function encodeField(value: string) {
+export function encodeField(value: string): string {
 	return Buffer.from(value ?? "", "utf8").toString("base64");
 }
 

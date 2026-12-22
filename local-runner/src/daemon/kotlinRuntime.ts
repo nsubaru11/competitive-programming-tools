@@ -5,7 +5,7 @@ import {readZip} from "../update/zip";
 import {findOnPath, isExecutableFile, runCommand} from "./processRunner";
 
 /** 標準の kotlinc 配置で実行用 JAR を共有できるときだけ、ランタイムの埋め込みを省く。 */
-export function kotlinCommands(settings: CommandLanguageSettings, command: string) {
+export function kotlinCommands(settings: CommandLanguageSettings, command: string): {compile: readonly string[]; run: readonly string[]} {
 	const compile = settings.compile ?? [];
 	const run = settings.run;
 	const jar = run.at(-1);

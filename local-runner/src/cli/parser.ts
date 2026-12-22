@@ -94,7 +94,7 @@ export function extractTimeLimitMs(taskHtml: string): number | undefined {
 	return Math.round(ms);
 }
 
-export function extractCsrfToken(html: string) {
+export function extractCsrfToken(html: string): string {
 	const m = html.match(/name=["']csrf_token["']\s+value=["']([^"']+)["']/i);
 	if (!m) throw new Error("csrf_token not found.");
 	return decodeHtmlEntities(m[1]);
@@ -368,7 +368,7 @@ export function parseSubmissionStatusJson(bodyText: string, submissionId: string
 	};
 }
 
-export function extractSubmitFailureReason(html: string) {
+export function extractSubmitFailureReason(html: string): string {
 	if (!html) return "";
 	const patterns = [
 		/<div[^>]*class=["'][^"']*alert-danger[^"']*["'][^>]*>([\s\S]*?)<\/div>/i,

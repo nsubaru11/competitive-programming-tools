@@ -86,8 +86,17 @@ export function storedOrderValue(options: unknown): unknown {
 	return options && typeof options === "object" && "runnerOrder" in options ? options.runnerOrder : "{}";
 }
 
+type RunnerPolicy = {
+	/** 保存した優先順。壊れていれば undefined。 */
+	readonly orders: RunnerOrders | undefined;
+	/** 外部サービスに送ってよいか。 */
+	readonly external: boolean;
+	/** 内部エラーのときに別の実行先を試すか。 */
+	readonly retry: boolean;
+};
+
 /** 未設定と破損を区別し、破損時は外部サービスを使わない。 */
-export function runnerPolicy(read: () => unknown) {
+export function runnerPolicy(read: () => unknown): () => RunnerPolicy {
 	let previous: unknown;
 	let orders: RunnerOrders | undefined;
 	return () => {

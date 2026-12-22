@@ -27,7 +27,7 @@ async function buildWarmUpSourceCode() {
 	return sourceCode;
 }
 
-export async function warmUpDispatcher(librarySourceRoot: string) {
+export async function warmUpDispatcher(librarySourceRoot: string): Promise<void> {
 	if (hasDispatcherWarmedUp) {
 		return;
 	}

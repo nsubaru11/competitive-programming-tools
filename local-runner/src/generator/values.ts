@@ -64,7 +64,14 @@ export function sizeCaps(spec: Spec): Map<string, number> {
 	return caps;
 }
 
-export function valueGenerator(spec: Spec, random: Random, caps: ReadonlyMap<string, number>, env: Env) {
+type ValueGenerator = {
+	/** 変数の値を1つ作る。 */
+	value(name: string): string;
+	/** 添字が start から始まる length 個の並びを作る。 */
+	sequence(name: string, length: number, start?: number): string[];
+};
+
+export function valueGenerator(spec: Spec, random: Random, caps: ReadonlyMap<string, number>, env: Env): ValueGenerator {
 	const lengths = new Map<string, number>();
 	/** 複数の並びで相異なる値の、使った分。 */
 	const taken = new Map<Rule, Set<string>>();

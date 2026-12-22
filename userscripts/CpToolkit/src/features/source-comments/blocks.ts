@@ -23,8 +23,20 @@ export type Composition = {
 	commit(): void;
 };
 
+type BlockComposer = {
+	/** source にヘッダーとフッターを付けたコードを作る。refresh なら、前回付けた部分だけを書き直す。 */
+	compose(source: string, runner: string, refresh: boolean, affixes: Affixes): Composition;
+	/** 貼り付けか手動の反映をした。以後の書き直しでは、後から取れるようになった Local Runner のヘッダーも付ける。 */
+	markApplied(): void;
+	readonly applied: boolean;
+	/** 挿入した Local Runner のヘッダー。無ければ空文字。 */
+	readonly runner: string;
+	/** 別の問題のエディタに移った。前の問題で入れた内容を引き継がない。 */
+	reset(): void;
+};
+
 /** ヘッダーとフッターを付けたコードを作り、挿入した部分を覚えて書き直せるようにする。 */
-export function createBlockComposer({order, onUnsupported}: ComposerOptions) {
+export function createBlockComposer({order, onUnsupported}: ComposerOptions): BlockComposer {
 	// 未挿入の欄はキーを持たず、設定や言語に合わせて一時的に外した欄は空文字で覚える。
 	let inserted: Blocks = {};
 	let previousSyntax: CommentSyntax = {};
@@ -107,7 +119,6 @@ export function createBlockComposer({order, onUnsupported}: ComposerOptions) {
 
 	return {
 		compose,
-		/** 貼り付けか手動の反映をした。以後の書き直しでは、後から取れるようになった Local Runner のヘッダーも付ける。 */
 		markApplied(): void {
 			applied = true;
 		},
@@ -117,7 +128,6 @@ export function createBlockComposer({order, onUnsupported}: ComposerOptions) {
 		get runner(): string {
 			return inserted.runner ?? "";
 		},
-		/** 別の問題のエディタに移った。前の問題で入れた内容を引き継がない。 */
 		reset(): void {
 			inserted = {};
 			applied = false;

@@ -25,6 +25,13 @@ type ListView = {
 	readonly selection: Selection;
 };
 
+type SnippetList = {
+	readonly element: HTMLElement;
+	/** 閉じている間は、一覧のボタンも差分の判定に使う情報も残さない。 */
+	clear(): void;
+	render(view: ListView): void;
+};
+
 /** 一覧に必要な項目だけを持ち、大きな本文は保持しない。問題専用の行には ID と見出しがない。 */
 type Row = {id: string | null; heading: string | null; label: string; used: boolean; siteOnly: boolean};
 
@@ -61,7 +68,7 @@ function sameRow(a: Row, b: Row): boolean {
 }
 
 /** そのサイトで使える内容(専用と共通)を、言語ごとに並べる。 */
-export function createSnippetList({translate, onSelect}: ListOptions) {
+export function createSnippetList({translate, onSelect}: ListOptions): SnippetList {
 	const element = h("nav", {className: "snippet-list"});
 
 	let previous: Row[] = [];
@@ -105,7 +112,6 @@ export function createSnippetList({translate, onSelect}: ListOptions) {
 
 	return {
 		element,
-		/** 閉じている間は、一覧のボタンも差分の判定に使う情報も残さない。 */
 		clear: () => rebuild([]),
 		render(view: ListView): void {
 			const rows = rowsOf(view, translate);

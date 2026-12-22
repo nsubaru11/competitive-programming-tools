@@ -6,7 +6,7 @@ const SAMPLE_HEADINGS = [
 ];
 
 /** AtCoder の日英のサンプル見出し。番号のない古い問題や、全角の番号を使う問題もある。 */
-export function atCoderSampleHeading(text: string) {
+export function atCoderSampleHeading(text: string): {input: boolean; number: number | undefined} | null {
 	const heading = text.normalize("NFKC").trim();
 	for (const {input, pattern} of SAMPLE_HEADINGS) {
 		const match = pattern.exec(heading);

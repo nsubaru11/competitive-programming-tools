@@ -21,7 +21,7 @@ function ensureNotLoginPage(body: string, url: string) {
 	if (parser.isAtCoderLoginPage(body, url)) throw new Error(AUTH_ERROR_MESSAGE);
 }
 
-export function toCookieHeader() {
+export function toCookieHeader(): string {
 	const sessionFromFile = readSessionFromFile();
 	if (sessionFromFile) {
 		return `REVEL_SESSION=${sessionFromFile}`;
@@ -40,7 +40,7 @@ function readSessionFromFile() {
 }
 
 /** 429 が返ったときは maxAttempts 回まで待って取り直す。既定では取り直さない。 */
-export async function httpGetText(url: string, cookieHeader = "", maxAttempts = 1) {
+export async function httpGetText(url: string, cookieHeader = "", maxAttempts = 1): Promise<string> {
 	const headers: Record<string, string> = {
 		"User-Agent": CLI_CONFIG.userAgent,
 		"Accept-Language": "ja,en;q=0.9",
@@ -218,7 +218,7 @@ export async function submitToAtCoder(
 	throw new Error(`Submit was rejected by AtCoder: ${lastRejectReason || "unknown error"}`);
 }
 
-export function formatMetricValue(value: string) {
+export function formatMetricValue(value: string): string {
 	return value && String(value).trim() ? String(value).trim() : "N/A";
 }
 

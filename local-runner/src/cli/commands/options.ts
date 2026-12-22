@@ -3,8 +3,10 @@ import {isHeaderName} from "../../settings/settings";
 import type {SampleDisplayOptions} from "../sampleJudge";
 import {CliUsageError} from "./Command";
 
+type SourceArgs = {positionals: string[]; lang: string | undefined; header: LocalRunnerHeaderOption};
+
 /** ソースを扱うコマンドに共通の言語・ヘッダー指定を読み、位置引数とコマンド固有の指定を検査する。 */
-export function parseSourceArgs(args: readonly string[], maxPositionals: number, parseOption?: (arg: string) => boolean) {
+export function parseSourceArgs(args: readonly string[], maxPositionals: number, parseOption?: (arg: string) => boolean): SourceArgs {
 	const positionals: string[] = [];
 	let lang: string | undefined;
 	let header: LocalRunnerHeaderOption = true;
