@@ -36,6 +36,8 @@ AtCoder にログインし、参加中のコンテストのページを開いて
 - **通知**は、対象の人の半数が AC した時刻に「レート1200±100の30人がAC」のように出ます。AC した人が半数に満たない問題では出ません。
 - **メーター**は、問題のページの問題名の上に出ます。対象の人のうち AC した人数を示し、解いた人が増えると伸びます。中央の線が、通知を出す半数です。コンテスト中は順位表を読むたびに、バーチャル参加中は自分の経過時間に合わせて伸びます。
 
+<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderRivalACNotifier/docs/meter.png" alt="問題名の上のメーター" width="520"><br><sub>レートが 1200±200 の908人のうち、半数の454人が AC したときのメーター。</sub></p>
+
 対象にする範囲は「±」の欄で指定します。レートが 1200、± が 100 なら、コンテスト前のレートが 1100〜1300 の人が対象です。お気に入りに登録しているかどうかは関係しません。
 
 - 対象の人が10人に満たないと、相手を作れません。画面の右上でお知らせするので、範囲を広げてみてください。
@@ -48,6 +50,8 @@ AtCoder にログインし、参加中のコンテストのページを開いて
 - **デスクトップ通知**は、コンテストのページを操作していないときに出ます。押すと問題を開きます。複数の AC をまとめた通知では、問題の一覧を開きます。
 - **4件以上の AC** が重なったときは、画面内の通知を1つにまとめ、問題ごとに全員を並べます。
 
+<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderRivalACNotifier/docs/notifications.png" alt="画面内の通知" width="380"><br><sub>上から順に、お気に入りの人の AC、指定したレートの相手の AC、4件以上をまとめた通知。名前は見本です。</sub></p>
+
 複数のタブを開いていても、同じ AC の通知は1回だけです。操作中のタブと、画面に出ているタブを優先します。
 
 「順位表を読めません」と表示されたときは、AtCoder にログインしているか確認してください。
@@ -55,6 +59,8 @@ AtCoder にログインし、参加中のコンテストのページを開いて
 ## 4. 設定
 
 コンテストのページを開き、Tampermonkey のメニューの「設定を開く」から変更します。変更はすぐに保存します。
+
+<p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderRivalACNotifier/docs/settings.png" alt="設定画面" width="500"><br><sub>設定画面。名前は見本です。</sub></p>
 
 <table>
 <thead>
