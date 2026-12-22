@@ -16,15 +16,15 @@ type StatusResponse = {
 function parseStatus(html: string): {status: string; metrics: readonly string[]} {
 	const page = new DOMParser().parseFromString(`<table><tr>${html}</tr></table>`, "text/html");
 	const status = page.querySelector(".label")?.textContent?.trim() ?? "";
-	const metrics = [...page.querySelectorAll("td")].slice(1).map((cell) => cell.textContent?.trim() ?? "");
+	const metrics = [...page.querySelectorAll("td")].slice(1).map(cell => cell.textContent?.trim() ?? "");
 	return {status, metrics};
 }
 
 /** 自分の提出一覧から、判定中の提出を集める。 */
 function collectPending(contestId: string, now: number): PendingSubmission[] {
-	return [...document.querySelectorAll(".table-responsive > table > tbody > tr")].flatMap((row) => {
+	return [...document.querySelectorAll(".table-responsive > table > tbody > tr")].flatMap(row => {
 		const status = row.querySelector(".label")?.textContent?.trim() ?? "";
-		const id = [...row.querySelectorAll("a")].map((link) => SUBMISSION_ID_PATTERN.exec(link.href)?.[1]).find(Boolean);
+		const id = [...row.querySelectorAll("a")].map(link => SUBMISSION_ID_PATTERN.exec(link.href)?.[1]).find(Boolean);
 		if (!id || !isJudging(status)) return [];
 		return [{id, contestId, taskName: row.querySelectorAll("td")[1]?.textContent?.trim() ?? "", addedAt: now}];
 	});
@@ -55,7 +55,7 @@ export class AtCoderResultSource implements ResultSource {
 
 		// 結果を読めたら真を返す。ログインが切れると、ログインのページが 200 で返る
 		const checkContest = async (contestId: string, waiting: readonly PendingSubmission[]): Promise<boolean> => {
-			const url = buildAtCoderSubmissionStatusJsonUrl(contestId, waiting.map((submission) => submission.id));
+			const url = buildAtCoderSubmissionStatusJsonUrl(contestId, waiting.map(submission => submission.id));
 			const response = await this.http.send({url});
 			const {Result: results, Interval: interval} = safeJsonParse<StatusResponse>(response.text, {});
 			if (response.status !== 200 || !results) return false;
@@ -66,10 +66,10 @@ export class AtCoderResultSource implements ResultSource {
 				finished.set(id, {verdict: result.status, metrics: result.metrics, url: buildAtCoderSubmissionUrl(contestId, id)});
 			}
 			if (typeof interval === "number") nextIntervalMs = Math.max(nextIntervalMs ?? 0, interval);
-			return waiting.every((submission) => results[submission.id] !== undefined);
+			return waiting.every(submission => results[submission.id] !== undefined);
 		};
 
-		const groups = Map.groupBy(submissions, (submission) => submission.contestId);
+		const groups = Map.groupBy(submissions, submission => submission.contestId);
 		const ok = await readAll([...groups], ([contestId, waiting]) => checkContest(contestId, waiting));
 		return {finished, ok, nextIntervalMs};
 	}

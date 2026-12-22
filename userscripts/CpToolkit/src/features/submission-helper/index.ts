@@ -3,12 +3,13 @@ import type {Translate} from "@catalog/messages";
 import {languageCatalog} from "@catalog/tables";
 import {commentSyntaxOf} from "@domain/execution/language";
 import {SUBMISSION_ROUTES, usesSnippets} from "@domain/page/route";
-import {isWholeCode} from "@domain/source/comment";
 import {option, sharedAcrossSites} from "@domain/settings/option";
 import {featureToastPlaceOption} from "@domain/settings/toast-place";
+import {isWholeCode} from "@domain/source/comment";
 import {LocalRunnerError} from "@application/execution/local-runner";
 import {defineFeature} from "@application/feature/definition";
 import {type CodeEditor, EDITOR_SETUP_DELAY_MS} from "@application/ports/code-editor";
+import {loadRunnerHeader, withRunnerHeader} from "@application/source/runner-header";
 import {
 	type FallbackOptions,
 	languageSupport,
@@ -16,7 +17,6 @@ import {
 	type SubmissionTransformResult,
 	transformSubmission,
 } from "@application/source/submission-transform";
-import {loadRunnerHeader, withRunnerHeader} from "@application/source/runner-header";
 import {showActionWarning, type Toast} from "@ui/toast/toast";
 
 const FOLD_DELAY_MS = 100;
@@ -36,7 +36,7 @@ function notifyTransformProblem(
 	if (failure) {
 		if (failure.notify === false) return;
 		const imports = support.unresolvedImports?.(failure.diagnosticSource ?? code, failure.items) ?? [];
-		const firstError = failure.items.find((item) => item.kind === "ERROR");
+		const firstError = failure.items.find(item => item.kind === "ERROR");
 		showActionWarning({
 			place,
 			title: translate(via === "fallback" ? "submissionHelper.fallbackFailed" : imports.length > 0 ? "submissionHelper.unresolvedImports" : "submissionHelper.transformFailed"),
@@ -65,13 +65,13 @@ export const submissionHelper = defineFeature({
 	options: {
 		foldOnPaste: option.boolean(false, "submissionHelper.foldOnPaste"),
 		debugFlag: sharedAcrossSites(option.text("", "submissionHelper.debugFlag", {
-			validate: (value) => value === "" || isIdentifier(value),
+			validate: value => value === "" || isIdentifier(value),
 			invalidMessage: "submissionHelper.debugFlagInvalid",
 			placeholder: "DEBUG",
 		})),
 		renameMain: sharedAcrossSites(option.boolean(true, "submissionHelper.renameMain")),
 		libraryPackage: sharedAcrossSites(option.text("", "submissionHelper.libraryPackage", {
-			validate: (value) => value === "" || isJavaQualifiedName(value),
+			validate: value => value === "" || isJavaQualifiedName(value),
 			invalidMessage: "submissionHelper.libraryPackageInvalid",
 			placeholder: "mylib",
 		})),
@@ -89,7 +89,7 @@ export const submissionHelper = defineFeature({
 			return language?.family ? {...language, family: language.family} : null;
 		};
 		const lookup = {delayMs: EDITOR_SETUP_DELAY_MS};
-		void editors.locate(target, lookup).then((editor) => {
+		void editors.locate(target, lookup).then(editor => {
 			if (editor) form.observe(editor);
 		});
 		paste.add(target, lookup, {

@@ -1,8 +1,8 @@
 import {afterEach, describe, expect, test} from "bun:test";
-import {AojResultSource} from "@adapters/results/aoj";
-import {LibraryCheckerResultSource} from "@adapters/results/library-checker";
 import {verdictKind} from "@domain/submission/verdict";
 import type {PendingSubmission} from "@application/submission/pending-submissions";
+import {AojResultSource} from "@adapters/results/aoj";
+import {LibraryCheckerResultSource} from "@adapters/results/library-checker";
 import {FakeHttpClient, FakeTicker, MemoryStore} from "../support/fakes";
 
 const ok = (value: unknown) => ({status: 200, text: JSON.stringify(value)});
@@ -13,7 +13,7 @@ const SUBMIT_TARGET = {editor: "ace", editorElements: [], submitButtons: ["#subm
 function watchClicks(source: {watch(found: (submissions: readonly PendingSubmission[]) => void): () => void}, buttons = `<button id="submit" type="button">Submit</button>`) {
 	document.body.innerHTML = buttons;
 	const found: PendingSubmission[] = [];
-	const stop = source.watch((submissions) => found.push(...submissions));
+	const stop = source.watch(submissions => found.push(...submissions));
 	const click = () => document.querySelector<HTMLElement>("#submit")!.click();
 	return {found, stop, click};
 }

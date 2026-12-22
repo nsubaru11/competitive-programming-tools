@@ -36,7 +36,7 @@ export class AojResultSource implements ResultSource {
 
 	/** 提出してもページが変わらず、提出の ID も分からないので、押した時刻を覚えて後で記録を探す。 */
 	watch(found: (submissions: readonly PendingSubmission[]) => void): () => void {
-		return watchSubmits((clicked) => aojSubmitButton()?.contains(clicked) === true, found, aojProblemName);
+		return watchSubmits(clicked => aojSubmitButton()?.contains(clicked) === true, found, aojProblemName);
 	}
 
 	async check(submissions: readonly PendingSubmission[]): Promise<CheckOutcome> {
@@ -49,7 +49,7 @@ export class AojResultSource implements ResultSource {
 		const records = safeJsonParse<unknown>(response.text, null);
 		if (response.status !== 200 || !Array.isArray(records)) return unread;
 
-		const found = (records as ApiSubmission[]).map((record) => ({id: record.judgeId, submittedAt: record.submissionDate, record}));
+		const found = (records as ApiSubmission[]).map(record => ({id: record.judgeId, submittedAt: record.submissionDate, record}));
 		return this.matcher.settle(submissions, found, ({record}) => {
 			const verdict = VERDICTS[record.status];
 			return verdict ? this.toResult(record, verdict, userId) : null;
@@ -59,7 +59,7 @@ export class AojResultSource implements ResultSource {
 	private toResult(record: ApiSubmission, verdict: string, userId: string): SubmissionResult {
 		const {judgeId, problemId, language, cpuTime, memory, accuracy} = record;
 		const cases = verdict !== "AC" && accuracy ? [accuracy] : [];
-		const path = [userId, "submissions", "1", problemId, "judge", judgeId, language].map((part) => encodeURIComponent(part)).join("/");
+		const path = [userId, "submissions", "1", problemId, "judge", judgeId, language].map(part => encodeURIComponent(part)).join("/");
 		return {
 			verdict,
 			title: problemId,

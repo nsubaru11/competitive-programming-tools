@@ -59,7 +59,7 @@ export function describeSkippedLanguages(): string[] {
 }
 
 function findLanguage(name: string): RunnerLanguage | undefined {
-	return runnerLanguages.find((candidate) => candidate.name === name);
+	return runnerLanguages.find(candidate => candidate.name === name);
 }
 
 /** 要求の compilerName から言語を決める。省略されていれば Java にする。 */
@@ -67,7 +67,7 @@ export function requireLanguage(compilerName: unknown): RunnerLanguage {
 	const name = typeof compilerName === "string" && compilerName !== "" ? compilerName : "java";
 	const language = findLanguage(name);
 	if (language) return language;
-	const reason = skippedLanguages.find((candidate) => candidate.name === name)?.reason;
+	const reason = skippedLanguages.find(candidate => candidate.name === name)?.reason;
 	throw new BadRequestError(reason ? `The language "${name}" is not available: ${reason}.` : `Unknown language: "${name}".`);
 }
 
@@ -166,7 +166,7 @@ const preparations = new PreparationQueue(prepareInQueue, PREPARE_CACHE_MAX);
 
 /** 時間切れを、コンパイルエラーの応答にする。覚える前に応答へ変えると、同じソースの次の要求でやり直せない。 */
 function reportTimeout(sourceCode: string): (error: unknown) => LocalRunnerTransformResponse {
-	return (error) => {
+	return error => {
 		if (!(error instanceof PreparationTimeoutError)) throw error;
 		return {...NO_JAVA_TRANSFORM, status: "compileError", sourceCode, diagnostics: error.message};
 	};
@@ -186,7 +186,7 @@ export function transformSource(
 	const transformed = language.command === null
 		? transformJavaCode(sourceCode, debug, validate)
 		: transformCommandCode(language.command, sourceCode, debug);
-	return transformed.then((response) => withLineOffset(language, sourceCode, response)).catch(reportTimeout(sourceCode));
+	return transformed.then(response => withLineOffset(language, sourceCode, response)).catch(reportTimeout(sourceCode));
 }
 
 /** 事前コンパイルを順番待ちに入れる。結果は、実行の要求が来たときに使う。 */

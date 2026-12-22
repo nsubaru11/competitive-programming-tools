@@ -8,12 +8,12 @@ import {type CommentStyle, fillVariables, isWholeCode, toComment} from "@domain/
 import {type AffixKind, effectiveAffix, isAutoInsert, selectedSnippet, type Snippets} from "@domain/source/snippets";
 import {LocalRunnerError} from "@application/execution/local-runner";
 import {defineFeature} from "@application/feature/definition";
-import {loadRunnerHeader} from "@application/source/runner-header";
 import {EDITOR_SETUP_DELAY_MS} from "@application/ports/code-editor";
 import type {PasteContext, PasteStep} from "@application/source/paste-pipeline";
+import {loadRunnerHeader} from "@application/source/runner-header";
 import {SnippetStore} from "@application/source/snippet-store";
-import {showActionWarning} from "@ui/toast/toast";
 import {codeToolAnchor, placeCodeTool} from "@ui/button/code-tools";
+import {showActionWarning} from "@ui/toast/toast";
 import {createBlockComposer, type Slot} from "./blocks";
 import {createCommentPanel} from "./panel";
 import {problemVariables, snippetSites} from "./variables";
@@ -24,7 +24,7 @@ export const sourceComments = defineFeature({
 	description: "sourceComments.description",
 	category: "category.submission",
 	defaultEnabled: true,
-	routes: SUBMISSION_ROUTES.filter((route) => snippetSites.some(({id}) => route.startsWith(`${id}:`))),
+	routes: SUBMISSION_ROUTES.filter(route => snippetSites.some(({id}) => route.startsWith(`${id}:`))),
 	phase: "ready",
 	options: {
 		runnerHeader: option.select("above", "sourceComments.runnerHeader", [
@@ -34,7 +34,7 @@ export const sourceComments = defineFeature({
 		]),
 		// Local Runner の setheader と同じ規則の名前だけを受け付ける。空なら言語のヘッダーを使う
 		runnerHeaderName: sharedAcrossSites(option.text("", "sourceComments.runnerHeaderName", {
-			validate: (value) => value === "" || /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(value),
+			validate: value => value === "" || /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(value),
 			invalidMessage: "sourceComments.runnerHeaderNameInvalid",
 		})),
 		notification: featureToastPlaceOption,
@@ -61,7 +61,7 @@ export const sourceComments = defineFeature({
 		const fill = (text: string): string => fillVariables(text, problemVariables(judge, form.task(), form.title()));
 
 		const order: Slot[] = options.runnerHeader === "above" ? ["runner", "header", "footer"] : ["header", "runner", "footer"];
-		const blocks = createBlockComposer({order, onUnsupported: (unsupported) => panel.setUnsupported(unsupported)});
+		const blocks = createBlockComposer({order, onUnsupported: unsupported => panel.setUnsupported(unsupported)});
 
 		/** 一度の反映では、ヘッダーとフッターで登録内容・言語・問題の情報を共有する。 */
 		const compose = (code: string, runner: string, refresh: boolean, snippets: Snippets) => {

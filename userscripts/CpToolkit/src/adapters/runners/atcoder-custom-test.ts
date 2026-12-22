@@ -139,6 +139,6 @@ export class AtCoderRunnerProvider implements RunnerProvider {
 		const sameFamily = judge.languages().filter(({id, family}) => {
 			return id === language.id || (family !== null && family === language.family);
 		});
-		return sameFamily.map((candidate) => new AtCoderRunner(this.queue, candidate));
+		return sameFamily.map(candidate => new AtCoderRunner(this.queue, candidate));
 	}
 }

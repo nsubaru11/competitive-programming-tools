@@ -9,5 +9,5 @@ const MESSAGES: Readonly<Record<Locale, Readonly<Record<MessageKey, string>>>> =
 
 /** ロケールは呼び出しごとに取得する。document-start の時点ではページの言語が確定しないため。 */
 export function createTranslator(getLocale: () => Locale): Translate {
-	return (key) => MESSAGES[getLocale()][key];
+	return key => MESSAGES[getLocale()][key];
 }

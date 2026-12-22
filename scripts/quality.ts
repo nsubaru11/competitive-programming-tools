@@ -125,7 +125,7 @@ function compare(now: Metrics, base: Metrics): Array<[string, string, string, bo
 	for (const [label, key] of [["UserScript の行の網羅率(%)", "userscriptLines"], ["Local Runner の行の網羅率(%)", "runnerLines"]] as const) {
 		rows.push([label, String(now[key]), String(base[key]), comparable && now[key] < base[key] - COVERAGE_TOLERANCE]);
 	}
-	const newFlaky = now.flakyTests.filter((name) => !base.flakyTests.includes(name));
+	const newFlaky = now.flakyTests.filter(name => !base.flakyTests.includes(name));
 	rows.push(["ランダムな順で失敗したテスト", now.flakyTests.join("、") || "なし", base.flakyTests.join("、") || "なし", newFlaky.length > 0]);
 	for (const [key, count] of Object.entries(now.strictErrors)) {
 		const before = base.strictErrors[key] ?? 0;

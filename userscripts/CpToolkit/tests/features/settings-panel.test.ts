@@ -1,21 +1,21 @@
 import {beforeEach, describe, expect, mock, test} from "bun:test";
-import {readRunnerOrders} from "@domain/execution/runner-order";
-import {parseEndpoint} from "@features/settings-panel/endpoint";
-import {createRunnerOrder} from "@features/settings-panel/runner-order";
 import {judges} from "@catalog/judges";
 import {createTranslator} from "@catalog/messages";
+import {readRunnerOrders} from "@domain/execution/runner-order";
 import {matchPage} from "@domain/page/route";
 import {asButtons, onSites, option, sharedAcrossSites, shownWhen} from "@domain/settings/option";
 import {defineFeature, type Feature} from "@application/feature/definition";
 import {FeatureRuntime} from "@application/feature/runtime";
 import {SettingsService} from "@application/settings/settings-service";
-import {createSettingsPanel} from "@features/settings-panel/index";
 import {easyTest} from "@features/easy-test/index";
+import {parseEndpoint} from "@features/settings-panel/endpoint";
+import {createSettingsPanel} from "@features/settings-panel/index";
+import {addNavigationEntry} from "@features/settings-panel/navigation-entry";
+import {createRunnerOrder} from "@features/settings-panel/runner-order";
 import {stringCopy} from "@features/string-copy/index";
 import {registerShortcut} from "@ui/shortcuts";
-import {addNavigationEntry} from "@features/settings-panel/navigation-entry";
-import {createFakeServices, createFakeUpdates, FakeHttpClient, immediateLifecycle, MemoryStore, RecordingLogger} from "../support/fakes";
 import {pressKey, wait} from "../support/dom";
+import {createFakeServices, createFakeUpdates, FakeHttpClient, immediateLifecycle, MemoryStore, RecordingLogger} from "../support/fakes";
 
 const translate = createTranslator(() => "ja");
 
@@ -38,7 +38,7 @@ const liveFeature = defineFeature({
 	...metadata,
 	id: "live",
 	title: "wideLayout.title",
-	options: {width: option.text("50%", "wideLayout.width", {validate: (value) => value.endsWith("%")})},
+	options: {width: option.text("50%", "wideLayout.width", {validate: value => value.endsWith("%")})},
 	live: true,
 	start: () => () => {
 	},
@@ -82,7 +82,7 @@ describe("設定画面", () => {
 		size.dispatchEvent(new Event("change"));
 
 		const sounds = [...root.querySelectorAll<HTMLInputElement>(".toast-settings input[type=checkbox]")];
-		expect(sounds.map((input) => input.checked)).toEqual([false, false]);
+		expect(sounds.map(input => input.checked)).toEqual([false, false]);
 		toggle(sounds[0]!);
 		expect(settings.storedOptions("toast")).toEqual({place: "off", size: "large", successSound: true});
 		toggle(sounds[1]!);
@@ -420,7 +420,7 @@ describe("設定画面", () => {
 			const root = await openPanel([liveFeature]);
 			settings.setOption("live", "width", "80%");
 			const resetButton = [...root.querySelectorAll("button")]
-				.find((button) => button.textContent === translate("settings.reset"));
+				.find(button => button.textContent === translate("settings.reset"));
 			resetButton?.click();
 			expandOptions(root);
 
@@ -469,7 +469,7 @@ describe("サイトごとの設定画面", () => {
 	}
 
 	const titles = (root: ShadowRoot) => [...root.querySelectorAll(".feature-title")].map(({textContent}) => textContent);
-	const labels = (root: ShadowRoot) => [...root.querySelectorAll(".feature-fields label")].map((label) => label.textContent);
+	const labels = (root: ShadowRoot) => [...root.querySelectorAll(".feature-fields label")].map(label => label.textContent);
 	const tab = (root: ShadowRoot, name: string) => [...root.querySelectorAll<HTMLButtonElement>(".site-tabs button")].find(({textContent}) => textContent === name);
 
 	test("表示中のサイトを選んで開き、機能が動くサイトのタブだけを出す", async () => {
@@ -482,11 +482,11 @@ describe("サイトごとの設定画面", () => {
 	test("ほかのサイトでは、そのサイトで動く機能と項目だけを出し、動作の状態は出さない", async () => {
 		const {root} = await open();
 		expandOptions(root);
-		expect(labels(root).some((label) => label?.includes(translate("keyboardShortcuts.openEditorial")))).toBe(true);
+		expect(labels(root).some(label => label?.includes(translate("keyboardShortcuts.openEditorial")))).toBe(true);
 		tab(root, "Codeforces")?.click();
 		expandOptions(root);
 		expect(titles(root)).toEqual([translate("keyboardShortcuts.title")]);
-		expect(labels(root).some((label) => label?.includes(translate("keyboardShortcuts.openEditorial")))).toBe(false);
+		expect(labels(root).some(label => label?.includes(translate("keyboardShortcuts.openEditorial")))).toBe(false);
 		expect(root.querySelector<HTMLElement>(".status")?.hidden).toBe(true);
 	});
 
@@ -672,7 +672,7 @@ describe("ショートカットキーの設定", () => {
 
 	test("押したキーを割り当てた操作に絞り込み、削除で戻す", async () => {
 		const {root, rows, editor} = await open();
-		const visible = () => rows.map((row) => !row.hidden);
+		const visible = () => rows.map(row => !row.hidden);
 		const noMatch = () => root.querySelector<HTMLElement>(".shortcut-list .empty")?.hidden;
 		root.querySelector<HTMLButtonElement>(".shortcut-search")?.click();
 		const {input, click} = editor();

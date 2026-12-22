@@ -1,7 +1,7 @@
 import {describe, expect, test} from "bun:test";
 import type {LocalRunnerPrepareResponse} from "@cp-tools/shared";
-import {type PrepareFunction, type PrepareOptions, PreparationQueue} from "./preparationQueue";
 import {CanceledError} from "../utils/interruption";
+import {type PrepareFunction, type PrepareOptions, PreparationQueue} from "./preparationQueue";
 
 const OPTIONS: PrepareOptions = {debug: true, validate: false};
 
@@ -38,7 +38,7 @@ function controllablePrepare() {
 	return {prepare, calls, canceled, release};
 }
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
 describe("PreparationQueue", () => {
 	test("コンパイルは1つずつ、届いた順に行う", async () => {

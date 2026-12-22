@@ -29,7 +29,7 @@ export const averageResult = defineFeature({
 		const tables = [...document.querySelectorAll("table")];
 		const body = tables.at(-1)?.querySelector("tbody");
 		const rows = [...(body?.querySelectorAll("tr") ?? [])];
-		const isCaseTable = rows.every((row) => row.querySelectorAll("td").length === COLUMN_COUNT);
+		const isCaseTable = rows.every(row => row.querySelectorAll("td").length === COLUMN_COUNT);
 		const hasCases = tables.length >= MIN_TABLES_WITH_CASES && rows.length >= MIN_CASES && isCaseTable;
 		if (!body || !hasCases) return () => undefined;
 

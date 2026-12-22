@@ -44,7 +44,7 @@ export function validateAgainstSchema(value: unknown, schema: SchemaNode, name =
 		return [`${label}: must be ${describeType(schema.type)}`];
 	}
 	if (schema.enum !== undefined && !schema.enum.includes(value)) {
-		return [`${label}: must be one of ${schema.enum.map((item) => JSON.stringify(item)).join(", ")}`];
+		return [`${label}: must be one of ${schema.enum.map(item => JSON.stringify(item)).join(", ")}`];
 	}
 	const errors: string[] = [];
 	if (typeof value === "number") {

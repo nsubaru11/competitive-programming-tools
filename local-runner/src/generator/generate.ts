@@ -21,7 +21,7 @@ function once(spec: Spec, random: Random, caps: ReadonlyMap<string, number>, ite
 	};
 
 	/** 入れ替えても合わない(同じ値になった)行は作り直す。 */
-	const holds = (names: readonly string[], values: readonly string[]) => spec.rules.every((rule) => {
+	const holds = (names: readonly string[], values: readonly string[]) => spec.rules.every(rule => {
 		if (rule.kind !== "relation") return true;
 		const left = names.indexOf(rule.left);
 		const right = names.indexOf(rule.right);
@@ -43,7 +43,7 @@ function once(spec: Spec, random: Random, caps: ReadonlyMap<string, number>, ite
 		const result: string[] = [];
 		const pending = names.map((_, i) => i);
 		while (pending.length > 0) {
-			const at = pending.findIndex((i) => {
+			const at = pending.findIndex(i => {
 				const variable = spec.variables[names[i]!];
 				return !variable || variable.charset !== undefined || variable.choices !== undefined
 					|| Number.isFinite(evaluate(variable.min ?? "", env)) && Number.isFinite(evaluate(variable.max ?? "", env));
@@ -78,7 +78,7 @@ function once(spec: Spec, random: Random, caps: ReadonlyMap<string, number>, ite
 			result.push([a, b]);
 		}
 		if (result.length !== count) throw new Retry();
-		const ordered = spec.rules.some((candidate) => candidate.kind === "relation" && candidate.left === rule.u && candidate.right === rule.v);
+		const ordered = spec.rules.some(candidate => candidate.kind === "relation" && candidate.left === rule.u && candidate.right === rule.v);
 		return random.shuffle(result.map(([a, b]) => ordered && a > b || !ordered && random.next() < 0.5 ? [b, a] : [a, b]));
 	};
 
@@ -110,7 +110,7 @@ function once(spec: Spec, random: Random, caps: ReadonlyMap<string, number>, ite
 			return {rows: Array.from({length: item.shape === "lower" ? size : size - 1}, (_, i) => sequence(item.triangle, item.shape === "lower" ? i + 1 : size - 1 - i))};
 		}
 		const count = evaluate(item.count, env);
-		if (item.rows.length > 1 && item.rows.every((name) => name === item.rows[0])) {
+		if (item.rows.length > 1 && item.rows.every(name => name === item.rows[0])) {
 			const width = item.rows.length;
 			const values = sequence(item.rows[0]!, count * width, item.start);
 			return {rows: Array.from({length: count}, (_, i) => values.slice(i * width, (i + 1) * width))};
@@ -118,7 +118,7 @@ function once(spec: Spec, random: Random, caps: ReadonlyMap<string, number>, ite
 		const graph = spec.rules.find((rule): rule is GraphRule => rule.kind === "graph" && item.rows.includes(rule.u));
 		const pairs = graph ? edges(graph, count) : [];
 		// 列どうしに条件が無ければ1行ずつ作る。同じ行の値で範囲が決まる("Y < P")
-		const perColumn = graph !== undefined || spec.rules.some((rule) => "name" in rule && item.rows.includes(rule.name));
+		const perColumn = graph !== undefined || spec.rules.some(rule => "name" in rule && item.rows.includes(rule.name));
 		if (!perColumn) {
 			const rows = Array.from({length: count}, (_, r) => {
 				for (const name of item.rows) delete env[name];
@@ -128,7 +128,7 @@ function once(spec: Spec, random: Random, caps: ReadonlyMap<string, number>, ite
 			delete env.i;
 			return {rows};
 		}
-		const columns = item.rows.map((name) => graph && (name === graph.u || name === graph.v) ? [] : sequence(name, count, item.start));
+		const columns = item.rows.map(name => graph && (name === graph.u || name === graph.v) ? [] : sequence(name, count, item.start));
 		return {
 			rows: Array.from({length: count}, (_, r) => {
 				const row = item.rows.map((name, c) => graph && name === graph.u ? String(pairs[r]![0]) : graph && name === graph.v ? String(pairs[r]![1]) : columns[c]![r]!);

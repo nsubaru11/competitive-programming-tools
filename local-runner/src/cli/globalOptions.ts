@@ -19,7 +19,7 @@ export function extractNoColor(args: readonly string[]): {args: string[]; noColo
 }
 
 export function hasHelpFlag(args: readonly string[]): boolean {
-	return args.slice(0, optionCount(args)).some((arg) => arg === "-h" || arg === "--help");
+	return args.slice(0, optionCount(args)).some(arg => arg === "-h" || arg === "--help");
 }
 
 /** `--lang pypy` を `--lang=pypy` にまとめる。値が無ければ `--lang=` にして、コマンドの側でエラーにする。 */

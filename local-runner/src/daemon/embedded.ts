@@ -10,7 +10,7 @@ export const EMBEDDED_FILES = {
 
 /** 実行ファイルに埋め込んだファイルを名前で探す。ソースから動かすときは埋め込みが無いので、常に undefined。 */
 function findEmbeddedFile(name: string): Blob | undefined {
-	return Bun.embeddedFiles.find((file) => file.name === name);
+	return Bun.embeddedFiles.find(file => file.name === name);
 }
 
 /** 埋め込んだテキストのファイルを読む。埋め込みが無ければ null。 */

@@ -1,5 +1,5 @@
-import {type KeyValueStore, readStored} from "@application/ports/key-value-store";
 import {isArrayOf, isString} from "@domain/validation/guards";
+import {type KeyValueStore, readStored} from "@application/ports/key-value-store";
 
 const PINNED_KEY = "language-buttons:pinned";
 const isPinned = isArrayOf(isString);

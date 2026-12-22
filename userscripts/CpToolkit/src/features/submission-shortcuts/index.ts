@@ -54,7 +54,7 @@ export const submissionShortcuts = defineFeature({
 		const dispose = (): void => {
 			for (const remove of unregister) remove();
 		};
-		const orders = ORDERS.filter((order) => options[order.option]);
+		const orders = ORDERS.filter(order => options[order.option]);
 		if (!title || orders.length === 0) return dispose;
 
 		const createLink = (label: string, orderBy: string, action: string): HTMLAnchorElement => {

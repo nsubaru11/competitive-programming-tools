@@ -23,10 +23,10 @@ function marksBefore(link: Element): readonly ContestMark[] {
 /** 「次のコンテスト」の表だけが、行の先頭に見出しのセルを持つ。 */
 function parseNextContests(html: string): readonly LatestContest[] {
 	const page = new DOMParser().parseFromString(html, "text/html");
-	return [...page.querySelectorAll("tbody tr")].flatMap((row) => {
+	return [...page.querySelectorAll("tbody tr")].flatMap(row => {
 		const heading = row.firstElementChild;
 		if (heading?.tagName !== "TH") return [];
-		return [...row.querySelectorAll('a[href^="/contests/"]')].flatMap((link) => {
+		return [...row.querySelectorAll('a[href^="/contests/"]')].flatMap(link => {
 			const id = link.getAttribute("href")?.split("/")[2];
 			return id ? [{id, name: link.textContent?.trim() ?? id, marks: marksBefore(link)}] : [];
 		});
@@ -59,7 +59,7 @@ export const latestContests = defineFeature({
 	live: true,
 	start({site, state, translate, locale}) {
 		const {menuTargets, cacheMinutes} = contestCatalog.latest;
-		const target = menuTargets.map((selector) => document.querySelector(selector)).find(Boolean);
+		const target = menuTargets.map(selector => document.querySelector(selector)).find(Boolean);
 		if (!target) return () => undefined;
 
 		const style = injectStyle(css);

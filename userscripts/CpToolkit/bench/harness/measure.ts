@@ -9,17 +9,17 @@
 //   memory  … GC 後に残るヒープと、サンプリングヒーププロファイラによるスクリプトごとの生存メモリ
 //   trace   … DOM API を包み、要素ごとの重複アクセスを数える
 import {appendFileSync, mkdirSync} from "node:fs";
-import {dirname} from "node:path";
-import {parseArgs} from "node:util";
 import {createRequire} from "node:module";
+import {dirname} from "node:path";
+import {join} from "node:path";
+import {parseArgs} from "node:util";
+import type {CDPSession} from "playwright";
 import {loadConditions} from "./conditions.ts";
 import {FixtureStore} from "./fixtures.ts";
-import {OFFLINE_PAGES} from "./offline.ts";
 import {buildInitScript} from "./inject.ts";
+import {OFFLINE_PAGES} from "./offline.ts";
 import {PAGES, PUBLIC_PAGES} from "./pages.ts";
 import {resultsDir} from "./paths.ts";
-import {join} from "node:path";
-import type {CDPSession} from "playwright";
 import type {CallFrame, CpuProfile, HeapNode, TrialRow} from "./types.ts";
 
 const {chromium} = createRequire(import.meta.url)("playwright") as typeof import("playwright");
@@ -57,10 +57,10 @@ const LONGTASK_JS = /* language=JavaScript format=false */ `(() => { if (window.
  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { __lt.n++; __lt.total += e.duration; __lt.max = Math.max(__lt.max, e.duration); } }).observe({type: "longtask", buffered: true}); } catch {}
 })();`;
 
-const metricsOf = async (cdp: CDPSession) => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((m) => [m.name, m.value]));
+const metricsOf = async (cdp: CDPSession) => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(m => [m.name, m.value]));
 
 function aggregateProfile(profile: CpuProfile) {
-	const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+	const byId = new Map(profile.nodes.map(n => [n.id, n]));
 	const parent = new Map<number, number>();
 	for (const n of profile.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
 	const selfMs = new Map<number, number>();
@@ -127,8 +127,8 @@ function aggregateHeap(profile: {head: HeapNode}, scriptUrls: Map<string, string
 			bucket ??= url ? "page" : (node.callFrame.functionName || "(native)");
 			byScript[bucket] = (byScript[bucket] || 0) + node.selfSize;
 			if (bucket === "us:CpToolkit") {
-				const frames = chain.filter((n) => urlOf(n.callFrame).startsWith("userscript://CpToolkit/main"))
-					.reverse().slice(0, 25).map((n) => `${n.callFrame.lineNumber + 1}:${n.callFrame.columnNumber + 1}`);
+				const frames = chain.filter(n => urlOf(n.callFrame).startsWith("userscript://CpToolkit/main"))
+					.reverse().slice(0, 25).map(n => `${n.callFrame.lineNumber + 1}:${n.callFrame.columnNumber + 1}`);
 				const key = frames.join(" < ");
 				toolkitStacks[key] = (toolkitStacks[key] || 0) + node.selfSize;
 			}
@@ -153,7 +153,7 @@ async function runOnce(condKey: string, pageKey: string, iteration: number): Pro
 		await store.attach(context, {record: mode === "record", offline: Object.hasOwn(OFFLINE_PAGES, pageKey)});
 		const page = await context.newPage();
 		const consoleErrors: string[] = [];
-		page.on("pageerror", (e) => consoleErrors.push(String(e).slice(0, 300)));
+		page.on("pageerror", e => consoleErrors.push(String(e).slice(0, 300)));
 		const {script, scripts} = buildInitScript(condition, url, {trace: mode === "trace"});
 		await page.addInitScript(LONGTASK_JS);
 		await page.addInitScript(script);
@@ -168,7 +168,7 @@ async function runOnce(condKey: string, pageKey: string, iteration: number): Pro
 		}
 		if (mode === "memory") {
 			// 自前の eval で読み込んだスクリプトは、ヒーププロファイルに URL が載らないので scriptId から引く
-			cdp.on("Debugger.scriptParsed", (e) => scriptUrls.set(e.scriptId, e.url));
+			cdp.on("Debugger.scriptParsed", e => scriptUrls.set(e.scriptId, e.url));
 			await cdp.send("Debugger.enable");
 			await cdp.send("HeapProfiler.enable");
 			await cdp.send("HeapProfiler.startSampling", {samplingInterval: 1024});
@@ -198,7 +198,7 @@ async function runOnce(condKey: string, pageKey: string, iteration: number): Pro
 			await page.waitForTimeout(Number(args.idle));
 			const after = await metricsOf(cdp);
 			row.idleMs = Number(args.idle);
-			row.idle = Object.fromEntries(Object.keys(after).map((k) => [k, after[k] - (metrics[k] ?? 0)]));
+			row.idle = Object.fromEntries(Object.keys(after).map(k => [k, after[k] - (metrics[k] ?? 0)]));
 		}
 		row.page_ = await page.evaluate(() => {
 			const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;

@@ -1,12 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
+import * as shared from "@cp-tools/shared";
 import * as color from "../../utils/color";
 import * as formatter from "../../utils/formatter";
 import * as sampleJudge from "../sampleJudge";
 import {CliUsageError, type Command} from "./Command";
 import * as options from "./options";
 import * as source from "./source";
-import * as shared from "@cp-tools/shared";
 
 /** Local Runner の実行ステータスを短いラベルに変換する。 */
 function runStatusLabel(status: string): string {
@@ -37,7 +37,7 @@ export class RunCommand implements Command {
 	async execute(args: readonly string[]): Promise<number> {
 		let debug = true; // 既定で DEBUG 有効。-d/--debug で上書き。
 		let timeLimitMs: number | undefined;
-		const {positionals, lang, header} = options.parseSourceArgs(args, 2, (arg) => {
+		const {positionals, lang, header} = options.parseSourceArgs(args, 2, arg => {
 			const debugOption = options.parseBoolFlag(arg, "--debug", "-d");
 			if (debugOption !== undefined) {
 				debug = debugOption;
@@ -66,13 +66,13 @@ export class RunCommand implements Command {
 		// 標準出力は既定色（白）。
 		const stdout = (result.stdout || "").replace(/\s+$/, "");
 		console.log("[output]");
-		console.log(stdout.length > 0 ? stdout.split(/\r?\n/).map((line) => `  ${line}`).join("\n") : "  (empty)");
+		console.log(stdout.length > 0 ? stdout.split(/\r?\n/).map(line => `  ${line}`).join("\n") : "  (empty)");
 
 		// 標準エラー出力は赤。
 		const stderr = (result.stderr || "").trim();
 		if (stderr.length > 0) {
 			console.log("[stderr]");
-			const body = restoreNames(stderr).split(/\r?\n/).map((line) => `  ${line}`).join("\n");
+			const body = restoreNames(stderr).split(/\r?\n/).map(line => `  ${line}`).join("\n");
 			console.log(color.supportsCliColor() ? `${color.ANSI.RED}${body}${color.ANSI.RESET}` : body);
 		}
 		return result.exitCode === 0 ? 0 : 1;

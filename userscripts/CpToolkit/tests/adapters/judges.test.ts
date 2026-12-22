@@ -1,4 +1,5 @@
 import {afterEach, describe, expect, mock, test} from "bun:test";
+import {judges} from "@catalog/judges";
 import {AojSite} from "@adapters/judges/aoj";
 import {AtCoderSite} from "@adapters/judges/atcoder";
 import {CodeforcesSite, readCodeforcesSamples} from "@adapters/judges/codeforces";
@@ -7,7 +8,6 @@ import {LibraryCheckerSite} from "@adapters/judges/library-checker";
 import {YukicoderSite} from "@adapters/judges/yukicoder";
 import {parseCodeforcesContestPage} from "@adapters/page/contest-tasks";
 import {createSubmissionForm} from "@adapters/page/submission-form";
-import {judges} from "@catalog/judges";
 import {codeToolAnchor} from "@ui/button/code-tools";
 import {createFakePage, FakeHttpClient} from "../support/fakes";
 
@@ -119,7 +119,7 @@ describe("AtCoderSite", () => {
 
 	test("整形で行ごとに分かれたサンプルは、改行を戻して読む", async () => {
 		history.replaceState(null, "", "/contests/arc1/tasks/arc1_1");
-		const pre = (...lines: string[]) => `<pre class="prettyprint linenums prettyprinted"><ol class="linenums">${lines.map((line) => `<li><span>${line}</span></li>`).join("")}</ol></pre>`;
+		const pre = (...lines: string[]) => `<pre class="prettyprint linenums prettyprinted"><ol class="linenums">${lines.map(line => `<li><span>${line}</span></li>`).join("")}</ol></pre>`;
 		document.body.innerHTML = `<div id="task-statement"><h3>入力例 1</h3>${pre("1", "2 3")}<h3>出力例 1</h3>${pre("6")}</div>`;
 		expect(await new AtCoderSite(bridge, noHttp).samples()).toMatchObject([{input: "1\n2 3\n", output: "6\n"}]);
 	});
@@ -141,7 +141,7 @@ describe("AtCoderSite", () => {
 			const samples = await new AtCoderSite(bridge, noHttp).samples();
 			expect(samples).toHaveLength(1);
 			expect(samples[0]).toMatchObject({title: "Sample 1", input: "1", output: "2"});
-			expect(samples[0]?.anchors).toEqual([...document.querySelectorAll(".lang-ja h3, .lang-en h3")].filter((h3) => /入力例|Sample Input/.test(h3.textContent ?? "")));
+			expect(samples[0]?.anchors).toEqual([...document.querySelectorAll(".lang-ja h3, .lang-en h3")].filter(h3 => /入力例|Sample Input/.test(h3.textContent ?? "")));
 		});
 
 		test("サンプルの数が言語で違っても、ある分だけ置く", async () => {
@@ -151,7 +151,7 @@ describe("AtCoderSite", () => {
 				${language("en", "", block("Sample Input 1", "1"), block("Sample Output 1", "2"))}
 			</span></div>`;
 			const samples = await new AtCoderSite(bridge, noHttp).samples();
-			expect(samples.map((sample) => sample.anchors.length)).toEqual([2, 1]);
+			expect(samples.map(sample => sample.anchors.length)).toEqual([2, 1]);
 		});
 	});
 
@@ -183,7 +183,7 @@ describe("AtCoderSite", () => {
 
 describe("YukicoderSite", () => {
 	const globals = globalThis as {unsafeWindow?: unknown};
-	const wait = () => new Promise((resolve) => setTimeout(resolve, 10));
+	const wait = () => new Promise(resolve => setTimeout(resolve, 10));
 
 	afterEach(() => {
 		delete globals.unsafeWindow;
@@ -428,7 +428,7 @@ describe("AOJ", () => {
 		// 解く画面の上に重ねて表示しても、解く画面のエディタを選ぶ
 		document.body.insertAdjacentHTML("beforeend", `<div id="problem">${page}</div>`);
 		document.querySelector("#problem #editorTop")!.insertAdjacentHTML("afterend", '<div id="editor"></div>');
-		expect(found()).toEqual(["#problem .editorFooter", "#problem #editorTop", "#problem #editor"].map((selector) => document.querySelector(selector)));
+		expect(found()).toEqual(["#problem .editorFooter", "#problem #editorTop", "#problem #editor"].map(selector => document.querySelector(selector)));
 	});
 
 	test("言語の表記は、種類を判定できる形にする", () => {
@@ -463,7 +463,7 @@ describe("Library Checker", () => {
 
 describe("アプリ内で画面が切り替わるサイト", () => {
 	const globals = globalThis as {unsafeWindow?: unknown};
-	const flush = () => new Promise((resolve) => setTimeout(resolve));
+	const flush = () => new Promise(resolve => setTimeout(resolve));
 
 	afterEach(() => {
 		delete globals.unsafeWindow;
@@ -491,7 +491,7 @@ describe("アプリ内で画面が切り替わるサイト", () => {
 		expect(site.mounts.testButtons).toBe(document.querySelector(".editorFooter"));
 		expect(site.languages()).toEqual([]);
 		const clicked: string[] = [];
-		document.addEventListener("click", (event) => clicked.push((event.target as Element).textContent!), {once: true});
+		document.addEventListener("click", event => clicked.push((event.target as Element).textContent!), {once: true});
 		site.submit();
 		expect(clicked).toEqual(["Submit"]);
 

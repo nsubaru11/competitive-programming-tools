@@ -33,7 +33,7 @@ describe("配布物", () => {
 	function createGmApi(stored: Record<string, unknown> = {}): GmApi {
 		return {
 			GM_info: {script: {name: "CP Toolkit", version: "9.9.9"}},
-			GM_getValue: (key) => stored[key],
+			GM_getValue: key => stored[key],
 			GM_setValue: (key, value) => {
 				stored[key] = value;
 			},
@@ -49,13 +49,13 @@ describe("配布物", () => {
 		};
 	}
 
-	const injectedCss = (): string => [...document.querySelectorAll("style")].map((style) => style.textContent).join("\n");
+	const injectedCss = (): string => [...document.querySelectorAll("style")].map(style => style.textContent).join("\n");
 
 	function run(api: GmApi): void {
 		new Function("MutationObserver", ...Object.keys(api), code)(BundleObserver, ...Object.values(api));
 	}
 
-	const nextTask = () => new Promise((resolve) => setTimeout(resolve));
+	const nextTask = () => new Promise(resolve => setTimeout(resolve));
 
 	beforeAll(async () => {
 		code = await Bun.file(bundlePath).text();
@@ -118,7 +118,7 @@ describe("配布物", () => {
 		expect([...commands.keys()]).toHaveLength(1);
 	});
 
-	test.each(["/?lang=ja", "/contests/?lang=en", "/contests"])("%s ではページ用ボタンの CSS を追加しない", async (path) => {
+	test.each(["/?lang=ja", "/contests/?lang=en", "/contests"])("%s ではページ用ボタンの CSS を追加しない", async path => {
 		history.replaceState(null, "", path);
 		run(createGmApi());
 		await nextTask();
@@ -143,7 +143,7 @@ describe("配布物", () => {
 		await nextTask();
 		[...commands.values()][0]?.();
 
-		const dialog = [...document.body.children].flatMap((element) => element.shadowRoot?.querySelector("dialog") ?? []);
+		const dialog = [...document.body.children].flatMap(element => element.shadowRoot?.querySelector("dialog") ?? []);
 		expect(dialog[0]?.open).toBe(true);
 	});
 });

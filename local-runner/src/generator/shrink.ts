@@ -107,7 +107,7 @@ function removeIndex(spec: Spec, scope: Scope, name: string, index: number): boo
 		if ("array" in item && item.length === name && "values" in node) {
 			const at = item.prefix?.length ?? 0;
 			const [value] = node.values.splice(item.reverse ? node.values.length - 1 - index : at + index, 1);
-			if (spec.rules.some((rule) => rule.kind === "permutation" && rule.name === item.array)) {
+			if (spec.rules.some(rule => rule.kind === "permutation" && rule.name === item.array)) {
 				node.values.forEach((other, k) => {
 					if (k >= at && Number(other) > Number(value)) node.values[k] = String(Number(other) - 1);
 				});
@@ -122,7 +122,7 @@ function removeIndex(spec: Spec, scope: Scope, name: string, index: number): boo
 				removed = true;
 			}
 			if (item.width === name) {
-				node.rows.forEach((row) => row.splice(index, 1));
+				node.rows.forEach(row => row.splice(index, 1));
 				removed = true;
 			}
 		} else if ("line" in item && "values" in node) {
@@ -146,10 +146,10 @@ function removeVertex(scope: Scope, graph: GraphRule, vertex: number, spec: Spec
 		if (!("rows" in item) || !("rows" in node) || !item.rows.includes(graph.u)) continue;
 		const u = item.rows.indexOf(graph.u);
 		const v = item.rows.indexOf(graph.v);
-		const degree = node.rows.filter((row) => Number(row[u]) === vertex || Number(row[v]) === vertex).length;
+		const degree = node.rows.filter(row => Number(row[u]) === vertex || Number(row[v]) === vertex).length;
 		// 木は、葉を取り除くときだけ木のまま
 		if (graph.tree && degree > 1) return false;
-		node.rows = node.rows.filter((row) => Number(row[u]) !== vertex && Number(row[v]) !== vertex);
+		node.rows = node.rows.filter(row => Number(row[u]) !== vertex && Number(row[v]) !== vertex);
 		for (const row of node.rows) {
 			for (const column of [u, v]) {
 				if (Number(row[column]) > vertex) row[column] = String(Number(row[column]) - 1);
@@ -176,8 +176,8 @@ type Slot = {values: string[]; at: number; name: string; env: Env};
 function slots(items: readonly Item[], nodes: Node[], sizes: ReadonlySet<string>, env: Env): Slot[] {
 	return items.flatMap((item, i): Slot[] => {
 		const node = nodes[i]!;
-		if ("cases" in item && "cases" in node) return node.cases.flatMap((body) => slots(item.body, body, sizes, {...env}));
-		if ("queries" in item && "queries" in node) return node.queries.flatMap((query) => slots(item.types[query.type]!, query.nodes, sizes, {...env}));
+		if ("cases" in item && "cases" in node) return node.cases.flatMap(body => slots(item.body, body, sizes, {...env}));
+		if ("queries" in item && "queries" in node) return node.queries.flatMap(query => slots(item.types[query.type]!, query.nodes, sizes, {...env}));
 		if ("values" in node) {
 			const scalars = scalarsOf(item);
 			scalars.forEach((name, k) => env[name] = Number(node.values[k]));
@@ -187,7 +187,7 @@ function slots(items: readonly Item[], nodes: Node[], sizes: ReadonlySet<string>
 			});
 		}
 		if (!("rows" in node)) return [];
-		return node.rows.flatMap((row) => row.map((_, k) => ({
+		return node.rows.flatMap(row => row.map((_, k) => ({
 			values: row, at: k, env,
 			name: "rows" in item ? item.rows[k]! : "grid" in item ? item.grid : (item as {triangle: string}).triangle,
 		})));
@@ -196,7 +196,7 @@ function slots(items: readonly Item[], nodes: Node[], sizes: ReadonlySet<string>
 
 /** 値を小さくする候補。数は下限、半分、1 小さい値の順。文字は最初の文字にする。 */
 function* smallerValue(spec: Spec, nodes: Node[]): Generator<Node[]> {
-	const sizes = new Set(flatItems(spec.input).flatMap((item) =>
+	const sizes = new Set(flatItems(spec.input).flatMap(item =>
 		"array" in item ? [item.length] : "rows" in item ? [item.count] : "grid" in item ? [item.height, item.width]
 			: "cases" in item ? [item.cases] : "queries" in item ? [item.queries] : "triangle" in item ? [item.size] : []));
 	const count = slots(spec.input, nodes, sizes, {}).length;
@@ -211,7 +211,7 @@ function* smallerValue(spec: Spec, nodes: Node[]): Generator<Node[]> {
 			const min = evaluate(variable?.min ?? "1", current.env);
 			const value = Number(text);
 			const floor = Number.isFinite(min) ? Math.max(min, 0) : 0;
-			candidates = [floor, Math.trunc((value + floor) / 2), value - Math.sign(value)].filter((x) => Math.abs(x) < Math.abs(value)).map(String);
+			candidates = [floor, Math.trunc((value + floor) / 2), value - Math.sign(value)].filter(x => Math.abs(x) < Math.abs(value)).map(String);
 		}
 		for (const candidate of new Set(candidates)) {
 			if (candidate === text) continue;

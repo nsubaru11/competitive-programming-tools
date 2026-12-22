@@ -1,19 +1,19 @@
-import {PaizaRunnerProvider} from "@adapters/runners/simple-runners";
-import {environmentColumns} from "@features/easy-test/environment";
 import {describe, expect, mock, test} from "bun:test";
+import type {Translate} from "@catalog/messages";
+import type {JudgeLanguage, RunResult} from "@domain/execution/result";
 import {LocalRunnerClient} from "@application/execution/local-runner";
 import {type CodeRunner, RunnerCatalogService} from "@application/execution/runner-catalog";
 import type {JudgeSite, SampleCase} from "@application/ports/judge-site";
 import {ShortcutActions} from "@application/shortcuts/shortcut-actions";
 import {PastePipeline} from "@application/source/paste-pipeline";
-import type {Translate} from "@catalog/messages";
-import type {JudgeLanguage, RunResult} from "@domain/execution/result";
+import {PaizaRunnerProvider} from "@adapters/runners/simple-runners";
+import {environmentColumns} from "@features/easy-test/environment";
 import {easyTest} from "@features/easy-test/index";
 import {createResultView, createTestPanel} from "@features/easy-test/views";
 import {keyboardShortcuts} from "@features/keyboard-shortcuts/index";
 import {placeSampleButton} from "@ui/button/sample-buttons";
-import {createFakeServices, FakeHttpClient, MemoryStore} from "../support/fakes";
 import {hover, pressKey, shadowRoots, tooltipText, wait} from "../support/dom";
+import {createFakeServices, FakeHttpClient, MemoryStore} from "../support/fakes";
 
 describe("easyTest", () => {
 	const java: JudgeLanguage = {id: "6056", label: "Java 24", family: "java"};
@@ -81,7 +81,7 @@ describe("easyTest", () => {
 	}
 
 	const button = (label: string) => [...document.querySelectorAll("button")].find(({textContent}) => textContent === label);
-	const dock = () => shadowRoots().find((root) => root.querySelector(".dock"));
+	const dock = () => shadowRoots().find(root => root.querySelector(".dock"));
 	test("ACL 非対応でも実行でき、コンパイラの診断を残す", async () => {
 		const site = createSite({language: () => ({id: "1", family: "cpp", label: "C++23"}), sourceCode: () => "#include <atcoder/all>"});
 		const http = new FakeHttpClient(({url}) => ({
@@ -133,7 +133,7 @@ describe("easyTest", () => {
 	const tabLabels = () => tabs().map(({firstChild}) => firstChild?.textContent);
 	const activeTab = () => tabs().find(({dataset}) => dataset.active === "true")?.firstChild?.textContent;
 	const row = () => document.querySelector<HTMLElement>(".cp-et-row");
-	const warnings = () => shadowRoots().flatMap((root) => [...root.querySelectorAll('.toast[data-tone="warning"]')]);
+	const warnings = () => shadowRoots().flatMap(root => [...root.querySelectorAll('.toast[data-tone="warning"]')]);
 
 	/** ショートカットキーの機能でキーを割り当ててから起動する。 */
 	async function startWithKeys(site: JudgeSite, run: CodeRunner["run"], keys: Record<string, string> = {}) {
@@ -151,7 +151,7 @@ describe("easyTest", () => {
 			get mounts() {
 				return shown ? base.mounts : {testButtons: null, results: null};
 			},
-			onViewChange: (listener) => {
+			onViewChange: listener => {
 				change = listener;
 			},
 		};
@@ -164,8 +164,8 @@ describe("easyTest", () => {
 		change();
 		await wait();
 		const labels = () => [...document.querySelectorAll("button")].map(({textContent}) => textContent);
-		expect(labels().filter((label) => label === "Test All Samples")).toHaveLength(1);
-		expect(labels().filter((label) => label === "Run")).toHaveLength(2);
+		expect(labels().filter(label => label === "Test All Samples")).toHaveLength(1);
+		expect(labels().filter(label => label === "Run")).toHaveLength(2);
 
 		shown = false;
 		change();
@@ -253,7 +253,7 @@ describe("easyTest", () => {
 
 		function createGate() {
 			let open: () => void = () => undefined;
-			const gate = new Promise<void>((resolve) => {
+			const gate = new Promise<void>(resolve => {
 				open = resolve;
 			});
 			const run: CodeRunner["run"] = async (_code, input) => {
@@ -674,7 +674,7 @@ describe("easyTest", () => {
 
 	test("行に進捗を表示し、閉じると結果のタブも閉じる", async () => {
 		let finish: () => void = () => undefined;
-		const gate = new Promise<void>((resolve) => {
+		const gate = new Promise<void>(resolve => {
 			finish = resolve;
 		});
 		await start(createSite(), async (_code, input) => {
@@ -716,7 +716,7 @@ describe("easyTest", () => {
 
 	test("サンプルの Run は押した時点で結果を開き、同じタブに判定を出す", async () => {
 		let finish: () => void = () => undefined;
-		const gate = new Promise<void>((resolve) => {
+		const gate = new Promise<void>(resolve => {
 			finish = resolve;
 		});
 		await start(createSite(), async (_code, input) => {
@@ -791,7 +791,7 @@ describe("easyTest", () => {
 describe("Easy Test の入力のパネル", () => {
 	test("どの欄も、読み上げられる名前を持つ", () => {
 		const {element} = createTestPanel(((key: string) => key) as Translate, "1e-6", {onRun: () => undefined});
-		const names = [...element.querySelectorAll<HTMLElement>("select, textarea, input")].map((control) => {
+		const names = [...element.querySelectorAll<HTMLElement>("select, textarea, input")].map(control => {
 			return control.ariaLabel ?? control.closest("label")?.querySelector(".form-row-label")?.textContent;
 		});
 		expect(names).toEqual([

@@ -1,8 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import {resolveConfiguredPath, SETTINGS} from "../../config";
-import type {Command} from "./Command";
-import {CliUsageError} from "./Command";
+import {type Command, CliUsageError} from "./Command";
 
 const CTRL_C = "\u0003";
 const BACKSPACES = new Set(["\u0008", "\u007f"]);
@@ -13,7 +12,7 @@ const BACKSPACES = new Set(["\u0008", "\u007f"]);
  */
 function readHiddenLine(prompt: string): Promise<string | null> {
 	const {stdin, stderr} = process;
-	return new Promise((resolve) => {
+	return new Promise(resolve => {
 		let value = "";
 		const finish = (result: string | null) => {
 			stdin.off("data", onData);

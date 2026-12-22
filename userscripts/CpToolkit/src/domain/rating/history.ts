@@ -29,5 +29,5 @@ export type ContestHistoryEntry = {
 
 /** レート変動のあった回のパフォーマンスを、古い順に取り出す。 */
 export function ratedPerformances(history: readonly ContestHistoryEntry[]): number[] {
-	return history.filter((entry) => entry.IsRated).map((entry) => Math.max(0, entry.Performance ?? 0));
+	return history.filter(entry => entry.IsRated).map(entry => Math.max(0, entry.Performance ?? 0));
 }

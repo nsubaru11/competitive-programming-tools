@@ -46,7 +46,7 @@ export const GLOBAL_OPTIONS: readonly OptionHelp[] = [
 
 /** そのコマンドだけが持つオプション。 */
 export function commandOptions(name: string): OptionHelp[] {
-	return OPTIONS.filter((option) => option.commands.includes(name)).map((option) => [option.flags, option.description] as const);
+	return OPTIONS.filter(option => option.commands.includes(name)).map(option => [option.flags, option.description] as const);
 }
 
 /** 2列にそろえた行にする。 */
@@ -57,7 +57,7 @@ function columns(rows: ReadonlyArray<readonly [string, string]>): string[] {
 
 /** ヘルプに載せるコマンド。書き方を持たないもの(daemon)は内部用。 */
 function visible(commands: readonly Command[]): Command[] {
-	return commands.filter((command) => command.usage.length > 0);
+	return commands.filter(command => command.usage.length > 0);
 }
 
 export function globalHelp(commands: readonly Command[]): string {
@@ -69,7 +69,7 @@ export function globalHelp(commands: readonly Command[]): string {
 		"",
 		"Commands:",
 		...columns([
-			...visible(commands).map((command) => [command.name, command.summary] as const),
+			...visible(commands).map(command => [command.name, command.summary] as const),
 			["help", "show help for a command"],
 			["version", "show the version"],
 		]),
@@ -118,9 +118,9 @@ function distance(a: string, b: string): number {
 export function unknownCommand(name: string, commands: readonly Command[]): string {
 	const help = `Run '${CLI_NAME} --help' for usage.`;
 	if (name.startsWith("-")) return [`unknown flag: ${name}`, "", help].join("\n");
-	const names = [...visible(commands).map((command) => command.name), "help", "version"];
+	const names = [...visible(commands).map(command => command.name), "help", "version"];
 	const typed = name.toLowerCase();
-	const similar = names.filter((candidate) => distance(typed, candidate) <= 2 || (typed !== "" && candidate.startsWith(typed)));
-	const suggestion = similar.length > 0 ? ["Did you mean this?", ...similar.map((candidate) => `\t${candidate}`), ""] : [];
+	const similar = names.filter(candidate => distance(typed, candidate) <= 2 || (typed !== "" && candidate.startsWith(typed)));
+	const suggestion = similar.length > 0 ? ["Did you mean this?", ...similar.map(candidate => `\t${candidate}`), ""] : [];
 	return [`unknown command "${name}" for "${CLI_NAME}"`, "", ...suggestion, help].join("\n");
 }

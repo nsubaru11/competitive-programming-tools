@@ -37,7 +37,7 @@ export function showResultToast(result: SubmissionResult, options: AnnounceOptio
 		verdict: {status: result.verdict, design: options.design},
 		duration: "normal",
 	});
-	return (next) => toast.update(toastContent(next));
+	return next => toast.update(toastContent(next));
 }
 
 /** このサイトを操作していないときは、設定に応じてデスクトップ通知を出す。 */

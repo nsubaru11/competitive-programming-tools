@@ -1,5 +1,5 @@
-import type {AtCoderTaskId} from "./types";
 import {buildQueryString, type QueryValue} from "./query";
+import type {AtCoderTaskId} from "./types";
 
 const ATCODER_TASK_URL_PATTERN =
 	/^https:\/\/atcoder\.jp\/contests\/([^/?#]+)\/tasks\/([^/?#]+)/;

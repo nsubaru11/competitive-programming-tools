@@ -1,18 +1,18 @@
 import type {MessageKey, Translate} from "@catalog/messages";
 import {effectiveAffix, isAutoInsert, SNIPPET_KINDS, type SnippetKind, type Snippets} from "@domain/source/snippets";
 import type {SnippetStore} from "@application/source/snippet-store";
+import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
 import {createModal} from "@ui/dialog/modal";
 import {h} from "@ui/element";
 import {comboOf, suspendShortcuts} from "@ui/shortcuts";
-import {showToast, type Toast} from "@ui/toast/toast";
 import {createSiteTabs} from "@ui/tabs/site-tabs";
 import siteTabsCss from "@ui/tabs/site-tabs.css" with {type: "text"};
-import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
+import {showToast, type Toast} from "@ui/toast/toast";
 import {createSnippetSession} from "./session";
 import {createSnippetEditor} from "./snippet-editor";
 import {createSnippetList, type Selection} from "./snippet-list";
-import {describeVariables, snippetSites} from "./variables";
 import css from "./source-comments.css" with {type: "text"};
+import {describeVariables, snippetSites} from "./variables";
 
 const TAB_LABELS: Readonly<Record<SnippetKind, MessageKey>> = {
 	template: "sourceComments.tabTemplate",
@@ -63,7 +63,7 @@ export function createCommentPanel(options: PanelOptions): CommentPanel {
 	const updateButton = (snippets: Snippets): void => {
 		const language = options.language();
 		const url = task();
-		const filled = (["header", "footer"] as const).some((slot) => effectiveAffix(snippets, slot, url, language, currentSite)?.text.trim());
+		const filled = (["header", "footer"] as const).some(slot => effectiveAffix(snippets, slot, url, language, currentSite)?.text.trim());
 		button.classList.toggle("btn-info", filled);
 		button.classList.toggle("btn-default", !filled);
 	};
@@ -97,7 +97,7 @@ function createDialog(options: PanelOptions, warning: HTMLElement, updateButton:
 	};
 	const hint = h("span", {className: "snippet-hint"});
 	const primary = h("button", {type: "button", className: "primary", onclick: () => run()});
-	const tabs = SNIPPET_KINDS.map((value) => {
+	const tabs = SNIPPET_KINDS.map(value => {
 		const tab = h("button", {type: "button", textContent: translate(TAB_LABELS[value]), onclick: () => showTab(value)});
 		tab.dataset.tab = value;
 		return tab;
@@ -112,7 +112,7 @@ function createDialog(options: PanelOptions, warning: HTMLElement, updateButton:
 		},
 	}, "template");
 
-	const siteTabs = createSiteTabs({label: translate("settings.sites"), current: currentSite, onSelect: (id) => showSite(id)});
+	const siteTabs = createSiteTabs({label: translate("settings.sites"), current: currentSite, onSelect: id => showSite(id)});
 	const autoInsert = h("input", {type: "checkbox", className: "snippet-auto-insert", onchange: () => session.setAutoInsert(autoInsert.checked)});
 	const autoInsertLabel = h("span");
 	const autoInsertRow = h(
@@ -246,10 +246,10 @@ function createDialog(options: PanelOptions, warning: HTMLElement, updateButton:
 	modal.footer.append(status, warning, h("span", {className: "comment-spacer"}), hint, primary);
 
 	// ボタンを押しても入力欄のフォーカスを移さない。移ると、保存による描き直しで、押したボタンが入れ替わることがある
-	modal.element.addEventListener("mousedown", (event) => {
+	modal.element.addEventListener("mousedown", event => {
 		if (event.target instanceof Element && event.target.closest("button")) event.preventDefault();
 	});
-	modal.element.addEventListener("keydown", (event) => {
+	modal.element.addEventListener("keydown", event => {
 		// 画面の中の操作を、サイトのキー操作に渡さない
 		event.stopPropagation();
 		if (event.isComposing) return;

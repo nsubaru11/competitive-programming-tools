@@ -1,5 +1,5 @@
-import {languageCatalog} from "@catalog/tables";
 import type {Translate} from "@catalog/messages";
+import {languageCatalog} from "@catalog/tables";
 import {commentSyntaxOf} from "@domain/execution/language";
 import type {SnippetBody} from "@domain/source/snippets";
 

@@ -17,7 +17,7 @@ export function gccSearchPath(compiler: string, searchPath: string, mounts: read
 	const windowsDrive = (file: string) => mounts.some(mount => file === mount || file.startsWith(mount + "/"));
 	if (windowsDrive(compiler) || !/(?:^|[/-])(?:gcc|g\+\+)(?:-\d+(?:\.\d+)*)?$/.test(compiler)) return undefined;
 	const original = searchPath.split(":");
-	const native = original.filter((directory) => !windowsDrive(directory));
+	const native = original.filter(directory => !windowsDrive(directory));
 	if (native.length === original.length || native.length === 0) return undefined;
 	return native.join(":");
 }

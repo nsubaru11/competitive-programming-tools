@@ -1,13 +1,13 @@
-import type {RunnerCatalogService} from "@application/execution/runner-catalog";
 import type {MessageKey, Translate} from "@catalog/messages";
+import {readToastSettings, TOAST_SETTINGS_ID, toastSettingsOptions} from "@domain/settings/toast-place";
+import type {RunnerCatalogService} from "@application/execution/runner-catalog";
 import type {Feature} from "@application/feature/definition";
 import type {FeatureRuntime} from "@application/feature/runtime";
 import type {FeatureSettingsStore, SettingsService} from "@application/settings/settings-service";
 import type {UpdateChecker} from "@application/update/update-checker";
-import {readToastSettings, TOAST_SETTINGS_ID, toastSettingsOptions} from "@domain/settings/toast-place";
 import {createModal, type Modal} from "@ui/dialog/modal";
-import formCss from "@ui/form/form.css" with {type: "text"};
 import {h} from "@ui/element";
+import formCss from "@ui/form/form.css" with {type: "text"};
 import {createSiteTabs} from "@ui/tabs/site-tabs";
 import siteTabsCss from "@ui/tabs/site-tabs.css" with {type: "text"};
 import {openEasyTestSettings} from "./easy-test-settings";
@@ -65,7 +65,7 @@ function createPanelView(dependencies: SettingsPanelDependencies): SettingsPanel
 	const {features, settings, runtime, translate, updates, sites = [], currentSite = null} = dependencies;
 	const siteOf = (route: string): string => route.slice(0, route.indexOf(":"));
 	// 機能が1つも動かないサイトのタブは出さない
-	const tabSites = sites.filter(({id}) => features.some(({routes}) => routes.some((route) => siteOf(route) === id)));
+	const tabSites = sites.filter(({id}) => features.some(({routes}) => routes.some(route => siteOf(route) === id)));
 	let selectedSite: string | null = tabSites.find(({id}) => id === currentSite)?.id ?? tabSites[0]?.id ?? null;
 	const tabs = createSiteTabs({
 		label: translate("settings.sites"),
@@ -87,7 +87,7 @@ function createPanelView(dependencies: SettingsPanelDependencies): SettingsPanel
 	const refresh = (): void => {
 		for (const row of rows) row.refresh();
 		// 再読み込みが要るかは、表示中のページのサイトの設定でだけ分かる
-		notice.hidden = selectedSite !== currentSite || !rows.some((row) => row.status().state === "reloadRequired");
+		notice.hidden = selectedSite !== currentSite || !rows.some(row => row.status().state === "reloadRequired");
 	};
 
 	const rowParams = (feature: Feature, site: string | null): FeatureRowParams => {
@@ -101,15 +101,15 @@ function createPanelView(dependencies: SettingsPanelDependencies): SettingsPanel
 		rows = [];
 		tabs.render(tabSites, selectedSite);
 		const store = settings.forSite(selectedSite);
-		const visible = selectedSite === null ? features : features.filter(({routes}) => routes.some((route) => siteOf(route) === selectedSite));
+		const visible = selectedSite === null ? features : features.filter(({routes}) => routes.some(route => siteOf(route) === selectedSite));
 		const sections = [...Map.groupBy(visible, ({category}) => category)].map(([category, members]) => {
-			const memberRows = members.map((feature) => createFeatureRow(rowParams(feature, selectedSite)));
+			const memberRows = members.map(feature => createFeatureRow(rowParams(feature, selectedSite)));
 			rows.push(...memberRows);
 			return h(
 				"section",
 				{className: "category"},
 				h("h3", {textContent: translate(category)}),
-				...memberRows.map((row) => row.element),
+				...memberRows.map(row => row.element),
 			);
 		});
 		content.replaceChildren(...sections);
@@ -128,7 +128,7 @@ function createPanelView(dependencies: SettingsPanelDependencies): SettingsPanel
 			definition,
 			value: values[key as keyof typeof values],
 			translate,
-			onChange: (value) => store.setOption(TOAST_SETTINGS_ID, key, value),
+			onChange: value => store.setOption(TOAST_SETTINGS_ID, key, value),
 		}));
 		return h(
 			"section",

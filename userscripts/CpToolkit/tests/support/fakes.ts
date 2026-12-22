@@ -1,18 +1,18 @@
 import {createTranslator} from "@catalog/messages";
+import atcoder from "@data/judges/atcoder.yaml";
+import type {SubmissionTarget} from "@domain/page/route";
 import type {FeatureServices} from "@application/feature/definition";
 import type {KeyValueStore, StoredValue} from "@application/ports/key-value-store";
-import type {PageBridge} from "@application/ports/page-bridge";
 import type {Logger} from "@application/ports/logger";
+import type {PageBridge} from "@application/ports/page-bridge";
 import type {PageLifecycle} from "@application/ports/page-lifecycle";
 import type {ScriptHost} from "@application/ports/script-host";
 import type {HttpClient, HttpRequest, HttpResponse, Ticker} from "@application/ports/services";
-import {UpdateChecker, type DevelopmentBuild} from "@application/update/update-checker";
 import type {SubmissionForm} from "@application/ports/submission-form";
 import {ShortcutActions} from "@application/shortcuts/shortcut-actions";
-import type {SubmissionTarget} from "@domain/page/route";
+import {UpdateChecker, type DevelopmentBuild} from "@application/update/update-checker";
 import {createSubmissionForm} from "@adapters/page/submission-form";
 import {createResultSource} from "@adapters/results/index";
-import atcoder from "@data/judges/atcoder.yaml";
 
 export class MemoryStore implements KeyValueStore {
 	private readonly values = new Map<string, unknown>();

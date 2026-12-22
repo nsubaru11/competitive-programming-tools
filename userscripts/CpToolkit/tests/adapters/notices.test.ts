@@ -1,18 +1,18 @@
 import {afterEach, describe, expect, test} from "bun:test";
-import {CodeforcesNoticeSource} from "@adapters/notices/codeforces";
-import {createSiteNoticeSource} from "@adapters/notices/index";
 import type {SubmissionResult} from "@application/submission/result-source";
 import type {SiteNoticeSource} from "@application/submission/site-notice";
+import {CodeforcesNoticeSource} from "@adapters/notices/codeforces";
+import {createSiteNoticeSource} from "@adapters/notices/index";
 import {FakeHttpClient} from "../support/fakes";
 
 const ok = (value: unknown) => ({status: 200, text: JSON.stringify(value)});
 /** MutationObserver と、通知の詳しい読み取りが終わるのを待つ。 */
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 const stops: (() => void)[] = [];
 
 function watch(source: SiteNoticeSource | null, replace = true) {
 	const results: SubmissionResult[] = [];
-	stops.push(source!.watch(({detail}) => void detail.then((value) => results.push(value)), () => replace));
+	stops.push(source!.watch(({detail}) => void detail.then(value => results.push(value)), () => replace));
 	return results;
 }
 
@@ -88,7 +88,7 @@ describe("Codeforces の通知", () => {
 	});
 
 	test("テストの番号が違う提出や、新しい方から6件目より前の提出は使わない", async () => {
-		const older = [10, 11, 12, 13].map((id) => row(id, "OK")).join("");
+		const older = [10, 11, 12, 13].map(id => row(id, "OK")).join("");
 		const {results} = source(row(20, "WRONG_ANSWER", "Wrong answer on pretest 5") + older + row(1, "WRONG_ANSWER", "Wrong answer on test 5"));
 		add(notice("Wrong answer on test 5"));
 		await flush();
@@ -110,7 +110,7 @@ describe("Codeforces の通知", () => {
 		source(row(9, "OK"));
 		add(notice("Accepted"));
 		await flush();
-		stops.splice(0).forEach((stop) => stop());
+		stops.splice(0).forEach(stop => stop());
 		expect(document.head.textContent).not.toContain("data-cp-replaced-notice");
 
 		const again = watch(createSiteNoticeSource("codeforces", new FakeHttpClient(() => ok({}))));

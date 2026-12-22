@@ -1,12 +1,12 @@
-import {runnerPolicy} from "@domain/execution/runner-order";
 import {describe, expect, mock, test} from "bun:test";
+import type {JudgeLanguage, RunResult} from "@domain/execution/result";
+import {runnerPolicy} from "@domain/execution/runner-order";
 import {LocalRunnerClient} from "@application/execution/local-runner";
 import {type CodeRunner, RunnerCatalogService} from "@application/execution/runner-catalog";
 import {RETRY_AFTER_MS, RunnerFailures} from "@application/execution/runner-failures";
 import {type EnvironmentView, RunnerSelection} from "@application/execution/runner-selection";
 import {SampleBatch} from "@application/execution/sample-batch";
 import {TestSession} from "@application/execution/test-session";
-import type {JudgeLanguage, RunResult} from "@domain/execution/result";
 import {FakeHttpClient, MemoryStore} from "../support/fakes";
 
 const JSON_OK = (body: unknown) => ({status: 200, text: JSON.stringify(body)});
@@ -164,7 +164,7 @@ describe("RunnerCatalogService", () => {
 	test("サイトの言語と同じ表記の環境を、同じ種類の先頭に並べる", async () => {
 		const labels = ["C++23 (GCC 15.2.0)", "C++23 (Clang 21.1.0)", "C++20 (GCC 12.2.0)"];
 		for (const label of labels) {
-			const runners = labels.map((item) => runner(item, "judge", ok, `${item} [AtCoder]`));
+			const runners = labels.map(item => runner(item, "judge", ok, `${item} [AtCoder]`));
 			const candidates = await catalog(runners).candidates({id: "1", label, family: "cpp"});
 			expect(candidates[0]?.id).toBe(label);
 		}
@@ -669,7 +669,7 @@ describe("TestSession", () => {
 		const {session} = create();
 		let release!: (passed: boolean) => void;
 		let submitted = 0;
-		const first = session.testAndSubmit(() => new Promise<boolean>((resolve) => void (release = resolve)), () => void submitted++);
+		const first = session.testAndSubmit(() => new Promise<boolean>(resolve => void (release = resolve)), () => void submitted++);
 		expect(session.submitPending).toBe(true);
 		await session.testAndSubmit(async () => true, () => void submitted++);
 		expect(submitted).toBe(0);
@@ -691,7 +691,7 @@ describe("TestSession", () => {
 		const {session} = create();
 		let release!: (passed: boolean) => void;
 		let submitted = 0;
-		const first = session.testAndSubmit(() => new Promise<boolean>((resolve) => void (release = resolve)), () => void submitted++);
+		const first = session.testAndSubmit(() => new Promise<boolean>(resolve => void (release = resolve)), () => void submitted++);
 		session.cancelSubmit();
 		expect(session.submitPending).toBe(false);
 		await session.testAndSubmit(async () => true, () => void submitted++);

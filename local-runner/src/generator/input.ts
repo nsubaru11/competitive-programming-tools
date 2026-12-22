@@ -37,7 +37,7 @@ export function serialize(items: readonly Item[], nodes: readonly Node[]): strin
 export function parseInput(spec: Spec, text: string): {nodes: Node[]} | {error: string} {
 	const [unsupported] = unsupportedRules(spec);
 	if (unsupported) return {error: unsupported};
-	const lines = text.replace(/\r/g, "").split("\n").map((line) => line.trim()).filter(Boolean);
+	const lines = text.replace(/\r/g, "").split("\n").map(line => line.trim()).filter(Boolean);
 	let at = 0;
 	const env: Env = {};
 	const totals = new Map<string, number>();
@@ -48,7 +48,7 @@ export function parseInput(spec: Spec, text: string): {nodes: Node[]} | {error: 
 		const localTotals = new Map<string, number>();
 		const record = (name: string, values: string[]) => {
 			sequences.set(name, values);
-			if (!spec.rules.some((rule) => rule.kind === "sum" && (rule.name === name || rule.others?.includes(name)))) return;
+			if (!spec.rules.some(rule => rule.kind === "sum" && (rule.name === name || rule.others?.includes(name)))) return;
 			const total = values.reduce((sum, value) => sum + (spec.variables[name]?.charset ? value.length : Number(value)), 0);
 			localTotals.set(name, total);
 			totals.set(name, (totals.get(name) ?? 0) + total);
@@ -66,7 +66,7 @@ export function parseInput(spec: Spec, text: string): {nodes: Node[]} | {error: 
 					return;
 				}
 				checkValue(spec, name, value, env);
-				if (spec.rules.some((rule) => rule.kind === "once" && rule.name === name)) {
+				if (spec.rules.some(rule => rule.kind === "once" && rule.name === name)) {
 					checkSequence(spec, name, [...value], env);
 				}
 				record(name, [value]);
@@ -90,7 +90,7 @@ export function parseInput(spec: Spec, text: string): {nodes: Node[]} | {error: 
 				return {
 					queries: Array.from({length: count}, (_, k): Query => {
 						const head = lines[at]?.split(/\s+/)[0];
-						const type = item.types.findIndex((body) => scalarsOf(body[0])[0] === head);
+						const type = item.types.findIndex(body => scalarsOf(body[0])[0] === head);
 						if (type < 0) fail(`unknown query: ${lines[at] ?? "(end of input)"}`);
 						return {type, nodes: walk(item.types[type]!, {...env, i: k + (item.start ?? 1)})};
 					})
@@ -130,7 +130,7 @@ export function parseInput(spec: Spec, text: string): {nodes: Node[]} | {error: 
 					const row = tokens();
 					const width = item.shape === "lower" ? i + 1 : size - 1 - i;
 					if (row.length !== width) fail(`${item.triangle}: expected ${width} values, got ${row.length}`);
-					row.forEach((value) => checkValue(spec, item.triangle, value, env));
+					row.forEach(value => checkValue(spec, item.triangle, value, env));
 					return row;
 				});
 				record(item.triangle, rows.flat());
@@ -138,7 +138,7 @@ export function parseInput(spec: Spec, text: string): {nodes: Node[]} | {error: 
 			}
 			const count = number(item.count, env, "the number of lines");
 			const start = item.start ?? 1;
-			const flat = item.rows.every((name) => name === item.rows[0]);
+			const flat = item.rows.every(name => name === item.rows[0]);
 			const rows = Array.from({length: count}, (_, r) => {
 				const row = tokens();
 				if (row.length !== item.rows.length) fail(`expected ${item.rows.join(" ")}, got: ${row.join(" ")}`);
@@ -153,7 +153,7 @@ export function parseInput(spec: Spec, text: string): {nodes: Node[]} | {error: 
 			});
 			item.rows.forEach((name, i) => {
 				if (flat && i > 0) return;
-				const values = flat ? rows.flat() : rows.map((row) => row[i]!);
+				const values = flat ? rows.flat() : rows.map(row => row[i]!);
 				checkSequence(spec, name, values, env, start);
 				record(name, values);
 			});

@@ -42,7 +42,7 @@
 		return idx;
 	};
 
-	const describe = (el) => {
+	const describe = el => {
 		if (el === document) return "#document";
 		if (!(el instanceof Element)) return el?.nodeName || String(el);
 		const parts = [];
@@ -61,7 +61,7 @@
 		return parts.join(" > ");
 	};
 
-	const elementId = (el) => {
+	const elementId = el => {
 		let id = T.elementIds.get(el);
 		if (id === undefined) {
 			id = T.elements.length;
@@ -89,16 +89,16 @@
 		v.returned += returned;
 		T.calls.set(key, v);
 	};
-	const subtreeSize = (root) => {
+	const subtreeSize = root => {
 		if (root === document || root instanceof Document) return raw.dgebtn.call(root, "*").length;
 		if (root instanceof Element) return raw.gebtn.call(root, "*").length;
 		return 0;
 	};
-	const markWrite = (c) => {
+	const markWrite = c => {
 		T.dirty = true;
 		T.dirtyBy = c;
 	};
-	const layoutRead = (c) => {
+	const layoutRead = c => {
 		if (T.dirty && c >= 0) T.forced.set(c, (T.forced.get(c) || 0) + 1);
 		T.dirty = false;
 	};
@@ -174,7 +174,7 @@
 			},
 		});
 	};
-	const wrapMethod = (proto, name, op, {layout = false, write = false, target = (self) => self} = {}) => {
+	const wrapMethod = (proto, name, op, {layout = false, write = false, target = self => self} = {}) => {
 		const orig = proto[name];
 		if (typeof orig !== "function") return;
 		proto[name] = function (...args) {
@@ -225,7 +225,7 @@
 	};
 
 	// ---- 書き換え ----
-	const wrapSetter = (proto, prop, ownerOf = (self) => self) => {
+	const wrapSetter = (proto, prop, ownerOf = self => self) => {
 		const d = Object.getOwnPropertyDescriptor(proto, prop);
 		if (!d || !d.set) return;
 		Object.defineProperty(proto, prop, {
@@ -273,7 +273,7 @@
 			},
 		});
 	}
-	const ownerOf = (self) => owners.get(self) || self;
+	const ownerOf = self => owners.get(self) || self;
 	for (const name of ["add", "remove", "toggle", "replace"]) wrapMethod(DOMTokenList.prototype, name, "write", {write: true, target: ownerOf});
 	wrapMethod(DOMTokenList.prototype, "contains", "read", {target: ownerOf});
 	wrapMethod(CSSStyleDeclaration.prototype, "setProperty", "write", {write: true, target: ownerOf});
@@ -284,7 +284,7 @@
 	}
 
 	// ---- 監視・タイマー・通信の数 ----
-	const counter = (label) => {
+	const counter = label => {
 		const c = caller();
 		if (c >= 0) recordCall(c, label, 0, 0);
 		return c;

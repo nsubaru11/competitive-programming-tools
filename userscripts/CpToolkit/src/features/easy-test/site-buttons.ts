@@ -73,7 +73,7 @@ export class SiteButtons {
 	placeSampleButtons(): void {
 		const {site, samples, translate, actions} = this.options;
 		const generation = ++this.generation;
-		void samples().then((read) => {
+		void samples().then(read => {
 			if (generation !== this.generation) return;
 			const label = translate("easyTest.run");
 			for (const sample of read) {

@@ -26,7 +26,7 @@ type Row = {
 /** キーを1つずつ枠に入れて並べる。割り当てが無ければ空。 */
 function createKeyCaps(value: string): HTMLElement {
 	const keys = value === "" ? [] : value.split("+");
-	return h("span", {className: "shortcut-keys"}, ...keys.map((key) => h("kbd", {textContent: key})));
+	return h("span", {className: "shortcut-keys"}, ...keys.map(key => h("kbd", {textContent: key})));
 }
 
 /** 操作の行。ダブルクリック、右クリック、Enter でキーを入力する画面を開く。 */
@@ -53,10 +53,10 @@ function createRow({definition, value, onChange}: ShortcutEntry, {translate, dia
 	};
 	element.addEventListener("dblclick", edit);
 	element.addEventListener("contextmenu", edit);
-	element.addEventListener("keydown", (event) => {
+	element.addEventListener("keydown", event => {
 		if (event.key === "Enter" && !event.repeat) edit(event);
 	});
-	return {element, matches: (combo) => matchesShortcut(current, combo, definition.suffixes)};
+	return {element, matches: combo => matchesShortcut(current, combo, definition.suffixes)};
 }
 
 /** ショートカットキーを見出しごとに並べ、押したキーで絞り込めるようにする。 */
@@ -67,7 +67,7 @@ export function createShortcutList(params: ShortcutListParams): HTMLElement {
 		if (pressed) filter(pressed);
 	};
 	const groups = [...Map.groupBy(entries, ({definition}) => definition.group)].map(([group, members]) => {
-		const rows = members.map((entry) => createRow(entry, params, refreshFilter));
+		const rows = members.map(entry => createRow(entry, params, refreshFilter));
 		return {element: createGroup(group, rows, site, translate), rows};
 	});
 
@@ -118,6 +118,6 @@ function createGroup(group: ShortcutGroup<MessageKey>, rows: readonly Row[], sit
 		{className: "shortcut-group", open: true},
 		h("summary", {textContent: translate(group.title)}),
 		...showNote && group.note ? [h("p", {className: "shortcut-note", textContent: translate(group.note.message)})] : [],
-		...rows.map((row) => row.element),
+		...rows.map(row => row.element),
 	);
 }

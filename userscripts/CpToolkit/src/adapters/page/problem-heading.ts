@@ -2,7 +2,7 @@
 export function headingText(selector: string): string {
 	const heading = document.querySelector(selector);
 	if (!heading) return "";
-	return [...heading.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent ?? "").join("").trim();
+	return [...heading.childNodes].filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent ?? "").join("").trim();
 }
 
 /** 表示中か、選択欄で選んでいる問題の見出し。 */

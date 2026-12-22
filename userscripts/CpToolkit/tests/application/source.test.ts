@@ -1,6 +1,6 @@
 import {describe, expect, test} from "bun:test";
-import type {CodeEditor} from "@application/ports/code-editor";
 import {LocalRunnerClient} from "@application/execution/local-runner";
+import type {CodeEditor} from "@application/ports/code-editor";
 import {PastePipeline} from "@application/source/paste-pipeline";
 import {transformSubmission} from "@application/source/submission-transform";
 import {FakeHttpClient} from "../support/fakes";
@@ -28,13 +28,13 @@ describe("PastePipeline", () => {
 		return {editor, paste: () => paste(value), edit: (next: string) => void (value = next)};
 	}
 
-	const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+	const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
 	test("登録の順によらず、order の順に実行して反映する", async () => {
 		const {editor, paste} = createEditor("code");
 		const pipeline = new PastePipeline({locate: async () => editor});
-		pipeline.add(target, {}, {order: 20, transform: (code) => `// header\n${code}`});
-		pipeline.add(target, {}, {order: 10, transform: async (code) => code.toUpperCase()});
+		pipeline.add(target, {}, {order: 20, transform: code => `// header\n${code}`});
+		pipeline.add(target, {}, {order: 10, transform: async code => code.toUpperCase()});
 		await flush();
 
 		paste();
@@ -63,8 +63,8 @@ describe("PastePipeline", () => {
 		const {editor, paste} = createEditor("code");
 		const pipeline = new PastePipeline({locate: async () => editor});
 		const applied: string[] = [];
-		pipeline.add(target, {}, {order: 10, transform: (code) => code, applied: () => applied.push("same")});
-		pipeline.add(target, {}, {order: 20, transform: (code) => `${code}!`, applied: () => applied.push("changed")});
+		pipeline.add(target, {}, {order: 10, transform: code => code, applied: () => applied.push("same")});
+		pipeline.add(target, {}, {order: 20, transform: code => `${code}!`, applied: () => applied.push("changed")});
 		await flush();
 
 		paste();
@@ -76,7 +76,7 @@ describe("PastePipeline", () => {
 		const {editor, paste} = createEditor("code");
 		const pipeline = new PastePipeline({locate: async () => editor});
 		const originals: string[] = [];
-		pipeline.add(target, {}, {order: 10, transform: (code) => `${code}!`});
+		pipeline.add(target, {}, {order: 10, transform: code => `${code}!`});
 		pipeline.add(target, {}, {
 			order: 20,
 			transform(code, {original}) {

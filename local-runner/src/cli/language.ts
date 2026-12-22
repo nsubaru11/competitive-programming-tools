@@ -51,7 +51,7 @@ function candidateExtensions(settings: Settings, lang?: string): string[] {
 	const extensions = Object.keys(settings.extensions);
 	if (lang === undefined) return extensions;
 	const {family} = findLanguage(settings, lang);
-	const sameFamily = extensions.filter((extension) => {
+	const sameFamily = extensions.filter(extension => {
 		const language = settings.languages[settings.extensions[extension]];
 		return language?.family === family;
 	});
@@ -63,7 +63,7 @@ function isFile(file: string): boolean {
 }
 
 function ambiguous(files: readonly string[]): Error {
-	const names = files.map((file) => path.basename(file)).join(", ");
+	const names = files.map(file => path.basename(file)).join(", ");
 	return new Error(`More than one source file matches: ${names}. Give the file name with its extension, or use --lang=<name>.`);
 }
 
@@ -80,9 +80,9 @@ export function resolveSourceFile(settings: Settings, sourceArg: string, cwd: st
 	}
 	// 設定の拡張子の順に並べ、エラーの表示がフォルダの並びに左右されないようにする。
 	const found = candidateExtensions(settings, lang)
-		.map((extension) => `${path.basename(direct)}${extension}`.toLowerCase())
-		.flatMap((wanted) => names.filter((name) => name.toLowerCase() === wanted))
-		.map((name) => path.join(dir, name));
+		.map(extension => `${path.basename(direct)}${extension}`.toLowerCase())
+		.flatMap(wanted => names.filter(name => name.toLowerCase() === wanted))
+		.map(name => path.join(dir, name));
 	if (found.length > 1) throw ambiguous(found);
 	if (found.length === 0) throw new Error(`Source file not found from current directory: ${sourceArg}`);
 	return found[0];

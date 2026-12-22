@@ -17,8 +17,8 @@ describe("stringCopy", () => {
 		return {write, dispose};
 	};
 	const element = (id: string) => document.getElementById(id)!;
-	const notices = () => [...document.body.children].flatMap((node) =>
-		[...(node.shadowRoot?.querySelectorAll(".toast") ?? [])].map((toast) => ({
+	const notices = () => [...document.body.children].flatMap(node =>
+		[...(node.shadowRoot?.querySelectorAll(".toast") ?? [])].map(toast => ({
 			position: node.getAttribute("data-position"),
 			title: toast.querySelector(".toast-title")?.textContent,
 			detail: toast.querySelector(".toast-detail")?.textContent,

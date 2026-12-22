@@ -1,4 +1,5 @@
 import {languageCatalog, runnerCatalog} from "@catalog/tables";
+import {usesBoost} from "@domain/execution/cpp-libraries";
 import {resolveFamily} from "@domain/execution/language";
 import type {JudgeLanguage, RunOptions, RunResult} from "@domain/execution/result";
 import {withoutPublicTypes} from "@domain/source/java-public";
@@ -6,7 +7,6 @@ import {type Guard, isArrayOf, isNumber, isObjectOf, isString} from "@domain/val
 import type {CodeRunner, RunnerProvider} from "@application/execution/runner-catalog";
 import {type KeyValueStore, readStored} from "@application/ports/key-value-store";
 import type {HttpClient} from "@application/ports/services";
-import {usesBoost} from "@domain/execution/cpp-libraries";
 import {collectAclFiles} from "./cpp-libraries";
 
 type WandboxCompiler = {
@@ -76,7 +76,7 @@ class WandboxRunner implements CodeRunner {
 		}
 		this.id = `wandbox:${compiler.name}`;
 		this.label = `${compiler.language} ${compiler.name}${isCpp ? " + ACL" : ""} [Wandbox]`;
-		this.optimization = compiler.switches.find((item) => item["display-name"] === "Optimization")?.name;
+		this.optimization = compiler.switches.find(item => item["display-name"] === "Optimization")?.name;
 	}
 
 	supports(sourceCode: string): boolean {
@@ -144,7 +144,7 @@ export class WandboxRunnerProvider implements RunnerProvider {
 		const compilers = await this.compilers();
 		return compilers
 			.filter(({language, version}) => resolveFamily(languageCatalog, `${language} ${version}`) === family)
-			.map((compiler) => new WandboxRunner(this.http, compiler, label));
+			.map(compiler => new WandboxRunner(this.http, compiler, label));
 	}
 
 	private async compilers(): Promise<readonly WandboxCompiler[]> {

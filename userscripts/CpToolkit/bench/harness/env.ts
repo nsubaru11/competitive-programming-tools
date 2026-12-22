@@ -1,7 +1,7 @@
 // 計測した環境を <出力フォルダ>/env.json に記録する。run.sh から呼ぶ。
-import {cpus, release, platform, totalmem} from "node:os";
 import {readFileSync, writeFileSync} from "node:fs";
 import {createRequire} from "node:module";
+import {cpus, release, platform, totalmem} from "node:os";
 import {join} from "node:path";
 import {WORK} from "./paths.ts";
 

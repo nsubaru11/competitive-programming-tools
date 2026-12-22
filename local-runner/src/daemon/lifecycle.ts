@@ -2,23 +2,23 @@ import {once} from "node:events";
 import * as config from "../config";
 import {prepareLibrarySourceRoot, resolveLibrarySourceRoot} from "../javaLibrary/prepare";
 import {migrateFromEarlierVersions} from "../migration";
-import {checkForUpdate} from "../update/check";
 import {getRunnerStatus} from "../runnerClient";
-import {VERSION} from "../version";
+import {checkForUpdate} from "../update/check";
 import * as color from "../utils/color";
 import * as filesystem from "../utils/filesystem";
 import * as logging from "../utils/logging";
+import {VERSION} from "../version";
 import {CommandEngine} from "./commandEngine";
 import * as dispatcher from "./dispatcher";
-import * as javaTools from "./javaTools";
-import {warmUpDispatcher} from "./warmUp";
 import {EMBEDDED_FILES, extractEmbeddedFile} from "./embedded";
 import {setCommandEngine, setLanguages} from "./execution";
 import {headerUnitArguments, headerUnitKey, pruneHeaderUnits} from "./headerUnit";
+import * as javaTools from "./javaTools";
 import {resolveLanguages} from "./languages";
 import {ALLOWED_ORIGIN_HOSTS} from "./origin";
 import {ensureLauncher} from "./processRunner";
 import {createRunnerServer} from "./server";
+import {warmUpDispatcher} from "./warmUp";
 
 // 待ち受けポートを確保したプロセスだけが作業フォルダを準備する。
 let ready = false;
@@ -37,7 +37,7 @@ async function prepareLanguages(): Promise<void> {
 	if (commandLanguages.length === 0) return;
 
 	// 配布用の実行ファイルには、ビルドした起動プログラムを埋め込んである。無ければ C か C++ のコンパイラでビルドする。
-	const compilerCandidates = ["cc", "gcc", ...commandLanguages.map(({command}) => command).filter((command) => /(?:cc|\+\+|clang)[^/]*$/.test(command))];
+	const compilerCandidates = ["cc", "gcc", ...commandLanguages.map(({command}) => command).filter(command => /(?:cc|\+\+|clang)[^/]*$/.test(command))];
 	const launcher = await extractEmbeddedFile(EMBEDDED_FILES.launcher, config.RUNNER_CONFIG.launcherFile, 0o755)
 		?? await ensureLauncher(config.RUNNER_CONFIG.launcherSourceFile, config.RUNNER_CONFIG.launcherFile, compilerCandidates);
 	if (launcher === null) {
@@ -64,7 +64,7 @@ async function prepareLanguages(): Promise<void> {
 		}
 	}
 	pruneHeaderUnits(config.RUNNER_CONFIG.headerUnitCacheDir, activeUnits);
-	await Promise.all(commandLanguages.map((language) => engine.warmUp(language)));
+	await Promise.all(commandLanguages.map(language => engine.warmUp(language)));
 }
 
 async function prepareJava(): Promise<void> {
@@ -111,7 +111,7 @@ async function bootstrap() {
 	logging.logInfo(color.supportsRunnerColor() ? `${color.ANSI.GREEN}${message}${color.ANSI.RESET} ${color.ANSI.CYAN}${link}${color.ANSI.RESET}` : `${message} ${link}`);
 	logging.logInfo(`Allowed browser origins: ${[...ALLOWED_ORIGIN_HOSTS, ...config.SETTINGS.server.extraOrigins].join(", ")}`);
 	logging.logInfo(`Runner label: ${javaTools.RUNNER_LABEL}`);
-	if (config.SETTINGS.update.check) void checkForUpdate(config.SETTINGS.update.repository, VERSION, (message) => logging.logInfo(color.colorizeWarning(message)));
+	if (config.SETTINGS.update.check) void checkForUpdate(config.SETTINGS.update.repository, VERSION, message => logging.logInfo(color.colorizeWarning(message)));
 }
 
 function shutdown(signal: string) {
@@ -139,7 +139,7 @@ export async function startServer(): Promise<void> {
 		const listening = once(server, "listening");
 		server.listen({host: config.RUNNER_CONFIG.host, port: config.RUNNER_CONFIG.port, exclusive: true});
 		await listening;
-		server.on("error", (error) => {
+		server.on("error", error => {
 			logging.logError(color.colorizeError(`[Server] ${error.message}`));
 			process.exit(1);
 		});

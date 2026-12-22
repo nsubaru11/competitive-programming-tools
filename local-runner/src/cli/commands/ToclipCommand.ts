@@ -1,5 +1,5 @@
-import type {Command} from "./Command";
 import * as clipboard from "../clipboard";
+import type {Command} from "./Command";
 import * as options from "./options";
 import * as source from "./source";
 

@@ -33,7 +33,7 @@ function keyOf(event: KeyboardEvent): string {
 
 /** 押している修飾キー。 */
 export function modifiersOf(event: KeyboardEvent): string[] {
-	return [event.ctrlKey && "Ctrl", event.shiftKey && "Shift", event.altKey && "Alt", event.metaKey && "Cmd"].filter((name) => name !== false);
+	return [event.ctrlKey && "Ctrl", event.shiftKey && "Shift", event.altKey && "Alt", event.metaKey && "Cmd"].filter(name => name !== false);
 }
 
 /** 押したキーの組み合わせ。照合と、キーを入力して設定する欄で同じ読み方をする。 */

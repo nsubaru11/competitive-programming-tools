@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import type {SamplePair, Task} from "../types";
 import {CLI_CONFIG} from "../config";
+import type {SamplePair, Task} from "../types";
 
 /**
  * AtCoder のサンプルケース（パース済み {@link SamplePair}[]）を永続キャッシュする。
@@ -58,7 +58,7 @@ function cacheFilePath(taskScreenName: string): string {
 
 /** 問題ページから取ったサンプルの形か。1件以上あり、各要素が番号、入力、期待出力を持つ。 */
 function isValidSamples(samples: unknown): samples is SamplePair[] {
-	return Array.isArray(samples) && samples.length > 0 && samples.every((sample) =>
+	return Array.isArray(samples) && samples.length > 0 && samples.every(sample =>
 		typeof sample === "object" && sample !== null
 		&& Number.isSafeInteger(sample.index) && sample.index > 0
 		&& typeof sample.input === "string" && typeof sample.expectedOutput === "string");
@@ -108,7 +108,7 @@ export function writeCachedSamples(task: Task, samples: SamplePair[], timeLimitM
 
 /** フォルダにある、キャッシュのファイル名(.json)。 */
 function jsonNames(dir: string): string[] {
-	return fs.readdirSync(dir).filter((name) => name.endsWith(".json"));
+	return fs.readdirSync(dir).filter(name => name.endsWith(".json"));
 }
 
 /** エントリ数が上限を超えたら、古いもの（mtime 昇順）から削除して上限に収める。 */
@@ -118,7 +118,7 @@ function pruneIfNeeded(dir: string): void {
 	let entries: Array<{file: string; mtimeMs: number}>;
 	try {
 		entries = jsonNames(dir)
-			.map((name) => {
+			.map(name => {
 				const full = path.join(dir, name);
 				return {file: full, mtimeMs: fs.statSync(full).mtimeMs};
 			});
@@ -141,7 +141,7 @@ export function listCachedTasks(): string[] {
 	const dir = getSampleCacheDir();
 	if (!dir) return [];
 	try {
-		return jsonNames(dir).map((name) => name.slice(0, -".json".length));
+		return jsonNames(dir).map(name => name.slice(0, -".json".length));
 	} catch {
 		return [];
 	}

@@ -1,8 +1,8 @@
-import {watchDomChanges} from "@adapters/page/dom-changes";
 import {languageCatalog} from "@catalog/tables";
 import {resolveFamily} from "@domain/execution/language";
 import type {JudgeLanguage} from "@domain/execution/result";
 import type {JudgeMounts, JudgeSite, SampleCase} from "@application/ports/judge-site";
+import {watchDomChanges} from "@adapters/page/dom-changes";
 
 /** element の後ろの最初の pre。間の要素は飛ばし、次の見出しまでに無ければ null。 */
 export function nextPre(element: Element): Element | null {
@@ -13,7 +13,7 @@ export function nextPre(element: Element): Element | null {
 
 /** 見出しの文字。見出しの行に置いた Run や Copy のボタンの文字は含めない。 */
 export function headingText(heading: Element): string {
-	return [...heading.childNodes].filter((node) => node.nodeName !== "BUTTON").map((node) => node.textContent).join("").trim();
+	return [...heading.childNodes].filter(node => node.nodeName !== "BUTTON").map(node => node.textContent).join("").trim();
 }
 
 /** 見出しと pre の並びから入出力例を読む。1つでも組にならなければ、一部だけで合格にしないように空を返す。 */
@@ -76,7 +76,7 @@ export abstract class SinglePageSite implements JudgeSite {
 
 	/** 選択欄の項目は開くたびに作られ、選んでもイベントが出ないので、項目のクリックで知る。 */
 	onLanguageChange(listener: () => void): void {
-		document.addEventListener("click", (event) => {
+		document.addEventListener("click", event => {
 			// 選んだ値が画面に反映されてから呼ぶ
 			if (event.target instanceof Element && event.target.closest(this.languageOption)) setTimeout(listener);
 		}, true);
@@ -85,7 +85,7 @@ export abstract class SinglePageSite implements JudgeSite {
 	/** エディタは問題ごとに作り直されるので、ページ全体で入力を受け取る。 */
 	onSourceChange(listener: () => void): void {
 		for (const type of ["input", "keyup", "paste", "cut"]) {
-			document.addEventListener(type, (event) => {
+			document.addEventListener(type, event => {
 				if (event.target instanceof Element && event.target.closest(this.editorElement)) listener();
 			}, true);
 		}

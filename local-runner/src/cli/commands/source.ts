@@ -2,10 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import * as shared from "@cp-tools/shared";
 import {SETTINGS} from "../../config";
-import * as ensureServer from "../ensureServer";
-import {languageForFile, resolveSourceFile, type SourceLanguage} from "../language";
 import {requestRunner} from "../../runnerClient";
 import * as color from "../../utils/color";
+import * as ensureServer from "../ensureServer";
+import {languageForFile, resolveSourceFile, type SourceLanguage} from "../language";
 
 /** コンパイル済みのプログラム。サーバーから消えていたら、refresh で作り直す。 */
 export type PreparedProgram = {
@@ -105,9 +105,9 @@ function createNameRestorer(language: SourceLanguage, originalFileName: string):
 	if (language.isJava) {
 		// Java は提出用にクラス名も Main へ変えているので、クラス名も元に戻す。
 		const originalClassName = originalFileName.replace(/\.java$/i, "");
-		return (text) => text.replaceAll(runtimeFileName, originalFileName).replace(/\bMain\b/g, originalClassName);
+		return text => text.replaceAll(runtimeFileName, originalFileName).replace(/\bMain\b/g, originalClassName);
 	}
-	return (text) => (runtimeFileName === originalFileName ? text : text.replaceAll(runtimeFileName, originalFileName));
+	return text => (runtimeFileName === originalFileName ? text : text.replaceAll(runtimeFileName, originalFileName));
 }
 
 /**

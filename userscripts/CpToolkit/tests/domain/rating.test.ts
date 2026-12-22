@@ -21,7 +21,7 @@ describe("レーティング", () => {
 		expect(parseRecentRange("50 %")).toEqual({unit: "percent", value: 50});
 	});
 
-	test.each(["", "0", "0%", "101%", "-5", "1.5", "50%%", "abc", "99999999999999999999"])("不正な範囲は読み取らない: %s", (text) => {
+	test.each(["", "0", "0%", "101%", "-5", "1.5", "50%%", "abc", "99999999999999999999"])("不正な範囲は読み取らない: %s", text => {
 		expect(parseRecentRange(text)).toBeNull();
 	});
 

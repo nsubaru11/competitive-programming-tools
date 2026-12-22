@@ -1,17 +1,16 @@
 import http from "node:http";
 import type {LocalRunnerCompilerInfo, LocalRunnerHeaderOption, LocalRunnerHeaderResponse} from "@cp-tools/shared";
-import type {RunnerStatusInfo} from "../types";
 import * as config from "../config";
 import {loadedLibrarySource} from "../javaLibrary/prepare";
 import {serverSettingsDigest} from "../settings/settings";
+import type {RunnerStatusInfo} from "../types";
 import {latestVersion} from "../update/check";
-import {VERSION} from "../version";
 import * as color from "../utils/color";
 import {CanceledError} from "../utils/interruption";
 import * as logging from "../utils/logging";
+import {VERSION} from "../version";
 import * as compiler from "./compiler";
 import * as dispatcher from "./dispatcher";
-import * as javaTools from "./javaTools";
 import {
 	availableLanguages,
 	BadRequestError,
@@ -25,6 +24,7 @@ import {
 	transformSource,
 } from "./execution";
 import {applySubmissionHeader, prepareWithSubmissionHeader, resolveSubmissionHeader} from "./header";
+import * as javaTools from "./javaTools";
 import {isAllowedOrigin} from "./origin";
 import {missingProgramResponse} from "./runResponse";
 

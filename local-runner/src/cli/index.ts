@@ -55,7 +55,7 @@ export async function main(rawArgs = process.argv.slice(2)): Promise<number> {
 
 	// daemon はサーバーが行って記録に残すので、ここでは行わない。
 	if (command.name !== "daemon") {
-		migrateFromEarlierVersions({warn: (message) => console.error(`Warning: ${message}`), info: (message) => console.error(message)});
+		migrateFromEarlierVersions({warn: message => console.error(`Warning: ${message}`), info: message => console.error(message)});
 	}
 
 	try {

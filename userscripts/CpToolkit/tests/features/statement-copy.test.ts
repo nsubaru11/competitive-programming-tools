@@ -1,6 +1,6 @@
 import {describe, expect, mock, test} from "bun:test";
-import {TurndownStatementConverter} from "@adapters/statement/statement-converter";
 import type {Feature} from "@application/feature/definition";
+import {TurndownStatementConverter} from "@adapters/statement/statement-converter";
 import {statementCopy} from "@features/statement-copy/index";
 import {createFakeServices} from "../support/fakes";
 

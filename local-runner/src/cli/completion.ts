@@ -18,12 +18,12 @@ export const SHELLS = ["powershell", "bash"] as const;
 const OPTION_ONLY = ["cacheclear", "update"];
 
 function plain(values: readonly string[]): Candidate[] {
-	return values.map((value) => ({value}));
+	return values.map(value => ({value}));
 }
 
 /** "-f, --force" のような表記を、オプションの名前ごとの候補にする。 */
 function optionCandidates(options: readonly OptionHelp[]): Candidate[] {
-	return options.flatMap(([flags, description]) => flags.split(", ").map((flag) => ({value: flag.split(/[ [<]/)[0]!, description})));
+	return options.flatMap(([flags, description]) => flags.split(", ").map(flag => ({value: flag.split(/[ [<]/)[0]!, description})));
 }
 
 /** 値を取るオプションの、値の候補。値を取らないか、候補を出せないものは null。 */
@@ -46,17 +46,17 @@ function optionValues(flag: string, command: Command, sources: CompletionSources
 function candidatesFor(args: readonly string[], current: string, commands: readonly Command[], sources: CompletionSources): Candidate[] {
 	const [name, ...rest] = args;
 	const names: Candidate[] = [
-		...commands.filter((command) => command.usage.length > 0).map((command) => ({value: command.name, description: command.summary})),
+		...commands.filter(command => command.usage.length > 0).map(command => ({value: command.name, description: command.summary})),
 		{value: "help", description: "show help for a command"},
 		{value: "version", description: "show the version"},
 	];
 	if (name === undefined) return current.startsWith("-") ? optionCandidates([...GLOBAL_OPTIONS, ["-v, --version", "show the version"]]) : names;
 	if (name === "help") return rest.length === 0 ? names : [];
-	const command = commands.find((candidate) => candidate.name === name);
+	const command = commands.find(candidate => candidate.name === name);
 	if (!command) return [];
 
 	const assigned = /^(--[a-z-]+)=/.exec(current);
-	if (assigned) return plain((optionValues(assigned[1]!, command, sources) ?? []).map((value) => `${assigned[1]}=${value}`));
+	if (assigned) return plain((optionValues(assigned[1]!, command, sources) ?? []).map(value => `${assigned[1]}=${value}`));
 	const previous = rest.at(-1);
 	const values = previous === undefined ? null : optionValues(previous, command, sources);
 	if (values) return plain(values);
@@ -75,7 +75,7 @@ function candidatesFor(args: readonly string[], current: string, commands: reado
  */
 export function complete(words: readonly string[], current: string, commands: readonly Command[], sources: CompletionSources): Candidate[] {
 	const typed = current === "=" ? "" : current;
-	const args = words.filter((word) => word !== "=" && word !== "--no-color");
+	const args = words.filter(word => word !== "=" && word !== "--no-color");
 	if (args.includes("--")) return [];
 	return candidatesFor(args, typed, commands, sources).filter(({value}) => value.startsWith(typed));
 }

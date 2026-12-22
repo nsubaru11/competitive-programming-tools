@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import type {SamplePair} from "../types";
 import * as shared from "@cp-tools/shared";
+import type {SamplePair} from "../types";
 
 const INPUT_EXTS = [".in", ".txt", ".input"];
 const OUTPUT_EXTS = [".out", ".output", ".ans", ".expected"];

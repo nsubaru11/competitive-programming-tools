@@ -94,7 +94,7 @@ export class CodeforcesNoticeSource implements SiteNoticeSource {
 	}
 
 	watch(found: (notice: SiteNotice) => void, replaces: () => boolean): () => void {
-		return watchNotices(".jGrowl-notification", (notice) => {
+		return watchNotices(".jGrowl-notification", notice => {
 			const text = notice.querySelector(".message")?.textContent?.trim() ?? "";
 			const verdict = NOTICE_TEXTS.find(([pattern]) => pattern.test(text))?.[1];
 			if (!verdict) return null;

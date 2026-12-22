@@ -75,20 +75,20 @@ export function scalarsOf(item: Item | undefined): string[] {
 
 /** 入れ子の中も含めたすべての項目。 */
 export function flatItems(items: readonly Item[]): Item[] {
-	return items.flatMap((item) => "cases" in item ? [item, ...flatItems(item.body)]
+	return items.flatMap(item => "cases" in item ? [item, ...flatItems(item.body)]
 		: "queries" in item ? [item, ...item.types.flatMap(flatItems)] : [item]);
 }
 
 /** 入力に現れる変数の名前。 */
 export function inputNames(items: readonly Item[]): string[] {
-	const names = flatItems(items).flatMap((item) =>
+	const names = flatItems(items).flatMap(item =>
 		"line" in item ? item.line
 			: "array" in item ? [...item.prefix ?? [], item.array]
 				: "rows" in item ? item.rows
 					: "grid" in item ? [item.grid]
 						: "triangle" in item ? [item.triangle]
 							: []);
-	return [...new Set(names.filter((name) => !isLiteral(name)))];
+	return [...new Set(names.filter(name => !isLiteral(name)))];
 }
 
 const ITEM_KEYS = ["line", "array", "rows", "grid", "triangle", "cases", "queries"];
@@ -103,7 +103,7 @@ export function parseSpec(text: string): Spec {
 	}
 	const items = (list: unknown[]): void => {
 		for (const item of list) {
-			if (!object(item) || !ITEM_KEYS.some((key) => key in item)) throw new Error(`Unknown input item: ${JSON.stringify(item)}`);
+			if (!object(item) || !ITEM_KEYS.some(key => key in item)) throw new Error(`Unknown input item: ${JSON.stringify(item)}`);
 			if ("cases" in item) {
 				if (!Array.isArray(item.body)) throw new Error(`"cases" needs "body": ${JSON.stringify(item)}`);
 				items(item.body);
@@ -123,7 +123,7 @@ export function parseSpec(text: string): Spec {
 
 /** 手で直しやすいように、項目と変数を1行ずつ書く。 */
 export function formatSpec(spec: Spec): string {
-	const list = (values: readonly unknown[]) => values.length === 0 ? "[]" : `[\n${values.map((value) => `\t\t${JSON.stringify(value)}`).join(",\n")}\n\t]`;
+	const list = (values: readonly unknown[]) => values.length === 0 ? "[]" : `[\n${values.map(value => `\t\t${JSON.stringify(value)}`).join(",\n")}\n\t]`;
 	const variables = Object.entries(spec.variables).map(([name, value]) => `\t\t${JSON.stringify(name)}: ${JSON.stringify(value)}`);
 	return [
 		"{",

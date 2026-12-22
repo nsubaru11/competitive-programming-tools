@@ -3,7 +3,7 @@ import type {Feature, FeatureServices} from "@application/feature/definition";
 import {latestContests} from "@features/latest-contests/index";
 import {createFakeServices, FakeHttpClient, MemoryStore} from "../support/fakes";
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
 const run = (feature: Feature, overrides: Partial<FeatureServices> = {}, options?: unknown) => {
 	return feature.run(options, createFakeServices(overrides));
@@ -31,7 +31,7 @@ describe("latestContests", () => {
 		await flush();
 		await flush();
 	};
-	const menuItems = () => [...document.querySelectorAll(".cp-latest-menu li")].map((item) => item.textContent);
+	const menuItems = () => [...document.querySelectorAll(".cp-latest-menu li")].map(item => item.textContent);
 
 	beforeEach(() => {
 		document.body.innerHTML = '<div id="header"><ul class="header-sub_page"></ul></div>';
@@ -51,7 +51,7 @@ describe("latestContests", () => {
 		expect(mark?.textContent).toBe("◉");
 		expect(mark?.previousElementSibling?.getAttribute("title")).toBe("Algorithm");
 		const links = [...document.querySelectorAll(".cp-latest-menu a")];
-		expect(links.map((link) => link.getAttribute("href"))).toEqual([
+		expect(links.map(link => link.getAttribute("href"))).toEqual([
 			"/contests/abc2",
 			"/contests/adt_easy_1",
 			"/contests/adt_all_1",

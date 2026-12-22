@@ -1,8 +1,8 @@
 import {PinnedLanguages} from "@application/execution/pinned-languages";
 import {defineFeature} from "@application/feature/definition";
-import {createModal} from "@ui/dialog/modal";
 import type {LanguagePicker} from "@application/ports/judge-site";
 import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
+import {createModal} from "@ui/dialog/modal";
 import {h, injectStyle} from "@ui/element";
 import {gearIcon} from "@ui/icon/gear";
 import barCss from "./language-bar.css" with {type: "text"};
@@ -108,7 +108,7 @@ export const languageButtons = defineFeature({
 				anchor: container,
 				languages: () => site.languages(),
 				selectedId: () => site.language()?.id ?? null,
-				select: (id) => site.selectLanguage(id),
+				select: id => site.selectLanguage(id),
 			};
 			container.append(bar);
 			fitToRow(bar, container);
@@ -119,7 +119,7 @@ export const languageButtons = defineFeature({
 
 		let shown = "";
 		let anchor: object | null = null;
-		context.watchLanguagePicker((found) => {
+		context.watchLanguagePicker(found => {
 			picker = found;
 			const moved = !bar.isConnected || found.anchor !== anchor;
 			if (found.anchor !== anchor) previous = null;

@@ -182,7 +182,7 @@ export class DispatcherProcess {
 		signal?.addEventListener("abort", cancel, {once: true});
 		try {
 			onSend?.();
-			proc.stdin.write(`${[COMMAND_BY_KIND[kind], id, ...fields].join("\t")}\n`, "utf8", (error) => {
+			proc.stdin.write(`${[COMMAND_BY_KIND[kind], id, ...fields].join("\t")}\n`, "utf8", error => {
 				if (error && this.pending?.id === id) this.stop(error);
 			});
 			return await promise as DispatcherResultOf<K>;
@@ -215,8 +215,8 @@ export class DispatcherProcess {
 		});
 		// 書き込みの失敗は、send が write のコールバックで受け取る
 		proc.stdin.on("error", () => undefined);
-		proc.stderr.on("data", (data) => process.stderr.write(`[Dispatcher] ${data}`));
-		readline.createInterface({input: proc.stdout, crlfDelay: Infinity}).on("line", (line) => {
+		proc.stderr.on("data", data => process.stderr.write(`[Dispatcher] ${data}`));
+		readline.createInterface({input: proc.stdout, crlfDelay: Infinity}).on("line", line => {
 			if (this.proc !== proc) return;
 			if (started) {
 				this.receive(line);

@@ -1,7 +1,7 @@
 import type {MessageKey, Translate} from "@catalog/messages";
 import type {OptionDefinition, ShortcutOption} from "@domain/settings/option";
-import {createField, createToggleButtons} from "@ui/form/controls";
 import {h} from "@ui/element";
+import {createField, createToggleButtons} from "@ui/form/controls";
 
 type FieldHandlers = {
 	/** 入力の途中で値を確かめ、不正なら知らせる。保存はしない。 */
@@ -39,7 +39,7 @@ function createControl(
 			return input;
 		}
 		case "select": {
-			const select = h("select", {}, ...definition.choices.map((choice) => {
+			const select = h("select", {}, ...definition.choices.map(choice => {
 				return h("option", {value: choice.value, textContent: translate(choice.label)});
 			}));
 			select.value = String(value);

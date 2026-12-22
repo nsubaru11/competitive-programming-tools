@@ -40,23 +40,23 @@ export function textOf(html: string): string {
 	return decodeEntities(html.replace(/<sub>([\s\S]*?)<\/sub>/gi, "_{$1}").replace(/<sup>([\s\S]*?)<\/sup>/gi, "^{$1}").replace(/<br\s*\/?>\n?/gi, "\n").replace(/<\/(p|div|li|tr)>\n?/gi, "\n").replace(/<\/?[a-zA-Z!][^>]*>/g, ""));
 }
 
-const preBlocks = (html: string) => [...html.matchAll(/<pre\b[^>]*>([\s\S]*?)<\/pre>/gi)].map((match) => textOf(match[1]!.replace(/^\r?\n/, "")));
+const preBlocks = (html: string) => [...html.matchAll(/<pre\b[^>]*>([\s\S]*?)<\/pre>/gi)].map(match => textOf(match[1]!.replace(/^\r?\n/, "")));
 
 /** 見出し(h1〜h6)ごとの区切り。 */
 function sections(html: string): Array<{title: string; body: string}> {
-	return html.split(/(?=<h[1-6]\b)/i).flatMap((part) => {
+	return html.split(/(?=<h[1-6]\b)/i).flatMap(part => {
 		const match = part.match(/^<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/i);
 		return match ? [{title: textOf(match[2]!).trim(), body: part.slice(match[0].length)}] : [];
 	});
 }
 
-const sectionsNamed = (html: string, name: RegExp) => sections(html).filter((section) => name.test(section.title)).map((section) => section.body);
+const sectionsNamed = (html: string, name: RegExp) => sections(html).filter(section => name.test(section.title)).map(section => section.body);
 
 /** 箇条書きの項目。無ければ行。 */
 function clausesOf(body: string): string[] {
-	const list = [...body.matchAll(/<li\b[^>]*>([\s\S]*?)(?=<\/li>|<li\b|<\/?[uo]l\b)/gi)].map((match) => textOf(match[1]!));
+	const list = [...body.matchAll(/<li\b[^>]*>([\s\S]*?)(?=<\/li>|<li\b|<\/?[uo]l\b)/gi)].map(match => textOf(match[1]!));
 	const lines = list.length > 0 ? list : textOf(body.replace(/<pre\b[\s\S]*?<\/pre>/gi, "")).split("\n");
-	return lines.map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean);
+	return lines.map(line => line.replace(/\s+/g, " ").trim()).filter(Boolean);
 }
 
 /** `\(...\)` などの数式の囲みを `$...$` にそろえる。 */
@@ -73,27 +73,27 @@ export function atcoderPage(html: string): ProblemText {
 		// 入出力例の無いページ
 	}
 	// 制約欄の範囲だけでは、本文で入力として与えられる順列を普通の配列と誤認する。
-	const statement = sectionsNamed(japanese, /^問題文$/).map((body) => textOf(math(body))).join("\n");
-	const permutations = [...statement.matchAll(/順列\s*\$([A-Za-z])\$\s*(?:が|を)\s*与え/g)].map((match) => match[1]!);
+	const statement = sectionsNamed(japanese, /^問題文$/).map(body => textOf(math(body))).join("\n");
+	const permutations = [...statement.matchAll(/順列\s*\$([A-Za-z])\$\s*(?:が|を)\s*与え/g)].map(match => match[1]!);
 	return {
-		format: sectionsNamed(japanese, /^(入力|Input)$/).slice(0, 1).flatMap((body) => preBlocks(math(body))),
-		clauses: sectionsNamed(japanese, /^(制約|Constraints)$/).flatMap((body) => clausesOf(math(body))),
+		format: sectionsNamed(japanese, /^(入力|Input)$/).slice(0, 1).flatMap(body => preBlocks(math(body))),
+		clauses: sectionsNamed(japanese, /^(制約|Constraints)$/).flatMap(body => clausesOf(math(body))),
 		...(permutations.length && {permutations}),
 		samples,
 	};
 }
 
 /** 説明文の中の、大小の比較がある数式。制約の欄が無いページで使う。 */
-const inlineClauses = (prose: string) => [...prose.matchAll(/\$([^$]+)\$/g)].map((match) => match[1]!)
-	.filter((math) => /<|>|\\[lg]e|\\lt|\\gt|≤|≥|≦|≧/.test(math)).map((math) => `$${math}$`);
+const inlineClauses = (prose: string) => [...prose.matchAll(/\$([^$]+)\$/g)].map(match => match[1]!)
+	.filter(math => /<|>|\\[lg]e|\\lt|\\gt|≤|≥|≦|≧/.test(math)).map(math => `$${math}$`);
 
 export function yukicoderPage(html: string): ProblemText {
 	const block = sectionsNamed(html, /^入力$/)[0] ?? "";
 	const prose = dollars(textOf(block.replace(/<pre\b[\s\S]*?<\/pre>/gi, "")));
-	const inputs = sectionsNamed(html, /^入力$/).slice(1).flatMap((body) => preBlocks(body).slice(0, 1));
-	const outputs = sectionsNamed(html, /^出力$/).slice(1).flatMap((body) => preBlocks(body).slice(0, 1));
-	const listed = sectionsNamed(html, /^制約$/).slice(0, 1).flatMap((body) => clausesOf(body))
-		.map(dollars).map((clause) => clause.includes("$") ? clause : wholeMath(clause));
+	const inputs = sectionsNamed(html, /^入力$/).slice(1).flatMap(body => preBlocks(body).slice(0, 1));
+	const outputs = sectionsNamed(html, /^出力$/).slice(1).flatMap(body => preBlocks(body).slice(0, 1));
+	const listed = sectionsNamed(html, /^制約$/).slice(0, 1).flatMap(body => clausesOf(body))
+		.map(dollars).map(clause => clause.includes("$") ? clause : wholeMath(clause));
 	return {
 		format: preBlocks(block).slice(0, 2),
 		// 制約の欄が無い問題は、入力の説明の中の数式を読む
@@ -111,26 +111,26 @@ function aojFormat(body: string): string[] {
 	const plain = body.replace(/<\/?(var|i)>/gi, "");
 	const pre = preBlocks(plain);
 	if (pre.length > 0) return pre.slice(0, 1);
-	return [...plain.matchAll(/<(blockquote|p)\b[^>]*>([\s\S]*?)<\/\1>/gi)].flatMap((match) => {
-		const lines = textOf(match[2]!).split("\n").map((line) => line.trim()).filter(Boolean);
-		return lines.length >= 2 && lines.every((line) => FORMAT_LINE.test(line)) ? [lines.join("\n")] : [];
+	return [...plain.matchAll(/<(blockquote|p)\b[^>]*>([\s\S]*?)<\/\1>/gi)].flatMap(match => {
+		const lines = textOf(match[2]!).split("\n").map(line => line.trim()).filter(Boolean);
+		return lines.length >= 2 && lines.every(line => FORMAT_LINE.test(line)) ? [lines.join("\n")] : [];
 	}).slice(0, 1);
 }
 
 /** AOJ は数式の一部だけを <var> で囲む。式の続き全体を1つの $...$ にまとめる。 */
 const wholeMath = (text: string) => text.replace(/の(各)?要素/g, "").replace(/\$/g, "").replace(/\\[()[\]]/g, "")
-	.replace(/[A-Za-z0-9_{}^+\-*/<>=≤≥≦≧≠,.|()\\ \t×·…−]+/g, (run) => /[A-Za-z0-9]/.test(run) ? `$${run.trim()}$` : run);
+	.replace(/[A-Za-z0-9_{}^+\-*/<>=≤≥≦≧≠,.|()\\ \t×·…−]+/g, run => /[A-Za-z0-9]/.test(run) ? `$${run.trim()}$` : run);
 
 export function aojPage(html: string): ProblemText {
-	const sampleBlocks = (name: RegExp) => sectionsNamed(html, name).flatMap((body) => preBlocks(body).slice(0, 1));
+	const sampleBlocks = (name: RegExp) => sectionsNamed(html, name).flatMap(body => preBlocks(body).slice(0, 1));
 	// 新しい問題は、見出しではなく表に入力と出力を並べる
 	const table = [...(html.match(/<table class="ioexample">([\s\S]*?)<\/table>/i)?.[1] ?? "").matchAll(/<tr>([\s\S]*?)<\/tr>/gi)]
-		.map((row) => preBlocks(row[1]!)).filter((cells) => cells.length === 2);
+		.map(row => preBlocks(row[1]!)).filter(cells => cells.length === 2);
 	const headed = sampleBlocks(/^(Sample Input|入力例|入力の例|Input \d)/i);
-	const inputs = headed.length > 0 ? headed : table.map((cells) => cells[0]!);
-	const outputs = headed.length > 0 ? sampleBlocks(/^(Sample Output|Output for the Sample|出力例|出力の例|入力例に対する出力|Output \d)/i) : table.map((cells) => cells[1]!);
+	const inputs = headed.length > 0 ? headed : table.map(cells => cells[0]!);
+	const outputs = headed.length > 0 ? sampleBlocks(/^(Sample Output|Output for the Sample|出力例|出力の例|入力例に対する出力|Output \d)/i) : table.map(cells => cells[1]!);
 	const input = sectionsNamed(html, /^(Input|入力)$/i);
-	const listed = sectionsNamed(html, /^(Constraints|制約)$/i).flatMap((body) => clausesOf(body.replace(/<\/?var>/gi, ""))).map(wholeMath);
+	const listed = sectionsNamed(html, /^(Constraints|制約)$/i).flatMap(body => clausesOf(body.replace(/<\/?var>/gi, ""))).map(wholeMath);
 	const prose = textOf(input.join("\n"));
 	return {
 		format: input.flatMap(aojFormat).slice(0, 1),
@@ -146,9 +146,9 @@ export function codeforcesPage(html: string): ProblemText {
 	const to = html.indexOf("class=\"output-specification\"");
 	const specification = from < 0 ? "" : html.slice(from, to > from ? to : undefined);
 	const paragraphs = [...specification.matchAll(/<(p|li)\b[^>]*>([\s\S]*?)<\/\1>/gi)]
-		.map((match) => textOf(match[2]!).replace(/\$\$\$/g, "$").replace(/\s+/g, " ").trim()).filter(Boolean);
+		.map(match => textOf(match[2]!).replace(/\$\$\$/g, "$").replace(/\s+/g, " ").trim()).filter(Boolean);
 	const blocks = (name: string) => [...html.matchAll(new RegExp(`<div class="${name}">[\\s\\S]*?<pre\\b[^>]*>([\\s\\S]*?)</pre>`, "g"))]
-		.map((match) => textOf(match[1]!.replace(/^\r?\n/, "")).replace(/\n*$/, "\n"));
+		.map(match => textOf(match[1]!.replace(/^\r?\n/, "")).replace(/\n*$/, "\n"));
 	const outputs = blocks("output");
 	return {format: [], clauses: [], paragraphs, samples: blocks("input").map((input, i) => ({input, output: outputs[i]}))};
 }
@@ -169,10 +169,10 @@ export function libraryCheckerPage(markdown: string, toml: string): ProblemText 
 		.replace(/@\{param\.(\w+)\}/g, (_, name: string) => params[name] ?? "?");
 	const section = (key: string) => japanese.match(new RegExp(`@\\{keyword\\.${key}\\}\\n([\\s\\S]*?)(?=\\n## |$)`))?.[1] ?? "";
 	// クエリの種類は、問題の説明の箇条書きに `0 $p$ $x$` の形で書く
-	const queries = [...section("statement").matchAll(/^\s*[-*] `(?:\$t(?:_i)?\$\s*=\s*)?(\d+[^`]*)`/gm)].map((match) => match[1]!);
+	const queries = [...section("statement").matchAll(/^\s*[-*] `(?:\$t(?:_i)?\$\s*=\s*)?(\d+[^`]*)`/gm)].map(match => match[1]!);
 	return {
-		format: [...[...section("input").matchAll(/(?:~~~|```)\n([\s\S]*?)(?:~~~|```)/g)].map((match) => match[1]!), ...new Set(queries)],
-		clauses: section("constraints").split("\n").filter((line) => /^\s*[-*] /.test(line)).map((line) => dollars(line.replace(/^\s*[-*] /, "").trim())),
+		format: [...[...section("input").matchAll(/(?:~~~|```)\n([\s\S]*?)(?:~~~|```)/g)].map(match => match[1]!), ...new Set(queries)],
+		clauses: section("constraints").split("\n").filter(line => /^\s*[-*] /.test(line)).map(line => dollars(line.replace(/^\s*[-*] /, "").trim())),
 		prose: `${section("statement")}\n${section("input")}`,
 		samples: [],
 	};

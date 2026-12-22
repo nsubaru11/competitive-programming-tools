@@ -34,13 +34,13 @@ async function generatorOf(file: string): Promise<Generator> {
 		if (!fs.existsSync(file)) throw new Error(`${file} does not exist. Make it with lr gen.`);
 		const spec = parseSpec(fs.readFileSync(file, "utf8"));
 		if (spec.unreflected.length > 0) {
-			throw new Error(`${file} is not ready:\n${spec.unreflected.map((reason) => `  - ${reason}`).join("\n")}\n  Fix the file and empty "unreflected".`);
+			throw new Error(`${file} is not ready:\n${spec.unreflected.map(reason => `  - ${reason}`).join("\n")}\n  Fix the file and empty "unreflected".`);
 		}
-		return {spec, make: async (seed) => generateInput(spec, seed)};
+		return {spec, make: async seed => generateInput(spec, seed)};
 	}
 	const {program, restoreNames} = await source.compileSource(file, false, {header: false});
 	return {
-		make: async (seed) => {
+		make: async seed => {
 			const result = await sampleJudge.evaluateRun(program, seed, `${seed}\n`);
 			if (result.status !== "OK") throw new Error(`The generator failed for seed ${seed}: ${result.status}\n${restoreNames(result.stderr)}`);
 			return result.actualOutput;
@@ -53,7 +53,7 @@ type Outcome = {input: string; reference: SampleResult; actual?: SampleResult};
 
 const failureOf = ({reference, actual}: Outcome) => actual === undefined ? reference : actual.status === "AC" ? undefined : actual;
 
-const indent = (text: string) => text.replace(/\n$/, "").split("\n").slice(0, 30).map((line) => `  ${line}`).join("\n");
+const indent = (text: string) => text.replace(/\n$/, "").split("\n").slice(0, 30).map(line => `  ${line}`).join("\n");
 
 export async function runRandomCheck(options: RandomCheckOptions): Promise<number> {
 	const folder = problemFolder(options.actualSourceFile);
@@ -73,8 +73,8 @@ export async function runRandomCheck(options: RandomCheckOptions): Promise<numbe
 	const end = options.seed + options.count;
 	for (let first = options.seed; first < end; first += parallel) {
 		const seeds = Array.from({length: Math.min(parallel, end - first)}, (_, i) => first + i);
-		const outcomes = await Promise.all(seeds.map(async (seed) => compare(await generator.make(seed), seed)));
-		const at = outcomes.findIndex((outcome) => failureOf(outcome) !== undefined);
+		const outcomes = await Promise.all(seeds.map(async seed => compare(await generator.make(seed), seed)));
+		const at = outcomes.findIndex(outcome => failureOf(outcome) !== undefined);
 		if (at >= 0) return report(outcomes[at]!, seeds[at]!);
 		if (process.stdout.isTTY) process.stdout.write(`\r\x1b[2K${first - options.seed + seeds.length}/${options.count} matched`);
 	}
@@ -98,7 +98,7 @@ export async function runRandomCheck(options: RandomCheckOptions): Promise<numbe
 		};
 		save(found);
 		if (options.shrink && generator.spec) {
-			await shrinkInput(generator.spec, found.input, async (input) => {
+			await shrinkInput(generator.spec, found.input, async input => {
 				const next = await compare(input, seed);
 				// 同じ側が同じ理由で失敗する入力だけを採る
 				const same = (next.actual === undefined) === referenceFailed && failureOf(next)?.status === status;

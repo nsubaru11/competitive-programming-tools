@@ -2,9 +2,9 @@ import {spawnSync} from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import * as config from "../config";
-import {EMBEDDED_FILES, extractEmbeddedFile} from "./embedded";
-import * as filesystem from "../utils/filesystem";
 import {isPathLike} from "../settings/settingPath";
+import * as filesystem from "../utils/filesystem";
+import {EMBEDDED_FILES, extractEmbeddedFile} from "./embedded";
 import {runCommand} from "./processRunner";
 
 // JDK の場所とバージョン、常駐 JVM のクラスパス。dispatcher.ts と compiler.ts の両方が使う。
@@ -28,8 +28,8 @@ function listDispatcherSources(): string[] {
 	const sourceDir = path.dirname(config.resolveDispatcherSourceFile());
 	return fs
 		.readdirSync(sourceDir)
-		.filter((name) => name.endsWith(".java") && name !== "WarmUp.java")
-		.map((name) => path.join(sourceDir, name));
+		.filter(name => name.endsWith(".java") && name !== "WarmUp.java")
+		.map(name => path.join(sourceDir, name));
 }
 
 /** 与えたソース群の最新 mtime（ミリ秒）を返す。 */

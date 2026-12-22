@@ -32,8 +32,8 @@ export const resultNotifier = defineFeature({
 		const report = (submissions: readonly PendingSubmission[], {finished, dropped = [], nextIntervalMs}: CheckOutcome): void => {
 			const now = Date.now();
 			// 同時に確認した別のタブが先に通知していれば、重ねて通知しない
-			const waiting = new Set(pending.list(now).map((submission) => submission.id));
-			const notified = submissions.flatMap((submission) => {
+			const waiting = new Set(pending.list(now).map(submission => submission.id));
+			const notified = submissions.flatMap(submission => {
 				const result = finished.get(submission.id);
 				if (!result || !waiting.has(submission.id)) return [];
 				notify(submission, result);
@@ -61,11 +61,11 @@ export const resultNotifier = defineFeature({
 			else if (pending.isFocusedElsewhere(now)) return;
 			if (checking || !pending.claimPoll(now, source.intervalMs)) return;
 			checking = true;
-			void source.check(submissions).then((outcome) => {
+			void source.check(submissions).then(outcome => {
 				if (controller.signal.aborted) return true;
 				report(submissions, outcome);
 				return outcome.ok;
-			}).catch(() => false).then((succeeded) => {
+			}).catch(() => false).then(succeeded => {
 				checking = false;
 				failures = succeeded ? 0 : failures + 1;
 				if (succeeded || controller.signal.aborted) return;
@@ -77,7 +77,7 @@ export const resultNotifier = defineFeature({
 		const controller = new AbortController();
 		window.addEventListener("blur", () => pending.clearFocus(), {signal: controller.signal});
 		const unsubscribe = pending.subscribe(poll);
-		const stopWatching = source.watch((submissions) => {
+		const stopWatching = source.watch(submissions => {
 			if (controller.signal.aborted || submissions.length === 0) return;
 			pending.add(submissions, Date.now());
 			poll();

@@ -1,16 +1,16 @@
 // 比較する条件。各条件は「どのスクリプトを入れ、CP Toolkit の設定をどうするか」で決まる。
 import {existsSync, readdirSync, readFileSync} from "node:fs";
 import {join} from "node:path";
-import {SCRIPTS, toolkitDir} from "./paths.ts";
-import {parseUserscript} from "./userscript.ts";
 import {readSuite, validateCoverage} from "./equivalent.ts";
+import {SCRIPTS, toolkitDir} from "./paths.ts";
 import {isEquivalent} from "./plan.ts";
 import type {Condition, Conditions, Userscript} from "./types.ts";
+import {parseUserscript} from "./userscript.ts";
 
 const load = (dir: string) => readdirSync(join(SCRIPTS, dir))
-	.filter((f) => f.endsWith(".user.js"))
+	.filter(f => f.endsWith(".user.js"))
 	.sort()
-	.map((f) => parseUserscript(join(SCRIPTS, dir, f)));
+	.map(f => parseUserscript(join(SCRIPTS, dir, f)));
 
 /**
  * 旧スクリプトと CP Toolkit の機能の対応。SOURCES.md の「移植」「派生」「模倣」に基づく。
@@ -80,7 +80,7 @@ export function featuresOf(scripts: Array<Pick<Userscript, "id">>, features: str
 	const out = new Set<string>();
 	const excluded: string[] = [];
 	for (const s of scripts) {
-		const pick = LEGACY_TO_FEATURES[s.id]?.find((ids) => ids.every((id) => have.has(id)));
+		const pick = LEGACY_TO_FEATURES[s.id]?.find(ids => ids.every(id => have.has(id)));
 		if (!pick) throw new Error(`旧スクリプト ${s.id} に対応する機能が、この版の CP Toolkit にありません。harness/conditions.ts の LEGACY_TO_FEATURES を直してください`);
 		if (pick.length === 0) excluded.push(s.id);
 		for (const id of pick) out.add(id);
@@ -93,7 +93,7 @@ function toolkitSettings(enabledFeatures: string[], features: string[], options:
 	return {
 		settings: {
 			version: 1,
-			features: Object.fromEntries(features.map((id) => [id, {enabled: set.has(id), options: options[id] ?? {}}])),
+			features: Object.fromEntries(features.map(id => [id, {enabled: set.has(id), options: options[id] ?? {}}])),
 		},
 	};
 }
@@ -109,13 +109,13 @@ export function loadConditions({analysisBuild = false, version = process.env.BEN
 			if (script.version !== expectedVersion) throw new Error(id + " の版が対応表と一致しません");
 			return script;
 		});
-		const covered = features.filter((id) => ["matched", "partial"].includes(suite.features[id].status));
+		const covered = features.filter(id => ["matched", "partial"].includes(suite.features[id].status));
 		// 公開機能をすべて有効にする。前の版には、今の対応表から外れた機能があってもよい
 		const allFeatures = (target: string, label: (version: string) => string): Condition => {
 			const own = toolkitFeatures(target);
 			const toolkitFile = join(toolkitDir(target), analysisBuild ? "CpToolkit.analysis.user.js" : "CpToolkit.user.js");
 			const toolkit = {...parseUserscript(toolkitFile), id: "CpToolkit"};
-			const enabled = own.filter((id) => suite.features[id]?.status !== "internal");
+			const enabled = own.filter(id => suite.features[id]?.status !== "internal");
 			return {
 				label: label(toolkit.version), features: enabled, ...(analysisBuild && {toolkitFile}),
 				scripts: [{...toolkit, store: toolkitSettings(enabled, own, {"paiza-language": {language: "Python"}})}]
@@ -125,7 +125,7 @@ export function loadConditions({analysisBuild = false, version = process.env.BEN
 			A: {label: "スクリプトなし", scripts: []},
 			B_independent: {label: `個別スクリプト ${scripts.length} 本`, scripts, features: covered},
 			...(profile === "equivalent-full" && process.env.BENCH_BEFORE_DIR
-				&& {C_before: allFeatures("before", (number) => `CP Toolkit ${number}（前の版）`)}),
+				&& {C_before: allFeatures("before", number => `CP Toolkit ${number}（前の版）`)}),
 			C_all: allFeatures(version, () => "CP Toolkit（全機能を有効化）"),
 		};
 	}
@@ -146,14 +146,14 @@ export function loadConditions({analysisBuild = false, version = process.env.BEN
 	const ownMap = featuresOf(own, features);
 	const allMap = featuresOf([...own, ...pub], features);
 	// 対応する機能がない旧スクリプトは、比較から外す
-	const ownKept = own.filter((s) => !ownMap.excluded.includes(s.id));
-	const allKept = [...own, ...pub].filter((s) => !allMap.excluded.includes(s.id));
+	const ownKept = own.filter(s => !ownMap.excluded.includes(s.id));
+	const allKept = [...own, ...pub].filter(s => !allMap.excluded.includes(s.id));
 	const subset = (n: number) => {
 		const ids = new Set(LEGACY_SUBSETS[n]);
-		const picked = [...own, ...pub].filter((s) => ids.has(s.id));
+		const picked = [...own, ...pub].filter(s => ids.has(s.id));
 		if (picked.length !== ids.size) throw new Error(`LEGACY_SUBSETS[${n}] に、取得していない旧スクリプトがあります`);
 		const map = featuresOf(picked, features);
-		const kept = picked.filter((s) => !map.excluded.includes(s.id));
+		const kept = picked.filter(s => !map.excluded.includes(s.id));
 		return {kept, map};
 	};
 	const s1 = subset(1), s17 = subset(17);
@@ -164,7 +164,7 @@ export function loadConditions({analysisBuild = false, version = process.env.BEN
 		B_all: {label: `旧スクリプト ${allKept.length}本`, scripts: allKept, excluded: allMap.excluded},
 		C_eq: {label: `CP Toolkit(旧${allKept.length}本と同じ機能)`, scripts: [{...toolkit, store: toolkitSettings(allMap.features, features)}], features: allMap.features},
 		C_default: {label: "CP Toolkit(既定の設定)", scripts: [{...toolkit, store: {}}]},
-		B_1: {label: `旧スクリプト ${s1.kept.length}本(${s1.kept.map((s) => s.id).join("、")})`, scripts: s1.kept, excluded: s1.map.excluded},
+		B_1: {label: `旧スクリプト ${s1.kept.length}本(${s1.kept.map(s => s.id).join("、")})`, scripts: s1.kept, excluded: s1.map.excluded},
 		C_1: {label: `CP Toolkit(旧${s1.kept.length}本と同じ機能)`, scripts: [{...toolkit, store: toolkitSettings(s1.map.features, features)}], features: s1.map.features},
 		B_17: {label: `旧スクリプト ${s17.kept.length}本(問題文のページに当てはまるもの)`, scripts: s17.kept, excluded: s17.map.excluded},
 		C_17: {label: `CP Toolkit(旧${s17.kept.length}本と同じ機能)`, scripts: [{...toolkit, store: toolkitSettings(s17.map.features, features)}], features: s17.map.features},

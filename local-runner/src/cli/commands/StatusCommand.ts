@@ -1,9 +1,9 @@
 import {CLI_CONFIG, SETTINGS, SETTINGS_FILE} from "../../config";
 import {configuredLibrarySourceRoot} from "../../javaLibrary/prepare";
-import {serverSettingsDigest} from "../../settings/settings";
-import {VERSION} from "../../version";
-import * as color from "../../utils/color";
 import {getRunnerStatus} from "../../runnerClient";
+import {serverSettingsDigest} from "../../settings/settings";
+import * as color from "../../utils/color";
+import {VERSION} from "../../version";
 import * as sampleCache from "../sampleCache";
 import {CliUsageError, type Command} from "./Command";
 

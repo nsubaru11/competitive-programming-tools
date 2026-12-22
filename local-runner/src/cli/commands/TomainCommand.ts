@@ -14,7 +14,7 @@ export class TomainCommand implements Command {
 
 	async execute(args: readonly string[]): Promise<number> {
 		let force = false;
-		const {positionals, lang, header} = options.parseSourceArgs(args, 2, (arg) => {
+		const {positionals, lang, header} = options.parseSourceArgs(args, 2, arg => {
 			if (arg !== "-f" && arg !== "--force") return false;
 			force = true;
 			return true;

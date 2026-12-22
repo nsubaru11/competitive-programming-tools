@@ -20,7 +20,7 @@ export function resolveSubmissionHeader(header: LocalRunnerHeaderOption, languag
 function resolveSubmissionHeaderEntry(header: LocalRunnerHeaderOption, languageKeys: readonly string[]): {name: string; text: string} | null {
 	if (header === false) return null;
 	const names = typeof header === "string" ? [header] : languageKeys;
-	const found = names.map((name) => ({name, file: config.resolveSubmissionHeaderFile(name)})).find(({file}) => file !== null);
+	const found = names.map(name => ({name, file: config.resolveSubmissionHeaderFile(name)})).find(({file}) => file !== null);
 	if (found === undefined || found.file === null) {
 		if (typeof header === "string") throw new Error(`Header is not set: ${header}. Set it with lr setheader ${header} <file>.`);
 		return null;

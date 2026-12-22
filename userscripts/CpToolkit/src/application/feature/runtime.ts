@@ -39,7 +39,7 @@ export class FeatureRuntime {
 
 	constructor(dependencies: FeatureRuntimeDependencies) {
 		this.dependencies = dependencies;
-		this.entries = dependencies.features.map((feature) => ({
+		this.entries = dependencies.features.map(feature => ({
 			feature,
 			status: {state: "pending"},
 			active: false,
@@ -60,7 +60,7 @@ export class FeatureRuntime {
 
 	/** 起動と停止の処理が終わるまで待つ。 */
 	async settled(): Promise<void> {
-		await Promise.all(this.entries.map((entry) => entry.queue));
+		await Promise.all(this.entries.map(entry => entry.queue));
 	}
 
 	statusOf(featureId: string): FeatureStatus {
@@ -84,7 +84,7 @@ export class FeatureRuntime {
 
 	private isInScope({routes}: Feature): boolean {
 		const routeIds = this.dependencies.page?.routeIds;
-		return routeIds !== undefined && routes.some((route) => routeIds.has(route));
+		return routeIds !== undefined && routes.some(route => routeIds.has(route));
 	}
 
 	private enqueue(entry: FeatureEntry, task: () => Promise<void> | void): void {
@@ -140,7 +140,7 @@ export class FeatureRuntime {
 			if (feature.preload) {
 				// 起動と並行して待つ。起動の前に待つと、ready がサイトの初期化を待たなくなる
 				void lifecycle.reach("parsed").then(feature.preload)
-					.catch((error) => logger.error(`Failed to preload ${feature.id}`, error));
+					.catch(error => logger.error(`Failed to preload ${feature.id}`, error));
 			}
 			await lifecycle.reach(feature.phase);
 			entry.dispose = await feature.run(settings.storedOptions(feature.id), services);

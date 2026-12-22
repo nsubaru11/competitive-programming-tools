@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import type {CommandLanguageSettings} from "../settings/settings";
-import {findOnPath, isExecutableFile, runCommand} from "./processRunner";
 import {readZip} from "../update/zip";
+import {findOnPath, isExecutableFile, runCommand} from "./processRunner";
 
 /** 標準の kotlinc 配置で実行用 JAR を共有できるときだけ、ランタイムの埋め込みを省く。 */
 export function kotlinCommands(settings: CommandLanguageSettings, command: string) {

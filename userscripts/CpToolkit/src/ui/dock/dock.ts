@@ -60,7 +60,7 @@ export function createDock({css, toggleLabel, closeLabel, footer}: DockOptions):
 	document.body.append(host);
 
 	// タブの帯をドラッグして高さを変える
-	tabs.addEventListener("pointerdown", (event) => {
+	tabs.addEventListener("pointerdown", event => {
 		if (event.target !== tabs) return;
 		const startY = event.clientY;
 		const startHeight = content.getBoundingClientRect().height;
@@ -103,10 +103,10 @@ export function createDock({css, toggleLabel, closeLabel, footer}: DockOptions):
 			tab.addEventListener("click", show);
 			if (closable) {
 				// 中ボタンでも閉じる。押し下げで自動スクロールが始まらないようにする
-				tab.addEventListener("mousedown", (event) => {
+				tab.addEventListener("mousedown", event => {
 					if (event.button === 1) event.preventDefault();
 				});
-				tab.addEventListener("auxclick", (event) => {
+				tab.addEventListener("auxclick", event => {
 					if (event.button !== 1) return;
 					event.preventDefault();
 					close();

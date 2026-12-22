@@ -28,7 +28,7 @@ export async function installRelease(release: Release, options: UpdateOptions): 
 	const asset = findPackageAsset(release);
 	if (asset === null) throw new Error(`The release ${release.tag} has no package (local-runner-${release.version}.zip).`);
 	if (asset.sha256 === null) throw new Error(`The release ${release.tag} does not show the checksum of its package, so it cannot be verified.`);
-	const archive = await downloadAsset(asset, (received) => options.progress(received, asset.size), options.fetchImpl);
+	const archive = await downloadAsset(asset, received => options.progress(received, asset.size), options.fetchImpl);
 	if (!matchesSha256(archive, asset.sha256)) {
 		throw new Error(`The downloaded ${asset.name} does not match its checksum. Nothing was changed. Try again.`);
 	}

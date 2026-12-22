@@ -1,5 +1,5 @@
-import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
+import {createHash} from "node:crypto";
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {BENCH, SCRIPTS, WORK} from "./paths.ts";

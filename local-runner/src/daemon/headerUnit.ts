@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import {runCompiler} from "./processRunner";
 import {md5} from "../utils/hash";
+import {runCompiler} from "./processRunner";
 
 /**
  * builtin:gcc-header-unit の実装。
@@ -95,7 +95,7 @@ async function build(headerArguments: readonly string[], unitDir: string, search
  */
 export function ensureHeaderUnit(compileTemplate: readonly string[], cacheDir: string, searchPath?: string): Promise<string[]> {
 	const headerArguments = headerUnitArguments(compileTemplate);
-	if (!headerArguments.some((argument) => argument === "-fmodules" || argument === "-fmodules-ts")) {
+	if (!headerArguments.some(argument => argument === "-fmodules" || argument === "-fmodules-ts")) {
 		return Promise.reject(new Error('"setup": "builtin:gcc-header-unit" needs -fmodules in "compile".'));
 	}
 	const unitDir = path.join(cacheDir, headerUnitKey(headerArguments, searchPath));

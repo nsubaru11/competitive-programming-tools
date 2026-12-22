@@ -33,15 +33,15 @@ async function aojDescription(id: string): Promise<string> {
 
 async function libraryChecker(id: string): Promise<ProblemText> {
 	const tree = JSON.parse(await atcoder.httpGetText(`https://api.github.com/repos/${LC_REPOSITORY}/git/trees/master?recursive=1`)) as {tree: Array<{path: string}>};
-	const paths = tree.tree.map((entry) => entry.path);
-	const info = paths.find((path) => path.endsWith(`/${id}/info.toml`));
+	const paths = tree.tree.map(entry => entry.path);
+	const info = paths.find(path => path.endsWith(`/${id}/info.toml`));
 	if (!info) throw new Error(`Library Checker has no problem named ${id}.`);
 	const folder = info.slice(0, -"info.toml".length);
 	const raw = (name: string) => atcoder.httpGetText(`https://raw.githubusercontent.com/${LC_REPOSITORY}/master/${folder}${name}`);
 	const problem = libraryCheckerPage(await raw("task.md"), await raw("info.toml"));
 	// 入力例は gen/example_*.in にある。出力は模範解答を動かさないと作れない
-	const examples = paths.filter((path) => path.startsWith(`${folder}gen/`) && /\/example[^/]*\.in$/.test(path));
-	problem.samples = await Promise.all(examples.map(async (path) => ({input: await raw(path.slice(folder.length))})));
+	const examples = paths.filter(path => path.startsWith(`${folder}gen/`) && /\/example[^/]*\.in$/.test(path));
+	problem.samples = await Promise.all(examples.map(async path => ({input: await raw(path.slice(folder.length))})));
 	return problem;
 }
 

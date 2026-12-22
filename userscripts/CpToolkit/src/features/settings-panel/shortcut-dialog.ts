@@ -48,7 +48,7 @@ export function createShortcutDialog(translate: Translate): ShortcutDialog {
 	const field = h("input", {type: "text", readOnly: true, className: "shortcut-input"});
 	const prompt = h("p", {className: "shortcut-prompt"});
 
-	field.addEventListener("keydown", (event) => {
+	field.addEventListener("keydown", event => {
 		// Esc は割り当てず、この画面だけを閉じる
 		if (event.key === "Escape") {
 			event.preventDefault();
@@ -124,7 +124,7 @@ export function createShortcutDialog(translate: Translate): ShortcutDialog {
 				action: translate("settings.shortcutSearch"),
 				value: pressed?.value ?? "",
 				// 修飾キーだけの項目も探せるように、修飾キーだけの入力も受け付ける
-				read: (event) => readCombo(event) ?? readModifiers(event),
+				read: event => readCombo(event) ?? readModifiers(event),
 				onPress: onSearch,
 				buttons: [
 					["settings.shortcutRemove", () => onSearch(null)],

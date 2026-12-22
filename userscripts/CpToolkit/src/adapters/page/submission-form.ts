@@ -6,6 +6,7 @@ import type {PageBridge} from "@application/ports/page-bridge";
 import type {PendingWork, SubmissionForm} from "@application/ports/submission-form";
 import {CODEFORCES_LANGUAGE_SELECT} from "@adapters/judges/codeforces";
 import {selectedLanguageOf} from "@adapters/judges/languages";
+import {problemHeading} from "./problem-heading";
 
 export function findSubmitButton({submitButtons, labeledSubmit}: SubmissionTarget): HTMLElement | null {
 	for (const selector of submitButtons) {
@@ -15,7 +16,7 @@ export function findSubmitButton({submitButtons, labeledSubmit}: SubmissionTarge
 	if (!labeledSubmit) return null;
 	const candidates = [...document.querySelectorAll<HTMLElement>(labeledSubmit.selector)];
 	for (const label of labeledSubmit.labels) {
-		const button = candidates.find((candidate) => {
+		const button = candidates.find(candidate => {
 			const text = candidate instanceof HTMLInputElement ? candidate.value : candidate.textContent;
 			return text?.trim().toLowerCase().includes(label);
 		});
@@ -23,8 +24,6 @@ export function findSubmitButton({submitButtons, labeledSubmit}: SubmissionTarge
 	}
 	return null;
 }
-
-import {problemHeading} from "./problem-heading";
 
 /** Codeforces の提出ページでは、選んだ問題の記号から問題の URL を作る。 */
 function codeforcesTaskUri(selected: string): string | null {
@@ -113,21 +112,21 @@ export async function createSubmissionForm(target: SubmissionTarget, {judgeId, b
 				event.stopImmediatePropagation();
 				if (waiting) return;
 				waiting = true;
-				void work.settled().then((success) => {
+				void work.settled().then(success => {
 					waiting = false;
 					if (success) resume();
 					else onCanceled();
 				});
 			};
 			// サイトのクリック処理とフォームの検証は、加工が終わってから元の提出操作をやり直して通す
-			document.addEventListener("click", (event) => {
+			document.addEventListener("click", event => {
 				if (!work.busy || !(event.target instanceof Element)) return;
 				const button = findSubmitButton(target);
 				if (button?.contains(event.target)) defer(event, () => {
 					if (button.isConnected) button.click();
 				});
 			}, true);
-			document.addEventListener("submit", (event) => {
+			document.addEventListener("submit", event => {
 				if (!work.busy || !(event.target instanceof HTMLFormElement)) return;
 				const form = event.target;
 				if (findSubmitButton(target)?.closest("form") !== form) return;

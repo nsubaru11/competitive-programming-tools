@@ -1,5 +1,5 @@
-import {FALLBACK, isActive, type RunnerTarget, targetKey} from "@domain/execution/runner-order";
 import type {JudgeLanguage} from "@domain/execution/result";
+import {FALLBACK, isActive, type RunnerTarget, targetKey} from "@domain/execution/runner-order";
 import {isRecordOf, isString} from "@domain/validation/guards";
 import {type KeyValueStore, readStored} from "@application/ports/key-value-store";
 import type {CodeRunner, RunnerCatalogService} from "./runner-catalog";

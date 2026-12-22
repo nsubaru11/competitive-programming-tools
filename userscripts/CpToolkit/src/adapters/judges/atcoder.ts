@@ -1,5 +1,5 @@
-import {atcoderSampleSelectors} from "@catalog/judges";
 import {atCoderSampleHeading} from "@cp-tools/shared";
+import {atcoderSampleSelectors} from "@catalog/judges";
 import type {JudgeMounts, SampleCase} from "@application/ports/judge-site";
 import type {PageBridge} from "@application/ports/page-bridge";
 import type {HttpClient} from "@application/ports/services";
@@ -40,7 +40,7 @@ function parseSamplesIn(root: Element): SampleCase[] | null {
 
 	// 見出しがない旧書式は、対応するセレクタで入出力を順に読む。
 	for (const {selector, container, insideIoStyle} of atcoderSampleSelectors) {
-		const elements = [...root.querySelectorAll(selector)].filter((element) => {
+		const elements = [...root.querySelectorAll(selector)].filter(element => {
 			if (insideIoStyle) return element.childElementCount === 0;
 			return !element.closest(".io-style") && !element.querySelector("var");
 		});
@@ -73,7 +73,7 @@ function parseSamples(page: Document): SampleCase[] {
 	const [first = [], ...others] = translations.sort((a, b) => b.length - a.length);
 	return first.map((sample, index) => ({
 		...sample,
-		anchors: [...sample.anchors, ...others.flatMap((samples) => {
+		anchors: [...sample.anchors, ...others.flatMap(samples => {
 			const other = samples[index];
 			return other?.input === sample.input && other.output === sample.output ? other.anchors : [];
 		})],
@@ -150,7 +150,7 @@ export class AtCoderSite extends JudgeSiteBase {
 		const samples = isTaskPage ? Promise.resolve(parseSamples(document)) : this.fetchSamples(taskUri);
 		this.samplesByTask.set(taskUri, samples);
 		const forget = () => this.samplesByTask.delete(taskUri);
-		void samples.then((result) => { if (!result.length) forget(); }, forget);
+		void samples.then(result => { if (!result.length) forget(); }, forget);
 		return samples;
 	}
 
@@ -159,6 +159,6 @@ export class AtCoderSite extends JudgeSiteBase {
 		const response = await this.site.send({url: taskUri});
 		if (response.status !== 200) throw new Error(`Failed to fetch ${taskUri}: ${response.status}`);
 		const samples = parseSamples(new DOMParser().parseFromString(response.text, "text/html"));
-		return samples.map((sample) => ({...sample, anchors: []}));
+		return samples.map(sample => ({...sample, anchors: []}));
 	}
 }

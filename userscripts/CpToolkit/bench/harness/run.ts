@@ -5,11 +5,11 @@ import {createRequire} from "node:module";
 import {cpus, release} from "node:os";
 import {join, resolve} from "node:path";
 import {parseArgs} from "node:util";
+import {readSuite, stageSuite, standardSuite, validateCoverage} from "./equivalent.ts";
+import {OFFLINE_PAGES, offlineLibrary} from "./offline.ts";
 import {BENCH, WORK} from "./paths.ts";
 import {filename, isEquivalent, makePlan} from "./plan.ts";
 import {hasCompleteTrace} from "./result.ts";
-import {readSuite, stageSuite, standardSuite, validateCoverage} from "./equivalent.ts";
-import {OFFLINE_PAGES, offlineLibrary} from "./offline.ts";
 
 const {values: args, positionals} = parseArgs({
 	options: {
@@ -42,8 +42,8 @@ const git = (...params: string[]) => execFileSync("git", ["-C", BENCH, ...params
 const ref = git("rev-parse", "--verify", "--end-of-options", (positionals[0] ?? "HEAD") + "^{commit}");
 const before = args.before ? git("rev-parse", "--verify", "--end-of-options", args.before + "^{commit}") : null;
 const steps = makePlan(profile, args.pages?.split(","), repeats, {before: Boolean(before)});
-const pages = [...new Set(steps.flatMap((step) => step.pages))];
-const conds = [...new Set(steps.flatMap((step) => step.conds))];
+const pages = [...new Set(steps.flatMap(step => step.pages))];
+const conds = [...new Set(steps.flatMap(step => step.conds))];
 const trials = steps.reduce((sum, step) => sum + step.n * step.pages.length * step.conds.length, 0);
 const out = resolve(WORK, "results", id);
 const legacy = ["publication", "full"].includes(profile);
@@ -152,7 +152,7 @@ if (!args.resume) {
 	if (before) prepare(before, beforePath);
 	if (comparison) {
 		validateCoverage(comparison.suite, readJson(join(target, "features.json")));
-		await stageSuite(comparison.suite, independent, pages.some((page) => Object.hasOwn(OFFLINE_PAGES, page)) ? [offlineLibrary] : []);
+		await stageSuite(comparison.suite, independent, pages.some(page => Object.hasOwn(OFFLINE_PAGES, page)) ? [offlineLibrary] : []);
 		writeFileSync(join(independent, "suite.json"), comparison.raw);
 	}
 	cpSync(join(target, "source.json"), join(out, "source.json"));

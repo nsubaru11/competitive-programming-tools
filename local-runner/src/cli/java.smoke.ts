@@ -12,9 +12,9 @@ const output = fs.mkdtempSync(path.join(os.tmpdir(), "java-smoke-"));
 
 try {
 	const javaSources = fs.readdirSync(sourceDir)
-		.filter((name) => name.endsWith(".java") && name !== "WarmUp.java")
-		.map((name) => path.join(sourceDir, name));
-	const testFiles = testClasses.map((name) => path.join(testDir, `${name}.java`));
+		.filter(name => name.endsWith(".java") && name !== "WarmUp.java")
+		.map(name => path.join(sourceDir, name));
+	const testFiles = testClasses.map(name => path.join(testDir, `${name}.java`));
 	const compile = spawnSync("javac", ["--release", "24", "-encoding", "UTF-8", "-d", output, ...javaSources, ...testFiles], {
 		encoding: "utf8",
 		stdio: "inherit",

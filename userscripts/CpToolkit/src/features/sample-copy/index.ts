@@ -19,7 +19,7 @@ export const sampleCopy = defineFeature({
 
 		const createButton = ({block, read, newlineAtEnd}: SampleBlockRef, label: string): HTMLButtonElement => {
 			const button = h("button", {type: "button", className: `btn btn-default btn-sm cp-sample-copy cp-copy ${PAGE_BUTTON_CLASS}`, textContent: label});
-			button.addEventListener("click", (event) => {
+			button.addEventListener("click", event => {
 				event.preventDefault();
 				// 画面の中身だけが書き換わることがあるので、押した時点の内容を写す
 				const text = read ? read() : (block as Element).textContent ?? "";
@@ -29,7 +29,7 @@ export const sampleCopy = defineFeature({
 			return button;
 		};
 
-		const stop = watchSampleBlocks((found) => {
+		const stop = watchSampleBlocks(found => {
 			const blocks = new Set(found.map(({block}) => block as Element));
 			for (const [block, button] of buttons) {
 				if (blocks.has(block) && button.isConnected) continue;
@@ -40,7 +40,7 @@ export const sampleCopy = defineFeature({
 				const {heading, block, part} = ref;
 				if (buttons.has(block as Element)) continue;
 				// 見出しが入力と出力で同じサイトは、ボタンの名前でどちらを写すか分ける
-				const shared = found.filter((other) => other.heading === heading).length > 1;
+				const shared = found.filter(other => other.heading === heading).length > 1;
 				const key = !shared ? "statementCopy.copy" : part === "input" ? "sampleCopy.input" : "sampleCopy.output";
 				const button = createButton(ref, translate(key));
 				placeSampleButton(heading as Element, button);

@@ -15,7 +15,7 @@ export class LocalTestCommand implements Command {
 	async execute(args: readonly string[]): Promise<number> {
 		let debug = true; // 既定で DEBUG 有効。-d/--debug で上書き。
 		const display: sampleJudge.SampleDisplayOptions = {};
-		const {positionals, lang, header} = options.parseSourceArgs(args, 2, (arg) => {
+		const {positionals, lang, header} = options.parseSourceArgs(args, 2, arg => {
 			const debugOption = options.parseBoolFlag(arg, "--debug", "-d");
 			if (debugOption !== undefined) {
 				debug = debugOption;

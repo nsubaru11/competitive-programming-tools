@@ -1,13 +1,13 @@
 import {describe, expect, mock, test} from "bun:test";
+import type {JudgeLanguage} from "@domain/execution/result";
 import {LocalRunnerClient} from "@application/execution/local-runner";
 import type {CodeEditor} from "@application/ports/code-editor";
 import type {JudgeSite} from "@application/ports/judge-site";
 import {PastePipeline} from "@application/source/paste-pipeline";
-import type {JudgeLanguage} from "@domain/execution/result";
-import {submissionHelper} from "@features/submission-helper/index";
 import {keyboardShortcuts} from "@features/keyboard-shortcuts/index";
-import {createFakeServices, FakeHttpClient} from "../support/fakes";
+import {submissionHelper} from "@features/submission-helper/index";
 import {pressKey, shadowRoots, wait} from "../support/dom";
+import {createFakeServices, FakeHttpClient} from "../support/fakes";
 
 /** 提出補助が言語と問題を読むためだけのサイトの代役。 */
 function languageSite(language: () => JudgeLanguage): JudgeSite {
@@ -168,7 +168,7 @@ describe("submissionHelper", () => {
 		paste();
 		await wait();
 
-		const text = shadowRoots().map((root) => root.textContent).join("");
+		const text = shadowRoots().map(root => root.textContent).join("");
 		expect(text).toContain("lib.* の展開には連携サーバーが必要です");
 		expect(editor.getValue()).toContain("public class Main");
 	});
@@ -192,7 +192,7 @@ describe("submissionHelper", () => {
 		paste();
 		await wait();
 
-		const text = shadowRoots().map((root) => root.textContent).join("");
+		const text = shadowRoots().map(root => root.textContent).join("");
 		expect(text).toContain("見つからない import があります");
 		expect(text).toContain("診断の全文");
 		expect(text).toContain("lib.ds.UnionFind");
@@ -212,7 +212,7 @@ describe("submissionHelper", () => {
 		paste();
 		await wait();
 
-		const text = shadowRoots().map((root) => root.textContent).join("");
+		const text = shadowRoots().map(root => root.textContent).join("");
 		expect(text).toContain("連携サーバーで変換できませんでした");
 		expect(text).toContain("cannot find symbol");
 		expect(editor.getValue()).toBe(source);
@@ -226,7 +226,7 @@ describe("submissionHelper", () => {
 		paste();
 		await wait();
 
-		expect(shadowRoots().map((root) => root.textContent).join("")).not.toContain("連携サーバーが必要です");
+		expect(shadowRoots().map(root => root.textContent).join("")).not.toContain("連携サーバーが必要です");
 	});
 
 	test("lib を使わないコードなら Local Runner がなくても案内しない", async () => {
@@ -239,7 +239,7 @@ describe("submissionHelper", () => {
 		paste();
 		await wait();
 
-		expect(shadowRoots().map((root) => root.textContent).join("")).not.toContain("Local Runner");
+		expect(shadowRoots().map(root => root.textContent).join("")).not.toContain("Local Runner");
 	});
 
 	test("変換待ちのクリックとショートカットの連打を、反映後に一度だけ提出する", async () => {

@@ -1,9 +1,9 @@
 import {describe, expect, test} from "bun:test";
+import {judges} from "@catalog/judges";
 import {fillVariables, insertFooter, insertHeader, isWholeCode, replaceBlock, toComment} from "@domain/source/comment";
 import {withoutPublicTypes} from "@domain/source/java-public";
 import {addSnippet, EMPTY_SNIPPETS, migrateSnippets, selectedSnippet, updateSnippet} from "@domain/source/snippets";
 import {localDate, problemIds, problemTitle} from "@domain/source/variables";
-import {judges} from "@catalog/judges";
 
 describe("ヘッダーとフッター", () => {
 	const c = {line: "//", open: "/*", close: "*/"};
@@ -191,7 +191,7 @@ describe("サイトごとの変数", () => {
 		const names = ["url", "task", "contest", "title", "date"];
 		for (const {id, variables} of judges) {
 			if (id === "paiza") expect(variables).toBeUndefined();
-			else expect(variables?.every((name) => names.includes(name))).toBe(true);
+			else expect(variables?.every(name => names.includes(name))).toBe(true);
 		}
 	});
 

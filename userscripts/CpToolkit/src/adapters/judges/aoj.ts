@@ -24,7 +24,7 @@ type ApiSample = {readonly serial: number; readonly in: string; readonly out: st
 
 /** 問題文の「Sample Input 1」などの見出し。「Output for the Sample Input 1」は除く。 */
 function sampleHeadings(): Element[] {
-	return [...document.querySelectorAll(".problemBody h2, .problemBody h3")].filter((heading) => {
+	return [...document.querySelectorAll(".problemBody h2, .problemBody h3")].filter(heading => {
 		const text = headingText(heading);
 		return /sample|example|例|サンプル/i.test(text) && /input|入力/i.test(text) && !/output|出力/i.test(text);
 	});
@@ -44,7 +44,7 @@ function outputAfter(input: Element): Element | null {
 
 /** 画面にある入出力例。出力にも見出しがある。 */
 export function aojSampleBlocks(): SampleBlockRef[] {
-	return sampleHeadings().flatMap((heading) => {
+	return sampleHeadings().flatMap(heading => {
 		const input = nextPre(heading);
 		if (!input) return [];
 		const outputHeading = outputHeadingAfter(input);
@@ -63,7 +63,7 @@ export function aojProblemName(): string {
 /** 提出のボタン。「Sign In」や「Clear」も同じクラスを持つので、文言で選ぶ。ログインしていなければ null。 */
 export function aojSubmitButton(): HTMLElement | null {
 	const buttons = [...document.querySelectorAll<HTMLElement>(`${FOOTER} .submitBtn`)];
-	return buttons.find((button) => button.textContent?.trim() === "Submit") ?? null;
+	return buttons.find(button => button.textContent?.trim() === "Submit") ?? null;
 }
 
 export class AojSite extends SinglePageSite {

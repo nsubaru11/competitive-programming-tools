@@ -32,7 +32,7 @@ function read(relativePath: string): string {
 
 /** 導入先にあるファイルの一覧。入れ替えのあとに、作業用のファイルが残っていないかを見る。 */
 function listFiles(base = dir, prefix = ""): string[] {
-	return fs.readdirSync(base, {withFileTypes: true}).flatMap((entry) => entry.isDirectory()
+	return fs.readdirSync(base, {withFileTypes: true}).flatMap(entry => entry.isDirectory()
 		? listFiles(path.join(base, entry.name), `${prefix}${entry.name}/`)
 		: [`${prefix}${entry.name}`]).sort();
 }
@@ -144,7 +144,7 @@ function fakeFetch(responses: Record<string, () => Response>): {fetchImpl: Fetch
 	const urls: string[] = [];
 	return {
 		urls,
-		fetchImpl: async (url) => {
+		fetchImpl: async url => {
 			urls.push(url);
 			return responses[url]?.() ?? new Response("not found", {status: 404});
 		},
@@ -180,12 +180,12 @@ describe("checkForUpdate", () => {
 
 	test("通信できなければ何も知らせず、新しい版があれば知らせて覚える", async () => {
 		const messages: string[] = [];
-		await checkForUpdate("someone/tools", "1.0.0", (message) => messages.push(message), fakeFetch({}).fetchImpl);
+		await checkForUpdate("someone/tools", "1.0.0", message => messages.push(message), fakeFetch({}).fetchImpl);
 		expect(messages).toEqual([]);
 		expect(latestVersion()).toBeNull();
 
 		const {fetchImpl} = fakeFetch({[api]: () => Response.json([release("local-runner-v1.1.0")])});
-		await checkForUpdate("someone/tools", "1.0.0", (message) => messages.push(message), fetchImpl);
+		await checkForUpdate("someone/tools", "1.0.0", message => messages.push(message), fetchImpl);
 		expect(messages).toEqual(["Local Runner 1.1.0 is available (running: 1.0.0). Run lr update to install it."]);
 		expect(latestVersion()).toBe("1.1.0");
 	});
@@ -207,7 +207,7 @@ describe("toPackageFiles", () => {
 
 	test("導入先の外へ出るパスと、最上位のフォルダが1つでないものは受け付けない", () => {
 		const reject = (names: string[], message: string) => {
-			const archive = createTestZip(names.map((name) => ({name, data: "x"})));
+			const archive = createTestZip(names.map(name => ({name, data: "x"})));
 			expect(() => toPackageFiles(readZip(archive))).toThrow(message);
 		};
 		reject(["top/../outside.txt"], "unsafe path");

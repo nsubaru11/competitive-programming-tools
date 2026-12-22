@@ -11,7 +11,7 @@ interface ProfileSpec {
 
 const modes = (count: number): StepSpec[] => [{mode: "cpu", n: count, throttle: 1}, {mode: "memory", n: count, throttle: 1}];
 const publication = ["A", "B_all", "C_eq"];
-const publicationPages = Object.keys(PUBLIC_PAGES).filter((page) => page !== "horizon");
+const publicationPages = Object.keys(PUBLIC_PAGES).filter(page => page !== "horizon");
 const all = [...publication, "B_own", "C_own", "C_default"];
 const equivalentConditions = ["A", "B_independent", "C_all"];
 const beforeConditions = ["A", "B_independent", "C_before", "C_all"];
@@ -34,7 +34,7 @@ export function makePlan(profile: string, selectedPages?: string[], repeats?: nu
 		},
 		// 前の版は前回の報告の値と比べる。比べられないときだけ、--before で同じ回に測る
 		"equivalent-full": {
-			pages: EQUIVALENT_PUBLIC_PAGES.filter((page) => page !== "horizon"),
+			pages: EQUIVALENT_PUBLIC_PAGES.filter(page => page !== "horizon"),
 			conds: before ? beforeConditions : equivalentConditions, steps: detailedModes(repeats ?? 20), trace: true
 		},
 		full: {
@@ -45,24 +45,24 @@ export function makePlan(profile: string, selectedPages?: string[], repeats?: nu
 	const selected = profiles[profile];
 	if (!selected) throw new Error(`未知の計測プロファイル: ${profile}`);
 	const pages = selectedPages ?? selected.pages;
-	if (!pages.length || new Set(pages).size !== pages.length || pages.some((page) => !Object.hasOwn(PAGES, page)
+	if (!pages.length || new Set(pages).size !== pages.length || pages.some(page => !Object.hasOwn(PAGES, page)
 		|| (profile === "equivalent-full" && !EQUIVALENT_PUBLIC_PAGES.includes(page))
 		|| (!isEquivalent(profile) && !Object.hasOwn(PUBLIC_PAGES, page)))) {
 		throw new Error("不明または重複するページが指定されました");
 	}
 	return selected.steps.map(({mode, n, throttle, only, idleMs}) => ({
 		mode, n, throttle,
-		pages: only ? pages.filter((page) => only.includes(page))
-			: mode === "idle" ? pages.filter((page) => ["top", "contest", "task", "user"].includes(page)) : pages,
+		pages: only ? pages.filter(page => only.includes(page))
+			: mode === "idle" ? pages.filter(page => ["top", "contest", "task", "user"].includes(page)) : pages,
 		...(idleMs && {idleMs}),
 		conds: [...selected.conds, ...(["cpu", "memory"].includes(mode) ? selected.extraConds ?? [] : [])],
-	})).filter((step) => step.pages.length);
+	})).filter(step => step.pages.length);
 }
 
 export const trialKey = ({cond, page, iteration}: TrialKey) => `${cond}/${page}/${iteration}`;
 
 export function missingTrials<Row extends TrialKey & {failed?: unknown}>(step: Pick<Step, "pages" | "conds" | "n">, rows: Row[], validate: (row: Row) => boolean = () => true): string[] {
-	const expected = new Set(step.pages.flatMap((page) => step.conds.flatMap((cond) =>
+	const expected = new Set(step.pages.flatMap(page => step.conds.flatMap(cond =>
 		Array.from({length: step.n}, (_, iteration) => trialKey({page, cond, iteration})))));
 	const seen = new Set<string>();
 	for (const row of rows) {

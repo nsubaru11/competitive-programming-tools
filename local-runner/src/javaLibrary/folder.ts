@@ -24,8 +24,8 @@ function containsJavaSource(dir: string): boolean {
 		return false;
 	}
 	const sources = entries.filter(isLibrarySourceEntry);
-	return sources.some((entry) => !entry.isDirectory())
-		|| sources.some((entry) => containsJavaSource(path.join(dir, entry.name)));
+	return sources.some(entry => !entry.isDirectory())
+		|| sources.some(entry => containsJavaSource(path.join(dir, entry.name)));
 }
 
 /** 設定されたライブラリのフォルダ。フォルダが無ければ null。 */

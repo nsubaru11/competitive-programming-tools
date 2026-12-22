@@ -2,11 +2,11 @@ import type {LocalRunnerHeaderOption} from "@cp-tools/shared";
 import type {Task} from "../../types";
 import * as atcoder from "../atcoder";
 import type {SourceLanguage} from "../language";
-import * as parser from "../parser";
-import * as taskUtils from "../task";
 import {inferTask} from "../localTask";
-import * as sampleJudge from "../sampleJudge";
+import * as parser from "../parser";
 import * as sampleCache from "../sampleCache";
+import * as sampleJudge from "../sampleJudge";
+import * as taskUtils from "../task";
 import {CliUsageError, type Command} from "./Command";
 import * as options from "./options";
 import * as source from "./source";
@@ -84,7 +84,7 @@ export abstract class TaskCommand implements Command {
 		let force = false;
 		let debug = this.debug; // 既定値。-d/--debug があれば上書き。
 		const display: sampleJudge.SampleDisplayOptions = {};
-		const {positionals, lang, header} = options.parseSourceArgs(args, 2, (arg) => {
+		const {positionals, lang, header} = options.parseSourceArgs(args, 2, arg => {
 			if (arg === "-f" || arg === "--force") {
 				// test は提出しないので force を受け付けない。
 				if (!this.allowForce) {

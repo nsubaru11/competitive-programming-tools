@@ -1,5 +1,5 @@
-import type {Task} from "../types";
 import * as shared from "@cp-tools/shared";
+import type {Task} from "../types";
 import {parseLocalTaskScreenName} from "./taskScreenName";
 
 export function parseTask(taskScreenName: string): Task {

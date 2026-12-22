@@ -21,7 +21,7 @@ function withoutControls(element: Element): HTMLElement {
 
 function findVisibleStatement(container: Element): Element {
 	const languages = [...container.querySelectorAll(".lang-ja, .lang-en")];
-	return languages.find((element) => getComputedStyle(element).display !== "none") ?? container;
+	return languages.find(element => getComputedStyle(element).display !== "none") ?? container;
 }
 
 /**
@@ -66,7 +66,7 @@ export const statementCopy = defineFeature({
 		const createButton = (label: string, getText: () => string): HTMLButtonElement => {
 			const button = h("button", {type: "button", className: `btn btn-default btn-sm cp-copy ${PAGE_BUTTON_CLASS}`, textContent: label});
 			button.style.marginLeft = "10px";
-			button.addEventListener("click", (event) => {
+			button.addEventListener("click", event => {
 				event.preventDefault();
 				clipboard.write(getText());
 				showCopied(button);

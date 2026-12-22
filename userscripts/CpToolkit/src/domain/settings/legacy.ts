@@ -21,7 +21,7 @@ function parseFlag(value: unknown): boolean | undefined {
 }
 
 export const LEGACY_SCRIPTS: Readonly<Record<string, (stored: Stored) => readonly MigratedOptions[]>> = {
-	AtCoderHighlighter: (stored) => [{
+	AtCoderHighlighter: stored => [{
 		featureId: "statement-highlight",
 		options: defined({
 			numberColor: stored.numColor,
@@ -30,15 +30,15 @@ export const LEGACY_SCRIPTS: Readonly<Record<string, (stored: Stored) => readonl
 			memoryColor: stored.memoryLimitColor,
 		}),
 	}],
-	AtCoderWidenContainer: (stored) => [{
+	AtCoderWidenContainer: stored => [{
 		featureId: "wide-layout",
 		options: defined({width: stored.containerWidth}),
 	}],
-	PaizaLanguageSelector: (stored) => [{
+	PaizaLanguageSelector: stored => [{
 		featureId: "paiza-language",
 		options: defined({language: stored.paiza_target_language}),
 	}],
-	AtCoderEasyTestForJava: (stored) => {
+	AtCoderEasyTestForJava: stored => {
 		const config = parseStoredObject<Stored>(stored.config);
 		// キーはショートカットキーの機能で決める
 		const keys: MigratedOptions[] = parseFlag(config["ui.useKeyboardShortcut"]) === false

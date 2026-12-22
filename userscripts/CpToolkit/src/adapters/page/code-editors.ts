@@ -86,7 +86,7 @@ class AceCodeEditor implements CodeEditor {
 	foldAtCursor(): boolean {
 		const session = this.editor.getSession();
 		const row = this.editor.getCursorPosition().row;
-		const folded = new Set(session.getAllFolds().map((fold) => fold.start.row));
+		const folded = new Set(session.getAllFolds().map(fold => fold.start.row));
 		// カーソルの行から上へ、カーソルの行まで続くブロックを探す
 		for (let start = row; start >= 0; start--) {
 			if (folded.has(start) || session.getFoldWidget(start) !== "start") continue;
@@ -105,7 +105,7 @@ class AceCodeEditor implements CodeEditor {
 	unfoldAtCursor(): boolean {
 		const session = this.editor.getSession();
 		const row = this.editor.getCursorPosition().row;
-		const folds = session.getAllFolds().filter((fold) => fold.start.row <= row && row <= fold.end.row);
+		const folds = session.getAllFolds().filter(fold => fold.start.row <= row && row <= fold.end.row);
 		const innermost = folds.reduce<AceFold | null>((inner, fold) => !inner || fold.start.row > inner.start.row ? fold : inner, null);
 		if (innermost) session.expandFold(innermost);
 		return true;
@@ -193,11 +193,11 @@ class MonacoCodeEditor implements CodeEditor {
 function richEditor(target: SubmissionTarget): RichEditor | null {
 	const page = pageGlobals();
 	if (target.editor === "monaco") {
-		const writable = (page.monaco?.editor.getEditors() ?? []).filter((editor) => editor.getModel() && !editor.getRawOptions?.().readOnly);
-		const editor = writable.find((candidate) => candidate.getDomNode?.()?.closest("form")) ?? (writable.length === 1 ? writable[0] : null);
+		const writable = (page.monaco?.editor.getEditors() ?? []).filter(editor => editor.getModel() && !editor.getRawOptions?.().readOnly);
+		const editor = writable.find(candidate => candidate.getDomNode?.()?.closest("form")) ?? (writable.length === 1 ? writable[0] : null);
 		return editor?.getModel() ? new MonacoCodeEditor(editor) : null;
 	}
-	const element = target.editorElements.map((selector) => document.querySelector(selector)).find((found) => found);
+	const element = target.editorElements.map(selector => document.querySelector(selector)).find(found => found);
 	if (target.editor === "codemirror") {
 		const content = page.document?.querySelector<CodeMirrorContent>(target.editorElements.join(","));
 		const view = content?.cmTile?.view;
@@ -247,7 +247,7 @@ class NativeSourceEditor implements CodeEditor {
 	onChange(listener: () => void): void { this.element.addEventListener("input", listener); }
 
 	onPaste(listener: Parameters<CodeEditor["onPaste"]>[0]): void {
-		this.element.addEventListener("paste", (event) => {
+		this.element.addEventListener("paste", event => {
 			if (event instanceof ClipboardEvent && event.clipboardData) listener(event.clipboardData.getData("text/plain"), sleep(0));
 		});
 	}
@@ -267,10 +267,10 @@ function findEditor(target: SubmissionTarget, signal: AbortSignal): CodeEditor |
 	};
 	if (!current()) return null;
 	return liveEditor(current, {
-		onLanguageChange: (listener) => richEditor(target)?.onLanguageChange?.(listener),
-		onChange: (listener) => current()?.onChange(listener),
+		onLanguageChange: listener => richEditor(target)?.onLanguageChange?.(listener),
+		onChange: listener => current()?.onChange(listener),
 		onPaste(listener) {
-			document.addEventListener("paste", (event) => {
+			document.addEventListener("paste", event => {
 				if (event.target instanceof Element && event.target.closest(selector) && event.clipboardData) {
 					listener(event.clipboardData.getData("text/plain"), sleep(0));
 				}
@@ -301,7 +301,7 @@ export class PageCodeEditorLocator implements CodeEditorLocator {
 		if (shared) return shared;
 		const pending = this.search(target, timeoutMs, delayMs);
 		this.lookups.set(key, pending);
-		void pending.then((editor) => {
+		void pending.then(editor => {
 			if (!editor) this.lookups.delete(key);
 		});
 		return pending;

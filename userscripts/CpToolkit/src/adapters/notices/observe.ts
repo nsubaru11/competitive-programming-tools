@@ -14,9 +14,9 @@ const DETAIL_TIMEOUT_MS = 8000;
 export function withFallback(detail: Promise<SubmissionResult | null>, summary: SubmissionResult): SiteNotice {
 	return {
 		summary,
-		detail: new Promise((resolve) => {
+		detail: new Promise(resolve => {
 			const timer = setTimeout(() => resolve(summary), DETAIL_TIMEOUT_MS);
-			void detail.catch(() => null).then((result) => {
+			void detail.catch(() => null).then(result => {
 				clearTimeout(timer);
 				resolve(result ?? summary);
 			});
@@ -54,7 +54,7 @@ export function watchNotices(
 		if (root.matches(selector)) take(root);
 		root.querySelectorAll(selector).forEach(take);
 	};
-	const observer = new MutationObserver((records) => {
+	const observer = new MutationObserver(records => {
 		for (const {addedNodes} of records) {
 			for (const node of addedNodes) if (node instanceof Element) scan(node);
 		}

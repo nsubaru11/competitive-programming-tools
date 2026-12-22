@@ -1,17 +1,17 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {RunSlots} from "../utils/runSlots";
+import {canRewriteDebugFlag, DEBUG_FLAG_FAMILIES, rewriteDebugFlag} from "@cp-tools/shared";
+import type {CommandLanguageSettings} from "../settings/settings";
 import {stripAnsi} from "../utils/color";
 import {formatCompileSummary} from "../utils/formatter";
+import {md5} from "../utils/hash";
 import {CanceledError, PreparationTimeoutError} from "../utils/interruption";
-import type {CommandLanguageSettings} from "../settings/settings";
+import {RunSlots} from "../utils/runSlots";
 import {CompilerSetup, setupCacheKey} from "./compilerSetup";
 import {kotlinRunArguments} from "./kotlinRuntime";
-import {isProgramId, ProgramCache} from "./programCache";
-import {canRewriteDebugFlag, DEBUG_FLAG_FAMILIES, rewriteDebugFlag} from "@cp-tools/shared";
 import {type ProcessOutcome, runCommand, runCompiler, runMeasured} from "./processRunner";
-import {md5} from "../utils/hash";
+import {isProgramId, ProgramCache} from "./programCache";
 
 /** コンパイルと実行をコマンドで行う言語。設定の languages から作る。 */
 export type CommandLanguage = {
@@ -78,7 +78,7 @@ type Placeholders = {
 
 /** 引数の中の {command} などを置き換える。先頭の `~/` はホームにする。 */
 export function expandArguments(template: readonly string[], values: Placeholders): string[] {
-	return template.map((argument) => {
+	return template.map(argument => {
 		const expanded = argument.replace(/\{(command|source|output|dir)\}/g, (_match, name: keyof Placeholders) => values[name]);
 		return expanded.startsWith("~/") ? path.join(os.homedir(), expanded.slice(2)) : expanded;
 	});
@@ -166,7 +166,7 @@ export class CommandEngine {
 		sourceCode: string,
 		debug: boolean,
 		signal?: AbortSignal,
-		finish: (transformed: string) => string = (transformed) => transformed,
+		finish: (transformed: string) => string = transformed => transformed,
 	): Promise<PrepareResult> {
 		const result = await this.transformSource(language, sourceCode, debug, signal);
 		if (!result.ok) return {status: "compileError", diagnostics: result.diagnostics, sourceCode};
@@ -193,7 +193,7 @@ export class CommandEngine {
 	 * signal が中断されたら、順番待ちをやめるか実行を止めて、{@link CanceledError} を投げる。
 	 */
 	async run(programId: string, stdin: string, signal?: AbortSignal): Promise<RunOutcome | null> {
-		return this.programs.use(programId, async (program) => {
+		return this.programs.use(programId, async program => {
 			if (program.result.status !== "success") return null;
 			const outcome = await this.slots.run(() => this.execute(program, stdin, signal), signal);
 			return {...outcome, language: program.language.name};
@@ -209,7 +209,7 @@ export class CommandEngine {
 	compileTemplate(language: CommandLanguage, debug: boolean): string[] | null {
 		if (language.compile === null) return null;
 		const template = debug ? [...language.compile, ...language.debugArgs] : [...language.compile];
-		return template.map((argument) => argument.replaceAll("{command}", language.command));
+		return template.map(argument => argument.replaceAll("{command}", language.command));
 	}
 
 	private ensureRootDir(): string {

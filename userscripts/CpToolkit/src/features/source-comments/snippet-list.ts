@@ -1,5 +1,5 @@
-import {languageCatalog} from "@catalog/tables";
 import type {Translate} from "@catalog/messages";
+import {languageCatalog} from "@catalog/tables";
 import {ALL_LANGUAGES, selectedSnippetId, type Snippet, type SnippetKind, type Snippets} from "@domain/source/snippets";
 import {h} from "@ui/element";
 

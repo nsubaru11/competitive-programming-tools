@@ -1,6 +1,6 @@
 import type {LocalRunnerHeaderOption} from "@cp-tools/shared";
-import type {SampleDisplayOptions} from "../sampleJudge";
 import {isHeaderName} from "../../settings/settings";
+import type {SampleDisplayOptions} from "../sampleJudge";
 import {CliUsageError} from "./Command";
 
 /** ソースを扱うコマンドに共通の言語・ヘッダー指定を読み、位置引数とコマンド固有の指定を検査する。 */

@@ -45,7 +45,7 @@ export class PastePipeline {
 		this.steps.sort((a, b) => a.order - b.order);
 		if (this.watching) return;
 		this.watching = true;
-		void this.editors.locate(target, lookup).then((editor) => {
+		void this.editors.locate(target, lookup).then(editor => {
 			if (editor) editor.onPaste((pasted, inserted) => void this.start(editor, pasted, this.steps, inserted));
 			else this.watching = false;
 		});
@@ -59,7 +59,7 @@ export class PastePipeline {
 		const generation = ++this.generation;
 		steps = [...steps];
 		const model = editor.identity?.();
-		const keys = steps.map((step) => step.contextKey?.(editor));
+		const keys = steps.map(step => step.contextKey?.(editor));
 		const run = async (): Promise<boolean> => {
 			if (inserted) await inserted;
 			const original = editor.getValue();
@@ -70,7 +70,7 @@ export class PastePipeline {
 			let code = original;
 			for (const step of steps) {
 				if (!isCurrent()) return false;
-				const next = await step.transform(code, {editor, pasted, original, isCurrent, onCommit: (action) => committed.push(action)});
+				const next = await step.transform(code, {editor, pasted, original, isCurrent, onCommit: action => committed.push(action)});
 				if (next !== code && step.applied) committed.push(() => step.applied?.(editor));
 				code = next;
 			}

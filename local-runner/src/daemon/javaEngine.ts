@@ -3,9 +3,9 @@ import {
 	type LocalRunnerRunResponse,
 	type LocalRunnerTransformResponse,
 } from "@cp-tools/shared";
-import type {CompileEntry} from "../types";
 import * as config from "../config";
 import {resolveLibrarySourceRoot} from "../javaLibrary/prepare";
+import type {CompileEntry} from "../types";
 import * as formatter from "../utils/formatter";
 import {CanceledError, PreparationTimeoutError} from "../utils/interruption";
 import * as logging from "../utils/logging";
@@ -38,7 +38,7 @@ export async function prepareJavaCode(
 	debug: boolean,
 	validate: boolean,
 	signal: AbortSignal,
-	finish: (transformed: string) => string = (transformed) => transformed,
+	finish: (transformed: string) => string = transformed => transformed,
 ): Promise<LocalRunnerPrepareResponse> {
 	const transformed = await transformJavaCode(sourceCode, debug, validate);
 	if (transformed.status !== "success") return transformed;
@@ -63,7 +63,7 @@ export function hasJavaProgram(programId: string): boolean {
 
 /** コンパイル済みの Java のプログラムを実行する。programId が Java のものでなければ null を返す。 */
 export async function runJavaProgram(programId: string, stdin: string, receivedAt: number, signal?: AbortSignal): Promise<LocalRunnerRunResponse | null> {
-	return compiler.withCompiledProgram(programId, (entry) => runJavaEntry(entry, stdin, receivedAt, signal));
+	return compiler.withCompiledProgram(programId, entry => runJavaEntry(entry, stdin, receivedAt, signal));
 }
 
 async function runJavaEntry(entry: CompileEntry, stdin: string, receivedAt: number, signal?: AbortSignal): Promise<LocalRunnerRunResponse> {

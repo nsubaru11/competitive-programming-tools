@@ -5,7 +5,7 @@ import {configureToasts, holdToastsWhile, showToast, type Toast, type ToastPlace
 import {wait} from "../support/dom";
 
 function toasts(): HTMLElement[] {
-	return [...document.body.children].flatMap((host) => [...host.shadowRoot?.querySelectorAll<HTMLElement>(".toast") ?? []]);
+	return [...document.body.children].flatMap(host => [...host.shadowRoot?.querySelectorAll<HTMLElement>(".toast") ?? []]);
 }
 
 function toastRegion(): HTMLElement | null {
@@ -18,8 +18,8 @@ function toastRegion(): HTMLElement | null {
 
 /** 通知の領域の位置と、その中の通知の題名。 */
 function placed(): string[] {
-	return [...document.body.children].flatMap((host) => [...host.shadowRoot?.querySelectorAll(".toast-title") ?? []]
-		.map((title) => `${(host as HTMLElement).dataset.position} ${title.textContent}`));
+	return [...document.body.children].flatMap(host => [...host.shadowRoot?.querySelectorAll(".toast-title") ?? []]
+		.map(title => `${(host as HTMLElement).dataset.position} ${title.textContent}`));
 }
 
 const base: Toast = {title: "AC: A - Problem", detail: "12 ms", tone: "success", duration: "normal", place: "inherit"};
@@ -44,7 +44,7 @@ describe("通知", () => {
 	test("お知らせは、割り込ませずに読み上げる", () => {
 		showToast({...base, tone: "info"});
 		showToast({...base, tone: "info", urgent: true});
-		expect(toasts().map((toast) => toast.getAttribute("role"))).toEqual(["status", "alert"]);
+		expect(toasts().map(toast => toast.getAttribute("role"))).toEqual(["status", "alert"]);
 	});
 
 	test("通常の通知はアイコンを飾りとして添え、判定の通知は文字と配置を持つ", () => {
@@ -100,7 +100,7 @@ describe("通知", () => {
 		configureToasts({region: "CP Toolkit", close: () => "閉じる", settings: () => readToastSettings(stored)});
 		showToast(base);
 		const sizes = () => [...document.body.querySelector('[data-position="bottom-right"]')!.shadowRoot!.querySelectorAll<HTMLElement>(".toast")]
-			.map((toast) => toast.dataset.size);
+			.map(toast => toast.dataset.size);
 		expect(sizes()).toEqual(["normal"]);
 		stored = {place: "bottom-right", size: "large"};
 		showToast(base);
@@ -183,7 +183,7 @@ describe("通知", () => {
 		expect(toasts().length).toBe(1);
 	});
 
-	test.each([true, false])("開いたメニューと通知枠が重なるときだけ背面に回す（Popover API: %s）", (popover) => {
+	test.each([true, false])("開いたメニューと通知枠が重なるときだけ背面に回す（Popover API: %s）", popover => {
 		const proto = HTMLElement.prototype as {showPopover?: (() => void) | undefined; hidePopover?: (() => void) | undefined};
 		const original = {show: proto.showPopover, hide: proto.hidePopover, observer: globalThis.ResizeObserver};
 		const observed = new Set<Element>();

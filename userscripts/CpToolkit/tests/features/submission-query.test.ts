@@ -14,7 +14,7 @@ describe("submissionQuery", () => {
 		</ul></div></div></div>`;
 		await run(submissionQuery);
 
-		const hrefs = [...document.querySelectorAll("a")].map((link) => link.getAttribute("href"));
+		const hrefs = [...document.querySelectorAll("a")].map(link => link.getAttribute("href"));
 		expect(hrefs).toEqual([
 			"/contests/abc420/submissions?f.Task=abc420_a&f.Status=AC",
 			"/contests/abc420/submissions/me?f.Task=abc420_a&f.Status=AC",
@@ -48,7 +48,7 @@ describe("submissionQuery", () => {
 		expect(new FormData(form).get("f.LanguageName")).toBe(expected);
 	});
 
-	test.each([null, "", "py", "unknown"])("言語が %s なら選択欄を変更しない", async (language) => {
+	test.each([null, "", "py", "unknown"])("言語が %s なら選択欄を変更しない", async language => {
 		const select = renderLanguageFilter(language);
 		const triggerChange = mock((_element: object) => undefined);
 		await run(submissionQuery, undefined, {page: createFakePage({triggerChange})});

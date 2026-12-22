@@ -13,20 +13,20 @@
 import {appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import http from "node:http";
 import {createRequire} from "node:module";
+import type {AddressInfo} from "node:net";
 import {dirname, join} from "node:path";
 import {parseArgs} from "node:util";
+import type {BrowserContext, CDPSession, Request as PwRequest, Response as PwResponse} from "playwright";
 import {loadConditions} from "./conditions.ts";
-import {loadRequire} from "./userscript.ts";
-import {childrenOf, diffSnapshots, kindOf, PROC_OK, snapshot} from "./proc.ts";
-import {trialKey} from "./plan.ts";
-import {isValidTrial} from "./result.ts";
 import {FixtureStore} from "./fixtures.ts";
+import {OFFLINE_CHECKS} from "./offline.ts";
 import {PAGES, PUBLIC_PAGES} from "./pages.ts";
 import {resultsDir, toolkitDir, WORK} from "./paths.ts";
-import {OFFLINE_CHECKS} from "./offline.ts";
-import type {AddressInfo} from "node:net";
-import type {BrowserContext, CDPSession, Request as PwRequest, Response as PwResponse} from "playwright";
+import {trialKey} from "./plan.ts";
+import {childrenOf, diffSnapshots, kindOf, PROC_OK, snapshot} from "./proc.ts";
+import {isValidTrial} from "./result.ts";
 import type {CallFrame, CpuProfile, HeapNode, Identity, TrialRow, Userscript} from "./types.ts";
+import {loadRequire} from "./userscript.ts";
 
 const {chromium} = createRequire(import.meta.url)("playwright") as typeof import("playwright");
 const {values: args} = parseArgs({
@@ -63,7 +63,7 @@ interface PlannedStep {
 	idleMs?: number;
 }
 
-const PLAN: PlannedStep[] = savedPlan?.steps ?? args.plan.split(",").map((step) => {
+const PLAN: PlannedStep[] = savedPlan?.steps ?? args.plan.split(",").map(step => {
 	const [mode, n, rate = "1"] = step.split(":");
 	return {mode, n: Number(n), throttle: Number(rate)};
 });
@@ -122,7 +122,7 @@ const server = http.createServer((req, res) => {
 	res.end(body);
 });
 server.on("connect", (_request, socket) => socket.destroy());
-await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
+await new Promise<void>(r => server.listen(0, "127.0.0.1", () => r()));
 const port = (server.address() as AddressInfo).port;
 
 /** CP Toolkit の設定(機能の ON/OFF)を、最初の起動の前に書いておく1行を足す */
@@ -162,10 +162,10 @@ async function launch(cond: string): Promise<Env> {
 	});
 	// この条件のブラウザのプロセス(起動の前後で増えた子プロセス)
 	try {
-		const browserPid = PROC_OK ? childrenOf(process.pid).find((p) => !before.has(p) && kindOf(p) === "browser") ?? null : null;
+		const browserPid = PROC_OK ? childrenOf(process.pid).find(p => !before.has(p) && kindOf(p) === "browser") ?? null : null;
 		let sw = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker", {timeout: 30000});
 		const extId = new URL(sw.url()).host;
-		await new Promise((r) => setTimeout(r, 3000)); // 拡張の起動を待つ
+		await new Promise(r => setTimeout(r, 3000)); // 拡張の起動を待つ
 		// Chrome 138 以降は拡張ごとに「ユーザー スクリプトを許可」を ON にする必要がある。
 		// 環境によっては起動し直すと外れるので、毎回確かめて OFF のときだけ押す
 		const allowed = () => sw.evaluate(async () => {
@@ -197,14 +197,14 @@ async function launch(cond: string): Promise<Env> {
 						await page.goto(`http://127.0.0.1:${port}/${name}`).catch(() => {});
 						let askPage = null;
 						for (let t = 0; t < 100 && !askPage; t++) {
-							askPage = context.pages().find((pg) => pg.url().includes("/ask.html")) ?? null;
-							if (!askPage) await new Promise((r) => setTimeout(r, 200));
+							askPage = context.pages().find(pg => pg.url().includes("/ask.html")) ?? null;
+							if (!askPage) await new Promise(r => setTimeout(r, 200));
 						}
-						if (!askPage) throw new Error(`install page did not open for ${name}: ${context.pages().map((pg) => pg.url()).join(" ")}`);
+						if (!askPage) throw new Error(`install page did not open for ${name}: ${context.pages().map(pg => pg.url()).join(" ")}`);
 						// 押した直後にインストール画面が閉じると click が「閉じられた」で失敗するが、それはインストールできた印
 						await Promise.all([
 							askPage.waitForEvent("close", {timeout: 20000}),
-							askPage.locator("input[type=button].install").first().click({timeout: 20000}).catch((e) => {
+							askPage.locator("input[type=button].install").first().click({timeout: 20000}).catch(e => {
 								if (!askPage.isClosed()) throw e;
 							}),
 						]);
@@ -251,7 +251,7 @@ const isToolkit = (url: string | undefined) => {
 
 function aggregateCpu(profile: CpuProfile, extId: string) {
 	const classify = classifier(extId);
-	const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+	const byId = new Map(profile.nodes.map(n => [n.id, n]));
 	const parent = new Map<number, number>();
 	for (const n of profile.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
 	const byBucket: Record<string, number> = {};
@@ -296,8 +296,8 @@ function aggregateHeap(profile: {head: HeapNode}, extId: string, urlById: Map<st
 			bucket ??= node.callFrame.functionName || "(native)";
 			heapByBucket[bucket] = (heapByBucket[bucket] || 0) + node.selfSize;
 			if (bucket === "us:CpToolkit") {
-				const key = here.filter((n) => isToolkit(urlOf(n.callFrame))).reverse().slice(0, 25)
-					.map((n) => `${n.callFrame.lineNumber + 1}:${n.callFrame.columnNumber + 1}`).join(" < ");
+				const key = here.filter(n => isToolkit(urlOf(n.callFrame))).reverse().slice(0, 25)
+					.map(n => `${n.callFrame.lineNumber + 1}:${n.callFrame.columnNumber + 1}`).join(" < ");
 				heapToolkitStacks[key] = (heapToolkitStacks[key] || 0) + node.selfSize;
 			}
 		}
@@ -314,10 +314,10 @@ async function scriptsThatRan(cdp: CDPSession, extId: string, anchor: Anchor | n
 	const onParsed = (e: {scriptId: string; url: string; startLine: number}) => parsed.push(e);
 	cdp.on("Debugger.scriptParsed", onParsed);
 	await cdp.send("Debugger.enable");
-	await new Promise((r) => setTimeout(r, 300));
+	await new Promise(r => setTimeout(r, 300));
 	cdp.off("Debugger.scriptParsed", onParsed);
 	const classify = classifier(extId);
-	const urlById = new Map(parsed.map((e) => [e.scriptId, e.url]));
+	const urlById = new Map(parsed.map(e => [e.scriptId, e.url]));
 	const ran = new Set<string>();
 	let toolkitLineOffset: number | null = null;
 	for (const e of parsed) {
@@ -327,7 +327,7 @@ async function scriptsThatRan(cdp: CDPSession, extId: string, anchor: Anchor | n
 		if (analysisBuild && isToolkit(e.url) && toolkitLineOffset === null) {
 			const {scriptSource} = await cdp.send("Debugger.getScriptSource", {scriptId: e.scriptId});
 			const lines = scriptSource.split("\n");
-			const at = lines.findIndex((l) => l === (anchor as Anchor).text);
+			const at = lines.findIndex(l => l === (anchor as Anchor).text);
 			if (at >= 0) toolkitLineOffset = at - (anchor as Anchor).line + e.startLine;
 		}
 	}
@@ -346,7 +346,7 @@ function toolkitAnchor(file: string): Anchor {
 	const source = readFileSync(file, "utf8").split("\n");
 	const counts = new Map<string, number>();
 	for (const l of source) counts.set(l, (counts.get(l) || 0) + 1);
-	const headerEnd = source.findIndex((l) => l.includes("==/UserScript=="));
+	const headerEnd = source.findIndex(l => l.includes("==/UserScript=="));
 	const line = source.findIndex((l, i) => i > headerEnd + 50 && l.trim().length > 40 && counts.get(l) === 1);
 	if (line < 0) throw new Error("CP Toolkit の解析用ビルドに、ソースマップの位置合わせの目印になる行がありません: " + file);
 	return {line, text: source[line]};
@@ -382,7 +382,7 @@ async function runOnce(env: Env, cond: string, pageKey: string, iteration: numbe
 		if (!response?.ok()) throw new Error("対象ページの再生に失敗しました: " + pageKey);
 		const loadWall = Date.now() - t0;
 		await page.waitForTimeout(SETTLE);
-		const getMetrics = async () => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((m) => [m.name, m.value]));
+		const getMetrics = async () => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(m => [m.name, m.value]));
 		const metrics = await getMetrics();
 		const row: TmRow = {mode: `tm-${mode}`, cond, page: pageKey, iteration, throttle, installed: env.installed.length, loadWall, metrics};
 		// 読み込みから SETTLE までの、ブラウザ全体のプロセスごとの CPU 時間と、その時点のメモリ
@@ -418,22 +418,22 @@ async function runOnce(env: Env, cond: string, pageKey: string, iteration: numbe
 			page.off("response", countClarResponse);
 			const after = await getMetrics();
 			row.idleMs = idleMs;
-			row.idle = Object.fromEntries(Object.keys(after).map((k) => [k, after[k] - (metrics[k] ?? 0)]));
+			row.idle = Object.fromEntries(Object.keys(after).map(k => [k, after[k] - (metrics[k] ?? 0)]));
 			row.idleProcs = diffSnapshots(procsSettled, snapshot(env.browserPid));
 			row.idleRequests = requests;
 			row.idleClarResponses = clarResponses;
 		}
 		if (Object.hasOwn(OFFLINE_CHECKS, pageKey)) {
 			row.offline = await page.evaluate((checks: Record<string, {selector: string; text?: string | string[]; value?: string}>) => Object.fromEntries(Object.entries(checks).map(([name, check]) => [
-				name, [...document.querySelectorAll<HTMLInputElement>(check.selector)].some((element) =>
-					(check.text === undefined || [check.text].flat().some((text) => element.textContent!.includes(text)))
+				name, [...document.querySelectorAll<HTMLInputElement>(check.selector)].some(element =>
+					(check.text === undefined || [check.text].flat().some(text => element.textContent!.includes(text)))
 					&& (check.value === undefined || element.value === check.value)),
 			])), OFFLINE_CHECKS[pageKey]);
 		}
 		if (mode === "hover") {
-			row.hoverMs = await page.locator(".nav > li.dropdown:not(.pull-right)").first().evaluate((item) => {
+			row.hoverMs = await page.locator(".nav > li.dropdown:not(.pull-right)").first().evaluate(item => {
 				if (item.classList.contains("open")) throw new Error("操作前からメニューが開いています");
-				return new Promise<number | null>((resolve) => {
+				return new Promise<number | null>(resolve => {
 					const started = performance.now();
 					const finish = (value: number | null) => {
 						observer.disconnect();
@@ -455,7 +455,7 @@ async function runOnce(env: Env, cond: string, pageKey: string, iteration: numbe
 				const data = new DataTransfer();
 				data.setData("text/plain", source);
 				editor.focus();
-				return new Promise<number | null>((resolve) => {
+				return new Promise<number | null>(resolve => {
 					const started = performance.now();
 					const inspect = () => {
 						if (editor.value.includes("class Main") && !editor.value.includes("package benchmark;")) {
@@ -502,9 +502,9 @@ const extraConds = args["extra-conds"].split(",").filter(Boolean);
 const extraModes = new Set(args["extra-modes"].split(","));
 const envs: Record<string, Env> = {};
 try {
-	for (const c of new Set(savedPlan ? PLAN.flatMap((step) => step.conds as string[]) : [...mainConds, ...extraConds])) envs[c] = await launch(c);
+	for (const c of new Set(savedPlan ? PLAN.flatMap(step => step.conds as string[]) : [...mainConds, ...extraConds])) envs[c] = await launch(c);
 	const condKeys = Object.keys(envs);
-	console.log("installed:", Object.fromEntries(condKeys.map((c) => [c, envs[c].installed.length])));
+	console.log("installed:", Object.fromEntries(condKeys.map(c => [c, envs[c].installed.length])));
 	mkdirSync(dirname(args.out), {recursive: true});
 	for (const step of PLAN) {
 		const {mode, n, throttle} = step;
@@ -526,7 +526,7 @@ try {
 				kept.push(line);
 				measured.add(key(row.cond, row.page, row.iteration));
 			}
-			writeFileSync(out, kept.map((l) => `${l}\n`).join(""));
+			writeFileSync(out, kept.map(l => `${l}\n`).join(""));
 			console.log(`[tm-${mode} x${throttle}] 測り済みの ${measured.size} 回を飛ばします`);
 		}
 		let done = 0;

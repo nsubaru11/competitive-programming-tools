@@ -57,6 +57,6 @@ export function unresolvedImports(code: string, diagnostics: readonly CompilerDi
 		const range = imports.find(({start, end}) => start <= offset && offset < end);
 		if (range) found.add(range.name);
 	}
-	const inSourceOrder = imports.map(({name}) => name).filter((name) => found.has(name));
+	const inSourceOrder = imports.map(({name}) => name).filter(name => found.has(name));
 	return [...new Set([...inSourceOrder, ...found])];
 }

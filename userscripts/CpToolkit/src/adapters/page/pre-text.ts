@@ -11,7 +11,7 @@ export function preText(node: Node, render: (element: Element) => string | null 
 	if (rendered !== null) return rendered;
 	if (element.tagName === "BR") return "\n";
 	const lines = element.tagName === "OL" && element.classList.contains("linenums");
-	const parts = [...(lines ? element.children : element.childNodes)].map((child) => preText(child, render));
+	const parts = [...(lines ? element.children : element.childNodes)].map(child => preText(child, render));
 	// 整形の前の欄は末尾が改行なので、行を戻した結果もそろえる
 	return lines ? `${parts.join("\n")}\n` : parts.join("");
 }

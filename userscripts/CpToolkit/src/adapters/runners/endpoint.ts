@@ -1,12 +1,12 @@
 import {sleep} from "@cp-tools/shared";
 import {type PublicServer, runnerCatalog} from "@catalog/tables";
+import {usesAcl, usesBoost} from "@domain/execution/cpp-libraries";
+import type {JudgeLanguage, RunOptions, RunResult} from "@domain/execution/result";
+import {type Endpoint, type RunnerKey, SERVER_NAMES, targetKey} from "@domain/execution/runner-order";
 import {LocalRunnerClient} from "@application/execution/local-runner";
 import type {CodeRunner, RunnerProvider} from "@application/execution/runner-catalog";
 import {endpointVersion, publicServerAt} from "@application/execution/runner-versions";
 import type {HttpClient} from "@application/ports/services";
-import type {JudgeLanguage, RunOptions, RunResult} from "@domain/execution/result";
-import {type Endpoint, type RunnerKey, SERVER_NAMES, targetKey} from "@domain/execution/runner-order";
-import {usesAcl, usesBoost} from "@domain/execution/cpp-libraries";
 import {collectAclFiles} from "./cpp-libraries";
 import {LocalRunnerProvider} from "./simple-runners";
 

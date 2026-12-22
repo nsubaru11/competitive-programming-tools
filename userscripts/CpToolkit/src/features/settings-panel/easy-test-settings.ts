@@ -1,14 +1,14 @@
-import type {RunnerCatalogService} from "@application/execution/runner-catalog";
 import {storedOrderValue} from "@domain/execution/runner-order";
-import {isOptionOnSite, normalizeOptions} from "@domain/settings/option";
 import {localRunnerSettings as localRunner} from "@domain/settings/local-runner";
+import {isOptionOnSite, normalizeOptions} from "@domain/settings/option";
+import type {RunnerCatalogService} from "@application/execution/runner-catalog";
 import {createModal} from "@ui/dialog/modal";
 import {h} from "@ui/element";
 import formCss from "@ui/form/form.css" with {type: "text"};
+import css from "./easy-test-settings.css" with {type: "text"};
 import {createFields, type FeatureRowParams} from "./feature-row";
 import {createRunnerOrder} from "./runner-order";
 import panelCss from "./settings-panel.css" with {type: "text"};
-import css from "./easy-test-settings.css" with {type: "text"};
 
 /** 下部パネルと設定のサイト別タブで、同じ保存先と編集画面を使う。 */
 export function openEasyTestSettings(params: FeatureRowParams, siteName: string, runners?: RunnerCatalogService): void {

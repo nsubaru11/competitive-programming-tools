@@ -12,7 +12,7 @@ export const wideLayout = defineFeature({
 	routes: ["atcoder:page"],
 	phase: "start",
 	options: {
-		width: option.text("", "wideLayout.width", {validate: (value) => value === "" || CSS.supports("width", value)}),
+		width: option.text("", "wideLayout.width", {validate: value => value === "" || CSS.supports("width", value)}),
 	},
 	live: true,
 	start({options}) {

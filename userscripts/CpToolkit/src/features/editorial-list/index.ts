@@ -45,7 +45,7 @@ export const editorialList = defineFeature({
 	options: {},
 	async start(context) {
 		// 読み込んだ内容をページへ入れるので、AtCoder の解説だけを対象にする
-		const links = [...document.querySelectorAll("a")].filter((link) => {
+		const links = [...document.querySelectorAll("a")].filter(link => {
 			const isOwnEditorial = link.origin === location.origin && EDITORIAL_LINK_PATTERN.test(link.pathname);
 			return isOwnEditorial && !link.classList.contains("spoiler");
 		});
@@ -67,7 +67,7 @@ export const editorialList = defineFeature({
 			observer.unobserve(link);
 			void loadEditorial(link, context).catch((error: unknown) => console.warn(error));
 		};
-		const observer = new IntersectionObserver((entries) => {
+		const observer = new IntersectionObserver(entries => {
 			for (const {target, isIntersecting} of entries) {
 				if (!(target instanceof HTMLAnchorElement)) continue;
 				if (isIntersecting) queue.add(target);

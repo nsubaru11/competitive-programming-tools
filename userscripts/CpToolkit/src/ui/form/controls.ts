@@ -23,7 +23,7 @@ export function createToggleButtons(
 	checked: boolean,
 	onChange: (checked: boolean) => void,
 ): HTMLElement {
-	const buttons = [false, true].map((value) => {
+	const buttons = [false, true].map(value => {
 		const button = h("button", {type: "button", textContent: value ? labels.on : labels.off});
 		button.setAttribute("aria-pressed", String(value === checked));
 		button.addEventListener("click", () => {

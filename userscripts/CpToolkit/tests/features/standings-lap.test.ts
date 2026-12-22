@@ -18,7 +18,7 @@ describe("standingsLap", () => {
 	}
 
 	const laps = () => [...document.querySelectorAll("#user td")]
-		.map((td) => td.querySelector(".cp-lap")?.textContent ?? null);
+		.map(td => td.querySelector(".cp-lap")?.textContent ?? null);
 
 	test("合計の列を除き、直前の AC からの時間を添える", async () => {
 		renderStandings();

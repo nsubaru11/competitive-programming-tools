@@ -1,8 +1,8 @@
 import {describe, expect, test} from "bun:test";
-import {SettingsService} from "@application/settings/settings-service";
 import {normalizeOptions, option} from "@domain/settings/option";
 import {createDefaultSettings, CURRENT_SETTINGS_VERSION, featureOptions, isFeatureEnabled, parseSettings, updateFeatureSettings, updateSiteFeatureSettings} from "@domain/settings/settings";
 import {matchesShortcut, normalizeModifiers, normalizeShortcut, readModifierSetting, readShortcutSetting} from "@domain/settings/shortcut";
+import {SettingsService} from "@application/settings/settings-service";
 import {easyTest} from "@features/easy-test/index";
 import {sourceComments} from "@features/source-comments/index";
 import {submissionHelper} from "@features/submission-helper/index";
@@ -16,7 +16,7 @@ describe("option", () => {
 	});
 
 	test("text は前後の空白を除いて検証する", () => {
-		const definition = option.text("x", "label", {validate: (value) => value.endsWith("px")});
+		const definition = option.text("x", "label", {validate: value => value.endsWith("px")});
 		expect(definition.normalize(" 10px ")).toBe("10px");
 		expect(definition.normalize("10")).toBeUndefined();
 		expect(definition.normalize(10)).toBeUndefined();
@@ -153,7 +153,7 @@ describe("3.6 への移行", () => {
 		const easyTest = migrated.features["easy-test"];
 		expect(easyTest?.enabled).toBeUndefined();
 		expect(easyTest?.options).toEqual({precompile: false});
-		expect(["atcoder", "codeforces", "yukicoder", "aoj", "libraryChecker"].map((site) => isFeatureEnabled(migrated, "easy-test", site, false)))
+		expect(["atcoder", "codeforces", "yukicoder", "aoj", "libraryChecker"].map(site => isFeatureEnabled(migrated, "easy-test", site, false)))
 			.toEqual([true, false, true, false, false]);
 		expect(migrated.features["wide-layout"]?.sites).toEqual({atcoder: {enabled: false}});
 		expect(migrated.features["local-runner"]).toEqual({options: {url: "http://localhost:9000"}});

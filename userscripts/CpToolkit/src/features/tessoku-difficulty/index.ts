@@ -22,7 +22,7 @@ export const tessokuDifficulty = defineFeature({
 		// 問題の一覧は表示中の表から読むことがあるので、問題名や順番を変える前に読ませる
 		void contestTasks();
 
-		const tasks = [...body.querySelectorAll("tr")].map((row) => {
+		const tasks = [...body.querySelectorAll("tr")].map(row => {
 			const id = row.querySelector("td")?.textContent?.trim() ?? "";
 			return {row, id, difficulty: tessokuDifficulties[id]};
 		});

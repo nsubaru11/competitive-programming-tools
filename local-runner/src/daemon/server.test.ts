@@ -28,7 +28,7 @@ async function withServer(use: (post: Post) => Promise<void>, isReady?: () => bo
 
 test("準備完了までは実行を受け付けず、同じポートで起動中の状態を返す", async () => {
 	let ready = false;
-	await withServer(async (post) => {
+	await withServer(async post => {
 		for (const mode of ["status", "list", "run"]) {
 			const response = await post({mode});
 			expect(response.status).toBe(503);
@@ -55,16 +55,16 @@ describe("実行の要求の切断", () => {
 	test("応答の前に接続が切れたら、実行を中断する", async () => {
 		const started = Promise.withResolvers<void>();
 		const canceled = Promise.withResolvers<void>();
-		useEngine((signal) => new Promise((_, reject) => {
+		useEngine(signal => new Promise((_, reject) => {
 			signal?.addEventListener("abort", () => {
 				canceled.resolve();
 				reject(new CanceledError());
 			});
 			started.resolve();
 		}));
-		await withServer(async (post) => {
+		await withServer(async post => {
 			const controller = new AbortController();
-			const request = post({mode: "run", programId: PROGRAM_ID}, controller.signal).then((response) => response.text()).catch(() => "disconnected");
+			const request = post({mode: "run", programId: PROGRAM_ID}, controller.signal).then(response => response.text()).catch(() => "disconnected");
 			await started.promise;
 			controller.abort();
 			expect(await request).toBe("disconnected");
@@ -76,11 +76,11 @@ describe("実行の要求の切断", () => {
 
 	test("応答を返し終えた実行は、中断したことにしない", async () => {
 		let received: AbortSignal | undefined;
-		useEngine(async (signal) => {
+		useEngine(async signal => {
 			received = signal;
 			return outcome;
 		});
-		await withServer(async (post) => {
+		await withServer(async post => {
 			const response = await post({mode: "run", programId: PROGRAM_ID});
 			expect(await response.json()).toMatchObject({status: "success", stdout: "ok\n"});
 		});

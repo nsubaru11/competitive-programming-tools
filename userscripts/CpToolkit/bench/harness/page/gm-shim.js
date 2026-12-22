@@ -2,11 +2,11 @@
 // window.__us に、スクリプトごとの同期実行時間とエラーを記録する。
 window.__us = {sync: {}, errors: [], started: {}, finished: {}, clipboard: [], gmxhr: 0};
 
-window.__usBoot = (entries) => {
+window.__usBoot = entries => {
 	const us = window.__us;
-	const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
+	const clone = v => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
 
-	const makeGM = (entry) => {
+	const makeGM = entry => {
 		const store = new Map(Object.entries(entry.store));
 		const listeners = new Map();
 		let nextId = 1;
@@ -21,13 +21,13 @@ window.__usBoot = (entries) => {
 			store.set(k, clone(v));
 			for (const l of listeners.values()) if (l.key === k) l.fn(k, old, v, false);
 		};
-		const addStyle = (css) => {
+		const addStyle = css => {
 			const style = document.createElement("style");
 			style.textContent = css;
 			(document.head || document.documentElement).appendChild(style);
 			return style;
 		};
-		const xhr = (d) => {
+		const xhr = d => {
 			us.gmxhr++;
 			const ctrl = new AbortController();
 			fetch(`https://gmxhr.invalid/?u=${encodeURIComponent(new URL(d.url, location.href).href)}`, {
@@ -35,7 +35,7 @@ window.__usBoot = (entries) => {
 				headers: d.headers,
 				body: d.data,
 				signal: ctrl.signal,
-			}).then(async (res) => {
+			}).then(async res => {
 				const text = await res.text();
 				let response = text;
 				if (d.responseType === "json") try {
@@ -47,7 +47,7 @@ window.__usBoot = (entries) => {
 				d.onreadystatechange?.(r);
 				d.onload?.(r);
 				d.onloadend?.(r);
-			}).catch((e) => {
+			}).catch(e => {
 				d.onerror?.({error: String(e)});
 				d.onloadend?.({});
 			});
@@ -57,17 +57,17 @@ window.__usBoot = (entries) => {
 			GM_info: info,
 			GM_getValue: getValue,
 			GM_setValue: setValue,
-			GM_deleteValue: (k) => store.delete(k),
+			GM_deleteValue: k => store.delete(k),
 			GM_listValues: () => [...store.keys()],
 			GM_addValueChangeListener: (key, fn) => {
 				const id = nextId++;
 				listeners.set(id, {key, fn});
 				return id;
 			},
-			GM_removeValueChangeListener: (id) => listeners.delete(id),
+			GM_removeValueChangeListener: id => listeners.delete(id),
 			GM_registerMenuCommand: () => nextId++,
 			GM_unregisterMenuCommand: () => {},
-			GM_setClipboard: (t) => us.clipboard.push(String(t).length),
+			GM_setClipboard: t => us.clipboard.push(String(t).length),
 			GM_notification: () => {},
 			GM_openInTab: () => ({close() {}}),
 			GM_addStyle: addStyle,
@@ -77,10 +77,10 @@ window.__usBoot = (entries) => {
 			info,
 			getValue: async (k, d) => getValue(k, d),
 			setValue: async (k, v) => setValue(k, v),
-			deleteValue: async (k) => store.delete(k),
+			deleteValue: async k => store.delete(k),
 			listValues: async () => [...store.keys()],
 			addStyle,
-			setClipboard: async (t) => api.GM_setClipboard(t),
+			setClipboard: async t => api.GM_setClipboard(t),
 			xmlHttpRequest: xhr,
 			notification: () => {},
 			openInTab: api.GM_openInTab,
@@ -93,7 +93,7 @@ window.__usBoot = (entries) => {
 		"GM_removeValueChangeListener", "GM_registerMenuCommand", "GM_unregisterMenuCommand", "GM_setClipboard",
 		"GM_notification", "GM_openInTab", "GM_addStyle", "GM_xmlhttpRequest", "GM"];
 
-	const run = (entry) => {
+	const run = entry => {
 		const gm = makeGM(entry);
 		const t0 = performance.now();
 		us.started[entry.id] = t0;
@@ -114,7 +114,7 @@ window.__usBoot = (entries) => {
 			const params = [...GM_NAMES, "unsafeWindow", ...(jq ? ["$", "jQuery"] : [])];
 			// 先頭行に続けて書き、行番号をソースマップと一致させる
 			const fn = (0, eval)(`(function(${params.join(",")}){${entry.code}\n})\n//# sourceURL=userscript://${entry.id}/main.user.js`);
-			fn.call(window, ...GM_NAMES.map((n) => gm[n]), window, ...(jq ? [jq, jq] : []));
+			fn.call(window, ...GM_NAMES.map(n => gm[n]), window, ...(jq ? [jq, jq] : []));
 		} catch (e) {
 			us.errors.push({id: entry.id, phase: "sync", message: String(e && e.stack || e).slice(0, 500)});
 		}
@@ -123,23 +123,23 @@ window.__usBoot = (entries) => {
 		us.sync[entry.id] = (us.sync[entry.id] || 0) + (t1 - t0);
 	};
 
-	window.addEventListener("error", (ev) => {
+	window.addEventListener("error", ev => {
 		const stack = String(ev.error?.stack || ev.filename || "");
 		const m = /userscript:\/\/([^/]+)\//.exec(stack);
 		if (m) us.errors.push({id: m[1], phase: "async", message: String(ev.message).slice(0, 300)});
 	});
-	window.addEventListener("unhandledrejection", (ev) => {
+	window.addEventListener("unhandledrejection", ev => {
 		const stack = String(ev.reason?.stack || "");
 		const m = /userscript:\/\/([^/]+)\//.exec(stack);
 		if (m) us.errors.push({id: m[1], phase: "promise", message: String(ev.reason).slice(0, 300)});
 	});
 
-	const onDcl = (fn) => {
+	const onDcl = fn => {
 		if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn, {once: true});
 		else fn();
 	};
 	// Tampermonkey の document-start は <html> ができた直後に動く。init script はそれより早いので待つ
-	const onRoot = (fn) => {
+	const onRoot = fn => {
 		if (document.documentElement) return fn();
 		const mo = new MutationObserver(() => {
 			if (!document.documentElement) return;

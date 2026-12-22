@@ -1,10 +1,10 @@
+import type {TestCase} from "@domain/execution/result";
 import type {JudgeSite, SampleBlockRef} from "@application/ports/judge-site";
 import type {PageBridge} from "@application/ports/page-bridge";
 import type {HttpClient} from "@application/ports/services";
 import {watchDomChanges} from "@adapters/page/dom-changes";
 import {AojSite, aojSampleBlocks} from "./aoj";
 import {AtCoderSite} from "./atcoder";
-import type {TestCase} from "@domain/execution/result";
 import {codeforcesSampleBlocks, CodeforcesMobileSite, CodeforcesSite, readCodeforcesSamples} from "./codeforces";
 import {libraryCheckerSampleBlocks, LibraryCheckerSite} from "./library-checker";
 import {YukicoderSite, yukicoderSampleBlocks} from "./yukicoder";

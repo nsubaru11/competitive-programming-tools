@@ -46,7 +46,7 @@ export function legacyWrappers(binDir: string): string[] {
 
 /** 残っているものを消し、消せたものを返す。消せなければ残し、次の起動でまた試す。 */
 export function removeLegacyFiles(targets = legacyFiles()): string[] {
-	return targets.filter((target) => {
+	return targets.filter(target => {
 		if (!fs.existsSync(target)) return false;
 		try {
 			fs.rmSync(target, {recursive: true, force: true});

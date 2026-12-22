@@ -1,17 +1,17 @@
 import fs from "node:fs";
 import path from "node:path";
 import type {LocalRunnerRunResponse} from "@cp-tools/shared";
-import type {CompileEntry} from "../types";
 import * as config from "../config";
-import * as formatter from "../utils/formatter";
-import * as logging from "../utils/logging";
+import type {CompileEntry} from "../types";
 import * as filesystem from "../utils/filesystem";
+import * as formatter from "../utils/formatter";
+import {md5} from "../utils/hash";
 import {PreparationTimeoutError} from "../utils/interruption";
+import * as logging from "../utils/logging";
 import * as dispatcher from "./dispatcher";
 import {JAVA_ENV, JAVA_PATH, JAVA_VERSION} from "./javaTools";
-import {isProgramId, ProgramCache} from "./programCache";
 import {runCommand} from "./processRunner";
-import {md5} from "../utils/hash";
+import {isProgramId, ProgramCache} from "./programCache";
 
 /** 失敗した結果か、成功してクラスのファイルが残っている結果なら、そのまま使える。 */
 function hasClassFile(entry: CompileEntry): boolean {
@@ -21,7 +21,7 @@ function hasClassFile(entry: CompileEntry): boolean {
 const compileCache = new ProgramCache<CompileEntry>({
 	limit: () => config.RUNNER_CONFIG.maxCacheSize,
 	usable: hasClassFile,
-	evict: (entry) => filesystem.removeDirectory(entry.rootDir),
+	evict: entry => filesystem.removeDirectory(entry.rootDir),
 });
 
 function hashCode(sourceCode: string) {

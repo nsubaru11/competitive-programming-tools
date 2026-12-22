@@ -1,5 +1,5 @@
-import {languageCatalog} from "@catalog/tables";
 import type {MessageKey, Translate} from "@catalog/messages";
+import {languageCatalog} from "@catalog/tables";
 import {ALL_LANGUAGES, type SnippetDraft, type SnippetKind} from "@domain/source/snippets";
 import {h} from "@ui/element";
 import {commentChoices, commentFields, type CommentFormat, commentFormatOf} from "./comment-format";
@@ -68,7 +68,7 @@ export function createSnippetEditor(options: EditorOptions) {
 		...options.sites.map(({id, name: textContent}) => h("option", {value: id, textContent})),
 	);
 	const textarea = h("textarea", {className: "snippet-text", spellcheck: false, wrap: "off"});
-	textarea.addEventListener("keydown", (event) => insertTab(textarea, event));
+	textarea.addEventListener("keydown", event => insertTab(textarea, event));
 
 	const checkbox = (className: string, label: MessageKey, onChange: (checked: boolean) => void) => {
 		const input = h("input", {type: "checkbox", className, onchange: () => onChange(input.checked)});

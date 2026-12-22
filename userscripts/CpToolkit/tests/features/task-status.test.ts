@@ -5,7 +5,7 @@ import {createFakePage, createFakeServices, FakeHttpClient} from "../support/fak
 
 const HOUR_MS = 60 * 60 * 1000;
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
 const run = (feature: Feature, overrides: Partial<FeatureServices> = {}, options?: unknown) => {
 	return feature.run(options, createFakeServices(overrides));
@@ -39,7 +39,7 @@ describe("taskStatus", () => {
 		</tbody></table></div>`;
 		const site = new FakeHttpClient(() => ({status: 200, text: submissions}));
 		await run(taskStatus, {
-			isOnRoute: (route) => route === "atcoder:tasks",
+			isOnRoute: route => route === "atcoder:tasks",
 			page: createFakePage(),
 			site,
 		});
@@ -60,12 +60,12 @@ describe("taskStatus", () => {
 			1: submissionPage(submissionRow("a", 0, "WA") + submissionRow("c", 0, "WJ"), 2),
 			2: submissionPage(submissionRow("a", 100, "AC") + submissionRow("b", 50, "WA") + submissionRow("d", 0, "TLE"), 2),
 		};
-		const site = new FakeHttpClient((request) => ({
+		const site = new FakeHttpClient(request => ({
 			status: 200,
 			text: pages[/page=(\d+)/.exec(request.url)?.[1] ?? ""] ?? "",
 		}));
 		await run(taskStatus, {
-			isOnRoute: (route) => route === "atcoder:tasks",
+			isOnRoute: route => route === "atcoder:tasks",
 			page: createFakePage(),
 			site,
 		});
@@ -100,12 +100,12 @@ describe("taskStatus", () => {
 			2: pagerPage(submissionRow("b", 0, "WA"), 2, 3),
 			3: pagerPage(submissionRow("a", 100, "AC"), 3, 3),
 		};
-		const site = new FakeHttpClient((request) => ({
+		const site = new FakeHttpClient(request => ({
 			status: 200,
 			text: pages[/page=(\d+)/.exec(request.url)?.[1] ?? ""] ?? "",
 		}));
 		await run(taskStatus, {
-			isOnRoute: (route) => route === "atcoder:tasks",
+			isOnRoute: route => route === "atcoder:tasks",
 			page: createFakePage(),
 			site,
 		});
@@ -128,11 +128,11 @@ describe("taskStatus", () => {
 		</tbody></table></div>`;
 		// a の正解は、読めなかった2ページ目にあるかもしれない
 		const firstPage = submissionPage(submissionRow("a", 0, "WA") + submissionRow("b", 100, "AC"), 2);
-		const site = new FakeHttpClient((request) => {
+		const site = new FakeHttpClient(request => {
 			return request.url.endsWith("page=1") ? {status: 200, text: firstPage} : {status: 429, text: ""};
 		});
 		await run(taskStatus, {
-			isOnRoute: (route) => route === "atcoder:tasks",
+			isOnRoute: route => route === "atcoder:tasks",
 			page: createFakePage(),
 			site,
 		});

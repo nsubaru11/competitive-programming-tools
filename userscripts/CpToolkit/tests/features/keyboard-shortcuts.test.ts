@@ -3,8 +3,8 @@ import type {FeatureServices} from "@application/feature/definition";
 import type {CodeEditor} from "@application/ports/code-editor";
 import {SHORTCUT_ACTIONS, ShortcutActions} from "@application/shortcuts/shortcut-actions";
 import {keyboardShortcuts} from "@features/keyboard-shortcuts/index";
-import {createFakeServices} from "../support/fakes";
 import {hover, pressKey, tooltipText, wait} from "../support/dom";
+import {createFakeServices} from "../support/fakes";
 
 describe("keyboardShortcuts の入出力例、問題、ページの操作", () => {
 	const atcoder = {id: "atcoder", name: "AtCoder", matches: [], routes: {}, navigationLists: []};
@@ -17,7 +17,7 @@ describe("keyboardShortcuts の入出力例、問題、ページの操作", () =
 		await keyboardShortcuts.run(keys, createFakeServices({
 			judge: atcoder,
 			shortcuts,
-			isOnRoute: (route) => route === "atcoder:task",
+			isOnRoute: route => route === "atcoder:task",
 			openSettings: () => undefined,
 			...overrides,
 		}));
@@ -27,7 +27,7 @@ describe("keyboardShortcuts の入出力例、問題、ページの操作", () =
 	test("入力例と出力例を番号で分けてコピーし、提出欄の中でも反応する", async () => {
 		history.replaceState(null, "", "/contests/abc1/tasks/abc1_a");
 		const written: string[] = [];
-		await start({samples, clipboard: {write: (text) => written.push(text)}});
+		await start({samples, clipboard: {write: text => written.push(text)}});
 		const textarea = document.body.appendChild(document.createElement("textarea"));
 		pressKey("2", {ctrlKey: true, altKey: true, code: "Digit2"}, textarea);
 		pressKey("!", {ctrlKey: true, shiftKey: true, altKey: true, code: "Digit1"}, textarea);
@@ -41,7 +41,7 @@ describe("keyboardShortcuts の入出力例、問題、ページの操作", () =
 	test("AltGr で入力する文字は妨げない", async () => {
 		history.replaceState(null, "", "/contests/abc1/tasks/abc1_a");
 		const written: string[] = [];
-		await start({samples, clipboard: {write: (text) => written.push(text)}});
+		await start({samples, clipboard: {write: text => written.push(text)}});
 		pressKey("@", {ctrlKey: true, altKey: true, code: "Digit2", altGraph: true});
 		await wait();
 		expect(written).toEqual([]);
@@ -73,7 +73,7 @@ describe("keyboardShortcuts の入出力例、問題、ページの操作", () =
 
 	test("前後の問題と、順番で選んだ問題へ移る", async () => {
 		history.replaceState(null, "", "/contests/abc1/tasks/abc1_b");
-		const tasks = ["a", "b", "x"].map((id) => ({url: `/contests/abc1/tasks/abc1_${id}`, label: id.toUpperCase(), name: ""}));
+		const tasks = ["a", "b", "x"].map(id => ({url: `/contests/abc1/tasks/abc1_${id}`, label: id.toUpperCase(), name: ""}));
 		const visited: string[] = [];
 		// assign は location 自身ではなく prototype にあるので、上書きせずに spyOn で包み、最後に戻す
 		const assign = spyOn(window.location, "assign").mockImplementation((url: string | URL) => {
@@ -104,7 +104,7 @@ describe("keyboardShortcuts の折りたたみと Mac のキー", () => {
 		const editor = {foldAtCursor: fold, unfoldAtCursor: unfold} as unknown as CodeEditor;
 		await keyboardShortcuts.run(undefined, createFakeServices({
 			judge: site,
-			isOnRoute: (route) => route === "atcoder:task",
+			isOnRoute: route => route === "atcoder:task",
 			openSettings: () => undefined,
 			editors: {locate: async () => editor},
 		}));
@@ -138,7 +138,7 @@ describe("keyboardShortcuts の重なったキー", () => {
 		// Easy Test+ の動かないページで、提出を Easy Test+ と同じキーにする
 		await keyboardShortcuts.run({submit: "Ctrl+Enter"}, createFakeServices({
 			judge: paiza,
-			isOnRoute: (route) => route === "paiza:page",
+			isOnRoute: route => route === "paiza:page",
 			openSettings: () => undefined,
 			editors: {locate: async () => null},
 		}));

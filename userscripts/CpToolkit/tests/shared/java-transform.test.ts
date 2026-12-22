@@ -21,7 +21,7 @@ describe("modifyJavaCode の Main への改名", () => {
 		"public static void main(@SuppressWarnings(\"unused\") String[] args)",
 		"public static void main(final @SuppressWarnings(\"unused\") String[] args)",
 		"public static void main(\n\t\tString[] args\n\t)",
-	])("%s を持つ型を選ぶ", (signature) => {
+	])("%s を持つ型を選ぶ", signature => {
 		const result = rename(withMain(signature));
 		expect(result).toContain("class Helper {}");
 		expect(result).toContain("class Main {");
@@ -35,7 +35,7 @@ describe("modifyJavaCode の Main への改名", () => {
 		"public static void main(String args)",
 		"public static void main(String[][] args)",
 		"public static void main(String[] args, int extra)",
-	])("%s は main として扱わない", (signature) => {
+	])("%s は main として扱わない", signature => {
 		const result = rename(`class First {\n\t${signature} {}\n}\nclass Second {\n\tpublic static void main(String[] args) {}\n}\n`);
 		expect(result).toContain("class First {");
 		expect(result).toContain("class Main {");

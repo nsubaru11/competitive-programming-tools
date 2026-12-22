@@ -1,11 +1,11 @@
-import {reportCases} from "./reportCases";
-import type {LocalSample} from "./localSamples";
 import * as shared from "@cp-tools/shared";
+import {requestRunner} from "../runnerClient";
 import type {SamplePair, SampleResult} from "../types";
 import * as color from "../utils/color";
 import * as formatter from "../utils/formatter";
 import type {PreparedProgram} from "./commands/source";
-import {requestRunner} from "../runnerClient";
+import type {LocalSample} from "./localSamples";
+import {reportCases} from "./reportCases";
 
 /**
  * 比較用に出力を行の配列へ正規化する。AtCoder の既定ジャッジに合わせ、

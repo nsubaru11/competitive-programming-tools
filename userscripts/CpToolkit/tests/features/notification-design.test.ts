@@ -1,13 +1,13 @@
 import {afterEach, describe, expect, test} from "bun:test";
+import {isFeatureEnabled, createDefaultSettings} from "@domain/settings/settings";
+import type {Notification} from "@application/ports/services";
 import type {SubmissionResult} from "@application/submission/result-source";
 import type {SiteNotice} from "@application/submission/site-notice";
-import type {Notification} from "@application/ports/services";
 import {notificationDesign} from "@features/result-notifier/design";
 import {resultNotifier} from "@features/result-notifier/index";
-import {isFeatureEnabled, createDefaultSettings} from "@domain/settings/settings";
 import {createFakeServices} from "../support/fakes";
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 const result: SubmissionResult = {verdict: "AC", title: "A - Square", metrics: ["15 ms", "2 KiB"], url: "https://codeforces.com/contest/1/submission/9"};
 const toast = () => document.body.lastElementChild?.shadowRoot?.querySelector<HTMLElement>(".toast");
 
@@ -17,7 +17,7 @@ async function start(options?: unknown) {
 	let emit: (notice: SiteNotice) => void = () => undefined;
 	let replaces: () => boolean = () => false;
 	const stop = await notificationDesign.run(options, createFakeServices({
-		notifier: {notify: (notification) => sent.push(notification)},
+		notifier: {notify: notification => sent.push(notification)},
 		siteNotice: () => ({
 			watch: (found, hides) => {
 				emit = found;
@@ -96,7 +96,7 @@ describe("notificationDesign", () => {
 		const enabled = (site: string, {id, defaultEnabled}: {id: string; defaultEnabled: Parameters<typeof isFeatureEnabled>[3]}) => {
 			return isFeatureEnabled(createDefaultSettings(), id, site, defaultEnabled);
 		};
-		expect(["codeforces", "yukicoder"].map((site) => enabled(site, notificationDesign))).toEqual([false, false]);
-		expect(["atcoder", "aoj", "libraryChecker"].map((site) => enabled(site, resultNotifier))).toEqual([true, false, false]);
+		expect(["codeforces", "yukicoder"].map(site => enabled(site, notificationDesign))).toEqual([false, false]);
+		expect(["atcoder", "aoj", "libraryChecker"].map(site => enabled(site, resultNotifier))).toEqual([true, false, false]);
 	});
 });

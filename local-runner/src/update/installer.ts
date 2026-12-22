@@ -26,7 +26,7 @@ export function toPackageFiles(entries: readonly ZipEntry[]): PackageFile[] {
 		const segments = entry.name.split("/");
 		if (entry.isDirectory) segments.pop();
 		const unsafe = entry.name.includes("\\") || entry.name.includes(":")
-			|| segments.some((segment) => segment === "" || segment === "." || segment === "..");
+			|| segments.some(segment => segment === "" || segment === "." || segment === "..");
 		if (unsafe) throw new Error(`The package contains an unsafe path: ${entry.name}`);
 		const [top, ...rest] = segments;
 		if (topFolder !== null && top !== topFolder) throw new Error(`The package must have one top folder, but it has ${topFolder} and ${top}.`);

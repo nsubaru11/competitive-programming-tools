@@ -25,7 +25,7 @@ export const notificationDesign = defineFeature({
 		const stop = source.watch(({summary, detail}) => {
 			if (!active) return;
 			const rewrite = showResultToast(summary, options);
-			void detail.then((result) => {
+			void detail.then(result => {
 				if (!active) return;
 				rewrite(result);
 				notifyDesktop(result, options, notifier, `notification-design:${result.url}`);

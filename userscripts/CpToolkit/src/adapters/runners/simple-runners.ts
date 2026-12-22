@@ -1,9 +1,9 @@
 import {buildQueryString, type LocalRunnerRunResponse, sleep, toEasyTestStatus} from "@cp-tools/shared";
 import {runnerCatalog} from "@catalog/tables";
-import type {JudgeLanguage, RunOptions, RunResult} from "@domain/execution/result";
-import type {LocalRunnerClient} from "@application/execution/local-runner";
-import {orderLocalCompilers} from "@application/execution/local-languages";
 import {usesAcl, usesBoost} from "@domain/execution/cpp-libraries";
+import type {JudgeLanguage, RunOptions, RunResult} from "@domain/execution/result";
+import {orderLocalCompilers} from "@application/execution/local-languages";
+import type {LocalRunnerClient} from "@application/execution/local-runner";
 import type {CodeRunner, RunnerProvider} from "@application/execution/runner-catalog";
 import {type HttpClient, RequestStoppedError} from "@application/ports/services";
 
@@ -111,7 +111,7 @@ export class PaizaRunnerProvider implements RunnerProvider {
 
 	async runnersFor({family}: JudgeLanguage): Promise<readonly CodeRunner[]> {
 		return runnerCatalog.paiza.languages
-			.filter((entry) => entry.family === family)
+			.filter(entry => entry.family === family)
 			.map(({language, label}) => new PaizaRunner(this.http, language, label));
 	}
 }

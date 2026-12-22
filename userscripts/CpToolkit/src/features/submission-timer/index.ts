@@ -1,6 +1,6 @@
 import {defineFeature} from "@application/feature/definition";
-import {createModal} from "@ui/dialog/modal";
 import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
+import {createModal} from "@ui/dialog/modal";
 import {h} from "@ui/element";
 import formCss from "@ui/form/form.css" with {type: "text"};
 

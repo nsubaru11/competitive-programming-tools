@@ -10,8 +10,8 @@ function createCache(limit = 10) {
 	const removed = new Set<Program>();
 	const cache = new ProgramCache<Program>({
 		limit: () => limit,
-		usable: (program) => !removed.has(program),
-		evict: (program) => evicted.push(program.id),
+		usable: program => !removed.has(program),
+		evict: program => evicted.push(program.id),
 	});
 	const get = (id: string) => cache.get(id, async () => {
 		builds.push(id);
@@ -65,7 +65,7 @@ describe("ProgramCache", () => {
 		const {cache, get, evicted} = createCache(2);
 		await get("a");
 		await get("b");
-		await cache.use("a", async (program) => program.id);
+		await cache.use("a", async program => program.id);
 		await get("c");
 		expect(evicted).toEqual(["b"]);
 	});

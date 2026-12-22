@@ -145,10 +145,10 @@ export class CreateJsRatingGraph implements RatingGraph {
 		const statusWidth = statusSize.width - OFFSET_X - 10;
 		const statusHeight = statusSize.height - OFFSET_Y - 5;
 
-		const times = history.map((entry) => entry.EndTime);
+		const times = history.map(entry => entry.EndTime);
 		const xMin = Math.min(...times) - MARGIN_X;
 		const xMax = Math.max(...times) + MARGIN_X;
-		const shownValues = [...history.map((entry) => entry.NewRating), ...(showPerformance ? performances : [])];
+		const shownValues = [...history.map(entry => entry.NewRating), ...(showPerformance ? performances : [])];
 		const yMin = Math.min(1500, Math.max(0, Math.min(...shownValues) - MARGIN_Y_LOW));
 		const yMax = Math.max(...shownValues) + MARGIN_Y_HIGH;
 		const pointX = (time: number): number => OFFSET_X + panelWidth * ratio(time, xMin, xMax);
@@ -366,7 +366,7 @@ export class CreateJsRatingGraph implements RatingGraph {
 		};
 
 		drawBackground();
-		drawSeries(history.map((entry) => entry.NewRating), {
+		drawSeries(history.map(entry => entry.NewRating), {
 			lineColor: "#000",
 			highestLabel: "Highest(Rate)",
 			radius: 3.5,

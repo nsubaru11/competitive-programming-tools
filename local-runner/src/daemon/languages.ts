@@ -1,9 +1,9 @@
-import {nativeGccSearchPath} from "./gccEnvironment";
 import os from "node:os";
-import {type CommandLanguageSettings, commandLanguageSettings, type Settings} from "../settings/settings";
 import {isPathLike} from "../settings/settingPath";
-import {kotlinCommands} from "./kotlinRuntime";
+import {type CommandLanguageSettings, commandLanguageSettings, type Settings} from "../settings/settings";
 import type {CommandLanguage} from "./commandEngine";
+import {nativeGccSearchPath} from "./gccEnvironment";
+import {kotlinCommands} from "./kotlinRuntime";
 import {findOnPath, isExecutableFile} from "./processRunner";
 
 const MEBIBYTE = 1024 * 1024;

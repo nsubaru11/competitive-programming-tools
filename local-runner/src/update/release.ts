@@ -1,5 +1,5 @@
-import {compareVersionNumbers, isPlainObject, parseVersion} from "@cp-tools/shared";
 import crypto from "node:crypto";
+import {compareVersionNumbers, isPlainObject, parseVersion} from "@cp-tools/shared";
 import {VERSION} from "../version";
 
 // 配布元(GitHub の Release)から、新しいバージョンを探す。
@@ -56,7 +56,7 @@ export function selectLatestRelease(payload: unknown): Release | null {
 		const version = tag.slice(RELEASE_TAG_PREFIX.length);
 		if (parseVersion(version) === null) continue;
 		if (latest !== null && compareVersions(version, latest.version) <= 0) continue;
-		const assets = Array.isArray(item.assets) ? item.assets.map(toAsset).filter((asset) => asset !== null) : [];
+		const assets = Array.isArray(item.assets) ? item.assets.map(toAsset).filter(asset => asset !== null) : [];
 		latest = {version, tag, assets};
 	}
 	return latest;

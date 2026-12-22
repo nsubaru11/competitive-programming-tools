@@ -47,8 +47,8 @@ writeFileSync(join(out, bundle), committed("dist/" + bundle));
 
 if (flags.includes("--legacy") || flags.includes("--features")) {
 	const registry = readFileSync(join(cpt, "src", "app", "registry.ts"), "utf8");
-	const dirs = [...registry.matchAll(/from "@features\/([^/"]+)\/index"/g)].map((m) => m[1]).filter((dir) => dir !== "settings-panel");
-	const features = dirs.map((dir) => {
+	const dirs = [...registry.matchAll(/from "@features\/([^/"]+)\/index"/g)].map(m => m[1]).filter(dir => dir !== "settings-panel");
+	const features = dirs.map(dir => {
 		const index = readFileSync(join(cpt, "src", "features", dir, "index.ts"), "utf8");
 		// 定義を共有の設定から展開する機能は、ID を設定の側に持つ。
 		const shared = /from "@domain\/settings\/([^"]+)"/.exec(index);

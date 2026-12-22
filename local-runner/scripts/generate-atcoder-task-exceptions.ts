@@ -22,9 +22,9 @@ function sorted<T>(entries: Iterable<[string, T]>): Record<string, T> {
 }
 
 const excludedContestPrefixes = ["adt_"];
-const included = (contestId: string) => !excludedContestPrefixes.some((prefix) => contestId.startsWith(prefix));
-const rows = readJson<ContestProblem[]>(contestProblemsPath).filter((row) => included(row.contest_id));
-const problems = readJson<Problem[]>(problemsPath).filter((problem) => included(problem.contest_id));
+const included = (contestId: string) => !excludedContestPrefixes.some(prefix => contestId.startsWith(prefix));
+const rows = readJson<ContestProblem[]>(contestProblemsPath).filter(row => included(row.contest_id));
+const problems = readJson<Problem[]>(problemsPath).filter(problem => included(problem.contest_id));
 const groups = new Map<string, ContestProblem[]>();
 const hostsByTask = new Map<string, Set<string>>();
 for (const row of rows) {

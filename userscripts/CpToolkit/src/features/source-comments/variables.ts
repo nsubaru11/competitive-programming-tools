@@ -1,7 +1,7 @@
 import {judges} from "@catalog/judges";
 import type {MessageKey, Translate} from "@catalog/messages";
-import {localDate, problemIds, problemTitle, type VariableName} from "@domain/source/variables";
 import {type JudgeDefinition, usesSnippets} from "@domain/page/route";
+import {localDate, problemIds, problemTitle, type VariableName} from "@domain/source/variables";
 
 /** テンプレートなどの変数を定義したサイトだけを管理画面に出す。 */
 export const snippetSites = judges.filter(usesSnippets);
@@ -16,7 +16,7 @@ export function problemVariables(judge: JudgeDefinition, url: string, heading: s
 		title: () => problemTitle(judge.id, heading),
 		date: () => localDate(new Date()),
 	};
-	return Object.fromEntries((judge.variables ?? []).map((name) => [name, values[name]()]));
+	return Object.fromEntries((judge.variables ?? []).map(name => [name, values[name]()]));
 }
 
 const LABELS: Readonly<Record<VariableName, MessageKey>> = {
@@ -34,6 +34,6 @@ const SITE_LABELS: Readonly<Record<string, Partial<Record<VariableName, MessageK
 };
 
 export function describeVariables(translate: Translate, {id, name, variables = []}: JudgeDefinition): string {
-	const list = variables.map((variable) => translate(SITE_LABELS[id]?.[variable] ?? LABELS[variable]));
+	const list = variables.map(variable => translate(SITE_LABELS[id]?.[variable] ?? LABELS[variable]));
 	return translate("sourceComments.variables").replace("{site}", name).replace("{list}", () => list.join(translate("sourceComments.variableSeparator")));
 }

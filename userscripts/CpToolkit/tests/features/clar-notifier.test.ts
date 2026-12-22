@@ -7,7 +7,7 @@ import {createFakePage, createFakeServices, FakeHttpClient, FakeTicker, MemorySt
 
 const HOUR_MS = 60 * 60 * 1000;
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
 const run = (feature: Feature, overrides: Partial<FeatureServices> = {}, options?: unknown) => {
 	return feature.run(options, createFakeServices(overrides));
@@ -15,7 +15,7 @@ const run = (feature: Feature, overrides: Partial<FeatureServices> = {}, options
 
 function recordNotifications(): {notifier: FeatureServices["notifier"]; sent: Notification[]} {
 	const sent: Notification[] = [];
-	return {notifier: {notify: (notification) => sent.push(notification)}, sent};
+	return {notifier: {notify: notification => sent.push(notification)}, sent};
 }
 
 function setFocus(focused: boolean): void {

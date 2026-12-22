@@ -3,10 +3,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
-import {stripAnsi} from "../utils/color";
-import {CommandEngine, type CommandLanguage, expandArguments} from "./commandEngine";
 import {canRewriteDebugFlag, DEBUG_FLAG_FAMILIES, locateDebugFlag, rewriteDebugFlag} from "@cp-tools/shared";
+import {stripAnsi} from "../utils/color";
 import {CanceledError, PreparationTimeoutError} from "../utils/interruption";
+import {CommandEngine, type CommandLanguage, expandArguments} from "./commandEngine";
 import {ensureLauncher, findOnPath, runMeasured} from "./processRunner";
 
 describe("expandArguments", () => {
@@ -137,7 +137,7 @@ describe.skipIf(python === null || cc === null)("CommandEngine", () => {
 			maxPrograms: overrides.maxPrograms ?? 10,
 			maxParallelRuns: overrides.maxParallelRuns ?? 2,
 			launcher: overrides.launcher === undefined ? launcher : overrides.launcher,
-			log: (message) => logs.push(stripAnsi(message)),
+			log: message => logs.push(stripAnsi(message)),
 		});
 	}
 
@@ -241,7 +241,7 @@ print(Path('scratch.txt').read_text(), start, time.monotonic_ns())`;
 	test("変換(DEBUG の書き換え)のあとに仕上げたソースをコンパイルして実行する", async () => {
 		const engine = createEngine();
 		const finished: string[] = [];
-		const prepared = await engine.prepare(pythonLanguage, "DEBUG = True\nprint(DEBUG)\n", false, undefined, (transformed) => {
+		const prepared = await engine.prepare(pythonLanguage, "DEBUG = True\nprint(DEBUG)\n", false, undefined, transformed => {
 			finished.push(transformed);
 			return `# header\n\n${transformed}`;
 		});
@@ -287,7 +287,7 @@ print(Path('scratch.txt').read_text(), start, time.monotonic_ns())`;
 		expect(await engine.run(prepared.programId, "")).toBeNull();
 		logs.length = 0;
 		expect(await engine.prepare(pythonLanguage, source, true)).toEqual(prepared);
-		expect(logs.some((line) => line.includes("Status=CACHED"))).toBe(false);
+		expect(logs.some(line => line.includes("Status=CACHED"))).toBe(false);
 		expect((await engine.run(prepared.programId, ""))?.stdout).toBe("removed\n");
 	});
 
@@ -299,7 +299,7 @@ print(Path('scratch.txt').read_text(), start, time.monotonic_ns())`;
 		const restarted = createEngine();
 		const second = await restarted.prepare(pythonLanguage, source, true);
 		expect(second).toEqual(first);
-		expect(logs.filter((line) => line.startsWith("[Compile]"))).toEqual([
+		expect(logs.filter(line => line.startsWith("[Compile]"))).toEqual([
 			expect.stringMatching(/^\[Compile\] Lang=cpython Status=CACHED Id=/),
 		]);
 		if (second.status !== "success") return;
@@ -411,10 +411,10 @@ print(Path('scratch.txt').read_text(), start, time.monotonic_ns())`;
 		const before = fs.readdirSync(programsDir);
 		logs.length = 0;
 		const prepared = engine.prepare(slow, "int main(void) { return 0; }\n", true, controller.signal);
-		await new Promise((resolve) => setTimeout(resolve, 200));
+		await new Promise(resolve => setTimeout(resolve, 200));
 		controller.abort();
 		await expect(prepared).rejects.toBeInstanceOf(CanceledError);
-		await new Promise((resolve) => setTimeout(resolve, 1500));
+		await new Promise(resolve => setTimeout(resolve, 1500));
 		expect(fs.existsSync(marker)).toBe(false);
 		expect(logs).toEqual([expect.stringMatching(/^\[Compile\] Lang=slow Status=CANCELED Time=\d+ms Id=/)]);
 		expect(fs.readdirSync(programsDir)).toEqual(before);
@@ -462,14 +462,14 @@ print(Path('scratch.txt').read_text(), start, time.monotonic_ns())`;
 		expect(Date.now() - aborted).toBeLessThan(500);
 		await Bun.sleep(1000);
 		expect(fs.existsSync(marker)).toBe(false);
-		expect(fs.readdirSync(path.join(dir, "programs")).filter((name) => name.startsWith("run-"))).toEqual([]);
+		expect(fs.readdirSync(path.join(dir, "programs")).filter(name => name.startsWith("run-"))).toEqual([]);
 	});
 
 	test("実行の順番待ちの間に中断されたら、解答を起動しない", async () => {
 		const marker = path.join(dir, "started");
 		const engine = createEngine({maxParallelRuns: 1});
 		const sources = ["import time\ntime.sleep(0.4)\n", `open("${marker}", "w").close()\n`];
-		const [slow, waiting] = await Promise.all(sources.map(async (source) => {
+		const [slow, waiting] = await Promise.all(sources.map(async source => {
 			const prepared = await engine.prepare(pythonLanguage, source, true);
 			if (prepared.status !== "success") throw new Error(prepared.diagnostics);
 			return prepared.programId;
@@ -495,9 +495,9 @@ print(Path('scratch.txt').read_text(), start, time.monotonic_ns())`;
 			controller.abort();
 			return running;
 		}));
-		expect(outcomes.every((outcome) => outcome instanceof CanceledError)).toBe(true);
+		expect(outcomes.every(outcome => outcome instanceof CanceledError)).toBe(true);
 		expect(Date.now() - started).toBeLessThan(2000);
-		expect(fs.readdirSync(dir).filter((name) => name.endsWith(".report"))).toEqual([]);
+		expect(fs.readdirSync(dir).filter(name => name.endsWith(".report"))).toEqual([]);
 	});
 
 	test("実行を始めた時刻を返す。前の実行を待った時間は含まない", async () => {

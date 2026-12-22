@@ -1,9 +1,9 @@
 // UserScript のメタデータを読み、ページの URL に当てはまるかを判定する。
-import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
 import {basename, join} from "node:path";
-import {SCRIPTS} from "./paths.ts";
 import {readSuite} from "./equivalent.ts";
+import {SCRIPTS} from "./paths.ts";
 import type {LockRequire, Userscript} from "./types.ts";
 
 export function parseUserscript(path: string): Userscript {
@@ -53,7 +53,7 @@ export function matchesUrl(script: Pick<Userscript, "match" | "include" | "exclu
 	const urlNoHash = url.split("#")[0];
 	const patterns = [...script.match.map(globToRegExp), ...script.include.map(ruleToRegExp)];
 	const excludes = script.exclude.map(ruleToRegExp);
-	return patterns.some((re) => re.test(urlNoHash)) && !excludes.some((re) => re.test(urlNoHash));
+	return patterns.some(re => re.test(urlNoHash)) && !excludes.some(re => re.test(urlNoHash));
 }
 
 const REQUIRE_DIR = join(SCRIPTS, "requires");
@@ -63,7 +63,7 @@ const lock: {requires: LockRequire[]} = JSON.parse(readFileSync(new URL("../lega
 export function loadRequire(url: string): string {
 	const equivalent = process.env.BENCH_EQUIVALENT_DIR;
 	const entries: Array<{url: string; id?: string; file?: string; sha256: string}> = equivalent ? readSuite(join(equivalent, "suite.json")).suite.requires : lock.requires;
-	const entry = entries.find((r) => r.url === url);
+	const entry = entries.find(r => r.url === url);
 	if (!entry) throw new Error("@require がロックにありません: " + url);
 	const bytes = readFileSync(equivalent ? join(equivalent, entry.id + ".user.js") : join(REQUIRE_DIR, entry.file as string));
 	if (createHash("sha256").update(bytes).digest("hex") !== entry.sha256) {

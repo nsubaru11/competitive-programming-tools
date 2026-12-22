@@ -1,11 +1,11 @@
 import {RunSlots} from "../../utils/runSlots";
+import * as localSamples from "../localSamples";
+import {runRandomCheck} from "../randomCheck";
+import {reportCases} from "../reportCases";
+import * as sampleJudge from "../sampleJudge";
 import {CliUsageError, Command} from "./Command";
 import * as options from "./options";
-import * as sampleJudge from "../sampleJudge";
 import * as source from "./source";
-import * as localSamples from "../localSamples";
-import {reportCases} from "../reportCases";
-import {runRandomCheck} from "../randomCheck";
 
 /**
  * テスト対象（actual）と参照実装（expected）を同じ入力（.in）で実行し、標準出力を比較します。
@@ -34,7 +34,7 @@ export class CrossCheck implements Command {
 		let gen: string | undefined;
 		let count: number | undefined;
 		let seed: number | undefined;
-		const {positionals, lang, header} = options.parseSourceArgs(args, 3, (arg) => {
+		const {positionals, lang, header} = options.parseSourceArgs(args, 3, arg => {
 			const expected = options.parseLangFlag(arg, "--expected-lang");
 			if (expected !== undefined) {
 				expectedLang = expected;

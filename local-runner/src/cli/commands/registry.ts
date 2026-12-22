@@ -1,23 +1,23 @@
+import {CacheClearCommand} from "./CacheClearCommand";
 import type {Command} from "./Command";
-import {TestCommand} from "./TestCommand";
-import {SubmitCommand} from "./SubmitCommand";
-import {TomainCommand} from "./TomainCommand";
-import {ToclipCommand} from "./ToclipCommand";
+import {CompletionCommand} from "./CompletionCommand";
+import {CrossCheck} from "./CrossCheck";
+import {DaemonCommand} from "./DaemonCommand";
+import {GenCommand} from "./GenCommand";
 import {LocalTestCommand} from "./LocalTestCommand";
 import {RunCommand} from "./RunCommand";
 import {ServeCommand} from "./ServeCommand";
-import {StopCommand} from "./StopCommand";
-import {StatusCommand} from "./StatusCommand";
-import {CacheClearCommand} from "./CacheClearCommand";
-import {SetLibCommand} from "./SetLibCommand";
 import {SetHeaderCommand} from "./SetHeaderCommand";
+import {SetLibCommand} from "./SetLibCommand";
 import {SetSessionCommand} from "./SetSessionCommand";
 import {SettingsCommand} from "./SettingsCommand";
+import {StatusCommand} from "./StatusCommand";
+import {StopCommand} from "./StopCommand";
+import {SubmitCommand} from "./SubmitCommand";
+import {TestCommand} from "./TestCommand";
+import {ToclipCommand} from "./ToclipCommand";
+import {TomainCommand} from "./TomainCommand";
 import {UpdateCommand} from "./UpdateCommand";
-import {CrossCheck} from "./CrossCheck";
-import {GenCommand} from "./GenCommand";
-import {CompletionCommand} from "./CompletionCommand";
-import {DaemonCommand} from "./DaemonCommand";
 
 /**
  * 登録済みコマンド一覧。
@@ -47,7 +47,7 @@ const COMMAND_LIST: readonly Command[] = [
 ];
 
 /** 名前 → コマンドの索引。 */
-const REGISTRY: ReadonlyMap<string, Command> = new Map(COMMAND_LIST.map((c) => [c.name, c]));
+const REGISTRY: ReadonlyMap<string, Command> = new Map(COMMAND_LIST.map(c => [c.name, c]));
 
 /** コマンド名から該当コマンドを引く（無ければ undefined）。 */
 export function getCommand(name: string): Command | undefined {

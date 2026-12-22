@@ -1,6 +1,6 @@
 import type {Translate} from "@catalog/messages";
-import type {UpdateCheck, UpdateChecker, UpdateStatus} from "@application/update/update-checker";
 import {changelogAnchor} from "@domain/update/version";
+import type {UpdateCheck, UpdateChecker, UpdateStatus} from "@application/update/update-checker";
 import {h} from "@ui/element";
 
 /** 確認結果は専用の行に置き、フッターの操作ボタンを動かさない。 */

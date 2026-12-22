@@ -1,5 +1,4 @@
 import {isPlainObject, parseStoredObject} from "@cp-tools/shared";
-
 import {migrateToVersion2, migrateToVersion3} from "./migrations";
 
 export const CURRENT_SETTINGS_VERSION = 3;
@@ -62,7 +61,7 @@ export function isSettingsBackup(raw: unknown): boolean {
 	if (!isPlainObject(raw) || !isPlainObject(raw.features)) return false;
 	const {version} = raw;
 	if (typeof version !== "number" || !Number.isSafeInteger(version) || version < 1 || version > CURRENT_SETTINGS_VERSION) return false;
-	return Object.values(raw.features).every((feature) => isSiteFeatureSettings(feature)
+	return Object.values(raw.features).every(feature => isSiteFeatureSettings(feature)
 		&& (!isPlainObject(feature) || feature.sites === undefined || isPlainObject(feature.sites) && Object.values(feature.sites).every(isSiteFeatureSettings)));
 }
 

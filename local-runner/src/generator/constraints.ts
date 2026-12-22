@@ -9,7 +9,7 @@ function splitNames(text: string): string[] {
 	return comma < 0 ? [text.trim()] : [text.slice(0, comma).trim(), ...splitNames(text.slice(comma + 1))];
 }
 
-const isNames = (text: string) => splitNames(text).every((part) => NAME.test(part) || part === "...");
+const isNames = (text: string) => splitNames(text).every(part => NAME.test(part) || part === "...");
 
 /** "(a_i, b_i) != (a_j, b_j)" は、行の組が重ならないことを表す。 */
 function distinctPairs(math: string, spec: Spec): boolean {
@@ -69,8 +69,8 @@ export function applyChain(source: string, spec: Spec, names: ReadonlySet<string
 	// "|x_i|, |y_i| <= 10^9" は、文字列でなければ絶対値の上限
 	const absolute = math.match(/^(\|[A-Za-z]_[^|]*\|(?:\s*,\s*\|[A-Za-z]_[^|]*\|)*)\s*<=\s*([0-9^* ]+)$/);
 	if (absolute) {
-		const targets = [...absolute[1]!.matchAll(/\|([A-Za-z])_/g)].map((m) => m[1]!);
-		if (targets.every((name) => names.has(name) && !spec.variables[name]?.charset)) {
+		const targets = [...absolute[1]!.matchAll(/\|([A-Za-z])_/g)].map(m => m[1]!);
+		if (targets.every(name => names.has(name) && !spec.variables[name]?.charset)) {
 			for (const name of targets) Object.assign(variableOf(spec, name), {min: `-(${absolute[2]!})`, max: absolute[2]!});
 			return true;
 		}
@@ -85,8 +85,8 @@ export function applyChain(source: string, spec: Spec, names: ReadonlySet<string
 	const member = math.match(/^(.+?)\\in\s*\{\s*(-?\d+(?:\s*,\s*-?\d+)*)\s*\}$/);
 	if (member) {
 		const targets = splitNames(member[1]!).map(baseName);
-		if (!targets.every((name) => names.has(name))) return false;
-		for (const name of targets) variableOf(spec, name).choices = member[2]!.split(",").map((part) => part.trim());
+		if (!targets.every(name => names.has(name))) return false;
+		for (const name of targets) variableOf(spec, name).choices = member[2]!.split(",").map(part => part.trim());
 		return true;
 	}
 	// "|S| = N"
@@ -103,7 +103,7 @@ export function applyChain(source: string, spec: Spec, names: ReadonlySet<string
 		return true;
 	}
 	// 添字の下に書いた条件を、比較として分けない
-	const parts = math.split(/(<=|>=|!=|<|>|=)(?![^{}]*\})/).map((part) => part.trim());
+	const parts = math.split(/(<=|>=|!=|<|>|=)(?![^{}]*\})/).map(part => part.trim());
 	if (parts.length < 3 || parts.includes("=")) return false;
 	let operands = parts.filter((_, i) => i % 2 === 0);
 	let operators = parts.filter((_, i) => i % 2 === 1);
@@ -117,9 +117,9 @@ export function applyChain(source: string, spec: Spec, names: ReadonlySet<string
 		return applyChain(head, spec, names) && applyChain(tail, spec, names);
 	}
 
-	if (operators.every((operator) => operator === ">" || operator === ">=")) {
+	if (operators.every(operator => operator === ">" || operator === ">=")) {
 		operands = [...operands].reverse();
-		operators = [...operators].reverse().map((operator) => operator.replace(">", "<"));
+		operators = [...operators].reverse().map(operator => operator.replace(">", "<"));
 	}
 	if (operators.length === 1 && operators[0] === "!=") {
 		const [left, right] = operands as [string, string];
@@ -127,7 +127,7 @@ export function applyChain(source: string, spec: Spec, names: ReadonlySet<string
 		spec.rules.push({kind: "relation", left: baseName(left), op: "!=", right: baseName(right)});
 		return true;
 	}
-	if (operators.some((operator) => operator !== "<" && operator !== "<=")) return false;
+	if (operators.some(operator => operator !== "<" && operator !== "<=")) return false;
 
 	// "\sum_{i} L_i <= 10^5"、"D_1 + D_2 + ... + D_N <= 10^6"、"1 <= \sum |S_i| <= 10^6"
 	if (operators.length <= 2 && operands[operators.length - 1]!.includes(operators.length === 1 ? "" : "\\sum")) {
@@ -140,7 +140,7 @@ export function applyChain(source: string, spec: Spec, names: ReadonlySet<string
 			const max = operators[at] === "<" ? `(${operands[at + 1]})-1` : operands[at + 1]!;
 			// 行ごとに長さが付く形式では L_i が各回の単一の値 L になる。総和は全行で取る。
 			const name = total[1]!;
-			const scalar = flatItems(spec.input).some((item) => scalarsOf(item).includes(name));
+			const scalar = flatItems(spec.input).some(item => scalarsOf(item).includes(name));
 			spec.rules.push({kind: "sum", name, max, ...(min && {min}), ...(!scalar && {perCase: true})});
 			return true;
 		}
@@ -160,9 +160,9 @@ export function applyChain(source: string, spec: Spec, names: ReadonlySet<string
 
 	// A_1 < A_2 < ... < A_N
 	if (operands.includes("...")) {
-		const inner = operands.slice(1, -1).filter((operand) => operand !== "...");
+		const inner = operands.slice(1, -1).filter(operand => operand !== "...");
 		const name = baseName(inner[0] ?? "");
-		if (!name || inner.some((operand) => baseName(operand) !== name)) return false;
+		if (!name || inner.some(operand => baseName(operand) !== name)) return false;
 		const isElement = (operand: string) => operand === "..." || baseName(operand) === name;
 		spec.rules.push({kind: "sorted", name, strict: operators[1] === "<"});
 		const variable = variableOf(spec, name);
@@ -178,8 +178,8 @@ export function applyChain(source: string, spec: Spec, names: ReadonlySet<string
 		return true;
 	}
 
-	const known = operands.map((operand) => isNames(operand) && splitNames(operand).every((name) => names.has(baseName(name.replace(/\|/g, "")))));
-	const refersToElement = (bound: string) => [...bound.matchAll(/_\{?\s*([A-Za-z]+)/g)].some((m) => !/^[ijk]$/.test(m[1]!) && names.has(m[1]!));
+	const known = operands.map(operand => isNames(operand) && splitNames(operand).every(name => names.has(baseName(name.replace(/\|/g, "")))));
+	const refersToElement = (bound: string) => [...bound.matchAll(/_\{?\s*([A-Za-z]+)/g)].some(m => !/^[ijk]$/.test(m[1]!) && names.has(m[1]!));
 	let used = false;
 	for (let i = 0; i < operands.length; i++) {
 		const operand = operands[i]!;

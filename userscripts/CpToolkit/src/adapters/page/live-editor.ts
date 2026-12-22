@@ -1,5 +1,4 @@
 import type {CodeEditor} from "@application/ports/code-editor";
-
 import {watchDomChanges} from "./dom-changes";
 
 /** サイトのエディタ。source は、作り直されたかを見分けるための、元の部品。 */
@@ -11,7 +10,7 @@ type EditorEvents = Pick<CodeEditor, "onLanguageChange" | "onChange" | "onPaste"
 export function liveEditor(current: () => CodeEditor | null, events: EditorEvents): CodeEditor {
 	return {
 		getValue: () => current()?.getValue() ?? "",
-		setValue: (value) => current()?.setValue(value),
+		setValue: value => current()?.setValue(value),
 		isJava: () => current()?.isJava() ?? false,
 		languageFamily: () => current()?.languageFamily?.() ?? null,
 		commentFamily: () => current()?.commentFamily?.() ?? null,
@@ -43,8 +42,8 @@ export function followingEditor(current: () => RichEditor | null, signal?: Abort
 		watchDomChanges(check, signal);
 	};
 	return liveEditor(current, {
-		onLanguageChange: (listener) => follow((editor) => editor.onLanguageChange?.(listener)),
-		onChange: (listener) => follow((editor) => editor.onChange(listener)),
-		onPaste: (listener) => follow((editor) => editor.onPaste(listener)),
+		onLanguageChange: listener => follow(editor => editor.onLanguageChange?.(listener)),
+		onChange: listener => follow(editor => editor.onChange(listener)),
+		onPaste: listener => follow(editor => editor.onPaste(listener)),
 	});
 }

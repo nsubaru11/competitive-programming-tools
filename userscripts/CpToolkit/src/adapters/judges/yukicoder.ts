@@ -8,7 +8,7 @@ const EDITOR_CONTENT = ".cm-source-editor .cm-content";
 
 /** 入力サンプルの見出しと中身。サイトのコピーと同じく、入力だけを扱う。 */
 export function yukicoderSampleBlocks(): SampleBlockRef[] {
-	return [...document.querySelectorAll(".sample")].flatMap((sample) => {
+	return [...document.querySelectorAll(".sample")].flatMap(sample => {
 		const heading = sample.querySelector(":scope > h5");
 		const block = sample.querySelector("pre");
 		return heading && block ? [{heading, block, part: "input" as const, newlineAtEnd: true}] : [];

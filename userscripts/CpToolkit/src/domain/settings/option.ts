@@ -99,7 +99,7 @@ export const option = {
 			kind: "boolean",
 			defaultValue,
 			label,
-			normalize: (value) => (typeof value === "boolean" ? value : undefined),
+			normalize: value => (typeof value === "boolean" ? value : undefined),
 		};
 	},
 	text<L extends string>(
@@ -133,7 +133,7 @@ export const option = {
 			label,
 			group,
 			...(suffixes !== undefined && {suffixes}),
-			normalize: (value) => (typeof value === "string" ? read(value.trim()) : undefined),
+			normalize: value => (typeof value === "string" ? read(value.trim()) : undefined),
 		};
 	},
 	color<L extends string>(defaultValue: string, label: L): ColorOption<L> {
@@ -151,7 +151,7 @@ export const option = {
 			min,
 			max,
 			integer,
-			normalize: (value) => (typeof value === "number" && value >= min && value <= max && (!integer || Number.isInteger(value)) ? value : undefined),
+			normalize: value => (typeof value === "number" && value >= min && value <= max && (!integer || Number.isInteger(value)) ? value : undefined),
 		};
 	},
 	select<T extends string, L extends string>(
@@ -164,7 +164,7 @@ export const option = {
 			defaultValue,
 			label,
 			choices,
-			normalize: (value) => choices.find((choice) => choice.value === value)?.value,
+			normalize: value => choices.find(choice => choice.value === value)?.value,
 		};
 	},
 };

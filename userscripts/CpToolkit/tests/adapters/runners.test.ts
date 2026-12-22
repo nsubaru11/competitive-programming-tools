@@ -1,16 +1,16 @@
-import {createEndpointRunner} from "@adapters/runners/endpoint";
 import {afterEach, beforeEach, describe, expect, test} from "bun:test";
-import {AtCoderRunnerProvider} from "@adapters/runners/atcoder-custom-test";
-import {PyodideRunnerProvider} from "@adapters/runners/pyodide";
-import {JAVASCRIPT_WORKER_SOURCE} from "@adapters/runners/javascript-worker";
-import {ScriptRunnerProvider} from "@adapters/runners/script-runners";
-import {type RunnerWorker, type WorkerRequest, type WorkerResponse, WorkerThread} from "@adapters/runners/worker-runner";
-import {CrossTabQueue} from "@adapters/runners/serial-queue";
-import {LocalRunnerProvider, PaizaRunnerProvider} from "@adapters/runners/simple-runners";
-import {WandboxRunnerProvider} from "@adapters/runners/wandbox";
 import {LocalRunnerClient} from "@application/execution/local-runner";
 import type {JudgeSite} from "@application/ports/judge-site";
 import {type HttpClient, RequestStoppedError} from "@application/ports/services";
+import {AtCoderRunnerProvider} from "@adapters/runners/atcoder-custom-test";
+import {createEndpointRunner} from "@adapters/runners/endpoint";
+import {JAVASCRIPT_WORKER_SOURCE} from "@adapters/runners/javascript-worker";
+import {PyodideRunnerProvider} from "@adapters/runners/pyodide";
+import {ScriptRunnerProvider} from "@adapters/runners/script-runners";
+import {CrossTabQueue} from "@adapters/runners/serial-queue";
+import {LocalRunnerProvider, PaizaRunnerProvider} from "@adapters/runners/simple-runners";
+import {WandboxRunnerProvider} from "@adapters/runners/wandbox";
+import {type RunnerWorker, type WorkerRequest, type WorkerResponse, WorkerThread} from "@adapters/runners/worker-runner";
 import {FakeHttpClient, MemoryStore} from "../support/fakes";
 
 const noHttp = new FakeHttpClient(() => ({status: 500, text: ""}));
@@ -66,11 +66,11 @@ describe("CrossTabQueue", () => {
 		let peak = 0;
 		const task = async (): Promise<void> => {
 			peak = Math.max(peak, ++running);
-			await new Promise((resolve) => setTimeout(resolve, 5));
+			await new Promise(resolve => setTimeout(resolve, 5));
 			running--;
 		};
 		const tabs = [new CrossTabQueue("test"), new CrossTabQueue("test")];
-		await Promise.all(tabs.flatMap((tab) => [tab.run(task), tab.run(task)]));
+		await Promise.all(tabs.flatMap(tab => [tab.run(task), tab.run(task)]));
 		return peak;
 	}
 
@@ -86,7 +86,7 @@ describe("CrossTabQueue", () => {
 		const queue = new CrossTabQueue("test");
 		const task = async (): Promise<void> => {
 			peak = Math.max(peak, ++running);
-			await new Promise((resolve) => setTimeout(resolve, 1));
+			await new Promise(resolve => setTimeout(resolve, 1));
 			running--;
 		};
 		await Promise.all([queue.run(task), queue.run(task)]);
@@ -402,7 +402,7 @@ describe("実行環境", () => {
 		const client = new LocalRunnerClient(http, () => "http://localhost:8080");
 		const [runner] = await new LocalRunnerProvider(client).runnersFor(java);
 		const pending = runner!.run("code", "in", {
-			onStop: (listener) => {
+			onStop: listener => {
 				listeners.add(listener);
 				return () => listeners.delete(listener);
 			},
@@ -497,7 +497,7 @@ describe("Pyodide", () => {
 
 /** 別スレッドのコードを、代役の `self` で同じスレッドの上で動かす。 */
 function runScript(source: string, input: string): Promise<WorkerResponse> {
-	return new Promise((resolve) => {
+	return new Promise(resolve => {
 		const self = {
 			setTimeout, clearTimeout,
 			onmessage: null as null | ((event: {data: WorkerRequest}) => void),

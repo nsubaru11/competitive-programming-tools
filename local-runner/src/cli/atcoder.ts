@@ -1,7 +1,7 @@
-import * as shared from "@cp-tools/shared";
 import fs from "node:fs";
-import type {SubmissionFinalResult, SubmitResult, Task} from "../types";
+import * as shared from "@cp-tools/shared";
 import {CLI_CONFIG, resolveConfiguredPath, SETTINGS} from "../config";
+import type {SubmissionFinalResult, SubmitResult, Task} from "../types";
 import * as color from "../utils/color";
 import type {SourceLanguage} from "./language";
 import * as parser from "./parser";

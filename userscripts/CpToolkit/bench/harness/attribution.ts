@@ -1,7 +1,7 @@
-import {SourceMap} from "./sourcemap.ts";
 import {appendFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {PAGE_NAMES} from "./pages.ts";
+import {SourceMap} from "./sourcemap.ts";
 import type {Conditions, DomTrace, Step, TraceRow, TrialRow} from "./types.ts";
 
 export type OwnerLookup = (frames: string[], offset: number | null | undefined) => string;
@@ -62,7 +62,7 @@ export function writeAttribution(root: string, groups: Array<{step: Step; rows: 
 	for (const {step, rows} of groups.filter(({step}) => ["cpu", "memory"].includes(step.mode))) {
 		const memory = step.mode === "memory";
 		for (const page of step.pages) for (const cond of step.conds) {
-			const samples = rows.filter((row) => row.cond === cond && row.page === page).map((row) => {
+			const samples = rows.filter(row => row.cond === cond && row.page === page).map(row => {
 				const buckets = memory ? row.heapByBucket : row.byBucket;
 				const stacks = memory ? row.heapToolkitStacks : row.toolkitStacks;
 				const values = new Map<string, number>([["Tampermonkey", buckets?.tampermonkey ?? 0]]);
@@ -75,8 +75,8 @@ export function writeAttribution(root: string, groups: Array<{step: Step; rows: 
 				}
 				return values;
 			});
-			for (const part of new Set(samples.flatMap((sample) => [...sample.keys()]))) {
-				const value = median(samples.map((sample) => (sample.get(part) ?? 0) / (memory ? 1024 : 1)));
+			for (const part of new Set(samples.flatMap(sample => [...sample.keys()]))) {
+				const value = median(samples.map(sample => (sample.get(part) ?? 0) / (memory ? 1024 : 1)));
 				breakdown.push({page, cond, part, mode: step.mode, unit: memory ? "KiB" : "ms", median: value});
 			}
 		}
@@ -101,13 +101,13 @@ export function writeAttribution(root: string, groups: Array<{step: Step; rows: 
 	lines.push("");
 	for (const [field, label] of Object.entries(fields)) {
 		lines.push("### " + label, "",
-			"| ページ | " + columns.map((id) => conditions[id].label).join(" | ") + " |",
+			"| ページ | " + columns.map(id => conditions[id].label).join(" | ") + " |",
 			"|---|" + columns.map(() => "---:|").join(""));
-		for (const page of new Set(dom.map((row) => row.page))) {
-			const trials = columns.map((id) => dom.find((row) => row.page === page && row.cond === id));
-			const values = trials.map((trial) => trial?.[field as keyof DomNumbers] ?? "—");
+		for (const page of new Set(dom.map(row => row.page))) {
+			const trials = columns.map(id => dom.find(row => row.page === page && row.cond === id));
+			const values = trials.map(trial => trial?.[field as keyof DomNumbers] ?? "—");
 			const independent = values[columns.indexOf("B_independent")] as number;
-			const illustrate = trials.every((trial) => trial && !trial.scriptErrors);
+			const illustrate = trials.every(trial => trial && !trial.scriptErrors);
 			const cells = values.map((value, index) => columns[index] === "C_all" && illustrate && (value as number) < independent ? "**" + value + "**" : value);
 			lines.push("| " + [PAGE_NAMES[page] ?? page, ...cells].join(" | ") + " |");
 		}
@@ -118,7 +118,7 @@ export function writeAttribution(root: string, groups: Array<{step: Step; rows: 
 
 export function summarizeDom(trace: DomTrace, owner: OwnerLookup) {
 	const owners = trace.callers.map((caller): string => caller.startsWith("CpToolkit/")
-		? owner(caller.split(" < ").filter((frame) => frame.startsWith("CpToolkit/main")), 0) : caller.split("/")[0]);
+		? owner(caller.split(" < ").filter(frame => frame.startsWith("CpToolkit/main")), 0) : caller.split("/")[0]);
 	const elements = new Map<string, Map<string, Record<string, number>>>();
 	const byOwner: Record<string, {operations: number; writes: number}> = {};
 	let operations = 0;
@@ -136,7 +136,7 @@ export function summarizeDom(trace: DomTrace, owner: OwnerLookup) {
 		byOwner[group].operations += count;
 		if (kind === "write") byOwner[group].writes += count;
 	}
-	const shared = [...elements.values()].filter((groups) => groups.size > 1);
+	const shared = [...elements.values()].filter(groups => groups.size > 1);
 	let repeated = 0, queries = 0, queryScope = 0, observers = 0;
 	for (const groups of elements.values()) {
 		for (const counts of groups.values()) for (const count of Object.values(counts)) repeated += count - 1;
@@ -150,7 +150,7 @@ export function summarizeDom(trace: DomTrace, owner: OwnerLookup) {
 	return {
 		elements: elements.size, operations, repeated, queries, queryScope, observers,
 		shared: shared.length,
-		sharedWrites: shared.filter((groups) => [...groups.values()].filter(({write}) => write > 0).length > 1).length,
+		sharedWrites: shared.filter(groups => [...groups.values()].filter(({write}) => write > 0).length > 1).length,
 		forced: trace.forced.reduce((sum, [, count]) => sum + count, 0),
 		byOwner,
 	};

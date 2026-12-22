@@ -7,6 +7,7 @@ import {normalizeOptions} from "@domain/settings/option";
 import {type ContestTask, loadContestTasks} from "@application/contest/task-list";
 import {LocalRunnerClient} from "@application/execution/local-runner";
 import {RunnerCatalogService, type RunnerProvider} from "@application/execution/runner-catalog";
+import {RunnerFailures} from "@application/execution/runner-failures";
 import type {FeatureServices} from "@application/feature/definition";
 import type {JudgeSite} from "@application/ports/judge-site";
 import type {SubmissionForm} from "@application/ports/submission-form";
@@ -17,18 +18,17 @@ import {CreateJsRatingGraph} from "@adapters/atcoder/rating-graph";
 import {createJudgeSite, readPageSamples, watchSampleBlocks} from "@adapters/judges/index";
 import {watchLanguagePicker} from "@adapters/judges/language-pickers";
 import {createSiteNoticeSource} from "@adapters/notices/index";
-import {parseAtCoderTaskPage, parseCodeforcesContestPage} from "@adapters/page/contest-tasks";
 import {PageCodeEditorLocator} from "@adapters/page/code-editors";
-import {createSubmissionForm} from "@adapters/page/submission-form";
-import {createResultSource} from "@adapters/results/index";
+import {parseAtCoderTaskPage, parseCodeforcesContestPage} from "@adapters/page/contest-tasks";
 import {ElementScriptLoader} from "@adapters/page/element-script-loader";
 import {detectLocale} from "@adapters/page/locale";
 import {UnsafeWindowPageBridge} from "@adapters/page/page-bridge";
 import {SameOriginHttpClient} from "@adapters/page/same-origin-http-client";
+import {createSubmissionForm} from "@adapters/page/submission-form";
 import {WorkerTicker} from "@adapters/page/worker-ticker";
-import {createEndpointRunner, PublicServerRunnerProvider} from "@adapters/runners/endpoint";
-import {RunnerFailures} from "@application/execution/runner-failures";
+import {createResultSource} from "@adapters/results/index";
 import {AtCoderRunnerProvider} from "@adapters/runners/atcoder-custom-test";
+import {createEndpointRunner, PublicServerRunnerProvider} from "@adapters/runners/endpoint";
 import {PyodideRunnerProvider} from "@adapters/runners/pyodide";
 import {ScriptRunnerProvider} from "@adapters/runners/script-runners";
 import {LocalRunnerProvider, PaizaRunnerProvider, TextRunnerProvider} from "@adapters/runners/simple-runners";
@@ -96,7 +96,7 @@ export function createServices(
 	const getContestTasks = (): Promise<readonly ContestTask[] | null> => {
 		contestTasks ??= loadTasks().catch(() => null);
 		// 取得に失敗するか、開始の前で一覧が空だったら、次に使うときに取り直す
-		void contestTasks.then((tasks) => {
+		void contestTasks.then(tasks => {
 			if (!tasks?.length) contestTasks = null;
 		});
 		return contestTasks;
@@ -155,8 +155,8 @@ export function createServices(
 		siteNotice: () => createSiteNoticeSource(page?.judge.id, site),
 		shortcuts: new ShortcutActions(),
 		samples: () => readPageSamples(page?.judge.id, getJudgeSite).catch(() => []),
-		watchSampleBlocks: (listener) => watchSampleBlocks(page?.judge.id, listener),
-		watchLanguagePicker: (listener) => watchLanguagePicker(page?.judge.id, bridge, listener),
+		watchSampleBlocks: listener => watchSampleBlocks(page?.judge.id, listener),
+		watchLanguagePicker: listener => watchLanguagePicker(page?.judge.id, bridge, listener),
 		contestTasks: getContestTasks,
 		openSettings,
 		get statementConverter() {

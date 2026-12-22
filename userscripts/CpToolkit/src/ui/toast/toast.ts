@@ -230,14 +230,14 @@ function present(placed: PlacedToast): (changes: ToastUpdate) => void {
 	toast.addEventListener("focusin", hold);
 	toast.addEventListener("focusout", release);
 	// 詳しい内容を開閉したり選んだりするクリックでは消さない
-	toast.addEventListener("click", (event) => {
+	toast.addEventListener("click", event => {
 		if (!(event.target instanceof Element && event.target.closest(".toast-more"))) dismiss();
 	});
 	// タブと同じように、中ボタンのクリックで閉じる。自動スクロールを始めさせず、リンクも開かない
-	toast.addEventListener("mousedown", (event) => {
+	toast.addEventListener("mousedown", event => {
 		if (event.button === 1) event.preventDefault();
 	});
-	toast.addEventListener("auxclick", (event) => {
+	toast.addEventListener("auxclick", event => {
 		if (event.button !== 1) return;
 		event.preventDefault();
 		dismiss();

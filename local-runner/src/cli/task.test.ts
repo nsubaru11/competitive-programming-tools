@@ -1,9 +1,9 @@
 import {describe, expect, test} from "bun:test";
-import {createTask, parseTask} from "./task";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {detectContestId, inferTask, resolveShortTask} from "./localTask";
+import {createTask, parseTask} from "./task";
 import {resolveTaskScreenName, taskIndexFromSourceArg} from "./taskScreenName";
 
 function expectTask(contestId: string, taskScreenName: string, actual: ReturnType<typeof parseTask>): void {

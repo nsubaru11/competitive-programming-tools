@@ -3,7 +3,7 @@ import type {ContestTask} from "@application/contest/task-list";
 /** AtCoder の問題一覧のページから、問題を順番どおりに読む。 */
 export function parseAtCoderTaskPage(source: string | Document): readonly ContestTask[] {
 	const page = typeof source === "string" ? new DOMParser().parseFromString(source, "text/html") : source;
-	return [...page.querySelectorAll("#contest-nav-tabs + .col-sm-12 tbody tr")].flatMap((row) => {
+	return [...page.querySelectorAll("#contest-nav-tabs + .col-sm-12 tbody tr")].flatMap(row => {
 		const [labelCell, nameCell] = row.querySelectorAll("td");
 		const link = labelCell?.querySelector("a");
 		const url = link?.getAttribute("href");
@@ -15,7 +15,7 @@ export function parseAtCoderTaskPage(source: string | Document): readonly Contes
 /** Codeforces のコンテストのページ(問題の表)から、問題を順番どおりに読む。 */
 export function parseCodeforcesContestPage(html: string): readonly ContestTask[] {
 	const page = new DOMParser().parseFromString(html, "text/html");
-	return [...page.querySelectorAll("table.problems tr")].flatMap((row) => {
+	return [...page.querySelectorAll("table.problems tr")].flatMap(row => {
 		const link = row.querySelector("td.id a");
 		const url = link?.getAttribute("href");
 		if (!link || !url) return [];

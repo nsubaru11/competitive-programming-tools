@@ -13,7 +13,7 @@ export class CompletionCommand implements Command {
 
 	execute(args: readonly string[]): number {
 		const [requested, extra] = args;
-		const shell = SHELLS.find((name) => name === requested);
+		const shell = SHELLS.find(name => name === requested);
 		if (shell === undefined || extra !== undefined) throw new CliUsageError(`completion needs a shell name: ${SHELLS.join(" or ")}.`);
 		process.stdout.write(COMPLETION_SCRIPTS[shell]);
 		return 0;

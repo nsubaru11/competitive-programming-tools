@@ -19,17 +19,17 @@ export function parseStat(stat: string): ProcStat {
 }
 
 function processList(): Array<ProcStat & {pid: number}> {
-	return readdirSync("/proc").filter((pid) => /^\d+$/.test(pid)).flatMap((pid) => {
+	return readdirSync("/proc").filter(pid => /^\d+$/.test(pid)).flatMap(pid => {
 		const stat = readProc(pid, "stat");
 		return stat ? [{pid: Number(pid), ...parseStat(stat)}] : [];
 	});
 }
 
-export const childrenOf = (pid: number) => processList().filter((p) => p.ppid === pid).map((p) => p.pid);
+export const childrenOf = (pid: number) => processList().filter(p => p.ppid === pid).map(p => p.pid);
 
 export function kindOf(pid: number): ProcKind {
 	const args = (readProc(pid, "cmdline") ?? "").split(/[\0 ]/);
-	const type = args.find((arg) => arg.startsWith("--type="))?.slice(7);
+	const type = args.find(arg => arg.startsWith("--type="))?.slice(7);
 	if (!type) return "browser";
 	if (type === "renderer") return args.includes("--extension-process") ? "extension" : "renderer";
 	return type === "gpu-process" ? "gpu" : type === "utility" ? "utility" : "other";
@@ -38,11 +38,11 @@ export function kindOf(pid: number): ProcKind {
 export function snapshot(browserPid: number | null | undefined): ProcSnapshot[] | null {
 	if (!browserPid || !PROC_OK) return null;
 	const processes = processList();
-	const root = processes.find((process) => process.pid === browserPid);
+	const root = processes.find(process => process.pid === browserPid);
 	if (!root) return null;
 	const tree = [root];
-	for (const node of tree) tree.push(...processes.filter((process) => process.ppid === node.pid));
-	return tree.map((proc) => {
+	for (const node of tree) tree.push(...processes.filter(process => process.ppid === node.pid));
+	return tree.map(proc => {
 		const smaps = readProc(proc.pid, "smaps_rollup");
 		const kb = (name: string) => Number(new RegExp("^" + name + ":\\s+(\\d+)", "m").exec(smaps ?? "")?.[1] ?? NaN);
 		return {...proc, kind: kindOf(proc.pid), uss: smaps ? kb("Private_Clean") + kb("Private_Dirty") : null};
@@ -52,7 +52,7 @@ export function snapshot(browserPid: number | null | undefined): ProcSnapshot[] 
 export function diffSnapshots(before: ProcSnapshot[] | null, after: ProcSnapshot[] | null, hz = clock): Record<string, ProcBucket> | null {
 	if (!before || !after) return null;
 	const key = (process: ProcSnapshot) => process.pid + ":" + process.start;
-	const first = new Map(before.map((process) => [key(process), process]));
+	const first = new Map(before.map(process => [key(process), process]));
 	const surviving = new Set(after.map(key));
 	const buckets: Record<string, ProcBucket> = {};
 	const bucket = (kind: string) => (buckets[kind] ??= {cpu_ms: 0, uss_kb: 0, n: 0});

@@ -1,6 +1,6 @@
 import {afterEach, describe, expect, test} from "bun:test";
-import {GmHttpClient} from "@adapters/userscript/gm-services";
 import {RequestStoppedError} from "@application/ports/services";
+import {GmHttpClient} from "@adapters/userscript/gm-services";
 
 type Details = Parameters<typeof GM_xmlhttpRequest>[0];
 
@@ -27,7 +27,7 @@ function stopButton() {
 			listeners.add(listener);
 			return () => listeners.delete(listener);
 		},
-		press: () => listeners.forEach((listener) => listener()),
+		press: () => listeners.forEach(listener => listener()),
 	};
 }
 

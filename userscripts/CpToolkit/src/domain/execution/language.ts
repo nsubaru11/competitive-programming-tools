@@ -25,7 +25,7 @@ function compile(catalog: LanguageCatalog): readonly CompiledFamily[] {
 	const cached = compiledCatalogs.get(catalog);
 	if (cached) return cached;
 	const compiled = catalog.families.map(({id, match}) => {
-		return {id, patterns: match.map((pattern) => new RegExp(pattern))};
+		return {id, patterns: match.map(pattern => new RegExp(pattern))};
 	});
 	compiledCatalogs.set(catalog, compiled);
 	return compiled;
@@ -33,7 +33,7 @@ function compile(catalog: LanguageCatalog): readonly CompiledFamily[] {
 
 /** サイトの言語の表記から、言語の種類を判定する。 */
 export function resolveFamily(catalog: LanguageCatalog, label: string): string | null {
-	return compile(catalog).find(({patterns}) => patterns.some((pattern) => pattern.test(label)))?.id ?? null;
+	return compile(catalog).find(({patterns}) => patterns.some(pattern => pattern.test(label)))?.id ?? null;
 }
 
 export function commentSyntaxOf(catalog: LanguageCatalog, familyId: string): CommentSyntax | null {

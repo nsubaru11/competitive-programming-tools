@@ -29,7 +29,7 @@ function createNewTabToggle(state: KeyValueStore, translate: Translate): HTMLEle
 	checkbox.addEventListener("change", () => state.set(NEW_TAB_KEY, checkbox.checked));
 	const label = h("label", {}, checkbox, translate("taskDropdown.newTab"));
 	// メニューを閉じないよう、チェックボックスの操作をサイトへ伝えない
-	label.addEventListener("click", (event) => event.stopPropagation());
+	label.addEventListener("click", event => event.stopPropagation());
 	return h("li", {}, label);
 }
 
@@ -96,12 +96,12 @@ export const taskDropdown = defineFeature({
 			textContent: `${translate("taskDropdown.openAtOnce")}...`,
 		}), "glyphicon-sort-by-attributes-alt");
 		let modal: ReturnType<typeof createOpenTasksModal> | undefined;
-		openAtOnce.addEventListener("click", (event) => {
+		openAtOnce.addEventListener("click", event => {
 			event.preventDefault();
 			modal ??= createModal();
 			modal.open();
 		});
 		menu.append(h("li", {}, openAtOnce), h("li", {className: "divider"}));
-		menu.append(...tasks.map((task) => createTaskLink(task.url, `${task.label} - ${task.name}`, state)));
+		menu.append(...tasks.map(task => createTaskLink(task.url, `${task.label} - ${task.name}`, state)));
 	},
 });

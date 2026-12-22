@@ -195,11 +195,11 @@ function checkDocument(
 		}
 		if (fenced) return;
 		// リンクは、コードスパンを除いた本文から探す
-		const prose = rawLine.replace(/`[^`]*`/g, (span) => " ".repeat(span.length));
+		const prose = rawLine.replace(/`[^`]*`/g, span => " ".repeat(span.length));
 		for (const match of prose.matchAll(/\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
 			const target = match[1];
 			if (target === undefined) continue;
-			const self = selfPrefixes.find((prefix) => target.startsWith(prefix));
+			const self = selfPrefixes.find(prefix => target.startsWith(prefix));
 			if (self === undefined && /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
 			const [pathPart = "", fragment] = (self === undefined ? target : target.slice(self.length)).split("#", 2);
 			const cleanPath = decode(pathPart.split("?")[0] ?? "");
@@ -297,7 +297,7 @@ checkBunVersion(root, problems);
 for (const problem of problems) {
 	console.log(`${problem.warning ? "警告" : "エラー"}  ${problem.file}${problem.line === undefined ? "" : `:${problem.line}`}  ${problem.message}`);
 }
-const errors = problems.filter((problem) => !problem.warning).length;
+const errors = problems.filter(problem => !problem.warning).length;
 console.log(`${documents.length} 件の文書を検査した。エラー ${errors} 件、警告 ${problems.length - errors} 件。`);
 if (documents.length === 0) {
 	console.log("検査する文書が見つからなかった。フォルダを確かめる。");

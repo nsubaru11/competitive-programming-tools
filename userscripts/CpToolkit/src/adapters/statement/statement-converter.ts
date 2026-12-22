@@ -22,7 +22,7 @@ function displayMath(element: Element): string {
 
 /** コードの欄の中身。数式だけを元の TeX にして、ほかの文字はそのまま残す。 */
 function codeOf(pre: Node): string {
-	return preText(pre, (element) => {
+	return preText(pre, element => {
 		if (element.classList.contains("katex-display")) return displayMath(element);
 		if (element.tagName !== "VAR" && !element.classList.contains("katex")) return null;
 		return inlineMath(element, element.textContent ?? "");
@@ -39,11 +39,11 @@ function createTurndown(): TurndownService {
 	service.use(gfm);
 	service.remove(["script", "style", "noscript"]);
 	service.addRule("math", {
-		filter: (node) => node.nodeName === "VAR" || hasClass(node, "katex"),
+		filter: node => node.nodeName === "VAR" || hasClass(node, "katex"),
 		replacement: (content, node) => (isElement(node) ? inlineMath(node, content) : content),
 	});
 	service.addRule("displayMath", {
-		filter: (node) => hasClass(node, "katex-display"),
+		filter: node => hasClass(node, "katex-display"),
 		replacement: (content, node) => (isElement(node) ? `\n\n${displayMath(node)}\n\n` : content),
 	});
 	service.addRule("pre", {

@@ -73,7 +73,7 @@ function matchPatternToRegExp(pattern: string): RegExp {
 
 /** URL が属するサイトと、一致するルートを返す。どのサイトにも属さなければ null。 */
 export function matchPage(judges: readonly JudgeDefinition[], href: string): PageMatch | null {
-	const judge = judges.find(({matches}) => matches.some((pattern) => matchPatternToRegExp(pattern).test(href)));
+	const judge = judges.find(({matches}) => matches.some(pattern => matchPatternToRegExp(pattern).test(href)));
 	if (!judge) return null;
 	const pathAndQuery = PATH_AND_QUERY_PATTERN.exec(href)?.[1] || "/";
 	const routeIds = Object.entries(judge.routes)

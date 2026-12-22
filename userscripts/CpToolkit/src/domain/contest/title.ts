@@ -6,7 +6,7 @@ export type TitleSeries = {
 
 /** カンマや空白で区切って書いたシリーズ名の一覧を読む。 */
 export function parseSeriesList(text: string): readonly string[] {
-	return text.toLowerCase().split(/[,、\s]+/).filter((prefix) => prefix !== "");
+	return text.toLowerCase().split(/[,、\s]+/).filter(prefix => prefix !== "");
 }
 
 /**
@@ -19,9 +19,9 @@ export function contestLabelOf(
 	series: readonly TitleSeries[],
 ): string | null {
 	const id = contestId.toLowerCase();
-	const prefix = targets.find((target) => id.startsWith(target));
+	const prefix = targets.find(target => id.startsWith(target));
 	if (prefix === undefined) return null;
-	const numbered = series.some((entry) => entry.prefix === prefix && entry.numbered);
+	const numbered = series.some(entry => entry.prefix === prefix && entry.numbered);
 	const number = numbered ? /^\d*/.exec(id.slice(prefix.length))?.[0] ?? "" : "";
 	return `${prefix}${number}`.toUpperCase();
 }

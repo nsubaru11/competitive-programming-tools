@@ -12,13 +12,13 @@ export function orderLocalCompilers(
 	compilers: readonly LocalRunnerCompilerInfo[],
 	{family, label}: JudgeLanguage,
 ): LocalRunnerCompilerInfo[] {
-	const sameFamily = compilers.filter((compiler) => {
+	const sameFamily = compilers.filter(compiler => {
 		return (compiler.family ?? resolveFamily(languageCatalog, compiler.language)) === family;
 	});
 	if (!sameFamily.some(({match}) => match !== undefined)) return sameFamily;
 	const pageLabel = label.toLowerCase();
 	const matches = ({match}: LocalRunnerCompilerInfo): boolean => {
-		return (match ?? []).some((word) => pageLabel.includes(word.toLowerCase()));
+		return (match ?? []).some(word => pageLabel.includes(word.toLowerCase()));
 	};
-	return [...sameFamily.filter(matches), ...sameFamily.filter((compiler) => !matches(compiler))];
+	return [...sameFamily.filter(matches), ...sameFamily.filter(compiler => !matches(compiler))];
 }

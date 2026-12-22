@@ -51,7 +51,7 @@ export class SettingsService implements FeatureSettingsStore {
 		const storedVersion = raw && typeof raw === "object" && !Array.isArray(raw) && "version" in raw ? raw.version : undefined;
 		// 新しい利用者の設定も保存しておき、次に既定値を変えるときに、その時点の利用者として移行できるようにする
 		if (storedVersion !== this.settings.version) store.set(STORAGE_KEY, this.settings);
-		store.subscribeRemote(STORAGE_KEY, (value) => this.replace(parseSettings(value)));
+		store.subscribeRemote(STORAGE_KEY, value => this.replace(parseSettings(value)));
 	}
 
 	/** サイトから見た設定。サイトの外のページ(null)では、サイトに属さない値を使う。 */
@@ -60,13 +60,13 @@ export class SettingsService implements FeatureSettingsStore {
 		return {
 			site,
 			isEnabled: (featureId, defaultEnabled) => isFeatureEnabled(this.settings, featureId, site, defaultEnabled),
-			storedOptions: (featureId) => featureOptions(this.settings, featureId, site),
+			storedOptions: featureId => featureOptions(this.settings, featureId, site),
 			setEnabled: (featureId, enabled) => this.commit(updateSiteFeatureSettings(this.settings, featureId, site, {enabled})),
 			setOption: (featureId, key, value) => {
 				this.commit(updateSiteFeatureSettings(this.settings, featureId, site, {options: {[key]: value}}));
 			},
 			setSharedOption: (featureId, key, value) => this.setOption(featureId, key, value),
-			subscribe: (listener) => this.subscribe(listener),
+			subscribe: listener => this.subscribe(listener),
 		};
 	}
 

@@ -2,8 +2,7 @@ import fs from "node:fs";
 import {SETTINGS, SETTINGS_FILE} from "../../config";
 import {describeSettings} from "../../settings/settings";
 import * as color from "../../utils/color";
-import type {Command} from "./Command";
-import {CliUsageError} from "./Command";
+import {type Command, CliUsageError} from "./Command";
 
 /** 既定値に設定ファイルを重ねた、今の設定を全項目表示する。 */
 export class SettingsCommand implements Command {

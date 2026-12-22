@@ -26,7 +26,7 @@ describe("editorialDropdown", () => {
 		await wait();
 	};
 	const links = () => [...document.querySelectorAll(".cp-editorial-menu a")]
-		.map((link) => [link.textContent, link.getAttribute("href")]);
+		.map(link => [link.textContent, link.getAttribute("href")]);
 
 	test("開いたときに一度だけ取得し、解説のある問題だけを並べる", async () => {
 		renderTabs();

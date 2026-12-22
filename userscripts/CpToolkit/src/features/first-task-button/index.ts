@@ -8,7 +8,7 @@ const USER_MENU_LINKS = "#navbar-collapse .navbar-right > li > a";
 const GUEST_PATTERN = /\(Guest\)\s*$/;
 
 function isGuest(): boolean {
-	return [...document.querySelectorAll(USER_MENU_LINKS)].some((link) => GUEST_PATTERN.test(link.textContent ?? ""));
+	return [...document.querySelectorAll(USER_MENU_LINKS)].some(link => GUEST_PATTERN.test(link.textContent ?? ""));
 }
 
 export const firstTaskButton = defineFeature({

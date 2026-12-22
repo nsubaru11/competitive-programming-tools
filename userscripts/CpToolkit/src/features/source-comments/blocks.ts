@@ -92,7 +92,7 @@ export function createBlockComposer({order, onUnsupported}: ComposerOptions) {
 				}
 			}
 		}
-		const head = order.filter((slot) => slot !== "footer").map((slot) => blocks[slot] ?? "").join("");
+		const head = order.filter(slot => slot !== "footer").map(slot => blocks[slot] ?? "").join("");
 		if (head) body = insertHeader(body, head, syntax);
 		if (blocks.footer) body = insertFooter(body, blocks.footer, syntax);
 		const code = body === original ? source : body;

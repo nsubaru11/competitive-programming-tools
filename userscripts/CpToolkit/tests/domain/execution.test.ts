@@ -1,8 +1,8 @@
-import {aclSupport, readRunnerOrders, runnerOrder} from "@domain/execution/runner-order";
 import {describe, expect, test} from "bun:test";
 import {languageCatalog} from "@catalog/tables";
 import {isLanguageOption, labelDistance, resolveFamily} from "@domain/execution/language";
 import {judgeResult, parseAllowableError} from "@domain/execution/result";
+import {aclSupport, readRunnerOrders, runnerOrder} from "@domain/execution/runner-order";
 
 describe("言語の判定", () => {
 	const cases: ReadonlyArray<readonly [string, string | null]> = [

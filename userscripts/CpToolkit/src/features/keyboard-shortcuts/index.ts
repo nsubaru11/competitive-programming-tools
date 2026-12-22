@@ -2,8 +2,8 @@ import type {MessageKey} from "@catalog/messages";
 import {type ContestPages, contestPagesOf, type ContestTaskLink, neighborTask} from "@domain/contest/pages";
 import {SUBMISSION_ROUTES} from "@domain/page/route";
 import {onSites, option, type ShortcutGroup} from "@domain/settings/option";
-import {featureToastPlaceOption} from "@domain/settings/toast-place";
 import {normalizeModifiers, normalizeShortcut} from "@domain/settings/shortcut";
+import {featureToastPlaceOption} from "@domain/settings/toast-place";
 import {defineFeature} from "@application/feature/definition";
 import {type CodeEditor, EDITOR_SETUP_DELAY_MS} from "@application/ports/code-editor";
 import type {SubmissionForm} from "@application/ports/submission-form";
@@ -104,10 +104,10 @@ export const keyboardShortcuts = defineFeature({
 		const handlers: Partial<Record<Exclude<OptionName, PrefixOption>, ShortcutHandler>> = {};
 		const prefixHandlers: Partial<Record<PrefixOption, {keys: readonly string[]; handler: (key: string) => boolean}>> = {};
 
-		const hasSamples = SAMPLE_ROUTES.some((route) => isOnRoute(route));
+		const hasSamples = SAMPLE_ROUTES.some(route => isOnRoute(route));
 		const copySample = (number: string, part: "input" | "output"): boolean => {
 			if (!hasSamples) return false;
-			void services.samples().then((samples) => {
+			void services.samples().then(samples => {
 				const sample = samples[Number(number) - 1];
 				const text = part === "input" ? sample?.input : sample?.output;
 				const label = translate(part === "input" ? "keyboardShortcuts.sampleInput" : "keyboardShortcuts.sampleOutput").replace("{number}", number);
@@ -120,22 +120,22 @@ export const keyboardShortcuts = defineFeature({
 			});
 			return true;
 		};
-		prefixHandlers.copyInput = {keys: SAMPLE_NUMBERS, handler: (number) => copySample(number, "input")};
-		prefixHandlers.copyOutput = {keys: SAMPLE_NUMBERS, handler: (number) => copySample(number, "output")};
+		prefixHandlers.copyInput = {keys: SAMPLE_NUMBERS, handler: number => copySample(number, "input")};
+		prefixHandlers.copyOutput = {keys: SAMPLE_NUMBERS, handler: number => copySample(number, "output")};
 
 		const pages = contestPagesOf(judge?.id, location.pathname);
 		const goToTask = (pick: (tasks: readonly ContestTaskLink[]) => ContestTaskLink | null | undefined): boolean => {
 			if (!pages) return false;
-			void services.contestTasks().then((tasks) => {
+			void services.contestTasks().then(tasks => {
 				const task = tasks ? pick(tasks) : null;
 				if (task) location.assign(task.url);
 			});
 			return true;
 		};
 		// 問題の記号は見ず、一覧の上から順に A、B、C… とする
-		prefixHandlers.openTask = {keys: TASK_LETTERS, handler: (letter) => goToTask((tasks) => tasks[TASK_LETTERS.indexOf(letter)])};
-		handlers.previousTask = () => goToTask((tasks) => neighborTask(tasks, location.pathname, -1));
-		handlers.nextTask = () => goToTask((tasks) => neighborTask(tasks, location.pathname, 1));
+		prefixHandlers.openTask = {keys: TASK_LETTERS, handler: letter => goToTask(tasks => tasks[TASK_LETTERS.indexOf(letter)])};
+		handlers.previousTask = () => goToTask(tasks => neighborTask(tasks, location.pathname, -1));
+		handlers.nextTask = () => goToTask(tasks => neighborTask(tasks, location.pathname, 1));
 
 		// 開いているページを残せるよう、新しいタブで開く
 		for (const [name, page] of Object.entries(PAGE_KEYS) as Array<[keyof typeof PAGE_KEYS, keyof ContestPages]>) {
@@ -163,12 +163,12 @@ export const keyboardShortcuts = defineFeature({
 			return true;
 		};
 
-		const target = SUBMISSION_ROUTES.some((route) => isOnRoute(route)) ? judge?.submission : undefined;
+		const target = SUBMISSION_ROUTES.some(route => isOnRoute(route)) ? judge?.submission : undefined;
 		if (target) {
 			// 提出欄とエディタはページの読み込み後に作られることがあるので、押したときに探す
 			let form: SubmissionForm | null = null;
 			let editor: CodeEditor | null = null;
-			void services.submissionForm(target).then((ready) => {
+			void services.submissionForm(target).then(ready => {
 				form = ready;
 			});
 			const submitKey = normalizeShortcut(options.submit);
@@ -179,7 +179,7 @@ export const keyboardShortcuts = defineFeature({
 				return button !== null;
 			};
 			if (normalizeShortcut(options.fold) || normalizeShortcut(options.unfold)) {
-				void services.editors.locate(target, {delayMs: EDITOR_SETUP_DELAY_MS}).then((located) => {
+				void services.editors.locate(target, {delayMs: EDITOR_SETUP_DELAY_MS}).then(located => {
 					editor = located;
 				});
 			}
@@ -205,6 +205,6 @@ export const keyboardShortcuts = defineFeature({
 			if (key && handler) bind(key, handler);
 		}
 		// 提出欄にいても、そうでなくても反応させる
-		for (const [key, list] of byKey) registerShortcut(key, () => list.some((handler) => handler()), {inTextFields: true});
+		for (const [key, list] of byKey) registerShortcut(key, () => list.some(handler => handler()), {inTextFields: true});
 	},
 });

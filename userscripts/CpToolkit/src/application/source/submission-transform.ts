@@ -49,7 +49,7 @@ const debugFlagSupport = (family: string): LanguageSupport => ({
 
 const LANGUAGE_SUPPORT: Readonly<Record<string, LanguageSupport>> = {
 	// Local Runner の debugFlag と同じ書き換えを、Local Runner がないときにも行う
-	...Object.fromEntries(DEBUG_FLAG_FAMILIES.map((family) => [family, debugFlagSupport(family)])),
+	...Object.fromEntries(DEBUG_FLAG_FAMILIES.map(family => [family, debugFlagSupport(family)])),
 	java: {
 		fallback: (code, {debugFlag, renameMain}) => transformJavaForSubmission(code, {debugFlag, renameMain}),
 		needsLocalRunner: (code, {libraryPackage}) => libraryPackage !== "" && importsPackage(code, libraryPackage),

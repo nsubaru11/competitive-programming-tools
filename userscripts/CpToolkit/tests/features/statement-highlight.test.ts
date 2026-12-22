@@ -1,8 +1,8 @@
 import {describe, expect, spyOn, test} from "bun:test";
 import type {Feature} from "@application/feature/definition";
 import {statementHighlight} from "@features/statement-highlight/index";
-import {createFakeServices} from "../support/fakes";
 import {wait} from "../support/dom";
+import {createFakeServices} from "../support/fakes";
 
 const run = (feature: Feature, options?: unknown, overrides = {}) => feature.run(options, createFakeServices(overrides));
 
@@ -23,7 +23,7 @@ describe("statementHighlight", () => {
 		const dispose = await run(statementHighlight);
 		await wait(150);
 
-		expect([...document.querySelectorAll(".cp-number")].map((element) => element.textContent)).toEqual(["1", "100"]);
+		expect([...document.querySelectorAll(".cp-number")].map(element => element.textContent)).toEqual(["1", "100"]);
 		expect(document.querySelector(".cp-time-limit")?.textContent).toBe("3");
 		expect(document.querySelector(".cp-memory-limit")).toBeNull();
 		expect(document.querySelector("#main-container p")?.textContent).toBe("Time Limit: 3 sec / Memory Limit: 1024 MiB");
@@ -62,7 +62,7 @@ describe("statementHighlight", () => {
 		const dispose = await run(statementHighlight);
 		await wait(150);
 
-		expect([...document.querySelectorAll(".cp-number")].map((element) => element.textContent)).toEqual(["1", "100"]);
+		expect([...document.querySelectorAll(".cp-number")].map(element => element.textContent)).toEqual(["1", "100"]);
 		dispose?.();
 	});
 
@@ -77,7 +77,7 @@ describe("statementHighlight", () => {
 		const dispose = await run(statementHighlight);
 		await wait(150);
 
-		expect([...document.querySelectorAll(".cp-number")].map((element) => element.textContent)).toEqual(["5"]);
+		expect([...document.querySelectorAll(".cp-number")].map(element => element.textContent)).toEqual(["5"]);
 		dispose?.();
 	});
 
@@ -105,7 +105,7 @@ describe("statementHighlight", () => {
 
 			document.querySelector("#task-statement section p")?.append(" 合計 7 個");
 			await wait(250);
-			expect([...document.querySelectorAll(".cp-number")].map((element) => element.textContent)).toEqual(["1", "100", "7"]);
+			expect([...document.querySelectorAll(".cp-number")].map(element => element.textContent)).toEqual(["1", "100", "7"]);
 			dispose?.();
 		} finally {
 			createTreeWalker.mockRestore();

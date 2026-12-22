@@ -3,16 +3,16 @@ import {mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {test} from "node:test";
-import {makePlan, missingTrials} from "./plan.ts";
-import {diffSnapshots} from "./proc.ts";
-import {hasCompleteTrace, readValidatedRun, writeSummary} from "./result.ts";
+import type {BrowserContext, Route} from "playwright";
+import {summarizeDom} from "./attribution.ts";
 import {readSuite, standardSuite, validateCoverage} from "./equivalent.ts";
 import {FixtureStore, readOnlyRequest} from "./fixtures.ts";
 import {isOfflineUrl, offlineResponse, OFFLINE_PAGES, validOfflineRow} from "./offline.ts";
-import {matchesUrl} from "./userscript.ts";
-import {summarizeDom} from "./attribution.ts";
-import type {BrowserContext, Route} from "playwright";
+import {makePlan, missingTrials} from "./plan.ts";
+import {diffSnapshots} from "./proc.ts";
+import {hasCompleteTrace, readValidatedRun, writeSummary} from "./result.ts";
 import type {Condition, Conditions, Difference, DomTrace, Group, Identity, ProcSnapshot, Step, SummaryRow, TrialRow, Userscript} from "./types.ts";
+import {matchesUrl} from "./userscript.ts";
 
 /** テストの入力は、検証に使う項目だけを持つ部分的なオブジェクトで足りるので、型だけを合わせる */
 const fake = <T>(value: object): T => value as T;
@@ -31,10 +31,10 @@ test("前後比較は同じ巡の CPU 記録から指標別に差と区間を求
 	const root = mkdtempSync(join(tmpdir(), "cpt-bench-regression-"));
 	try {
 		const steps = makePlan("regression", ["top", "task"], 2);
-		const conditions = fake<Conditions>(Object.fromEntries(steps[0].conds.map((cond) => [cond, {label: cond}])));
-		const groups = steps.map((step) => ({
+		const conditions = fake<Conditions>(Object.fromEntries(steps[0].conds.map(cond => [cond, {label: cond}])));
+		const groups = steps.map(step => ({
 			step, rows: step.pages.flatMap((page, index) =>
-				step.conds.flatMap((cond, version) => [0, 1].map((iteration) => {
+				step.conds.flatMap((cond, version) => [0, 1].map(iteration => {
 					const delta = version * (index + 1);
 					const base = 10 * iteration;
 					return {
@@ -78,7 +78,7 @@ test("個別構成の集計は処理時間を分け、未完了の読み込み�
 	const root = mkdtempSync(join(tmpdir(), "cpt-bench-summary-"));
 	try {
 		const step = makePlan("equivalent", ["task"], 1)[0];
-		const rows = step.conds.map((cond) => ({
+		const rows = step.conds.map(cond => ({
 			cond, page: "task",
 			byBucket: {page: 12, "(idle)": 190, tampermonkey: 5, "us:test": 3},
 			metrics: {LayoutDuration: 0.002, RecalcStyleDuration: 0.003},
@@ -88,7 +88,7 @@ test("個別構成の集計は処理時間を分け、未完了の読み込み�
 		const conditions = fake<Conditions>(Object.fromEntries(step.conds.map((cond, index) => [cond, {label: labels[index]}])));
 		writeSummary(root, fake<Identity>({profile: "equivalent", ref: "test", trials: 3}), conditions, [{step, rows: fake<TrialRow[]>(rows)}]);
 		const summary = readJson<SummaryRow[]>(join(root, "summary.json"));
-		const values = (mode: string) => summary.filter((row) => row.mode === mode).map((row) => row.median);
+		const values = (mode: string) => summary.filter(row => row.mode === mode).map(row => row.median);
 		assert.deepEqual(values("cpu"), [20, 20, 20]);
 		assert.deepEqual(values("userscript-cpu"), [8, 8, 8]);
 		assert.deepEqual(values("load"), [null, 27, 23]);
@@ -134,14 +134,14 @@ test("詳細比較は CPU 等倍と4倍低速を分け、ブラウザ全体の�
 	const root = mkdtempSync(join(tmpdir(), "cpt-bench-detailed-"));
 	try {
 		const steps = makePlan("equivalent-full", ["top"], 2, {before: true}).filter(({mode}) => mode === "perf");
-		const groups = steps.map((step) => ({
+		const groups = steps.map(step => ({
 			step,
-			rows: step.conds.flatMap((cond) => [0, 1].map((iteration) => ({
+			rows: step.conds.flatMap(cond => [0, 1].map(iteration => ({
 				page: "top", cond, iteration, metrics: {TaskDuration: step.throttle / 100, LayoutDuration: 0.01, RecalcStyleDuration: 0.005},
 				procs: {renderer: {cpu_ms: cond === "A" ? null : 10, uss_kb: 1024}},
 			}))),
 		}));
-		const conditions = fake<Conditions>(Object.fromEntries(steps[0].conds.map((cond) => [cond, {label: cond}])));
+		const conditions = fake<Conditions>(Object.fromEntries(steps[0].conds.map(cond => [cond, {label: cond}])));
 		const summary = writeSummary(root, fake<Identity>({profile: "equivalent-full", ref: "test", before: "old", trials: 16}), conditions, fake<Group[]>(groups)) as SummaryRow[];
 		assert.deepEqual(summary.filter(({mode, cond}) => mode === "page-task" && cond === "A").map(({median}) => median), [10, 40]);
 		const browser = summary.filter(({mode}) => mode === "browser-cpu");
@@ -189,7 +189,7 @@ test("個別スクリプトで機能が動かなかった試行は欠測とし�
 	const root = mkdtempSync(join(tmpdir(), "cpt-bench-unconfirmed-"));
 	try {
 		const step = {mode: "memory", n: 2, throttle: 1, pages: ["offline-virtual"], conds: ["A", "B_independent", "C_all"]};
-		const rows = step.conds.flatMap((cond) => [0, 1].map((iteration) => ({
+		const rows = step.conds.flatMap(cond => [0, 1].map(iteration => ({
 			page: "offline-virtual", cond, iteration, afterGc: {JSHeapUsedSize: 1048576},
 			offline: {timer: cond === "C_all" || (cond === "B_independent" && iteration === 0)},
 		})));
@@ -289,7 +289,7 @@ test("CP Toolkit のマーカーが無い試行と欠落したファイルを集
 		const a = {mode: "tm-cpu", page: "task", cond: "A", iteration: 0, throttle: 1, byBucket: {}, ran: []};
 		const b = {...a, cond: "C_default", ran: ["CpToolkit"]};
 		assert.throws(() => readValidatedRun(root, identity, conditions), /未完了/);
-		const write = (row: object) => writeFileSync(file, [a, row].map((r) => JSON.stringify(r)).join("\n"));
+		const write = (row: object) => writeFileSync(file, [a, row].map(r => JSON.stringify(r)).join("\n"));
 		write(b);
 		assert.throws(() => readValidatedRun(root, identity, conditions), /C_default/);
 		write({...b, page_: {marker: "3.4.0"}});
@@ -320,7 +320,7 @@ test("途中まで書いた DOM 計測は再実行の対象になる", () => {
 		assert.equal(hasCompleteTrace(path, identity), false);
 		writeFileSync(path, JSON.stringify(row));
 		assert.equal(hasCompleteTrace(path, identity), false);
-		writeFileSync(path, [row, {...row, cond: "C_default"}].map((value) => JSON.stringify(value)).join("\n"));
+		writeFileSync(path, [row, {...row, cond: "C_default"}].map(value => JSON.stringify(value)).join("\n"));
 		assert.equal(hasCompleteTrace(path, identity), true);
 	} finally {
 		rmSync(root, {recursive: true, force: true});

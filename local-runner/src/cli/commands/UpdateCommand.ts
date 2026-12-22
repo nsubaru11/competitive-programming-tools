@@ -1,13 +1,12 @@
-import {sleep} from "@cp-tools/shared";
 import fs from "node:fs";
 import path from "node:path";
+import {sleep} from "@cp-tools/shared";
 import {PROJECT_ROOT, SETTINGS} from "../../config";
+import {getRunnerStatus, postToRunner} from "../../runnerClient";
 import {findNewerRelease, installRelease} from "../../update/update";
 import * as color from "../../utils/color";
 import {VERSION} from "../../version";
-import {getRunnerStatus, postToRunner} from "../../runnerClient";
-import type {Command} from "./Command";
-import {CliUsageError} from "./Command";
+import {type Command, CliUsageError} from "./Command";
 
 const MEBIBYTE = 1024 * 1024;
 const SERVER_STOP_WAIT_MS = 10_000;
@@ -71,7 +70,7 @@ export class UpdateCommand implements Command {
 				shownMegabytes = current;
 				process.stdout.write(`\rDownloading: ${megabytes(received)} / ${megabytes(total)}`);
 			},
-			beforeInstall: async (fileCount) => {
+			beforeInstall: async fileCount => {
 				if (showProgress) process.stdout.write("\n");
 				await stopServer();
 				console.log(`Installing ${fileCount} files into ${PROJECT_ROOT}...`);

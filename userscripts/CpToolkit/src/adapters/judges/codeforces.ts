@@ -8,8 +8,8 @@ export const CODEFORCES_LANGUAGE_SELECT = "select[name='programTypeId']";
 
 function readSampleBlock(pre: Element): string {
 	const lines = pre.querySelectorAll(".test-example-line");
-	if (lines.length > 0) return [...lines].map((line) => line.textContent ?? "").join("\n");
-	return [...pre.childNodes].map((node) => {
+	if (lines.length > 0) return [...lines].map(line => line.textContent ?? "").join("\n");
+	return [...pre.childNodes].map(node => {
 		const isLineBreak = node instanceof HTMLElement && (node.tagName === "DIV" || node.tagName === "BR");
 		return (node.textContent ?? "") + (isLineBreak ? "\n" : "");
 	}).join("");
@@ -17,7 +17,7 @@ function readSampleBlock(pre: Element): string {
 
 /** コピーのボタンを置く入出力の見出し。サイトのコピーがある欄だけを返し、そのボタンと置き換える。 */
 export function codeforcesSampleBlocks(): SampleBlockRef[] {
-	return [...document.querySelectorAll(".sample-test :is(.input, .output)")].flatMap((section) => {
+	return [...document.querySelectorAll(".sample-test :is(.input, .output)")].flatMap(section => {
 		const heading = section.querySelector(".title");
 		const block = section.querySelector("pre");
 		if (!heading?.querySelector(".input-output-copier") || !block) return [];
@@ -73,7 +73,7 @@ export class CodeforcesSite extends JudgeSiteBase {
 			input.addEventListener("change", () => {
 				const file = input.files?.[0];
 				this.textarea.value = "";
-				if (file) void file.text().then((text) => {
+				if (file) void file.text().then(text => {
 					if (input.files?.[0] === file) this.textarea.value = text;
 				}).catch(() => undefined);
 			});
@@ -162,7 +162,7 @@ export class CodeforcesMobileSite extends JudgeSiteBase {
 		const frame = document.createElement("iframe");
 		frame.src = `/contest/${url[1]}/submit`;
 		frame.style.display = "none";
-		const loaded = await new Promise<boolean>((resolve) => {
+		const loaded = await new Promise<boolean>(resolve => {
 			const timer = setTimeout(() => resolve(false), 10_000);
 			frame.addEventListener("load", () => {
 				clearTimeout(timer);

@@ -99,7 +99,7 @@ export const stringCopy = defineFeature({
 			code.dataset["cpBefore"] = before;
 			code.dataset["cpAfter"] = after;
 			code.title = translate("stringCopy.hint");
-			code.addEventListener("click", (event) => {
+			code.addEventListener("click", event => {
 				if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
 				// 範囲を選択する操作の終わりでは、クリップボードを上書きしない
 				if (getSelection()?.isCollapsed === false) return;
@@ -123,25 +123,25 @@ export const stringCopy = defineFeature({
 			window.addEventListener("resize", clearMathFrame, {signal: controller.signal});
 			for (const statement of mathStatements) {
 				statement.classList.add("cp-math-copy");
-				statement.addEventListener("click", (event) => {
+				statement.addEventListener("click", event => {
 					if (!(event instanceof MouseEvent) || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
 					const target = event.target;
 					if (!(target instanceof Element)) return;
 					const formula = target.closest(".katex-html");
 					if (!formula || target.closest("pre, a") || getSelection()?.isCollapsed === false) return;
 					const token = collectMathTokens(formula.parentElement ?? formula, mathTargets)
-						.find(({elements}) => elements.some((element) => element.contains(target)));
+						.find(({elements}) => elements.some(element => element.contains(target)));
 					if (!token) return;
 					copy(token.kind === "number"
 						? formatMathNumber(token.text, options.mathNumberFormat, options.largeIntegerSuffix, options.otherPowerFormat)
 						: token.text);
 					clearMathFrame();
 					// KaTeX が桁ごとに描いた要素を、数値全体の枠で囲む。
-					const bounds = token.elements.map((element) => element.getBoundingClientRect());
-					const left = Math.min(...bounds.map((rect) => rect.left));
-					const top = Math.min(...bounds.map((rect) => rect.top));
-					const right = Math.max(...bounds.map((rect) => rect.right));
-					const bottom = Math.max(...bounds.map((rect) => rect.bottom));
+					const bounds = token.elements.map(element => element.getBoundingClientRect());
+					const left = Math.min(...bounds.map(rect => rect.left));
+					const top = Math.min(...bounds.map(rect => rect.top));
+					const right = Math.max(...bounds.map(rect => rect.right));
+					const bottom = Math.max(...bounds.map(rect => rect.bottom));
 					mathFrame = document.createElement("span");
 					mathFrame.classList.add("cp-math-copied", COPIED_CLASS);
 					mathFrame.setAttribute("aria-hidden", "true");

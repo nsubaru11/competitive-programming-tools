@@ -1,7 +1,10 @@
 import type {RouteId} from "@catalog/judges";
 import type {Locale, MessageKey, Translate} from "@catalog/messages";
+import type {TestCase} from "@domain/execution/result";
 import type {JudgeDefinition, SubmissionTarget} from "@domain/page/route";
 import {normalizeOptions, type OptionSet, type OptionValues} from "@domain/settings/option";
+import type {DefaultEnabled} from "@domain/settings/settings";
+import type {ContestTask} from "@application/contest/task-list";
 import type {LocalRunnerClient} from "@application/execution/local-runner";
 import type {RunnerCatalogService} from "@application/execution/runner-catalog";
 import type {CodeEditorLocator} from "@application/ports/code-editor";
@@ -19,12 +22,9 @@ import type {
 	Ticker
 } from "@application/ports/services";
 import type {SubmissionForm} from "@application/ports/submission-form";
-import type {ResultSource} from "@application/submission/result-source";
 import type {ShortcutActions} from "@application/shortcuts/shortcut-actions";
-import type {ContestTask} from "@application/contest/task-list";
-import type {TestCase} from "@domain/execution/result";
-import type {DefaultEnabled} from "@domain/settings/settings";
 import type {PastePipeline} from "@application/source/paste-pipeline";
+import type {ResultSource} from "@application/submission/result-source";
 import type {SiteNoticeSource} from "@application/submission/site-notice";
 
 export type Disposer = () => void;

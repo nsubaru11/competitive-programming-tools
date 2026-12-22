@@ -2,8 +2,7 @@ import {updateUserSettings} from "../../config";
 import {resolveLibrarySource} from "../../javaLibrary/folder";
 import {configuredLibrarySourceRoot} from "../../javaLibrary/prepare";
 import {deleteSetting, setSetting} from "../../settings/settings";
-import type {Command} from "./Command";
-import {CliUsageError} from "./Command";
+import {type Command, CliUsageError} from "./Command";
 
 const RESTART_HINT = "If Local Runner is running, apply this with lr stop and lr serve.";
 
@@ -27,12 +26,12 @@ export class SetLibCommand implements Command {
 			return 0;
 		}
 		if (target === "--clear") {
-			updateUserSettings((user) => deleteSetting(user, LIBRARY_SETTING));
+			updateUserSettings(user => deleteSetting(user, LIBRARY_SETTING));
 			console.log("Java library: not set");
 		} else {
 			if (target.startsWith("-")) throw new CliUsageError(`Unknown option: ${target}`);
 			const librarySourceRoot = resolveLibrarySource(target);
-			updateUserSettings((user) => setSetting(user, LIBRARY_SETTING, librarySourceRoot));
+			updateUserSettings(user => setSetting(user, LIBRARY_SETTING, librarySourceRoot));
 			console.log(`Java library: ${librarySourceRoot}`);
 		}
 		console.log(RESTART_HINT);

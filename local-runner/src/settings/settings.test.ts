@@ -161,7 +161,7 @@ describe("languages", () => {
 
 	test("種類の一覧は、CP Toolkit の言語の表と一致する", () => {
 		const catalogFile = path.resolve(import.meta.dir, "../../../userscripts/CpToolkit/data/languages.yaml");
-		const catalog = [...fs.readFileSync(catalogFile, "utf8").matchAll(/^\s*- \{id: ([\w-]+),/gm)].map((match) => match[1]);
+		const catalog = [...fs.readFileSync(catalogFile, "utf8").matchAll(/^\s*- \{id: ([\w-]+),/gm)].map(match => match[1]);
 		const families = (schema as {properties: {languages: {additionalProperties: {properties: {family: {enum: string[]}}}}}})
 			.properties.languages.additionalProperties.properties.family.enum;
 		expect(catalog.length).toBeGreaterThan(10);

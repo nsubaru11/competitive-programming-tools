@@ -94,7 +94,7 @@ export function valueGenerator(spec: Spec, random: Random, caps: ReadonlyMap<str
 
 	const word = (name: string): string => {
 		const variable = spec.variables[name]!;
-		const same = spec.rules.find((rule) => rule.kind === "sameLength" && rule.right === name) as {left: string} | undefined;
+		const same = spec.rules.find(rule => rule.kind === "sameLength" && rule.right === name) as {left: string} | undefined;
 		let length = same ? lengths.get(same.left) : undefined;
 		if (length === undefined) {
 			const max = evaluate(variable.length ?? "", env);
@@ -136,18 +136,18 @@ export function valueGenerator(spec: Spec, random: Random, caps: ReadonlyMap<str
 		return text;
 	};
 
-	const specialValues = (name: string) => spec.rules.flatMap((rule) => rule.kind === "once" && rule.name === name ? [rule.value] : []);
+	const specialValues = (name: string) => spec.rules.flatMap(rule => rule.kind === "once" && rule.name === name ? [rule.value] : []);
 
 	const drawSequence = (name: string, length: number, start = 1): string[] => {
-		if (spec.rules.some((rule) => rule.kind === "permutation" && rule.name === name)) {
+		if (spec.rules.some(rule => rule.kind === "permutation" && rule.name === name)) {
 			const first = spec.variables[name]?.min === "0" ? 0 : 1;
 			return random.shuffle(Array.from({length}, (_, i) => String(i + first)));
 		}
-		const sorted = spec.rules.find((rule) => rule.kind === "sorted" && rule.name === name) as {strict: boolean} | undefined;
-		const shared = spec.rules.find((rule) => rule.kind === "distinct" && rule.others && [rule.name, ...rule.others].includes(name));
+		const sorted = spec.rules.find(rule => rule.kind === "sorted" && rule.name === name) as {strict: boolean} | undefined;
+		const shared = spec.rules.find(rule => rule.kind === "distinct" && rule.others && [rule.name, ...rule.others].includes(name));
 		const used = shared ? taken.get(shared) ?? new Set<string>() : new Set<string>();
 		if (shared) taken.set(shared, used);
-		const distinct = sorted?.strict || shared !== undefined || spec.rules.some((rule) => rule.kind === "distinct" && rule.name === name);
+		const distinct = sorted?.strict || shared !== undefined || spec.rules.some(rule => rule.kind === "distinct" && rule.name === name);
 		const variable = spec.variables[name];
 		const specials = specialValues(name);
 		if (specials.length > 0) return placeOnce(name, length, specials);
@@ -168,13 +168,13 @@ export function valueGenerator(spec: Spec, random: Random, caps: ReadonlyMap<str
 		}
 		if (values.length < length) throw new Retry();
 		if (sorted) values.sort((a, b) => a - b);
-		if (shared) values.forEach((v) => used.add(String(v)));
+		if (shared) values.forEach(v => used.add(String(v)));
 		return values.map(String);
 	};
 
 	/** 1回だけ現れる値を別々の場所に置き、残りはほかの文字にする。 */
 	const placeOnce = (name: string, length: number, specials: readonly string[]): string[] => {
-		const others = [...spec.variables[name]?.charset ?? ""].filter((character) => !specials.includes(character));
+		const others = [...spec.variables[name]?.charset ?? ""].filter(character => !specials.includes(character));
 		if (length < specials.length || length > specials.length && others.length === 0) throw new Retry();
 		if (length === specials.length) return random.shuffle([...specials]);
 		const values = Array.from({length}, () => random.pick(others));

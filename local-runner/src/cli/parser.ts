@@ -1,6 +1,6 @@
+import * as shared from "@cp-tools/shared";
 import type {IndexedBlock, SamplePair, SubmitForm, Task} from "../types";
 import type {SourceLanguage} from "./language";
-import * as shared from "@cp-tools/shared";
 
 function decodeHtmlEntities(text: string) {
 	const named: Record<string, string> = {
@@ -42,7 +42,7 @@ export function extractSamples(taskHtml: string): SamplePair[] {
 	}
 	// 番号で入力と出力を組にする。片方しか無い番号があれば、ほかの例と組み違えないように止める。
 	const unpaired = [...new Set([...inputByIndex.keys(), ...outputByIndex.keys()])]
-		.filter((idx) => !inputByIndex.has(idx) || !outputByIndex.has(idx))
+		.filter(idx => !inputByIndex.has(idx) || !outputByIndex.has(idx))
 		.sort((a, b) => a - b);
 	if (unpaired.length > 0) {
 		throw new Error(`Sample ${unpaired.join(", ")} has only an input or only an output on the task page.`);
@@ -155,7 +155,7 @@ export function findLanguageOptionByLabel(options: readonly LanguageOption[], te
 
 function chooseJavaLanguageIdFromOptions(options: Array<{value: string; label: string}>) {
 	if (!options.length) return "";
-	const normalized = options.map((o) => ({...o, lower: o.label.toLowerCase()}));
+	const normalized = options.map(o => ({...o, lower: o.label.toLowerCase()}));
 	// 「JavaScript」を Java と取り違えないよう、語としての java だけを見る。
 	const priority = [
 		(l: string) => isJavaLabel(l) && /(24\.0\.2|24)/.test(l),
@@ -163,7 +163,7 @@ function chooseJavaLanguageIdFromOptions(options: Array<{value: string; label: s
 		(l: string) => isJavaLabel(l),
 	];
 	for (const rule of priority) {
-		const found = normalized.find((o) => rule(o.lower));
+		const found = normalized.find(o => rule(o.lower));
 		if (found) return found.value;
 	}
 	return "";
@@ -199,7 +199,7 @@ export function chooseSubmitLanguageIds(
 	const {option, similar} = findLanguageOptionByLabel(options, language.submit);
 	if (option === null) {
 		const hint = similar.length > 0
-			? `\n  Languages on the submit form:\n${similar.map((label) => `    ${label}`).join("\n")}`
+			? `\n  Languages on the submit form:\n${similar.map(label => `    ${label}`).join("\n")}`
 			: "\n  Open the submit form and copy a part of the language name shown there.";
 		throw new Error(`No language on the submit form contains "${language.submit}" (${setting}).${hint}`);
 	}

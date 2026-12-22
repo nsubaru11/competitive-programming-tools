@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {migrateLegacySettingsFile, SETTINGS_FORMAT} from "./migration/settingsFile";
-import {VERSION} from "./version";
+import {resolveSettingPath} from "./settings/settingPath";
 import {
 	isHeaderName,
 	loadSettings,
@@ -13,7 +13,7 @@ import {
 	type UserSettings,
 	writeUserSettings,
 } from "./settings/settings";
-import {resolveSettingPath} from "./settings/settingPath";
+import {VERSION} from "./version";
 
 const importMetaRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -25,7 +25,7 @@ function resolveProjectRoot() {
 	const argvDir = process.argv[0] ? path.dirname(process.argv[0]) : "";
 	const roots = [execDir, argvDir]
 		.filter(Boolean)
-		.flatMap((d) => [path.resolve(d, ".."), path.resolve(d, "../..")]);
+		.flatMap(d => [path.resolve(d, ".."), path.resolve(d, "../..")]);
 	const candidates = [envRoot, importMetaRoot, ...roots].filter(Boolean) as string[];
 	for (const candidate of candidates) {
 		if (fs.existsSync(path.join(candidate, "local-runner", "settings.schema.json"))) {

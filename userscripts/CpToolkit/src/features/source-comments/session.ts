@@ -32,9 +32,9 @@ type SessionOptions = {
 /** タブを開いたときに選ぶもの。今の言語で使っているものを優先する。 */
 function initialSelection(snippets: Snippets, kind: SnippetKind, language: string | null, site: string, override: boolean): Selection {
 	if (override) return {type: "override"};
-	const items = snippets.items.filter((item) => item.kind === kind && (!item.site || item.site === site));
+	const items = snippets.items.filter(item => item.kind === kind && (!item.site || item.site === site));
 	// 別の言語のテンプレートを選んでおくと、そのまま挿入してしまうので、今の言語のものだけを選ぶ
-	const fallback = kind === "template" && language !== null ? items.find((item) => item.language === language) : items[0];
+	const fallback = kind === "template" && language !== null ? items.find(item => item.language === language) : items[0];
 	const item = selectedSnippet(snippets, kind, language, site) ?? fallback;
 	return item ? {type: "item", id: item.id} : {type: "draft"};
 }
@@ -61,7 +61,7 @@ export function createSnippetSession({store, task, language, onWrite, currentSit
 	};
 	const currentItem = (snippets: Snippets): Snippet | undefined => {
 		const current = selection;
-		return current.type === "item" ? snippets.items.find((item) => item.id === current.id) : undefined;
+		return current.type === "item" ? snippets.items.find(item => item.id === current.id) : undefined;
 	};
 	const reset = (next: SnippetKind, snippets = store.read()): Snippets => {
 		kind = next;
@@ -93,7 +93,7 @@ export function createSnippetSession({store, task, language, onWrite, currentSit
 			return reset(kind, snippets);
 		},
 		setAutoInsert(enabled: boolean): void {
-			write((snippets) => setAutoInsert(snippets, site, enabled));
+			write(snippets => setAutoInsert(snippets, site, enabled));
 		},
 		select(next: Selection): void {
 			selection = next;
@@ -124,11 +124,11 @@ export function createSnippetSession({store, task, language, onWrite, currentSit
 			const slot = kind;
 			const siteId = owner === ALL_SITES ? undefined : owner;
 			if (slot !== "template" && selection.type === "override") {
-				return {snippets: write((snippets) => setOverride(snippets, slot, task(), body)), conflict: false};
+				return {snippets: write(snippets => setOverride(snippets, slot, task(), body)), conflict: false};
 			}
 			if (selection.type === "draft" && !body.text.trim() && !name) return null;
 			let conflict = false;
-			const saved = write((snippets) => {
+			const saved = write(snippets => {
 				if (selection.type === "item") {
 					const current = currentItem(snippets);
 					if (current && displayed && sameSnippet(current, displayed)) {
@@ -144,10 +144,10 @@ export function createSnippetSession({store, task, language, onWrite, currentSit
 		},
 		use(used: boolean): Snippets {
 			const current = selection;
-			return write((snippets) => current.type === "item" ? useSnippet(snippets, current.id, used) : snippets);
+			return write(snippets => current.type === "item" ? useSnippet(snippets, current.id, used) : snippets);
 		},
 		duplicate(untitled: string): Snippets {
-			return write((snippets) => {
+			return write(snippets => {
 				const item = currentItem(snippets);
 				if (!item) return snippets;
 				const {id: _id, ...draft} = item;
@@ -156,19 +156,19 @@ export function createSnippetSession({store, task, language, onWrite, currentSit
 		},
 		remove(): Snippets {
 			const current = selection;
-			return reset(kind, write((snippets) => current.type === "item" ? removeSnippet(snippets, current.id) : snippets));
+			return reset(kind, write(snippets => current.type === "item" ? removeSnippet(snippets, current.id) : snippets));
 		},
 		/** この問題だけの内容を、入力欄の内容から作る。 */
 		override({name: _name, language: _language, site: _site, ...body}: EditorValues): Snippets {
 			const slot = kind;
 			if (slot === "template") return store.read();
 			selection = {type: "override"};
-			return write((snippets) => setOverride(snippets, slot, task(), body));
+			return write(snippets => setOverride(snippets, slot, task(), body));
 		},
 		revert(): Snippets {
 			const slot = kind;
 			if (slot === "template") return store.read();
-			return reset(kind, write((snippets) => setOverride(snippets, slot, task(), null)));
+			return reset(kind, write(snippets => setOverride(snippets, slot, task(), null)));
 		},
 	};
 }

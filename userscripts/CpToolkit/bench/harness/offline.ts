@@ -125,8 +125,8 @@ export function validOfflineRow(row: TrialRow, mode: string, condition: Conditio
 	const checks = OFFLINE_CHECKS[row.page];
 	if (!checks) return true;
 	const offline = row.offline;
-	if (!offline || Object.keys(checks).some((key) => typeof offline[key] !== "boolean")) return false;
-	if (row.cond === "A") return Object.values(offline).every((value) => value === false);
+	if (!offline || Object.keys(checks).some(key => typeof offline[key] !== "boolean")) return false;
+	if (row.cond === "A") return Object.values(offline).every(value => value === false);
 	if (row.cond !== "C_all") return true;
 	if (row.page === "offline-active" && mode === "idle" && !((row.idleClarResponses ?? 0) >= 1)) return false;
 	return unconfirmedFeatures(row, condition).length === 0;

@@ -1,9 +1,9 @@
-import {sleep} from "@cp-tools/shared";
 import {spawn} from "node:child_process";
 import path from "node:path";
+import {sleep} from "@cp-tools/shared";
 import {PROJECT_ROOT, SETTINGS, SETTINGS_FILE} from "../config";
-import type {RunnerStatusInfo} from "../types";
 import {getRunnerStatus} from "../runnerClient";
+import type {RunnerStatusInfo} from "../types";
 
 const READY_TIMEOUT_MS = SETTINGS.server.startTimeoutMs;
 const POLL_INTERVAL_MS = 500;

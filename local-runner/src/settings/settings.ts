@@ -1,9 +1,9 @@
-import {isPlainObject} from "@cp-tools/shared";
 import fs from "node:fs";
+import {isPlainObject} from "@cp-tools/shared";
 import schema from "../../settings.schema.json";
+import {md5} from "../utils/hash";
 import defaults from "./defaults.json";
 import {joinSettingName, validateAgainstSchema} from "./schema";
-import {md5} from "../utils/hash";
 
 /** 常駐する JVM で動かす Java。 */
 type JavaLanguageSettings = {
@@ -111,7 +111,7 @@ export function readUserSettings(file: string): UserSettings {
 /** 誤りが1つでもあれば、ファイルの場所と項目ごとの理由を並べた {@link SettingsError} にする。 */
 function throwIfInvalid(errors: readonly string[], file: string): void {
 	if (errors.length > 0) {
-		throw new SettingsError(`Invalid settings in ${file}:\n${errors.map((line) => `  ${line}`).join("\n")}`);
+		throw new SettingsError(`Invalid settings in ${file}:\n${errors.map(line => `  ${line}`).join("\n")}`);
 	}
 }
 

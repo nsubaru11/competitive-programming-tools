@@ -2,8 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {SETTINGS_FILE, updateUserSettings} from "../../config";
 import {deleteSetting, isHeaderName, loadSettings, setSetting} from "../../settings/settings";
-import type {Command} from "./Command";
-import {CliUsageError} from "./Command";
+import {type Command, CliUsageError} from "./Command";
 
 /** 提出物の先頭に付けるヘッダーのファイルを、言語ごとに設定する。サーバーは要求ごとに読むので再起動はいらない。 */
 export class SetHeaderCommand implements Command {
@@ -32,13 +31,13 @@ export class SetHeaderCommand implements Command {
 			return 0;
 		}
 		if (target === "--clear") {
-			updateUserSettings((user) => deleteSetting(user, ["headers", name]));
+			updateUserSettings(user => deleteSetting(user, ["headers", name]));
 			console.log(`${name}: not set`);
 		} else {
 			if (target.startsWith("-")) throw new CliUsageError(`Unknown option: ${target}`);
 			const file = path.resolve(target);
 			if (!fs.statSync(file, {throwIfNoEntry: false})?.isFile()) throw new Error(`Header file not found: ${file}`);
-			updateUserSettings((user) => setSetting(user, ["headers", name], file));
+			updateUserSettings(user => setSetting(user, ["headers", name], file));
 			console.log(`${name}: ${file}`);
 		}
 		return 0;

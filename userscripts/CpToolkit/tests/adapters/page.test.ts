@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, mock, spyOn, test} from "bun:test";
 import {PageCodeEditorLocator} from "@adapters/page/code-editors";
-import {watchDomChanges} from "@adapters/page/dom-changes";
 import {DocumentLifecycle} from "@adapters/page/document-lifecycle";
+import {watchDomChanges} from "@adapters/page/dom-changes";
 import {SameOriginHttpClient} from "@adapters/page/same-origin-http-client";
 import {WorkerTicker} from "@adapters/page/worker-ticker";
 
@@ -17,7 +17,7 @@ describe("SameOriginHttpClient", () => {
 });
 
 describe("watchDomChanges", () => {
-	const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 20));
+	const nextFrame = () => new Promise(resolve => setTimeout(resolve, 20));
 	const change = () => document.body.append(document.createElement("div"));
 
 	test("同じフレームの変化は1回にまとめて知らせ、止めた受け取り口は呼ばない", async () => {
@@ -90,7 +90,7 @@ describe("PageCodeEditorLocator", () => {
 
 	test("エディタを作り直すサイトでは、現れるまで待ち、新しいエディタにも貼り付けの受け取り口を付ける", async () => {
 		// DOM の変化は次の描画フレームで知らされる
-		const flush = () => new Promise((resolve) => setTimeout(resolve, 20));
+		const flush = () => new Promise(resolve => setTimeout(resolve, 20));
 		const listeners: Array<(event: {text: string}) => void> = [];
 		const create = (value: string) => ({
 			getValue: () => value,
@@ -101,11 +101,11 @@ describe("PageCodeEditorLocator", () => {
 		globals.unsafeWindow = {ace: {edit: () => current}};
 		const locator = new PageCodeEditorLocator();
 		const found = locator.locate({...target, replacesEditor: true}, {timeoutMs: 1});
-		await new Promise((resolve) => setTimeout(resolve, 5));
+		await new Promise(resolve => setTimeout(resolve, 5));
 		document.body.innerHTML = '<div id="editor"></div>';
 		const editor = (await found)!;
 		const pasted: string[] = [];
-		editor.onPaste((text) => pasted.push(text));
+		editor.onPaste(text => pasted.push(text));
 		current = create("second");
 		document.body.innerHTML = '<div id="editor"></div>';
 		await flush();
@@ -126,7 +126,7 @@ describe("PageCodeEditorLocator", () => {
 
 describe("WorkerTicker", () => {
 	const originalWorker = globalThis.Worker;
-	const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+	const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 	class FakeWorker {
 		static last: FakeWorker | null = null;

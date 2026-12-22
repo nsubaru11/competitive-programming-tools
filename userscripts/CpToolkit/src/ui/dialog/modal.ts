@@ -43,10 +43,10 @@ export function createModal({title, closeLabel, css}: ModalOptions): Modal {
 		// 対応していないブラウザ向け。枠の外で押して、枠の外で離したときだけ閉じる。
 		// 中で文字を選び始めて外で離したときに、閉じないようにする。枠の外を押したときの対象は dialog 自身になる
 		let pressedOutside = false;
-		dialog.addEventListener("pointerdown", (event) => {
+		dialog.addEventListener("pointerdown", event => {
 			pressedOutside = event.target === dialog;
 		});
-		dialog.addEventListener("click", (event) => {
+		dialog.addEventListener("click", event => {
 			if (pressedOutside && event.target === dialog) dialog.close();
 			pressedOutside = false;
 		});

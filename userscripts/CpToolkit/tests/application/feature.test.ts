@@ -1,10 +1,10 @@
 import {beforeEach, describe, expect, mock, test} from "bun:test";
-import {defineFeature, type Feature} from "@application/feature/definition";
-import {FeatureRuntime} from "@application/feature/runtime";
-import {SettingsService} from "@application/settings/settings-service";
 import {judges} from "@catalog/judges";
 import {matchPage} from "@domain/page/route";
 import {option} from "@domain/settings/option";
+import {defineFeature, type Feature} from "@application/feature/definition";
+import {FeatureRuntime} from "@application/feature/runtime";
+import {SettingsService} from "@application/settings/settings-service";
 import {createFakeServices, immediateLifecycle, MemoryStore, RecordingLogger} from "../support/fakes";
 
 const metadata = {
@@ -148,7 +148,7 @@ describe("FeatureRuntime", () => {
 			const started: string[] = [];
 			const dispose = mock(() => {
 			});
-			const runtime = await startRuntime([liveFeature((value) => {
+			const runtime = await startRuntime([liveFeature(value => {
 				started.push(value);
 				return dispose;
 			})]);
@@ -172,7 +172,7 @@ describe("FeatureRuntime", () => {
 
 		test("連続して変更すると最後の値だけを反映する", async () => {
 			const events: string[] = [];
-			const runtime = await startRuntime([liveFeature((value) => {
+			const runtime = await startRuntime([liveFeature(value => {
 				events.push(`start:${value}`);
 				return () => events.push(`stop:${value}`);
 			})]);

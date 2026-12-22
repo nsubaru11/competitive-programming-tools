@@ -15,7 +15,7 @@ const UPDATE_DELAY_MS = 100;
 
 /** 問題ごとのセルの、解いた時刻の段落。先頭の得点の列は合計なので除く。 */
 function timeParagraphs(row: Element): readonly Element[] {
-	return [...row.querySelectorAll("td.standings-result")].slice(1).flatMap((cell) => {
+	return [...row.querySelectorAll("td.standings-result")].slice(1).flatMap(cell => {
 		const paragraph = [...cell.querySelectorAll("p")].at(-1);
 		return paragraph ? [paragraph] : [];
 	});
@@ -23,8 +23,8 @@ function timeParagraphs(row: Element): readonly Element[] {
 
 /** 段落の時刻を読む。足した表示を含めないよう、文字のノードだけを見る。 */
 function solvedAt(paragraph: Element): number | null {
-	const texts = [...paragraph.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE);
-	return parseElapsed(texts.map((node) => node.textContent ?? "").join("").trim());
+	const texts = [...paragraph.childNodes].filter(node => node.nodeType === Node.TEXT_NODE);
+	return parseElapsed(texts.map(node => node.textContent ?? "").join("").trim());
 }
 
 /** 表は要素を使い回して描き直されるので、表示済みの値も毎回合わせる。 */
@@ -65,7 +65,7 @@ export const standingsLap = defineFeature({
 	start({options}) {
 		const below = options.placement === "below";
 		const contestId = contestIdOf(location.pathname);
-		const excluded = contestCatalog.lapExcludedPrefixes.some((prefix) => contestId?.startsWith(prefix));
+		const excluded = contestCatalog.lapExcludedPrefixes.some(prefix => contestId?.startsWith(prefix));
 		if (excluded) return () => undefined;
 
 		const style = injectStyle(css);
@@ -82,7 +82,7 @@ export const standingsLap = defineFeature({
 		};
 		// 表外の時計などの更新は除く。tbody 自体の遅延描画・交換も検出する。
 		let body = document.getElementById("standings-tbody");
-		const observer = new MutationObserver((records) => {
+		const observer = new MutationObserver(records => {
 			const next = document.getElementById("standings-tbody");
 			if (next && (next !== body || records.some(({target}) => next.contains(target)))) schedule();
 			body = next;

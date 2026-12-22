@@ -71,7 +71,7 @@ describe("制約と入力形式の対応", () => {
 		invalid(spec, "2 7\n0 4\n2 3");
 		const texts = generated(spec, 100);
 		for (const text of texts) expect(text.split("\n")[1]).toMatch(/^[1-9] /);
-		const best = await shrinkInput(spec, texts[0]!, async (text) => {
+		const best = await shrinkInput(spec, texts[0]!, async text => {
 			expect(text.split("\n")[1]).toMatch(/^[1-9] /);
 			return true;
 		});
@@ -218,7 +218,7 @@ describe("値の範囲と縮小", () => {
 		// 走査の不具合が戻ってもテスト自体は停止できるようにする。
 		const clone = globalThis.structuredClone;
 		let copies = 0;
-		using guard = spyOn(globalThis, "structuredClone").mockImplementation((value) => {
+		using guard = spyOn(globalThis, "structuredClone").mockImplementation(value => {
 			if (++copies > 20) throw new Error("too many shrink candidates");
 			return clone(value);
 		});
@@ -293,7 +293,7 @@ test("積の式の max(y) は各ケースの列全体を参照する", () => {
 		const [, ...rows] = text.split("\n");
 		for (let t = 0; t < 2; t++) {
 			const [m, k] = numbers(rows.shift()!);
-			const y = rows.splice(0, m).map((row) => numbers(row)[1]);
+			const y = rows.splice(0, m).map(row => numbers(row)[1]);
 			expect(m * Math.max(k, ...y) ** 2).toBeLessThanOrEqual(18);
 		}
 	}

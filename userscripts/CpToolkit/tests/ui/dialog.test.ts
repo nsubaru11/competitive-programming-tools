@@ -4,7 +4,7 @@ import {createModal, type Modal} from "@ui/dialog/modal";
 import {configureToasts, showToast, type Toast} from "@ui/toast/toast";
 
 function toasts(): HTMLElement[] {
-	return [...document.body.children].flatMap((host) => [...host.shadowRoot?.querySelectorAll<HTMLElement>(".toast") ?? []]);
+	return [...document.body.children].flatMap(host => [...host.shadowRoot?.querySelectorAll<HTMLElement>(".toast") ?? []]);
 }
 
 const base: Toast = {title: "AC: A - Problem", detail: "12 ms", tone: "success", duration: "normal", place: "inherit"};
@@ -77,6 +77,6 @@ describe("ダイアログ", () => {
 		showToast({...base, title: "during the dialog"});
 		expect(toasts()).toEqual([]);
 		modal.close();
-		expect(toasts().map((toast) => toast.querySelector(".toast-title")?.textContent)).toEqual(["during the dialog"]);
+		expect(toasts().map(toast => toast.querySelector(".toast-title")?.textContent)).toEqual(["during the dialog"]);
 	});
 });

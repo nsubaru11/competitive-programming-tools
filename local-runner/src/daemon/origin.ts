@@ -22,5 +22,5 @@ export function isAllowedOrigin(origin: string | undefined, extraOrigins: readon
 	}
 	if (url.protocol !== "https:") return false;
 	return ALLOWED_ORIGIN_HOSTS.includes(url.hostname)
-		|| ALLOWED_ORIGIN_SUFFIXES.some((suffix) => url.hostname.endsWith(suffix));
+		|| ALLOWED_ORIGIN_SUFFIXES.some(suffix => url.hostname.endsWith(suffix));
 }

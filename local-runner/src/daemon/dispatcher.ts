@@ -1,5 +1,5 @@
-import type {CompileEntry, DispatcherRunResult} from "../types";
 import {RUNNER_CONFIG, SETTINGS} from "../config";
+import type {CompileEntry, DispatcherRunResult} from "../types";
 import * as logging from "../utils/logging";
 import {type DispatcherCompileResult, DispatcherProcess, type DispatcherTransformResult, encodeField} from "./dispatcherProcess";
 import * as javaTools from "./javaTools";

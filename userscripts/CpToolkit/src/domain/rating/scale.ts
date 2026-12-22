@@ -19,7 +19,7 @@ const UNRATED_TIER: RatingTier = {
 };
 
 export function tierOf(scale: RatingScale, value: number): RatingTier {
-	return scale.tiers.findLast((tier) => value >= tier.min) ?? UNRATED_TIER;
+	return scale.tiers.findLast(tier => value >= tier.min) ?? UNRATED_TIER;
 }
 
 /** 色区分の中での位置を 0 以上 1 未満で返す。 */
@@ -27,6 +27,6 @@ export function tierProgress(scale: RatingScale, value: number): number {
 	const step = scale.tiers[1]?.min ?? 400;
 	const current = tierOf(scale, value);
 	if (current.min < 0) return 0;
-	const next = scale.tiers.find((tier) => tier.min > current.min)?.min ?? current.min + step;
+	const next = scale.tiers.find(tier => tier.min > current.min)?.min ?? current.min + step;
 	return (value - current.min) / (next - current.min);
 }

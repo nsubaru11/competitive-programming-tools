@@ -18,7 +18,7 @@ describe("tessokuDifficulty", () => {
 			<tr><td>A47</td><td><a href="#">表にない問題</a></td></tr>`);
 		await run(tessokuDifficulty);
 
-		const links = () => [...document.querySelectorAll("tbody a")].map((link) => link.textContent);
+		const links = () => [...document.querySelectorAll("tbody a")].map(link => link.textContent);
 		expect(links()).toEqual(["【☆4】 二次元累積和", "【☆1】 正方形", "表にない問題"]);
 
 		document.querySelector("button")?.click();

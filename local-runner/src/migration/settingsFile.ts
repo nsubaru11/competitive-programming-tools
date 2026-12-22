@@ -1,6 +1,6 @@
-import {isPlainObject} from "@cp-tools/shared";
 import {randomUUID} from "node:crypto";
 import fs from "node:fs";
+import {isPlainObject} from "@cp-tools/shared";
 import {isHeaderName, loadSettings, SettingsError, type UserSettings, writeUserSettings} from "../settings/settings";
 
 /** 1.x は形式番号を保存しない。2.0.0 で最初の番号を付ける。 */
@@ -43,7 +43,7 @@ function migrateToVersion2(old: UserSettings): UserSettings {
 function hasLegacyItems(settings: Record<string, unknown>): boolean {
 	if (settings.librarySourceRoot !== undefined || settings.headerFiles !== undefined) return true;
 	return isPlainObject(settings.languages)
-		&& Object.values(settings.languages).some((entry) => isPlainObject(entry) && Object.hasOwn(entry, "debugRewrite"));
+		&& Object.values(settings.languages).some(entry => isPlainObject(entry) && Object.hasOwn(entry, "debugRewrite"));
 }
 
 /** 検証済みのファイルを同じフォルダで置き換え、旧ファイルのバックアップを保持する。 */

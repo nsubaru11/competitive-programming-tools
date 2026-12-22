@@ -6,9 +6,9 @@ import {inputNames, isLiteral, type Item, scalarsOf} from "./spec";
 const INDEXED = /^([A-Za-z]+)_(\{[^}]*\}|\w+)$/;
 const NAMED = /^[A-Za-z]+$/;
 
-const subscript = (token: string) => token.match(INDEXED)?.[2]?.replace(/[{}]/g, "").split(",").map((part) => part.trim()) ?? [];
+const subscript = (token: string) => token.match(INDEXED)?.[2]?.replace(/[{}]/g, "").split(",").map(part => part.trim()) ?? [];
 
-const isOmission = (tokens: readonly string[]) => tokens.every((token) => token === ":" || token === "..." || token === ".");
+const isOmission = (tokens: readonly string[]) => tokens.every(token => token === ":" || token === "..." || token === ".");
 
 /** 添字が start から end まで並ぶときの個数。0 始まりの N-1 は N にする。 */
 function countOf(start: string, end: string): string {
@@ -26,7 +26,7 @@ function repeatedCases(lines: readonly string[], names: Set<string>): Item[] | n
 	const [head, ...rest] = lines;
 	if (!head || !NAMED.test(head) || rest.length < 2) return null;
 	// "X Y / ⋮ / X Y" のように、省略の後にもう一度書くこともある
-	const omitted = rest.findIndex((line) => isOmission(tokensOf(line)));
+	const omitted = rest.findIndex(line => isOmission(tokensOf(line)));
 	const tail = rest.slice(omitted + 1);
 	const closed = omitted > 0 && tail.length > 1 && rest.slice(0, omitted).join("\n").endsWith(tail.join("\n"));
 	if (!closed && !isOmission(tokensOf(rest.at(-1)!))) return null;
@@ -72,15 +72,15 @@ function withBodies(main: Item[], blocks: readonly string[], names: Set<string>,
 		if (!body || body.length === 0) return null;
 		bodies.push(body);
 	}
-	const heads = bodies.map((body) => scalarsOf(body[0]));
+	const heads = bodies.map(body => scalarsOf(body[0]));
 	// "t L R X" と "t L R" のように種類を変数で書くと、番号は並び順。長さが違えば、入力例で確かめられる
-	if (bodies.length > 1 && heads.every((head) => head[0] !== undefined && !isLiteral(head[0]) && head[0] === heads[0]![0])
-		&& new Set(heads.map((head) => head.length)).size === heads.length) {
+	if (bodies.length > 1 && heads.every(head => head[0] !== undefined && !isLiteral(head[0]) && head[0] === heads[0]![0])
+		&& new Set(heads.map(head => head.length)).size === heads.length) {
 		bodies.forEach((body, i) => body[0] = {line: [String(i + 1), ...heads[i]!.slice(1)]});
 	}
-	const typed = bodies.every((body) => isLiteral(scalarsOf(body[0])[0] ?? ""));
+	const typed = bodies.every(body => isLiteral(scalarsOf(body[0])[0] ?? ""));
 	// 置き換える行は "case_1 ... case_T" や "Query_1 ... Query_Q"。種類の番号があれば "t u v" の行も
-	const named = main.findIndex((item) => "rows" in item && item.rows.length === 1 && /case|query|test/i.test(item.rows[0]!));
+	const named = main.findIndex(item => "rows" in item && item.rows.length === 1 && /case|query|test/i.test(item.rows[0]!));
 	let at = named;
 	if (at < 0 && typed) {
 		for (let i = main.length - 1; i >= 0; i--) {
@@ -124,9 +124,9 @@ const hideIndex = (line: string, k: string) => line.replace(new RegExp(`_\\{${k}
 function repeatedGroup(lines: readonly string[], from: number, names: Set<string>): {item: Item; end: number} | null {
 	for (let size = 1; size <= 4; size++) {
 		const first = /_\{?0(?![\d])/.test(lines[from] ?? "") ? 0 : 1;
-		const template = lines.slice(from, from + size).map((line) => hideIndex(line, String(first)));
+		const template = lines.slice(from, from + size).map(line => hideIndex(line, String(first)));
 		// 行ごとの値(L_i)が無いものはグリッドや行列なので、ここでは扱わない
-		if (template.length < size || !template.some((line) => line.includes("...")) || !template.some((line) => /_#/.test(line))) continue;
+		if (template.length < size || !template.some(line => line.includes("...")) || !template.some(line => /_#/.test(line))) continue;
 		const matches = (at: number, k: string) => template.every((line, i) => hideIndex(lines[at + i] ?? "", k) === line);
 		let at = from + size;
 		for (let k = first + 1; matches(at, String(k)); k++) at += size;
@@ -135,7 +135,7 @@ function repeatedGroup(lines: readonly string[], from: number, names: Set<string
 		const count = lines.slice(at, at + size).join(" ").match(/_\{?([A-Za-z]+(?:\s*-\s*1)?)(?=[,}\s]|$)/);
 		const last = count?.[1];
 		if (!last || !matches(at, last)) continue;
-		const inner = template.map((line) => line.replace(/_\{#,\s*/g, "_{").replace(/_\{#\}|_#/g, ""));
+		const inner = template.map(line => line.replace(/_\{#,\s*/g, "_{").replace(/_\{#\}|_#/g, ""));
 		const body = parseLines(inner, names);
 		if (!body) continue;
 		return {item: {cases: countOf(String(first), last), body}, end: at + size - 1};
@@ -173,7 +173,7 @@ function parseLines(lines: readonly string[], names: Set<string>): Item[] | null
 				items.push({triangle: name, size: width, shape: "upper"});
 			} else {
 				const listed = !tokens.includes("...");
-				if (listed && !consecutive(tokens.map((token) => subscript(token)[1]))) return null;
+				if (listed && !consecutive(tokens.map(token => subscript(token)[1]))) return null;
 				// 区切りの有無は、最初の要素の直後の空白で決める
 				const spaced = /^[A-Za-z]+_\{[^}]*\}\s+[A-Za-z.]/.test(lines[i]!);
 				items.push({grid: name, height: countOf(sub[0]!, rowEnd), width: listed ? String(tokens.length) : countOf(sub[1]!, width), spaced});
@@ -191,10 +191,10 @@ function parseLines(lines: readonly string[], names: Set<string>): Item[] | null
 			// 同じ行を書き直しただけ("a_1 b_1 / ⋮ / a_1 b_1")は、下で扱う
 			if (last > i && end !== sub[0]) {
 				if (!end || isOmission(rows[last]!)) return null;
-				columns.forEach((column) => names.add(column));
+				columns.forEach(column => names.add(column));
 				// "A_1 A_2 / A_3 A_4 / ⋮ / A_{2N-1} A_{2N}" は、2個ずつ N 行
 				const pairs = subscript(rows[last]!.at(-1)!)[0]?.match(/^(\d+)\*?([A-Za-z])$/);
-				const flat = columns.length > 1 && columns.every((column) => column === columns[0]) && Number(pairs?.[1]) === columns.length;
+				const flat = columns.length > 1 && columns.every(column => column === columns[0]) && Number(pairs?.[1]) === columns.length;
 				items.push({rows: columns, count: flat ? pairs![2]! : countOf(sub[0]!, end), ...(sub[0] === "0" && {start: 0})});
 				i = last;
 				continue;
@@ -209,9 +209,9 @@ function parseLines(lines: readonly string[], names: Set<string>): Item[] | null
 			const name = baseName(sequence[0] ?? "");
 			const start = subscript(sequence[0] ?? "");
 			const end = subscript(sequence.at(-1) ?? "");
-			if (!name || start.length !== 1 || end.length !== 1 || sequence.some((token) => token !== "..." && baseName(token) !== name)) return null;
+			if (!name || start.length !== 1 || end.length !== 1 || sequence.some(token => token !== "..." && baseName(token) !== name)) return null;
 			if (before.some((token, at) => !NAMED.test(token) && !(at === 0 && isLiteral(token)))) return null;
-			before.filter((token) => !isLiteral(token)).forEach((token) => names.add(token));
+			before.filter(token => !isLiteral(token)).forEach(token => names.add(token));
 			names.add(name);
 			// "b_0b_1 ... b_{N-1}" と詰めて書くのは、区切りの無い1行
 			const packed = before.length === 0 && /^[A-Za-z]+_(\{[^}]*\}|\w)[A-Za-z]+_/.test(lines[i]!);
@@ -226,18 +226,18 @@ function parseLines(lines: readonly string[], names: Set<string>): Item[] | null
 		}
 		if (!tokens.every((token, at) => NAMED.test(token) || INDEXED.test(token) || at === 0 && isLiteral(token))) return null;
 		const line = tokens.map(baseName);
-		const indexes = tokens.map((token) => subscript(token).join(","));
+		const indexes = tokens.map(token => subscript(token).join(","));
 		const repeats = (at: number) => isOmission(rows[at] ?? [""]) && rows[at + 1]?.join(" ") === tokens.join(" ");
 		// "N a b / N a b / ⋮ / N a b" のように、同じ行を2回書いてから省略することもある
 		if (rows[i + 1]?.join(" ") === tokens.join(" ") && repeats(i + 2)) continue;
-		if (tokens.length > 1 && line.every((name) => name === line[0]) && consecutive(indexes)) {
+		if (tokens.length > 1 && line.every(name => name === line[0]) && consecutive(indexes)) {
 			names.add(line[0]!);
 			items.push({array: line[0]!, length: String(tokens.length), ...(indexes[0] === "0" && {start: 0})});
 			continue;
 		}
 		// 同じ名前が2つある行は、"X_1 Y_1 X_2 Y_2" や "P_x P_y" のように添字で区別するときだけ読む
 		if (new Set(tokens).size !== tokens.length) return null;
-		line.filter((name) => !isLiteral(name)).forEach((name) => names.add(name));
+		line.filter(name => !isLiteral(name)).forEach(name => names.add(name));
 		// "T / A B / : / A B" のような、添字のない縦の繰り返し。回数は直前の1個の値
 		const previous = items.at(-1);
 		// 直前が1個の値でなければ、クエリの数は Q と書くのが慣例
@@ -257,18 +257,18 @@ function parseLines(lines: readonly string[], names: Set<string>): Item[] | null
  * 1行目の整数を変数にし、続く行がその個数の配列か、その行数の並びになる形だけを扱う。
  */
 export function inferFormat(samples: readonly string[]): Item[] | null {
-	const tables = samples.map((sample) => sample.trim().split("\n").map((line) => line.trim().split(/\s+/)));
-	if (tables.length === 0 || tables.some((table) => !table[0]?.every((token) => /^-?\d+$/.test(token)))) return null;
+	const tables = samples.map(sample => sample.trim().split("\n").map(line => line.trim().split(/\s+/)));
+	if (tables.length === 0 || tables.some(table => !table[0]?.every(token => /^-?\d+$/.test(token)))) return null;
 	const heads = tables[0]![0]!.length;
-	if (heads > 4 || tables.some((table) => table[0]!.length !== heads)) return null;
+	if (heads > 4 || tables.some(table => table[0]!.length !== heads)) return null;
 	const names = ["N", "M", "K", "L"].slice(0, heads);
 	const items: Item[] = [{line: names}];
-	const env = tables.map((table) => Object.fromEntries(names.map((name, i) => [name, Number(table[0]![i])])));
+	const env = tables.map(table => Object.fromEntries(names.map((name, i) => [name, Number(table[0]![i])])));
 	const at = tables.map(() => 1);
 	const next = ["A", "B", "C", "D", "E", "F"];
 	while (tables.some((table, t) => at[t]! < table.length)) {
 		if (tables.some((table, t) => at[t]! >= table.length)) return null;
-		const array = names.find((name) => tables.every((table, t) => table[at[t]!]!.length === env[t]![name]));
+		const array = names.find(name => tables.every((table, t) => table[at[t]!]!.length === env[t]![name]));
 		if (array) {
 			const name = next.shift();
 			if (!name) return null;
@@ -277,9 +277,9 @@ export function inferFormat(samples: readonly string[]): Item[] | null {
 			continue;
 		}
 		const width = tables[0]![at[0]!]!.length;
-		const count = names.find((name) => tables.every((table, t) => {
+		const count = names.find(name => tables.every((table, t) => {
 			const n = evaluate(name, env[t]!);
-			return n > 0 && table.slice(at[t]!, at[t]! + n).length === n && table.slice(at[t]!, at[t]! + n).every((row) => row.length === width);
+			return n > 0 && table.slice(at[t]!, at[t]! + n).length === n && table.slice(at[t]!, at[t]! + n).every(row => row.length === width);
 		}));
 		if (!count || width > next.length) return null;
 		items.push({rows: next.splice(0, width), count});

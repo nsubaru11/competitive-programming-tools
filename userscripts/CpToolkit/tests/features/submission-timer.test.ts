@@ -20,7 +20,7 @@ beforeEach(() => {
 		return entry as unknown as ReturnType<typeof setTimeout>;
 	}) as typeof setTimeout;
 	globalThis.clearTimeout = ((entry: Pending | undefined) => {
-		pending = pending.filter((item) => item !== entry);
+		pending = pending.filter(item => item !== entry);
 	}) as typeof clearTimeout;
 });
 
@@ -44,7 +44,7 @@ async function openTimer(): Promise<{submit: ReturnType<typeof mock>; schedule: 
 	document.querySelector("#submit")?.addEventListener("click", submit);
 	await submissionTimer.run(undefined, createFakeServices({isOnRoute: () => true}));
 	document.querySelector<HTMLButtonElement>("#submit + button")?.click();
-	const root = [...document.body.children].map((element) => element.shadowRoot).find((shadow) => shadow?.querySelector("dialog"));
+	const root = [...document.body.children].map(element => element.shadowRoot).find(shadow => shadow?.querySelector("dialog"));
 	if (!root) throw new Error("the dialog was not opened");
 	const input = root.querySelector<HTMLInputElement>('input[type="number"]')!;
 	const set = root.querySelector<HTMLButtonElement>(".modal-footer button")!;

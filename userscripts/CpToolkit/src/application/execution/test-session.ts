@@ -1,7 +1,7 @@
 import type {RunOptions, RunResult, TestCase} from "@domain/execution/result";
 import type {CodeRunner, RunnerCatalogService} from "./runner-catalog";
-import {SampleBatch} from "./sample-batch";
 import type {RunnerSelection} from "./runner-selection";
+import {SampleBatch} from "./sample-batch";
 
 export interface TestSessionListener {
 	/** 実行を始めたとき、と、実行中の件数が 0 になったときに呼ぶ。 */

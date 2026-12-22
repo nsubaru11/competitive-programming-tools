@@ -118,7 +118,7 @@ function validateMeta(raw: unknown, scriptName: string): ScriptMeta {
 	// 型チェック: 複数値キーは string[], 単一値キーは string
 	for (const [key, value] of Object.entries(obj)) {
 		if (MULTI_KEYS.has(key)) {
-			if (!Array.isArray(value) || !value.every((v) => typeof v === "string")) {
+			if (!Array.isArray(value) || !value.every(v => typeof v === "string")) {
 				throw new Error(
 					`meta.json for ${scriptName}: "${key}" must be a string array (e.g. ["https://..."])`,
 				);
@@ -166,7 +166,7 @@ function buildBanner(meta: ScriptMeta, scriptName: string): string {
 
 	const lines: string[] = ["// ==UserScript=="];
 	const keyWidth = Math.max(
-		...ORDER.filter((k) => k in merged).map((k) => k.length),
+		...ORDER.filter(k => k in merged).map(k => k.length),
 	);
 
 	const appendLine = (key: string, value: string) => {
@@ -310,7 +310,7 @@ async function discoverScripts(explicitNames: string[]): Promise<string[]> {
 async function loadDataMeta(name: string): Promise<ScriptMeta> {
 	const judgesDir = join(scriptDir, name, "data", "judges");
 	if (!(await pathExists(judgesDir))) return {};
-	const fileNames = (await readdir(judgesDir)).filter((fileName) => fileName.endsWith(".yaml")).sort();
+	const fileNames = (await readdir(judgesDir)).filter(fileName => fileName.endsWith(".yaml")).sort();
 	const match: string[] = [];
 	const judgeConnect: string[] = [];
 	for (const fileName of fileNames) {

@@ -1,10 +1,10 @@
 // 提出の番号がすぐには分からないサイトで、提出ボタンを押した時刻から提出の記録を探す。
 // 判定が速くて、次に開いたページで判定が終わっていても、拾える。
 
+import {isArrayOf, isNumber} from "@domain/validation/guards";
 import {type KeyValueStore, readStored} from "@application/ports/key-value-store";
 import type {PendingSubmission} from "@application/submission/pending-submissions";
 import type {CheckOutcome, SubmissionResult} from "@application/submission/result-source";
-import {isArrayOf, isNumber} from "@domain/validation/guards";
 import {onSubmitClick} from "./submit-click";
 
 const PREFIX = "after:";
@@ -69,7 +69,7 @@ export class SubmissionMatcher {
 		const used = new Set(this.notified());
 		const dropped: string[] = [];
 		for (const {id, addedAt} of submissions.toSorted((a, b) => a.addedAt - b.addedAt)) {
-			const record = oldestFirst.find((candidate) => !used.has(candidate.id) && candidate.submittedAt >= addedAt - CLOCK_SKEW_MS);
+			const record = oldestFirst.find(candidate => !used.has(candidate.id) && candidate.submittedAt >= addedAt - CLOCK_SKEW_MS);
 			if (!record) {
 				if (Date.now() - addedAt > GIVE_UP_MS) dropped.push(id);
 				continue;

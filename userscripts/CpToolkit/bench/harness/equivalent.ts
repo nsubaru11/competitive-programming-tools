@@ -19,7 +19,7 @@ export function readSuite(path: string): {suite: Suite; raw: Buffer; hash: strin
 		|| features.some(([, feature]) => !["matched", "partial", "unmatched", "internal"].includes(feature.status)
 			|| !feature.scope || !feature.note
 			|| (feature.status === "matched") && !feature.scripts.length
-			|| feature.scripts.some((id) => !scriptIds.has(id)))
+			|| feature.scripts.some(id => !scriptIds.has(id)))
 		|| used.size !== scriptIds.size) throw new Error("個別スクリプト構成の対応表が不正です");
 	for (const entry of entries) {
 		if (!/^[a-z0-9-]+$/i.test(entry.id) || !/^https:\/\//.test(entry.url) || !/^[a-f0-9]{64}$/.test(entry.sha256)) {
@@ -31,8 +31,8 @@ export function readSuite(path: string): {suite: Suite; raw: Buffer; hash: strin
 
 export function validateCoverage(suite: Suite, features: string[]): void {
 	const ids = Object.keys(suite.features);
-	const missing = features.filter((id) => !ids.includes(id));
-	const obsolete = ids.filter((id) => !features.includes(id));
+	const missing = features.filter(id => !ids.includes(id));
+	const obsolete = ids.filter(id => !features.includes(id));
 	if (missing.length || obsolete.length) throw new Error(
 		`比較対象の版と機能対応表が一致しません。対応表に追加: ${missing.join(", ")}。対応表から削除: ${obsolete.join(", ")}`);
 }
@@ -41,7 +41,7 @@ export async function stageSuite(suite: Suite, output: string, assets: SuiteEntr
 	mkdirSync(output, {recursive: true});
 	const cache = join(WORK, "equivalent-cache");
 	mkdirSync(cache, {recursive: true});
-	await Promise.all([...suite.scripts, ...suite.requires, ...assets].map(async (entry) => {
+	await Promise.all([...suite.scripts, ...suite.requires, ...assets].map(async entry => {
 		const cached = join(cache, entry.sha256);
 		const cacheHit = existsSync(cached);
 		let bytes: Buffer;

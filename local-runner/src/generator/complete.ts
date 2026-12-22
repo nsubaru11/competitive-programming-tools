@@ -9,8 +9,8 @@ import {flatItems, inputNames, scalarsOf, type Spec} from "./spec";
  * 木ではない入力も許される問題でも、木はその条件を破らない。
  */
 export function assumeTree(spec: Spec, statement: string): void {
-	if (spec.rules.some((rule) => rule.kind === "graph") || !/木|tree/i.test(statement)) return;
-	const env = Object.fromEntries(flatItems(spec.input).flatMap(scalarsOf).map((name) => [name, 10]));
+	if (spec.rules.some(rule => rule.kind === "graph") || !/木|tree/i.test(statement)) return;
+	const env = Object.fromEntries(flatItems(spec.input).flatMap(scalarsOf).map(name => [name, 10]));
 	for (const item of flatItems(spec.input)) {
 		if (!("rows" in item) || item.rows.length < 2) continue;
 		const [u, v] = item.rows as [string, string];
@@ -27,7 +27,7 @@ export function assumeTree(spec: Spec, statement: string): void {
 export function reflectBipartite(spec: Spec, statement: string): void {
 	// 「二部グラフかどうか判定する」のように、求める性質として出てくる場合は除く。
 	if (!/二部グラフ[^。\n]{0,40}が与えられ|(?:is a|given (?:a|an)) (?:simple )?bipartite graph/i.test(statement)) return;
-	spec.rules = spec.rules.map((rule) => {
+	spec.rules = spec.rules.map(rule => {
 		if (rule.kind !== "graph") return rule;
 		if (rule.tree || rule.connected) {
 			spec.unreflected.push("cannot check connectivity across the two parts of a bipartite graph");
@@ -44,11 +44,11 @@ export function reflectBipartite(spec: Spec, statement: string): void {
  */
 export function placeRelations(spec: Spec): void {
 	const items = flatItems(spec.input);
-	const rowsOfValues = items.map((item) => "rows" in item ? item.rows : scalarsOf(item));
+	const rowsOfValues = items.map(item => "rows" in item ? item.rows : scalarsOf(item));
 	const order = inputNames(spec.input);
 	const scalars = new Set(items.flatMap(scalarsOf));
-	spec.rules = spec.rules.filter((rule) => {
-		if (rule.kind !== "relation" || rowsOfValues.some((names) => names.includes(rule.left) && names.includes(rule.right))) return true;
+	spec.rules = spec.rules.filter(rule => {
+		if (rule.kind !== "relation" || rowsOfValues.some(names => names.includes(rule.left) && names.includes(rule.right))) return true;
 		const [left, right] = [order.indexOf(rule.left), order.indexOf(rule.right)];
 		const [earlier, later] = left < right ? [rule.left, rule.right] : [rule.right, rule.left];
 		if (rule.op === "!=" || left < 0 || right < 0 || !scalars.has(earlier)) {
@@ -114,11 +114,11 @@ export function fillCellLengths(spec: Spec): void {
 
 /** 範囲の分からない変数。 */
 export function missingRanges(spec: Spec, names: Iterable<string>): string[] {
-	return [...names].filter((name) => {
-		if (spec.rules.some((rule) => rule.kind === "permutation" && rule.name === name)) return false;
+	return [...names].filter(name => {
+		if (spec.rules.some(rule => rule.kind === "permutation" && rule.name === name)) return false;
 		const variable = spec.variables[name];
 		if (!variable) return true;
-		if (variable.charset) return variable.length === undefined && !spec.rules.some((rule) => rule.kind === "sameLength" && rule.right === name);
+		if (variable.charset) return variable.length === undefined && !spec.rules.some(rule => rule.kind === "sameLength" && rule.right === name);
 		return !variable.choices && (variable.min === undefined || variable.max === undefined);
 	});
 }

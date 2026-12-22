@@ -2,7 +2,7 @@ import {sleep} from "@cp-tools/shared";
 import type {PageLifecycle, PagePhase} from "@application/ports/page-lifecycle";
 
 function waitForEvent(target: EventTarget, eventName: string): Promise<void> {
-	return new Promise((resolve) => target.addEventListener(eventName, () => resolve(), {once: true}));
+	return new Promise(resolve => target.addEventListener(eventName, () => resolve(), {once: true}));
 }
 
 export class DocumentLifecycle implements PageLifecycle {

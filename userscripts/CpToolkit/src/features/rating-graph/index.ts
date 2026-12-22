@@ -23,7 +23,7 @@ export const ratingGraph = defineFeature({
 			on: "ratingGraph.showRecent",
 		}),
 		recentRange: option.text("20", "ratingGraph.recentRange", {
-			validate: (value) => parseRecentRange(value) !== null,
+			validate: value => parseRecentRange(value) !== null,
 			invalidMessage: "ratingGraph.recentRangeInvalid",
 		}),
 	},
@@ -48,7 +48,7 @@ export const ratingGraph = defineFeature({
 			}
 			graph.draw({showPerformance: view.showPerformance, recent: view.recentOnly ? recentRange : null});
 		};
-		const periods = [false, true].map((recentOnly) => ({
+		const periods = [false, true].map(recentOnly => ({
 			recentOnly,
 			button: createGraphButton(translate(recentOnly ? "ratingGraph.showRecent" : "ratingGraph.showAll"), () => {
 				view.recentOnly = recentOnly;

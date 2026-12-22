@@ -73,7 +73,7 @@ export function analyze(site: Site, problem: ProblemText): Spec {
 			if (!readClause(clause, spec, names, problem.inline ?? false)) spec.unreflected.push(`unread: ${clause}`);
 		}
 		for (const name of problem.permutations ?? []) {
-			if (!spec.rules.some((rule) => rule.kind === "permutation" && rule.name === name)) {
+			if (!spec.rules.some(rule => rule.kind === "permutation" && rule.name === name)) {
 				spec.unreflected.push(`check the permutation of ${name} in the statement`);
 			}
 		}
@@ -82,11 +82,11 @@ export function analyze(site: Site, problem: ProblemText): Spec {
 		assumeTree(spec, statement);
 		reflectBipartite(spec, statement);
 		// 木として作るので、木と連結の説明は反映できている
-		if (spec.rules.some((rule) => rule.kind === "graph" && rule.tree)) prose = prose.replace(/木であ|連結|connected|tree/gi, "");
-		if (spec.rules.some((rule) => rule.kind === "distinctPairs" || rule.kind === "graph" && rule.simple)) prose = prose.replace(/単純|simple/gi, "");
+		if (spec.rules.some(rule => rule.kind === "graph" && rule.tree)) prose = prose.replace(/木であ|連結|connected|tree/gi, "");
+		if (spec.rules.some(rule => rule.kind === "distinctPairs" || rule.kind === "graph" && rule.simple)) prose = prose.replace(/単純|simple/gi, "");
 		if (problem.inline) {
 			// "c_i は 'A', 'B' のいずれか" のように、数式の外に条件を書くことがある
-			for (const sentence of prose.split(/\n|。/).map((line) => line.trim())) {
+			for (const sentence of prose.split(/\n|。/).map(line => line.trim())) {
 				if (/\$.*\$\s*(は|の(総和|和|合計)|ならば)|互いに行き来/.test(sentence) && readClause(sentence, spec, names, false)) prose = prose.replace(sentence, "");
 			}
 		}
@@ -94,7 +94,7 @@ export function analyze(site: Site, problem: ProblemText): Spec {
 		if (unchecked) spec.unreflected.push("check the statement: it may describe conditions that are not in the constraints");
 	}
 	if (spec.input.length === 0) {
-		const inferred = inferFormat(problem.samples.map((sample) => sample.input));
+		const inferred = inferFormat(problem.samples.map(sample => sample.input));
 		if (inferred) {
 			spec.input = inferred;
 			names = new Set(inputNames(inferred));
@@ -107,7 +107,7 @@ export function analyze(site: Site, problem: ProblemText): Spec {
 	fillCountMinimums(spec);
 	fillSumRanges(spec);
 	placeRelations(spec);
-	spec.rules = [...new Map(spec.rules.map((rule) => [JSON.stringify(rule), rule])).values()];
+	spec.rules = [...new Map(spec.rules.map(rule => [JSON.stringify(rule), rule])).values()];
 	const unsupported = unsupportedRules(spec);
 	spec.unreflected.push(...unsupported);
 	const missing = missingRanges(spec, names);
@@ -120,9 +120,9 @@ export function analyze(site: Site, problem: ProblemText): Spec {
 function fixGridSpacing(spec: Spec, samples: ProblemText["samples"]): void {
 	for (const item of flatItems(spec.input)) {
 		if (!("grid" in item) || !item.spaced) continue;
-		if (samples.every((sample) => !("error" in parseInput(spec, sample.input)))) return;
+		if (samples.every(sample => !("error" in parseInput(spec, sample.input)))) return;
 		item.spaced = false;
-		if (samples.some((sample) => "error" in parseInput(spec, sample.input))) item.spaced = true;
+		if (samples.some(sample => "error" in parseInput(spec, sample.input))) item.spaced = true;
 	}
 }
 

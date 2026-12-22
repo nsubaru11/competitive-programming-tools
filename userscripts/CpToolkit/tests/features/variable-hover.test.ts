@@ -17,7 +17,7 @@ beforeEach(() => {
 
 describe("variableHover", () => {
 	const symbol = (text: string) => `<span class="mord mathnormal">${text}</span>`;
-	const highlighted = () => [...document.querySelectorAll(".cp-variable")].map((element) => element.textContent);
+	const highlighted = () => [...document.querySelectorAll(".cp-variable")].map(element => element.textContent);
 	const fire = (index: number, type: string, shiftKey = false) => {
 		document.querySelectorAll(".mathnormal")[index]?.dispatchEvent(new MouseEvent(type, {bubbles: true, shiftKey}));
 	};
@@ -97,7 +97,7 @@ describe("variableHover", () => {
 		document.body.innerHTML = statement("N", "M") + statement("N", "K", "N");
 		const inStatement = (index: number) => {
 			return [...(document.querySelectorAll("#task-statement")[index]?.querySelectorAll(".cp-variable") ?? [])]
-				.map((element) => element.textContent);
+				.map(element => element.textContent);
 		};
 		const dispose = await run(variableHover);
 

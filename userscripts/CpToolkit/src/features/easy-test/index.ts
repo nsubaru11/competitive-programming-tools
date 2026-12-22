@@ -16,8 +16,8 @@ import {h, injectStyle} from "@ui/element";
 import gearCss from "@ui/icon/gear.css" with {type: "text"};
 import {showActionWarning} from "@ui/toast/toast";
 import css from "./easy-test.css" with {type: "text"};
-import resultRowCss from "./result-row.css" with {type: "text"};
 import {environmentOption, replaceEnvironments} from "./environment";
+import resultRowCss from "./result-row.css" with {type: "text"};
 import {SavedCodes} from "./saved-code";
 import {SiteButtons} from "./site-buttons";
 import {createResultRow, createResultView, createSettingsButton, createTestPanel, type ResultRow, type TestPanel, toneOf} from "./views";
@@ -31,7 +31,7 @@ const featureOptions = {
 	precompile: option.boolean(true, "easyTest.precompile"),
 	savedCodeLimit: option.number(10, "easyTest.savedCodeLimit", {min: 0, integer: true}),
 	allowableError: option.text("1e-6", "easyTest.allowableError", {
-		validate: (value) => parseAllowableError(value) !== null,
+		validate: value => parseAllowableError(value) !== null,
 		invalidMessage: "easyTest.invalidAllowableError",
 	}),
 	notification: featureToastPlaceOption,
@@ -97,7 +97,7 @@ class EasyTest {
 				testAll: () => void this.testAll(),
 				cancelTests: () => this.session.cancelTests(),
 				restore: () => this.restore(),
-				runSample: (sample) => void this.runSample(sample),
+				runSample: sample => void this.runSample(sample),
 			},
 		});
 		this.savedCodes = new SavedCodes(state, options.savedCodeLimit);
@@ -292,7 +292,7 @@ class EasyTest {
 				if (completed) view.show(completed);
 			}
 		});
-		void result.then((value) => {
+		void result.then(value => {
 			if (!value) return tab.close();
 			// 失敗した実行先は後ろに回るので、次のテストで選ぶ環境を選び直す
 			if (value.switched || value.status === "IE") this.selection.select(this.environmentView);
@@ -322,7 +322,7 @@ class EasyTest {
 	}
 
 	private runSample(sample: TestCase) {
-		const result = this.withPreparedRun((snapshot) => this.execute(sample, snapshot));
+		const result = this.withPreparedRun(snapshot => this.execute(sample, snapshot));
 		this.createResultTab(sample.title, result).show();
 	}
 
@@ -363,7 +363,7 @@ class EasyTest {
 		}
 		this.savedCodes.save(snapshot.task, snapshot.source);
 		const runGroupId = crypto.randomUUID();
-		const executions = samples.map((sample) => {
+		const executions = samples.map(sample => {
 			const result = this.execute(sample, snapshot, {runGroupId});
 			return {result, tab: this.createResultTab(sample.title, result)};
 		});
@@ -386,7 +386,7 @@ class EasyTest {
 	}
 
 	private testAll() {
-		return this.session.testAll((batch) => this.prepareSamples(batch));
+		return this.session.testAll(batch => this.prepareSamples(batch));
 	}
 
 	private async testAndSubmit(): Promise<void> {

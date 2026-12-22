@@ -28,8 +28,8 @@ export function toComment(text: string, {line, open, close}: CommentSyntax, styl
 	const lines = text.split("\n");
 	const canUseBlock = open !== undefined && close !== undefined && !text.includes(close);
 	if (canUseBlock && style === "block") return [open, ...lines, close].join("\n");
-	if (line !== undefined) return lines.map((item) => (item ? `${line} ${item}` : line)).join("\n");
-	return canUseBlock ? lines.map((item) => `${open} ${item} ${close}`).join("\n") : null;
+	if (line !== undefined) return lines.map(item => (item ? `${line} ${item}` : line)).join("\n");
+	return canUseBlock ? lines.map(item => `${open} ${item} ${close}`).join("\n") : null;
 }
 
 /** 貼り付けでコード全体が置き換わったか判定する。 */

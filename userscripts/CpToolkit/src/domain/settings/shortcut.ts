@@ -43,7 +43,7 @@ export function normalizeShortcut(text: string): string | null {
 	const parts = text.split("+");
 	const last = parts.pop() ?? "";
 	const key = last === " " ? "Space" : last.trim();
-	const modifiers = readModifiers(parts.map((part) => part.trim()));
+	const modifiers = readModifiers(parts.map(part => part.trim()));
 	if (!modifiers) return null;
 	const named = NAMED_KEYS[key.toLowerCase()];
 	const normalizedKey = named ?? (/^\S$/u.test(key) ? key.toUpperCase() : /^F([1-9]|1[0-2])$/i.test(key) ? key.toUpperCase() : null);
@@ -59,7 +59,7 @@ function readModifiers(parts: readonly string[]): string[] | null {
 		if (!modifier) return null;
 		modifiers.add(modifier);
 	}
-	return MODIFIERS.filter((name) => modifiers.has(name));
+	return MODIFIERS.filter(name => modifiers.has(name));
 }
 
 /**
@@ -67,7 +67,7 @@ function readModifiers(parts: readonly string[]): string[] | null {
  * 修飾キーが1つも無いか、読めなければ null。
  */
 export function normalizeModifiers(text: string): string | null {
-	const modifiers = readModifiers(text.split("+").map((part) => part.trim()));
+	const modifiers = readModifiers(text.split("+").map(part => part.trim()));
 	return modifiers && modifiers.length > 0 ? modifiers.join("+") : null;
 }
 
@@ -97,5 +97,5 @@ function isUnused(text: string): boolean {
 export function matchesShortcut(value: string, pressed: string, suffixes?: readonly string[]): boolean {
 	if (!suffixes) return value !== "" && normalizeShortcut(value) === pressed;
 	const modifiers = normalizeModifiers(value);
-	return modifiers !== null && (pressed === modifiers || suffixes.some((suffix) => pressed === `${modifiers}+${suffix}`));
+	return modifiers !== null && (pressed === modifiers || suffixes.some(suffix => pressed === `${modifiers}+${suffix}`));
 }

@@ -3,8 +3,8 @@ import {isOptionOnSite, normalizeOptions, type OptionCondition} from "@domain/se
 import type {Feature} from "@application/feature/definition";
 import type {FeatureRuntime, FeatureStatus} from "@application/feature/runtime";
 import type {FeatureSettingsStore} from "@application/settings/settings-service";
-import {createSwitch} from "@ui/form/controls";
 import {h} from "@ui/element";
+import {createSwitch} from "@ui/form/controls";
 import {createOptionField} from "./option-field";
 import type {ShortcutDialog} from "./shortcut-dialog";
 import {createShortcutList, type ShortcutEntry} from "./shortcut-list";
@@ -91,7 +91,7 @@ export function createFields(
 export function createFeatureRow(params: FeatureRowParams): FeatureRow {
 	const {feature, settings, runtime, translate, showStatus} = params;
 	const title = translate(feature.title);
-	const toggle = createSwitch(title, (enabled) => settings.setEnabled(feature.id, enabled));
+	const toggle = createSwitch(title, enabled => settings.setEnabled(feature.id, enabled));
 	const statusLabel = h("span", {className: "status", hidden: !showStatus});
 	const summary = h(
 		"div",

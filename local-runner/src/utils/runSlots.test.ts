@@ -8,19 +8,19 @@ function controllableWork() {
 	const finishers = new Map<string, () => void>();
 	const work = (name: string) => () => {
 		started.push(name);
-		return new Promise<string>((resolve) => finishers.set(name, () => resolve(name)));
+		return new Promise<string>(resolve => finishers.set(name, () => resolve(name)));
 	};
 	return {started, work, finish: (name: string) => finishers.get(name)?.()};
 }
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 const failure = (work: Promise<unknown>) => work.then(() => null, (error: unknown) => error);
 
 describe("RunSlots", () => {
 	test("枠の数だけ同時に動かし、空いた枠を待っている順に渡す", async () => {
 		const slots = new RunSlots(2);
 		const {started, work, finish} = controllableWork();
-		const runs = ["a", "b", "c", "d"].map((name) => slots.run(work(name)));
+		const runs = ["a", "b", "c", "d"].map(name => slots.run(work(name)));
 		await flush();
 		expect(started).toEqual(["a", "b"]);
 		finish("b");

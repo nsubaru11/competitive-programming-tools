@@ -1,14 +1,14 @@
 import {afterEach, describe, expect, test} from "bun:test";
+import type {LanguagePicker} from "@application/ports/judge-site";
 import {watchLanguagePicker} from "@adapters/judges/language-pickers";
 import {clearDomChanges} from "@adapters/page/dom-changes";
-import type {LanguagePicker} from "@application/ports/judge-site";
 import {createFakePage} from "../support/fakes";
 
 const globals = globalThis as {unsafeWindow?: unknown};
 
 function watch(judgeId: string) {
 	const found: LanguagePicker[] = [];
-	const stop = watchLanguagePicker(judgeId, createFakePage(), (picker) => found.push(picker));
+	const stop = watchLanguagePicker(judgeId, createFakePage(), picker => found.push(picker));
 	return {stop, latest: () => found.at(-1)};
 }
 

@@ -1,9 +1,9 @@
 import {describe, expect, test} from "bun:test";
 import {judges} from "@catalog/judges";
 import {defaultRunnerOrder, languageCatalog, libraries, runnerCatalog} from "@catalog/tables";
-import {commentSyntaxOf, resolveFamily} from "@domain/execution/language";
 import en from "@data/i18n/en.yaml";
 import ja from "@data/i18n/ja.yaml";
+import {commentSyntaxOf, resolveFamily} from "@domain/execution/language";
 import {features} from "@app/registry";
 
 // 形の検査は tsc が行う。ここでは型で表現できない内容を検査する。

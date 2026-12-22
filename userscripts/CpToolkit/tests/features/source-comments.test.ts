@@ -6,11 +6,11 @@ import type {CodeEditor} from "@application/ports/code-editor";
 import type {JudgeSite} from "@application/ports/judge-site";
 import {PastePipeline} from "@application/source/paste-pipeline";
 import {SnippetStore} from "@application/source/snippet-store";
-import {registerShortcut} from "@ui/shortcuts";
 import {sourceComments} from "@features/source-comments/index";
+import {registerShortcut} from "@ui/shortcuts";
 import {createFakePage, createFakeServices, FakeHttpClient, MemoryStore} from "../support/fakes";
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 const java: JudgeLanguage = {id: "1", label: "Java 24", family: "java"};
 const python: JudgeLanguage = {id: "2", label: "Python 3", family: "python3"};
 const ocaml: JudgeLanguage = {id: "3", label: "OCaml", family: "ocaml"};
@@ -128,7 +128,7 @@ async function open(options?: unknown, localRunner?: LocalRunnerClient) {
 }
 
 const panelRoot = (): ShadowRoot => {
-	const root = [...document.body.children].flatMap((element) => element.shadowRoot ?? []).findLast((candidate) => candidate.querySelector(".snippet-layout"));
+	const root = [...document.body.children].flatMap(element => element.shadowRoot ?? []).findLast(candidate => candidate.querySelector(".snippet-layout"));
 	if (!root) throw new Error("panel is not open");
 	return root;
 };
@@ -266,7 +266,7 @@ describe("sourceComments", () => {
 		addTemplate("first");
 		addTemplate("second");
 		const store = new SnippetStore(state);
-		store.update((data) => ({
+		store.update(data => ({
 			...data,
 			items: data.items.map((item, i) => i === 1 ? {...item, name: "updated"} : item),
 			selected: {...data.selected, template: {"atcoder:java": data.items[1]!.id}},
@@ -294,7 +294,7 @@ describe("sourceComments", () => {
 
 		await open();
 		const sites = ["atcoder", "codeforces", "yukicoder", "aoj", "libraryChecker"];
-		expect([...panelRoot().querySelectorAll<HTMLElement>("[data-site]")].map((tab) => tab.dataset.site)).toEqual(sites);
+		expect([...panelRoot().querySelectorAll<HTMLElement>("[data-site]")].map(tab => tab.dataset.site)).toEqual(sites);
 		expect([...find<HTMLSelectElement>(".snippet-site").options].map(({value}) => value)).toEqual(["all", ...sites]);
 	});
 
@@ -307,8 +307,8 @@ describe("sourceComments", () => {
 	] as const) {
 		test(`${id} の提出欄でヘッダーとフッターを設定できる`, async () => {
 			document.body.innerHTML = form;
-			const judge = judges.find((item) => item.id === id)!;
-			expect(sourceComments.routes.some((route) => route.startsWith(`${id}:`))).toBe(true);
+			const judge = judges.find(item => item.id === id)!;
+			expect(sourceComments.routes.some(route => route.startsWith(`${id}:`))).toBe(true);
 			const {client, http} = runnerWithHeader("// server");
 			const context = createContext(client);
 			const judgeSite = mock(context.services.judgeSite);
@@ -472,7 +472,7 @@ describe("sourceComments", () => {
 
 	test("コメントの選択肢は内容の言語に合わせ、まとめて囲めない言語では行ごとにする", async () => {
 		const context = await open();
-		const choices = () => [...slot(0).format.options].map((option) => option.textContent);
+		const choices = () => [...slot(0).format.options].map(option => option.textContent);
 		setText(0, "header");
 		type(slot(0).language, "cpp");
 		type(slot(0).format, "block");
@@ -787,7 +787,7 @@ describe("sourceComments", () => {
 		await context.pasteCode("code\n");
 		expect(context.code()).toBe("// last\ncode\n// task footer\n");
 		showTab("header");
-		expect([...panelRoot().querySelectorAll(".snippet-entry-name")].map((entry) => entry.textContent)).toEqual(["saved", "名称未設定"]);
+		expect([...panelRoot().querySelectorAll(".snippet-entry-name")].map(entry => entry.textContent)).toEqual(["saved", "名称未設定"]);
 	});
 
 	test("サイトの変数を置き換え、定義に無い変数は書いたまま残す", async () => {
@@ -984,7 +984,7 @@ describe("sourceComments", () => {
 
 		// 設定のダイアログが開いている間は待たせ、閉じてから表示する
 		for (const element of document.body.children) element.shadowRoot?.querySelector("dialog")?.close();
-		const toasts = [...document.body.children].map((element) => element.shadowRoot?.textContent ?? "").join("");
+		const toasts = [...document.body.children].map(element => element.shadowRoot?.textContent ?? "").join("");
 		expect(toasts).toContain("コメントを挿入していません");
 	});
 

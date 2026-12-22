@@ -70,7 +70,7 @@ export type ContestTaskLink = {
 export function neighborTask<T extends ContestTaskLink>(tasks: readonly T[], pathname: string, offset: number): T | null {
 	const current = taskKeyOf(pathname);
 	if (current === null) return null;
-	const index = tasks.findIndex((task) => taskKeyOf(task.url.replace(ORIGIN, "")) === current);
+	const index = tasks.findIndex(task => taskKeyOf(task.url.replace(ORIGIN, "")) === current);
 	if (index < 0) return null;
 	return tasks[index + offset] ?? null;
 }

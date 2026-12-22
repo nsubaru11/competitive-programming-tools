@@ -24,7 +24,7 @@ function pairOf(math: string): [string, string] | null {
 	const pairs = [...plain.matchAll(/\(([A-Za-z]),([A-Za-z])\)/g)];
 	if (pairs.length === 0 || plain.replace(/\([A-Za-z],[A-Za-z]\)|,/g, "") !== "") return null;
 	const [, left, right] = pairs[0]!;
-	return pairs.every((pair) => pair[1] === left && pair[2] === right) ? [left!, right!] : null;
+	return pairs.every(pair => pair[1] === left && pair[2] === right) ? [left!, right!] : null;
 }
 
 /** 「相異なる」と書かれた数式が、組、1つの並び、複数の並びや値のどれを指すかを見分ける。 */
@@ -34,12 +34,12 @@ function distinct(math: string, spec: Spec, names: ReadonlySet<string>): boolean
 		spec.rules.push({kind: "distinctPairs", left: pair[0], right: pair[1]});
 		return true;
 	}
-	const targets = [...new Set(baseName(math).split(",").map((name) => name.trim()).filter((name) => name && name !== "..."))];
+	const targets = [...new Set(baseName(math).split(",").map(name => name.trim()).filter(name => name && name !== "..."))];
 	if (targets.length < 2) {
 		for (const name of targets) spec.rules.push({kind: "distinct", name});
 		return targets.length === 1;
 	}
-	if (!targets.every((name) => names.has(name))) return false;
+	if (!targets.every(name => names.has(name))) return false;
 	// "L_1, ..., L_N, R_1, ..., R_N" は、全部の値が相異なる
 	if (math.includes("...")) {
 		spec.rules.push({kind: "distinct", name: targets[0]!, others: targets.slice(1)});
@@ -47,7 +47,7 @@ function distinct(math: string, spec: Spec, names: ReadonlySet<string>): boolean
 	}
 	// "A, B, C" や "A_i, B_i" は、2つずつ異なる。並びの名前だけなら、どちらとも取れるので読まない
 	const scalars = new Set(flatItems(spec.input).flatMap(scalarsOf));
-	if (!/_\{?i\}?/.test(math) && !targets.every((name) => scalars.has(name))) return false;
+	if (!/_\{?i\}?/.test(math) && !targets.every(name => scalars.has(name))) return false;
 	for (const [i, left] of targets.entries()) {
 		for (const right of targets.slice(i + 1)) spec.rules.push({kind: "relation", left, op: "!=", right});
 	}
@@ -67,9 +67,9 @@ export function readJapanese(clause: string, spec: Spec, names: ReadonlySet<stri
 		.replace(/\$([^$]*)\$/g, (_, math: string) => `⟨${maths.push(normalizeTex(math)) - 1}⟩`)
 		.replace(/[（(]実数[^）)]*[）)]/g, "")
 		// 添字の範囲の注記: (1 ≤ i ≤ N)、(1 ≤ i ≤ N, 1 ≤ j ≤ M)。かっこが数式の中にあることもある
-		.replace(/(?:[（(]\s*⟨\d+⟩(?:\s*[,、]\s*⟨\d+⟩)*\s*[）)]|⟨\d+⟩)\s*(?=[。.]?\s*$)/, (whole) => {
-			const inner = [...whole.matchAll(/⟨(\d+)⟩/g)].map((m) => maths[Number(m[1])]!);
-			const isNote = whole.startsWith("⟨") ? inner.every((math) => INDEX_NOTE.test(math)) : inner.every((math) => INDEX_RANGE.test(math));
+		.replace(/(?:[（(]\s*⟨\d+⟩(?:\s*[,、]\s*⟨\d+⟩)*\s*[）)]|⟨\d+⟩)\s*(?=[。.]?\s*$)/, whole => {
+			const inner = [...whole.matchAll(/⟨(\d+)⟩/g)].map(m => maths[Number(m[1])]!);
+			const isNote = whole.startsWith("⟨") ? inner.every(math => INDEX_NOTE.test(math)) : inner.every(math => INDEX_RANGE.test(math));
 			return isNote ? "" : whole;
 		})
 		.replace(/^\s*(各|すべての|全ての)(テストケース|クエリ)(について|において|で)は?、?/, "")
@@ -84,7 +84,7 @@ export function readJapanese(clause: string, spec: Spec, names: ReadonlySet<stri
 		.replace(/\s+/g, "");
 	const match = (pattern: string) => skeleton.match(new RegExp(`^${pattern.replace(/M/g, M)}(?:である|です)?$`));
 	const math = (index: string | undefined) => maths[Number(index)]!;
-	const list = (index: string | undefined) => baseName(math(index)).split(",").map((name) => name.replace(/^\(|\)$/g, "").trim()).filter((name) => name && name !== "...");
+	const list = (index: string | undefined) => baseName(math(index)).split(",").map(name => name.replace(/^\(|\)$/g, "").trim()).filter(name => name && name !== "...");
 	const chain = (index: string | undefined) => applyChain(math(index).replace(/\s*\(\s*1\s*<=\s*[ij][^)]*\)\s*$/, ""), spec, names);
 	const setCharset = (targets: string[], charset: string) => {
 		for (const name of targets) variableOf(spec, name).charset = charset;
@@ -96,7 +96,7 @@ export function readJapanese(clause: string, spec: Spec, names: ReadonlySet<stri
 		return setCharset(targets, charset);
 	};
 	const graph = (flags: Partial<GraphRule>): boolean => {
-		const rows = flatItems(spec.input).find((item) => "rows" in item && item.rows.length >= 2) as {rows: string[]} | undefined;
+		const rows = flatItems(spec.input).find(item => "rows" in item && item.rows.length >= 2) as {rows: string[]} | undefined;
 		if (!rows) return false;
 		let rule = spec.rules.find((candidate): candidate is GraphRule => candidate.kind === "graph");
 		if (!rule) spec.rules.push(rule = {kind: "graph", u: rows.rows[0]!, v: rows.rows[1]!});
@@ -117,7 +117,7 @@ export function readJapanese(clause: string, spec: Spec, names: ReadonlySet<stri
 	if (typed) {
 		const before = structuredClone(spec.variables);
 		if (!readJapanese(typed[1]!, spec, names)) return false;
-		return Object.entries(before).every(([name, variable]) => ["min", "max"].every((key) => {
+		return Object.entries(before).every(([name, variable]) => ["min", "max"].every(key => {
 			const old = variable[key as "min" | "max"];
 			return old === undefined || old === spec.variables[name]?.[key as "min" | "max"];
 		}));
@@ -139,7 +139,7 @@ export function readJapanese(clause: string, spec: Spec, names: ReadonlySet<stri
 
 	// "P = 1 または P = -1"
 	if ((found = match("M(?:または|か)M"))) {
-		const sides = [found[1], found[2]].map((index) => math(index).match(/^\s*([A-Za-z])\s*=\s*(-?\d+)\s*$/));
+		const sides = [found[1], found[2]].map(index => math(index).match(/^\s*([A-Za-z])\s*=\s*(-?\d+)\s*$/));
 		if (sides[0] && sides[1] && sides[0][1] === sides[1][1] && names.has(sides[0][1]!)) {
 			variableOf(spec, sides[0][1]!).choices = [sides[0][2]!, sides[1][2]!];
 			return true;
@@ -156,19 +156,19 @@ export function readJapanese(clause: string, spec: Spec, names: ReadonlySet<stri
 	}
 	if ((found = match("Mは、?M(?:または|か)M(?:のいずれか|のどちらか)?"))) {
 		const choices = [math(found[2]), math(found[3])].map(literal);
-		if (choices.every((choice) => /^-?\d+$/.test(choice))) {
+		if (choices.every(choice => /^-?\d+$/.test(choice))) {
 			for (const name of list(found[1])) variableOf(spec, name).choices = choices;
 			return true;
 		}
-		return choices.every((choice) => choice.length === 1) && setCharacter(list(found[1]), choices.join(""));
+		return choices.every(choice => choice.length === 1) && setCharacter(list(found[1]), choices.join(""));
 	}
 	if ((found = match("Mは、?(.+?)(?:の?(?:いずれか|どれか|どちらか))(?:の(?:数字|文字|整数))?"))) {
-		const choices = found[2]!.split(/、|,|または|か(?=⟨)/).map((part) => literal(part.replace(/⟨(\d+)⟩/g, (_, i: string) => math(i)))).flatMap((part) => part.split(","));
-		if (choices.every((choice) => /^-?\d+$/.test(choice))) {
+		const choices = found[2]!.split(/、|,|または|か(?=⟨)/).map(part => literal(part.replace(/⟨(\d+)⟩/g, (_, i: string) => math(i)))).flatMap(part => part.split(","));
+		if (choices.every(choice => /^-?\d+$/.test(choice))) {
 			for (const name of list(found[1])) variableOf(spec, name).choices = choices;
 			return true;
 		}
-		return choices.every((choice) => choice.length === 1) && setCharacter(list(found[1]), choices.join(""));
+		return choices.every(choice => choice.length === 1) && setCharacter(list(found[1]), choices.join(""));
 	}
 	// "# か ." のように記号を2つ並べる形
 	if ((found = match("Mは、?([^⟨⟩A-Za-z0-9])(?:か|または)([^⟨⟩A-Za-z0-9])"))) return setCharacter(list(found[1]), found[2]! + found[3]!);
@@ -176,8 +176,8 @@ export function readJapanese(clause: string, spec: Spec, names: ReadonlySet<stri
 	if ((found = match("((?:[A-Za-z]|M)(?:と(?:[A-Za-z]|M))*)(?:は|が)、?M(?:の中)?に(?:は)?(?:それぞれ)?ちょうど(?:M|1)(?:つ|個)(?:ずつ)?(?:存在する|含まれる)"))) {
 		// found[2] と found[3] は、values の中の数式
 		const count = found[5] === undefined ? "1" : math(found[5]);
-		const values = found[1]!.split("と").map((part) => literal(part.replace(/⟨(\d+)⟩/g, (_, i: string) => math(i))));
-		if (count !== "1" || values.some((value) => value.length !== 1)) return false;
+		const values = found[1]!.split("と").map(part => literal(part.replace(/⟨(\d+)⟩/g, (_, i: string) => math(i))));
+		if (count !== "1" || values.some(value => value.length !== 1)) return false;
 		for (const value of values) spec.rules.push({kind: "once", name: list(found[4])[0]!, value});
 		return true;
 	}
@@ -187,13 +187,13 @@ export function readJapanese(clause: string, spec: Spec, names: ReadonlySet<stri
 		const spelled = kinds.replace(/⟨(\d+)⟩/g, (_, i: string) => math(i));
 		let charset = CHARSETS.filter(([pattern]) => pattern.test(spelled)).map(([, characters]) => characters).join("");
 		if (!charset) {
-			const characters = kinds.split(/と|、|および|または|,|及び/).map((part) => literal(part.replace(/⟨(\d+)⟩/g, (_, i: string) => math(i))));
-			if (characters.some((character) => character.length !== 1)) return false;
+			const characters = kinds.split(/と|、|および|または|,|及び/).map(part => literal(part.replace(/⟨(\d+)⟩/g, (_, i: string) => math(i))));
+			if (characters.some(character => character.length !== 1)) return false;
 			charset = characters.join("");
 		}
 		const targets = list(found[1]);
 		setCharset(targets, charset);
-		const tail = [...(found[4] ?? "").matchAll(/⟨(\d+)⟩/g)].map((m) => math(m[1]));
+		const tail = [...(found[4] ?? "").matchAll(/⟨(\d+)⟩/g)].map(m => math(m[1]));
 		for (const name of targets) {
 			const variable = variableOf(spec, name);
 			if (found[2]) variable.length = math(found[2]);
@@ -250,7 +250,7 @@ export function readJapanese(clause: string, spec: Spec, names: ReadonlySet<stri
 			return true;
 		}
 		// i != j ならば A_i != A_j
-		const sides = conclusion.split("!=").map((part) => baseName(part.trim()));
+		const sides = conclusion.split("!=").map(part => baseName(part.trim()));
 		if (sides.length !== 2 || sides[0] !== sides[1]) return false;
 		spec.rules.push({kind: "distinct", name: sides[0]!});
 		return true;
@@ -272,8 +272,8 @@ export function readJapanese(clause: string, spec: Spec, names: ReadonlySet<stri
 
 	// 総和の上限。前置きはテストケースや入力の言い方がいろいろあるので、数式を含まないものだけ認める
 	if ((found = match("(?:(?:[^⟨⟩]|⟨\\d+⟩(?:つ|個)の)*?(?:テストケース|クエリ|入力|ファイル)[^⟨⟩]*?)?M(?:の長さ)?の(?:総和|和|合計)(?:は|が)、?(?:それぞれ)?M(?:以下|を超えない)"))) {
-		const parts = math(found[1]).split(/[+,]/).map((part) => baseName(part.replace(/\|/g, "")));
-		if (!parts.every((part) => names.has(part))) return false;
+		const parts = math(found[1]).split(/[+,]/).map(part => baseName(part.replace(/\|/g, "")));
+		if (!parts.every(part => names.has(part))) return false;
 		const max = math(found[2]);
 		if (math(found[1]).includes("+")) {
 			if (math(found[1]).includes(",")) return false;

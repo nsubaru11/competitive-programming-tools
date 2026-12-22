@@ -1,6 +1,6 @@
 import {describe, expect, spyOn, test} from "bun:test";
-import {parseAtCoderTaskPage} from "@adapters/page/contest-tasks";
 import {loadContestTasks} from "@application/contest/task-list";
+import {parseAtCoderTaskPage} from "@adapters/page/contest-tasks";
 import {taskDropdown} from "@features/task-dropdown/index";
 import {createFakeServices, FakeHttpClient, MemoryStore} from "../support/fakes";
 

@@ -31,8 +31,8 @@ describe("コンテストのページ", () => {
 });
 
 describe("問題の切り替え", () => {
-	const atcoder = ["a", "b", "c"].map((id) => ({url: `/contests/abc1/tasks/abc1_${id}`, label: id.toUpperCase()}));
-	const codeforces = ["A", "B", "C1", "C2"].map((id) => ({url: `/contest/2000/problem/${id}`, label: id}));
+	const atcoder = ["a", "b", "c"].map(id => ({url: `/contests/abc1/tasks/abc1_${id}`, label: id.toUpperCase()}));
+	const codeforces = ["A", "B", "C1", "C2"].map(id => ({url: `/contest/2000/problem/${id}`, label: id}));
 
 	test("前後の問題を選び、端では選ばない", () => {
 		expect(neighborTask(atcoder, "/contests/abc1/tasks/abc1_b", 1)?.label).toBe("C");

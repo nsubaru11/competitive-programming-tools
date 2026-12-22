@@ -1,6 +1,5 @@
-import {usesAcl} from "@domain/execution/cpp-libraries";
 import type {RunnerKind} from "@catalog/tables";
-import {aclSupport, type Builtin, type Endpoint, type RunnerTarget, targetKey} from "@domain/execution/runner-order";
+import {usesAcl} from "@domain/execution/cpp-libraries";
 import {labelDistance} from "@domain/execution/language";
 import {
 	type JudgeLanguage,
@@ -9,8 +8,9 @@ import {
 	type RunResult,
 	type TestCase
 } from "@domain/execution/result";
-import {cannotRetry, RunnerQueue, SampleBatch} from "./sample-batch";
+import {aclSupport, type Builtin, type Endpoint, type RunnerTarget, targetKey} from "@domain/execution/runner-order";
 import {RunnerFailures} from "./runner-failures";
+import {cannotRetry, RunnerQueue, SampleBatch} from "./sample-batch";
 
 /** 実行環境の表記の末尾にある `[AtCoder]` などの部分。言語の表記と比べるときは除く。 */
 const ENVIRONMENT_SUFFIX = /\s*\[[^\]]*\]$/;

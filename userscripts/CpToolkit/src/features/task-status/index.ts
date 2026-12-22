@@ -1,6 +1,6 @@
 import {contestIdOf} from "@domain/page/route";
-import {isJudging} from "@domain/submission/status";
 import {option} from "@domain/settings/option";
+import {isJudging} from "@domain/submission/status";
 import {defineFeature} from "@application/feature/definition";
 import type {HttpClient} from "@application/ports/services";
 import {injectStyle} from "@ui/element";
@@ -29,7 +29,7 @@ function taskIdOf(link: Element | null | undefined): string | undefined {
 /** 自分の提出一覧の1ページを読む。AC か得点があれば正解として扱う。 */
 function parseSubmissionPage(html: string): SubmissionPage {
 	const page = new DOMParser().parseFromString(html, "text/html");
-	const results = [...page.querySelectorAll(".table-responsive > table > tbody > tr")].flatMap((row) => {
+	const results = [...page.querySelectorAll(".table-responsive > table > tbody > tr")].flatMap(row => {
 		const id = taskIdOf(row.querySelector('a[href*="/tasks/"]'));
 		const status = row.querySelector(".label")?.textContent?.trim() ?? "";
 		if (!id || isJudging(status)) return [];
@@ -37,7 +37,7 @@ function parseSubmissionPage(html: string): SubmissionPage {
 	});
 	// ページ送りが前後のリンクだけのときは、次のページがある間だけ現在より大きい番号が見つかる
 	const pages = [...page.querySelectorAll(".pagination a, .pager a")]
-		.map((link) => Number(PAGE_PATTERN.exec(link.getAttribute("href") ?? "")?.[1] ?? 1));
+		.map(link => Number(PAGE_PATTERN.exec(link.getAttribute("href") ?? "")?.[1] ?? 1));
 	return {results, lastPage: Math.max(1, ...pages)};
 }
 
@@ -95,7 +95,7 @@ export const taskStatus = defineFeature({
 		let statuses: Promise<TaskStatuses> | null = null;
 		const paintResults = (links: string): void => {
 			statuses ??= loadStatuses(site, contestId).catch(() => new Map());
-			void statuses.then((loaded) => paint(loaded, links));
+			void statuses.then(loaded => paint(loaded, links));
 		};
 
 		if (isOnRoute("atcoder:tasks")) paintResults(TASK_TABLE_LINKS);

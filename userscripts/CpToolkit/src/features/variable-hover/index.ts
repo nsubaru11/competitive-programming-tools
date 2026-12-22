@@ -1,7 +1,7 @@
-import {collectMathTokens, type MathTargets} from "@ui/statement/math-tokens";
 import {option} from "@domain/settings/option";
 import {defineFeature} from "@application/feature/definition";
 import {injectStyle} from "@ui/element";
+import {collectMathTokens, type MathTargets} from "@ui/statement/math-tokens";
 import css from "./variable-hover.css" with {type: "text"};
 
 const HIGHLIGHT_CLASS = "cp-variable";
@@ -34,7 +34,7 @@ function watchStatement(statement: Element, targets: MathTargets, signal: AbortS
 			observer.observe(statement, {subtree: true, childList: true, characterData: true, attributeFilter: ["class"]});
 		}
 		const tokens = cached;
-		const token = tokens.find(({elements}) => elements.some((element) => element.contains(target)));
+		const token = tokens.find(({elements}) => elements.some(element => element.contains(target)));
 		return token ? {key: token.key, tokens} : null;
 	};
 
@@ -42,7 +42,7 @@ function watchStatement(statement: Element, targets: MathTargets, signal: AbortS
 		if (observer?.takeRecords().length) invalidate();
 		for (const element of highlighted) element.classList.remove(HIGHLIGHT_CLASS, PINNED_CLASS);
 		highlighted = key === null ? [] : tokens
-			.filter((token) => token.key === key)
+			.filter(token => token.key === key)
 			.flatMap(({elements}) => elements);
 		const names = pinned === null ? [HIGHLIGHT_CLASS] : [HIGHLIGHT_CLASS, PINNED_CLASS];
 		for (const element of highlighted) element.classList.add(...names);
@@ -50,21 +50,21 @@ function watchStatement(statement: Element, targets: MathTargets, signal: AbortS
 		observer?.takeRecords();
 	};
 
-	statement.addEventListener("mouseover", (event) => {
+	statement.addEventListener("mouseover", event => {
 		if (pinned !== null) return;
 		const match = tokenAt(event.target);
 		if (match) highlight(match.key, match.tokens);
 	}, {signal});
-	statement.addEventListener("mouseout", (event) => {
+	statement.addEventListener("mouseout", event => {
 		if (pinned !== null || !(event.target instanceof Element)) return;
 		const target = event.target;
-		if (highlighted.some((element) => element.contains(target))) highlight(null);
+		if (highlighted.some(element => element.contains(target))) highlight(null);
 	}, {signal});
-	statement.addEventListener("mousedown", (event) => {
+	statement.addEventListener("mousedown", event => {
 		// Shift＋クリックが、ブラウザの範囲選択と重ならないようにする。
 		if (isPinClick(event) && tokenAt(event.target)) event.preventDefault();
 	}, {signal});
-	statement.addEventListener("click", (event) => {
+	statement.addEventListener("click", event => {
 		if (!isPinClick(event)) return;
 		const match = tokenAt(event.target);
 		if (!match) return;
@@ -100,11 +100,11 @@ export const variableHover = defineFeature({
 		const style = injectStyle(css);
 		const controller = new AbortController();
 		const {signal} = controller;
-		const clearers = statements.map((statement) => watchStatement(statement, options, signal));
+		const clearers = statements.map(statement => watchStatement(statement, options, signal));
 		const clearAll = (): void => {
 			for (const clear of clearers) clear();
 		};
-		document.addEventListener("keydown", (event) => {
+		document.addEventListener("keydown", event => {
 			if (event.key === "Escape") clearAll();
 		}, {signal});
 

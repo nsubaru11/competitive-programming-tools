@@ -1,7 +1,7 @@
 import {describe, expect, mock, test} from "bun:test";
 import {paizaLanguage} from "@features/paiza-language/index";
-import {createFakePage, createFakeServices} from "../support/fakes";
 import {wait} from "../support/dom";
+import {createFakePage, createFakeServices} from "../support/fakes";
 
 describe("paizaLanguage", () => {
 	test("指定した言語を選び、隠し項目にも反映する", async () => {

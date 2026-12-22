@@ -3,9 +3,9 @@ import {createHash} from "node:crypto";
 import {existsSync, mkdirSync, readFileSync, renameSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
 import type {BrowserContext, Route} from "playwright";
+import {isOfflineUrl, offlineResponse} from "./offline.ts";
 import {BLOCK} from "./pages.ts";
 import {FIXTURES} from "./paths.ts";
-import {isOfflineUrl, offlineResponse} from "./offline.ts";
 
 const DIR = FIXTURES;
 const INDEX = join(DIR, "index.json");
@@ -103,12 +103,12 @@ export class FixtureStore {
 				return route.fulfill({status: 404, body: "not recorded", headers: {"access-control-allow-origin": "*"}});
 			}
 			const headers = {...hit.headers};
-			if (!Object.keys(headers).some((k) => k.toLowerCase() === "access-control-allow-origin")) headers["access-control-allow-origin"] = "*";
+			if (!Object.keys(headers).some(k => k.toLowerCase() === "access-control-allow-origin")) headers["access-control-allow-origin"] = "*";
 			if (hit.status >= 300 && hit.status < 400) return route.fulfill({status: hit.status, headers});
 			return route.fulfill({status: hit.status, headers, body: hit.body});
 		};
-		await context.route("https://gmxhr.invalid/**", (route) => handle(route, new URL(route.request().url()).searchParams.get("u")));
-		await context.route(/^(?!https:\/\/gmxhr\.invalid\/).*/, (route) => handle(route));
-		await context.routeWebSocket(/.*/, (socket) => socket.close());
+		await context.route("https://gmxhr.invalid/**", route => handle(route, new URL(route.request().url()).searchParams.get("u")));
+		await context.route(/^(?!https:\/\/gmxhr\.invalid\/).*/, route => handle(route));
+		await context.routeWebSocket(/.*/, socket => socket.close());
 	}
 }

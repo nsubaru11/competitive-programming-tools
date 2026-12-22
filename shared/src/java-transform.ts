@@ -65,7 +65,7 @@ function topLevelTypes(tokens: JavaToken[]): JavaType[] {
 }
 
 function isMainParameter(tokens: JavaToken[], start: number, end: number, stringShadowed: boolean): boolean {
-	const words = withoutAnnotations(tokens, start, end).filter((word) => word !== "final");
+	const words = withoutAnnotations(tokens, start, end).filter(word => word !== "final");
 	if (words.slice(0, 4).join("") === "java.lang.") words.splice(0, 4);
 	else if (stringShadowed) return false;
 	if (words.shift() !== "String") return false;
@@ -220,7 +220,7 @@ export function transformJavaForSubmission(originalCode: string, options: Transf
 		}
 		if (word === "String" && (TYPE_KEYWORDS.has(tokens[i - 1]?.text) || declaresStringParameter(tokens, i))) stringShadowed = true;
 	}
-	const candidates = topLevelTypes(tokens).filter((type) => declaresMain(tokens, type, stringShadowed));
+	const candidates = topLevelTypes(tokens).filter(type => declaresMain(tokens, type, stringShadowed));
 	const type = candidates.length === 1 ? candidates[0] : candidates.find(({nameIndex}) => tokens[nameIndex].text === "Main");
 	if (!type) return failure(candidates.length === 0 ? "mainNotFound" : "ambiguousMain");
 	const issue = renameMain ? addRenameEdits(tokens, type, packageName, edits) : null;

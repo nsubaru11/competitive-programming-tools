@@ -34,15 +34,15 @@ type State = {
 function sentences(paragraph: string): string[] {
 	return paragraph
 		.split(/(?<=[.!?])\s+(?=[A-Z⟨])|(?<=\.)(?=[A-Z][a-z])|;\s+(?=(?:the|each|then)\b)/)
-		.flatMap((part) => part.split(/,?\s+(?:and|then)\s+(?=the (?:second|third|fourth|next) line\b)/i))
-		.map((part) => part.trim())
+		.flatMap(part => part.split(/,?\s+(?:and|then)\s+(?=the (?:second|third|fourth|next) line\b)/i))
+		.map(part => part.trim())
 		.filter(Boolean);
 }
 
 /** かっこの中の不等式を読み、かっこを取り除く。 */
 function takeRanges(text: string, state: State): string {
 	return text.replace(/\(([^()]*)\)/g, (whole, inner: string) => {
-		const comparisons = [...inner.matchAll(new RegExp(M, "g"))].map((m) => m[1]!).filter((index) => /[<>=]/.test(state.maths[Number(index)]!));
+		const comparisons = [...inner.matchAll(new RegExp(M, "g"))].map(m => m[1]!).filter(index => /[<>=]/.test(state.maths[Number(index)]!));
 		// 範囲の式のほかに残ってよいのは、文字の種類の説明だけ(文全体から別に読む)
 		const rest = inner.replace(new RegExp(M, "g"), "")
 			.replace(/["'“‘`]\s*.\s*["'”’`](-?s)?|\b(and|it|consists?|consisting|only|of|the|lowercase|uppercase|english|latin|letters?|digits?|characters?)\b|[;,.\s]/gi, "");
@@ -50,8 +50,8 @@ function takeRanges(text: string, state: State): string {
 		for (const index of comparisons) {
 			const math = state.maths[Number(index)]!.replace(/\s*[,.]\s*$/, "");
 			// 範囲の中にしか名前が現れない文もあるので、数式の名前も知っている名前に加える
-			const inside = math.split(/<=|<|>=|>|!=/).slice(1, -1).flatMap((part) => part.split(",")).map((part) => baseName(part.replace(/\|/g, "").trim()));
-			const names = new Set([...state.names, ...inside.filter((name) => /^[A-Za-z]+$/.test(name))]);
+			const inside = math.split(/<=|<|>=|>|!=/).slice(1, -1).flatMap(part => part.split(",")).map(part => baseName(part.replace(/\|/g, "").trim()));
+			const names = new Set([...state.names, ...inside.filter(name => /^[A-Za-z]+$/.test(name))]);
 			if (!applyChain(math, state.spec, names)) state.spec.unreflected.push(`unread range: ${math}`);
 		}
 		return "";
@@ -61,17 +61,17 @@ function takeRanges(text: string, state: State): string {
 /** "integers n, m and k" の名前の並び。 */
 function namesIn(text: string, state: State): string[] {
 	const expanded = text.replace(new RegExp(M, "g"), (_, i: string) => ` ${state.maths[Number(i)]!} `).replace(/\$/g, "");
-	const names = expanded.split(/,|\band\b|\s+/).map((part) => part.trim()).filter((part) => /^[A-Za-z](_(\{[^}]*\}|\w+))?$/.test(part)).map(baseName);
+	const names = expanded.split(/,|\band\b|\s+/).map(part => part.trim()).filter(part => /^[A-Za-z](_(\{[^}]*\}|\w+))?$/.test(part)).map(baseName);
 	return [...new Set(names)];
 }
 
 /** 範囲の式から、名前の書かれていない変数を探す。"contains n integers (1 <= a_i <= 10^9)" */
 function namesInRanges(raw: string, state: State): string[] {
-	const names = [...raw.matchAll(new RegExp(M, "g"))].flatMap((m) => {
+	const names = [...raw.matchAll(new RegExp(M, "g"))].flatMap(m => {
 		const parts = state.maths[Number(m[1])]!.split(/<=|<|>=|>/);
-		return parts.length >= 3 ? parts.slice(1, -1).flatMap((part) => part.split(",")).map((part) => baseName(part.replace(/\|/g, "").trim())) : [];
+		return parts.length >= 3 ? parts.slice(1, -1).flatMap(part => part.split(",")).map(part => baseName(part.replace(/\|/g, "").trim())) : [];
 	});
-	return [...new Set(names.filter((name) => /^[A-Za-z]+$/.test(name)))];
+	return [...new Set(names.filter(name => /^[A-Za-z]+$/.test(name)))];
 }
 
 const COUNT_WORDS: Record<string, number> = {a: 1, an: 1, one: 1, single: 1, two: 2, three: 3, four: 4, five: 5};
@@ -81,11 +81,11 @@ function listedCharacters(text: string, state: State): {charset: string; rest: s
 	const one = /* language=JSRegexp */ `(?:⟨\\d+⟩|["'“‘\`][^"'”’\`\\s]["'”’\`](?:-?s)?)`;
 	const found = text.match(new RegExp(`,?\\s*(?:and )?(?:it )?(?:consists?|consisting) (?:only )?of (?:only )?(?:the )?(?:characters? |symbols? |letters? )?(${one}(?:(?:, ?| and | or |, and )${one})+)(?: only)?`, "i"));
 	if (!found) return {charset: "", rest: text};
-	const characters = [...found[1]!.matchAll(new RegExp(one, "g"))].map((m) => {
+	const characters = [...found[1]!.matchAll(new RegExp(one, "g"))].map(m => {
 		const index = m[0].match(/^⟨(\d+)⟩$/)?.[1];
 		return (index === undefined ? m[0].slice(1) : state.maths[Number(index)]!).replace(/\\mathtt|\\texttt|[{}"'“”‘’`]|-?s$/g, "").trim();
 	});
-	if (characters.some((character) => character.length !== 1)) return {charset: "", rest: text};
+	if (characters.some(character => character.length !== 1)) return {charset: "", rest: text};
 	return {charset: characters.join(""), rest: text.replace(found[0], "")};
 }
 
@@ -136,7 +136,7 @@ function readLayout(text: string, raw: string, state: State): boolean {
 
 	const worded = main.match(new RegExp(`^(?:a )?string ${M} (?:of|consisting of) ${M} (?:characters?|letters?) (.+)$`, "i"));
 	if (worded && repeat === undefined) {
-		const characters = [...worded[3]!.matchAll(/['"“‘`]\s*([^'"”’`\s])\s*['"”’`]/g)].map((m) => m[1]!);
+		const characters = [...worded[3]!.matchAll(/['"“‘`]\s*([^'"”’`\s])\s*['"”’`]/g)].map(m => m[1]!);
 		if (characters.length < 2 || worded[3]!.replace(/['"“‘`]\s*[^'"”’`\s]\s*['"”’`]|\band\b|\bor\b|[,.\s]/g, "")) return false;
 		const name = baseName(value(worded[1]!));
 		Object.assign(variableOf(spec, name), {charset: characters.join(""), length: value(worded[2]!)});
@@ -150,7 +150,7 @@ function readLayout(text: string, raw: string, state: State): boolean {
 	if (grid && repeat !== undefined) {
 		const name = grid[3] !== undefined ? baseName(value(grid[3])) : "s";
 		const width = value(grid[1] ?? grid[2]!);
-		const characters = [...text.matchAll(/['"“‘`]\s*([^'"”’`\s])\s*['"”’`]/g)].map((m) => m[1]);
+		const characters = [...text.matchAll(/['"“‘`]\s*([^'"”’`\s])\s*['"”’`]/g)].map(m => m[1]);
 		const charset = characters.length >= 2 ? [...new Set(characters)].join("") : flags.lower ? LOWER : flags.digits ? DIGITS : "";
 		if (!charset) return false;
 		variableOf(spec, name).charset = charset;
@@ -223,7 +223,7 @@ function readCondition(text: string, state: State): boolean {
 	const body = text.replace(/^(?:please )?note that /i, "").replace(/\bthe values? of /gi, "").replace(/^(?:it is )?(?:also )?(?:additionally )?guaranteed that /i, "").replace(/^additionally,? /i, "").replace(/\.$/, "");
 
 	if (/^(?:the )?(?:total )?sum of\b/i.test(body)) {
-		const names = [...body.matchAll(new RegExp(`(?:sum of|and(?: the sum of)?) ${M}`, "gi"))].map((m) => baseName(value(m[1]!).replace(/\|/g, "")));
+		const names = [...body.matchAll(new RegExp(`(?:sum of|and(?: the sum of)?) ${M}`, "gi"))].map(m => baseName(value(m[1]!).replace(/\|/g, "")));
 		const max = body.match(new RegExp(`(?:not exceed|doesn't exceed|does not exceed|don't exceed|do not exceed|at most|less than or equal to) ${M}`, "i"))?.[1];
 		if (!max || names.length === 0) return false;
 		for (const name of names) spec.rules.push({kind: "sum", name, max: value(max)});
@@ -232,7 +232,7 @@ function readCondition(text: string, state: State): boolean {
 
 	const graph = (flags: Partial<GraphRule>): boolean => {
 		const items = [...spec.input, ...(state.body ?? [])];
-		const rows = items.find((item) => "rows" in item && item.rows.length >= 2) as {rows: string[]} | undefined;
+		const rows = items.find(item => "rows" in item && item.rows.length >= 2) as {rows: string[]} | undefined;
 		if (!rows) return false;
 		let rule = spec.rules.find((candidate): candidate is GraphRule => candidate.kind === "graph");
 		if (!rule) spec.rules.push(rule = {kind: "graph", u: rows.rows[0]!, v: rows.rows[1]!});
@@ -273,7 +273,7 @@ export function readEnglish(paragraphs: readonly string[]): {spec: Spec; names: 
 			.replace(/\s+/g, " ")
 			.trim();
 		for (const sentence of sentences(marked)) {
-			if (IGNORABLE.some((pattern) => pattern.test(sentence))) {
+			if (IGNORABLE.some(pattern => pattern.test(sentence))) {
 				if (/test ?cases/i.test(sentence) && state.cases === "" && spec.input.length === 1 && "line" in spec.input[0]! && spec.input[0].line.length === 1) {
 					state.cases = spec.input[0].line[0]!;
 				}

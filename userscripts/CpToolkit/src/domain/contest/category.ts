@@ -21,9 +21,9 @@ export const isTaskRange: Guard<TaskRange> = isObjectOf<TaskRange>({begin: isNum
 
 /** 同じ種類のコンテストで範囲の設定を共有するための分類を返す。 */
 export function contestCategory(catalog: ContestCatalog, contestId: string, taskCount: number): string {
-	const regular = catalog.regularPrefixes.find((prefix) => contestId.startsWith(prefix));
+	const regular = catalog.regularPrefixes.find(prefix => contestId.startsWith(prefix));
 	if (regular) return `${regular}-${taskCount}`;
-	return catalog.permanentPrefixes.find((prefix) => contestId.startsWith(prefix)) ?? "other";
+	return catalog.permanentPrefixes.find(prefix => contestId.startsWith(prefix)) ?? "other";
 }
 
 export function defaultRange(taskCount: number, maxTabs: number): TaskRange {

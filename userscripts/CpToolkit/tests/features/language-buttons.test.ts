@@ -1,8 +1,8 @@
 import {beforeEach, describe, expect, test} from "bun:test";
+import aoj from "@data/judges/aoj.yaml";
+import yukicoder from "@data/judges/yukicoder.yaml";
 import type {JudgeLanguage} from "@domain/execution/result";
 import type {JudgeSite, LanguagePicker} from "@application/ports/judge-site";
-import yukicoder from "@data/judges/yukicoder.yaml";
-import aoj from "@data/judges/aoj.yaml";
 import {languageButtons} from "@features/language-buttons/index";
 import {createFakeServices, MemoryStore} from "../support/fakes";
 
@@ -21,7 +21,7 @@ function createSite(initial: readonly JudgeLanguage[] = [java, python]) {
 		languages: () => languages,
 		language: () => current,
 		selectLanguage(id) {
-			current = languages.find((language) => language.id === id) ?? null;
+			current = languages.find(language => language.id === id) ?? null;
 			onLanguageChange();
 		},
 		onLanguageChange(listener) {
@@ -50,7 +50,7 @@ async function start(site: JudgeSite, state = new MemoryStore()) {
 const languageButton = (label: string) => [...document.querySelectorAll("#select-lang button")].find(({textContent}) => textContent === label) as HTMLButtonElement | undefined;
 const configButton = () => document.querySelector("#select-lang .cp-gear")?.parentElement as HTMLButtonElement;
 const checkboxes = () => [...document.body.children]
-	.flatMap((element) => [...element.shadowRoot?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]') ?? []]);
+	.flatMap(element => [...element.shadowRoot?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]') ?? []]);
 
 beforeEach(() => {
 	document.body.innerHTML = '<div id="select-lang"></div>';
@@ -120,7 +120,7 @@ describe("languageButtons", () => {
 		await languageButtons.run(undefined, createFakeServices({
 			judge: yukicoder,
 			state,
-			watchLanguagePicker: (listener) => {
+			watchLanguagePicker: listener => {
 				report = () => listener(picker);
 				report();
 				return () => undefined;

@@ -8,7 +8,7 @@ import {formatSpec, parseSpec, type Spec} from "./spec";
 import {targetOf} from "./target";
 
 const japanese = (format: string[], clauses: string[], samples: string[] = []): ProblemText =>
-	({format, clauses, samples: samples.map((input) => ({input}))});
+	({format, clauses, samples: samples.map(input => ({input}))});
 
 const lines = (text: string) => text.replace(/\n$/, "").split("\n");
 const numbers = (line: string) => line.split(" ").map(Number);
@@ -119,7 +119,7 @@ describe("analyze", () => {
 			"## @{keyword.statement}", "$N$ 頂点の木が与えられる。", "## @{keyword.constraints}", "- $2 \\leq N \\leq 20$", "- $0 \\leq a_i \\leq 5$", "- $a_0 = 0$", "- $0 \\leq u_i, v_i < N$",
 			"## @{keyword.input}", "~~~", "$N$", "$a_0$ $a_1$ $\\cdots$ $a_{N-1}$", "$u_0$ $v_0$", "$\\vdots$", "$u_{N-2}$ $v_{N-2}$", "~~~",
 		].join("\n"), ""));
-		expect(spec.rules.map((rule) => rule.kind)).toContain("graph");
+		expect(spec.rules.map(rule => rule.kind)).toContain("graph");
 		for (const input of inputs(spec)) expect(lines(input)[1]!.startsWith("0")).toBe(true);
 		expect(parseSpec(formatSpec(spec))).toEqual({url: undefined, ...spec});
 	});
@@ -237,13 +237,13 @@ test("the same seed gives the same input, and the file round-trips", () => {
 test("shrinks a failing input within the constraints", async () => {
 	const spec = analyze("atcoder", japanese(["$N$\n$A_1$ $\\ldots$ $A_N$\n"], ["$1 \\le N \\le 100$", "$1 \\le A_i \\le 100$"]));
 	// 値 5 以上があると失敗する解答
-	const fails = async (input: string) => numbers(lines(input)[1]!).some((value) => value >= 5);
+	const fails = async (input: string) => numbers(lines(input)[1]!).some(value => value >= 5);
 	expect(await shrinkInput(spec, "4\n3 9 1 7\n", fails)).toBe("1\n5\n");
 });
 
 test("makes the two halves of a line separately", () => {
 	const spec = analyze("atcoder", japanese(["$X_1$ $Y_1$ $X_2$ $Y_2$\n"], ["$0 \\le X_1, Y_1, X_2, Y_2 \\le 1000$"]));
-	expect(inputs(spec).some((input) => {
+	expect(inputs(spec).some(input => {
 		const [a, b, c, d] = numbers(lines(input)[0]!);
 		return a !== c || b !== d;
 	})).toBe(true);
@@ -289,7 +289,7 @@ test("reads a matrix written as a TeX environment", () => {
 test("reads AOJ samples written under numbered headings or in a table", () => {
 	const headed = aojPage("<h3>Input</h3><pre>\n$N$\n</pre><h3>Examples</h3><h3>Input 1</h3><pre>\n4\n</pre><h3>Output 1</h3><pre>\n10\n</pre>");
 	const table = aojPage("<h3>Input</h3><pre>\n$N$\n</pre><h3>Examples</h3><table class=\"ioexample\"><tr><th>Input</th><th>Output</th></tr><tr><td><pre>4\n</pre></td><td><pre>10\n</pre></td></tr></table>");
-	for (const problem of [headed, table]) expect(problem.samples.map((sample) => sample.input.trim())).toEqual(["4"]);
+	for (const problem of [headed, table]) expect(problem.samples.map(sample => sample.input.trim())).toEqual(["4"]);
 });
 
 test("does not trust a format that no sample confirmed", () => {

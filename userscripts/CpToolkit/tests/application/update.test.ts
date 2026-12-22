@@ -1,6 +1,6 @@
 import {describe, expect, test} from "bun:test";
-import type {HttpResponse} from "@application/ports/services";
 import {changelogAnchor, httpsHostOf, isNewerVersion, readMetadataValue} from "@domain/update/version";
+import type {HttpResponse} from "@application/ports/services";
 import {createFakeUpdates, FakeHttpClient, MemoryStore} from "../support/fakes";
 
 const HOUR_MS = 60 * 60 * 1000;

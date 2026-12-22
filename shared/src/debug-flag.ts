@@ -131,13 +131,13 @@ const C_SCANNERS: readonly Scanner[] = [numberLiteral, lineComment("//", true), 
 const DEBUG_FLAG_SYNTAXES: Readonly<Record<string, DebugFlagSyntax>> = {
 	python3: {
 		scanners: [lineComment("#"), pythonString],
-		declaration: (flag) => new RegExp(String.raw`^(${flag}[ \t]*(?::[ \t]*bool[ \t]*)?=[ \t]*)(True|False)[ \t]*;?[ \t]*$`),
+		declaration: flag => new RegExp(String.raw`^(${flag}[ \t]*(?::[ \t]*bool[ \t]*)?=[ \t]*)(True|False)[ \t]*;?[ \t]*$`),
 		literals: ["False", "True"],
 		scope: "indent",
 	},
 	c: {scanners: C_SCANNERS, declaration: C_FAMILY_DECLARATION, literals: ["false", "true"], scope: "braces", preprocessor: true},
 	cpp: {
-		scanners: [rawQuoted(/R"([^\s\\()]{0,16})\(/, (match) => `)${match[1]}"`), ...C_SCANNERS],
+		scanners: [rawQuoted(/R"([^\s\\()]{0,16})\(/, match => `)${match[1]}"`), ...C_SCANNERS],
 		declaration: C_FAMILY_DECLARATION,
 		literals: ["false", "true"],
 		scope: "braces",
@@ -145,13 +145,13 @@ const DEBUG_FLAG_SYNTAXES: Readonly<Record<string, DebugFlagSyntax>> = {
 	},
 	go: {
 		scanners: [lineComment("//"), blockComment("/*", "*/"), quoted('"'), quoted("'"), quoted("`", {escapes: false, multiline: true})],
-		declaration: (flag) => new RegExp(String.raw`^([ \t]*(?:const|var)[ \t]+${flag}(?:[ \t]+bool)?[ \t]*=[ \t]*)(true|false)[ \t]*;?[ \t]*(?:$|//)`),
+		declaration: flag => new RegExp(String.raw`^([ \t]*(?:const|var)[ \t]+${flag}(?:[ \t]+bool)?[ \t]*=[ \t]*)(true|false)[ \t]*;?[ \t]*(?:$|//)`),
 		literals: ["false", "true"],
 		scope: "braces",
 	},
 	rust: {
-		scanners: [lineComment("//"), nestedBlockComment("/*", "*/"), rawQuoted(/b?r(#*)"/, (match) => `"${match[1]}`), quoted('"', {multiline: true}), rustChar],
-		declaration: (flag) => new RegExp(String.raw`^([ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?(?:const|static)[ \t]+${flag}[ \t]*:[ \t]*bool[ \t]*=[ \t]*)(true|false)[ \t]*;`),
+		scanners: [lineComment("//"), nestedBlockComment("/*", "*/"), rawQuoted(/b?r(#*)"/, match => `"${match[1]}`), quoted('"', {multiline: true}), rustChar],
+		declaration: flag => new RegExp(String.raw`^([ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?(?:const|static)[ \t]+${flag}[ \t]*:[ \t]*bool[ \t]*=[ \t]*)(true|false)[ \t]*;`),
 		literals: ["false", "true"],
 		scope: "braces",
 	},

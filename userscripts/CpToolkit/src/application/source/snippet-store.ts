@@ -1,4 +1,3 @@
-import {type Guard, isArrayOf, isObjectOf, isRecordOf, isString} from "@domain/validation/guards";
 import {
 	type AffixKind,
 	EMPTY_SNIPPETS,
@@ -9,6 +8,7 @@ import {
 	type SnippetBody,
 	type Snippets,
 } from "@domain/source/snippets";
+import {type Guard, isArrayOf, isObjectOf, isRecordOf, isString} from "@domain/validation/guards";
 import {type KeyValueStore, readStored} from "@application/ports/key-value-store";
 
 const STORAGE_KEY = "source-comments:snippets";

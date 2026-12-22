@@ -1,11 +1,11 @@
 import {describe, expect, test} from "bun:test";
-import {createFakeServices} from "../support/fakes";
 import {wideLayout} from "@features/wide-layout/index";
+import {createFakeServices} from "../support/fakes";
 
 const services = createFakeServices();
 
 function injectedStyles(): string[] {
-	return [...document.querySelectorAll("style")].map((style) => style.textContent ?? "");
+	return [...document.querySelectorAll("style")].map(style => style.textContent ?? "");
 }
 
 describe("wideLayout", () => {

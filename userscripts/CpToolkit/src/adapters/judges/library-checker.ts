@@ -13,12 +13,12 @@ function submitButton(): HTMLButtonElement | null {
 
 /** 入出力例の「#1」などの見出し。 */
 function sampleHeadings(): Element[] {
-	return [...document.querySelectorAll("h3")].filter((heading) => /^#\d+$/.test(headingText(heading)));
+	return [...document.querySelectorAll("h3")].filter(heading => /^#\d+$/.test(headingText(heading)));
 }
 
 /** 画面にある入出力例。見出しは例ごとに1つで、入力と出力の pre が続く。 */
 export function libraryCheckerSampleBlocks(): SampleBlockRef[] {
-	return sampleHeadings().flatMap((heading) => {
+	return sampleHeadings().flatMap(heading => {
 		const input = nextPre(heading);
 		if (!input) return [];
 		const output = nextPre(input);
@@ -42,7 +42,7 @@ export class LibraryCheckerSite extends SinglePageSite {
 
 	private get editor(): MonacoEditor | null {
 		const editors = pageGlobals().monaco?.editor.getEditors() ?? [];
-		return editors.find((editor) => editor.getModel() && !editor.getRawOptions?.().readOnly && editor.getDomNode?.()?.closest("form")) ?? null;
+		return editors.find(editor => editor.getModel() && !editor.getRawOptions?.().readOnly && editor.getDomNode?.()?.closest("form")) ?? null;
 	}
 
 	sourceCode(): string {

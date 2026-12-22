@@ -4,7 +4,7 @@ import type {HttpRequest, Notification} from "@application/ports/services";
 import {resultNotifier} from "@features/result-notifier/index";
 import {createFakeServices, FakeHttpClient, FakeTicker, MemoryStore} from "../support/fakes";
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
 const run = (feature: Feature, overrides: Partial<FeatureServices> = {}, options?: unknown) => {
 	return feature.run(options, createFakeServices(overrides));
@@ -12,7 +12,7 @@ const run = (feature: Feature, overrides: Partial<FeatureServices> = {}, options
 
 function recordNotifications(): {notifier: FeatureServices["notifier"]; sent: Notification[]} {
 	const sent: Notification[] = [];
-	return {notifier: {notify: (notification) => sent.push(notification)}, sent};
+	return {notifier: {notify: notification => sent.push(notification)}, sent};
 }
 
 function setFocus(focused: boolean): void {
@@ -37,7 +37,7 @@ describe("resultNotifier", () => {
 		history.replaceState(null, "", "/contests/abc1/submissions/me");
 		document.body.innerHTML = submissionTable("WJ");
 		const {notifier, sent} = recordNotifications();
-		const site = new FakeHttpClient((request) => ({status: 200, text: respond(request)}));
+		const site = new FakeHttpClient(request => ({status: 200, text: respond(request)}));
 		const ticker = new FakeTicker();
 		const state = new MemoryStore();
 		const services = {

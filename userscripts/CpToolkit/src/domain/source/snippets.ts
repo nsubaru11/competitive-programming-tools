@@ -44,7 +44,7 @@ export type LegacySlot = {
 	readonly tasks: Readonly<Record<string, SnippetBody>>;
 };
 
-const isKind: Guard<SnippetKind> = (value): value is SnippetKind => SNIPPET_KINDS.some((kind) => kind === value);
+const isKind: Guard<SnippetKind> = (value): value is SnippetKind => SNIPPET_KINDS.some(kind => kind === value);
 
 export const isSnippetBody: Guard<SnippetBody> = isObjectOf<SnippetBody>({
 	text: isString,
@@ -99,7 +99,7 @@ export function selectedSnippetId({selected}: Snippets, kind: SnippetKind, langu
 export function selectedSnippet(snippets: Snippets, kind: SnippetKind, language: string | null, site: string | null = null): Snippet | null {
 	const id = selectedSnippetId(snippets, kind, language, site);
 	if (id === undefined) return null;
-	return snippets.items.find((item) => item.id === id && item.kind === kind) ?? null;
+	return snippets.items.find(item => item.id === id && item.kind === kind) ?? null;
 }
 
 /** 問題に付けるヘッダーかフッター。この問題だけの内容があれば、それを使う。 */
@@ -117,14 +117,14 @@ export function isAutoInsert({autoInsert}: Snippets, site: string): boolean {
 
 export function setAutoInsert(snippets: Snippets, site: string, enabled: boolean): Snippets {
 	const {autoInsert = [], ...rest} = snippets;
-	const others = autoInsert.filter((id) => id !== site);
+	const others = autoInsert.filter(id => id !== site);
 	const next = enabled ? [...others, site] : others;
 	return next.length > 0 ? {...rest, autoInsert: next} : rest;
 }
 
 /** 使う内容を切り替える。同じ種類、サイト、言語では1つだけを使う。 */
 export function useSnippet(snippets: Snippets, id: string, used: boolean): Snippets {
-	const item = snippets.items.find((candidate) => candidate.id === id);
+	const item = snippets.items.find(candidate => candidate.id === id);
 	if (!item || used === isUsed(snippets, item)) return snippets;
 	const {[slotKey(item)]: _previous, ...others} = snippets.selected[item.kind];
 	const next = used ? {...others, [slotKey(item)]: id} : others;
@@ -142,7 +142,7 @@ export function addSnippet(snippets: Snippets, item: Snippet, selectIfVacant = t
 type SnippetPatch = Partial<Omit<SnippetDraft, "kind" | "site">> & {readonly site?: string | undefined};
 
 export function updateSnippet(snippets: Snippets, id: string, patch: SnippetPatch): Snippets {
-	const current = snippets.items.find((item) => item.id === id);
+	const current = snippets.items.find(item => item.id === id);
 	if (!current) return snippets;
 	const {site, ...fields} = {...current, ...patch};
 	const target: Snippet = site ? {...fields, site} : fields;
@@ -150,7 +150,7 @@ export function updateSnippet(snippets: Snippets, id: string, patch: SnippetPatc
 	const wasUsed = isUsed(snippets, current);
 	// 言語やサイトを変えるときは、前の指定を外してから付け直す
 	const base = moved ? useSnippet(snippets, id, false) : snippets;
-	const updated = {...base, items: base.items.map((item) => (item.id === id ? target : item))};
+	const updated = {...base, items: base.items.map(item => (item.id === id ? target : item))};
 	if (!moved) return updated;
 	const vacant = updated.selected[current.kind][slotKey(target)] === undefined;
 	return wasUsed && vacant ? useSnippet(updated, id, true) : updated;
@@ -158,7 +158,7 @@ export function updateSnippet(snippets: Snippets, id: string, patch: SnippetPatc
 
 export function removeSnippet(snippets: Snippets, id: string): Snippets {
 	const without = useSnippet(snippets, id, false);
-	return {...without, items: without.items.filter((item) => item.id !== id)};
+	return {...without, items: without.items.filter(item => item.id !== id)};
 }
 
 /** この問題だけの内容を保存する。null なら消して、共通の内容に戻す。 */

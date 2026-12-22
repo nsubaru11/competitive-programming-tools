@@ -1,17 +1,17 @@
 import {existsSync, readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
-import {filename, isEquivalent, missingTrials} from "./plan.ts";
-import {matchesUrl} from "./userscript.ts";
-import {PAGE_NAMES, PAGES} from "./pages.ts";
 import {unconfirmedFeatures, unconfirmedNotes, validActionRow, validOfflineRow} from "./offline.ts";
+import {PAGE_NAMES, PAGES} from "./pages.ts";
+import {filename, isEquivalent, missingTrials} from "./plan.ts";
 import type {Condition, Conditions, Difference, Group, Identity, Metrics, ProcBucket, Step, SummaryRow, TrialRow} from "./types.ts";
+import {matchesUrl} from "./userscript.ts";
 
-const read = (path: string): TrialRow[] => existsSync(path) ? readFileSync(path, "utf8").split("\n").filter((line) => line.trim()).map((line) => JSON.parse(line)) : [];
+const read = (path: string): TrialRow[] => existsSync(path) ? readFileSync(path, "utf8").split("\n").filter(line => line.trim()).map(line => JSON.parse(line)) : [];
 
 export function missingTraceTrials(path: string, identity: Pick<Identity, "steps" | "profile">): string[] {
 	const pages = [...new Set(identity.steps.flatMap((step: Step) => step.pages))];
 	const conds = [...new Set(identity.steps.flatMap((step: Step) => step.conds))];
-	return missingTrials({pages, conds, n: 1}, read(path), (row) => {
+	return missingTrials({pages, conds, n: 1}, read(path), row => {
 		const trace = row.page_?.trace;
 		if (!trace) return false;
 		if (identity.profile !== "equivalent-full") return true;
@@ -19,9 +19,9 @@ export function missingTraceTrials(path: string, identity: Pick<Identity, "steps
 			|| !Array.isArray(trace.forced) || !Array.isArray(row.page_?.us?.started) || !Array.isArray(row.scripts)) return false;
 		const started = row.page_?.us?.started as string[];
 		const marker = row.page_?.marker;
-		if (!row.scripts.every((id) => started.includes(id))) return false;
+		if (!row.scripts.every(id => started.includes(id))) return false;
 		if (row.cond === "A") return started.length === 0 && trace.ops.length === 0;
-		if (row.cond === "C_all" || row.cond === "C_before") return Boolean(marker) && trace.callers.some((caller) => caller.startsWith("CpToolkit/"));
+		if (row.cond === "C_all" || row.cond === "C_before") return Boolean(marker) && trace.callers.some(caller => caller.startsWith("CpToolkit/"));
 		return true;
 	});
 }
@@ -37,8 +37,8 @@ export function hasCompleteTrace(path: string, identity: Pick<Identity, "steps" 
 
 export function isValidTrial(row: TrialRow, step: Pick<Step, "mode" | "throttle" | "idleMs">, condition: Condition | undefined): boolean {
 	if (row.mode !== "tm-" + step.mode || row.throttle !== step.throttle || !condition || !Object.hasOwn(PAGES, row.page)) return false;
-	const expected = condition.scripts.filter((script) => matchesUrl(script, PAGES[row.page]));
-	if (!expected.every((script) => row.ran?.includes(script.id)
+	const expected = condition.scripts.filter(script => matchesUrl(script, PAGES[row.page]));
+	if (!expected.every(script => row.ran?.includes(script.id)
 		&& (script.id !== "CpToolkit" || row.page_?.marker === script.version))) return false;
 	if (!validOfflineRow(row, step.mode, condition) || !validActionRow(row, step.mode)) return false;
 	if (step.mode === "cpu") return !!row.byBucket;
@@ -48,10 +48,10 @@ export function isValidTrial(row: TrialRow, step: Pick<Step, "mode" | "throttle"
 }
 
 export function readValidatedRun(root: string, identity: Pick<Identity, "steps" | "trace" | "profile">, conditions: Conditions): Group[] {
-	const groups = identity.steps.map((step) => {
+	const groups = identity.steps.map(step => {
 		const file = filename(step);
 		const rows = read(join(root, file));
-		const missing = missingTrials(step, rows, (row) => isValidTrial(row, step, conditions[row.cond]));
+		const missing = missingTrials(step, rows, row => isValidTrial(row, step, conditions[row.cond]));
 		if (missing.length) throw new Error(file + " に未完了の試行が " + missing.length + " 件あります: " + missing.slice(0, 5).join(", "));
 		return {step, rows};
 	});
@@ -97,7 +97,7 @@ const metricLabels: Record<string, string> = {
 function processMetric(buckets: Record<string, ProcBucket> | null | undefined, field: "cpu_ms" | "uss_kb", extensionOnly = false): number | null {
 	if (!buckets || !Object.keys(buckets).length) return null;
 	const parts: Array<ProcBucket | undefined> = extensionOnly ? [buckets.extension] : Object.values(buckets);
-	const values = parts.map((part) => part?.[field]);
+	const values = parts.map(part => part?.[field]);
 	return values.every(Number.isFinite) ? (values as number[]).reduce((sum, value) => sum + value, 0) : null;
 }
 
@@ -143,12 +143,12 @@ function totals(group: Group, mode: string, valueOf: ValueOf): Difference[] | nu
 	// 前の版の条件がない回の再集計では、その差を省く
 	const pairs = ([["B_independent", "A"], ["C_all", "A"], ["C_all", "B_independent"], ["C_all", "C_before"],
 		["C_default", "C_before"]] as Array<[string, string]>)
-		.filter((pair) => pair.every((cond) => step.conds.includes(cond)));
-	const values = step.pages.map((page) => step.conds.map((cond) => rows
-		.filter((row) => row.page === page && row.cond === cond)
+		.filter(pair => pair.every(cond => step.conds.includes(cond)));
+	const values = step.pages.map(page => step.conds.map(cond => rows
+		.filter(row => row.page === page && row.cond === cond)
 		.sort((a, b) => a.iteration - b.iteration)
-		.map((row) => valueOf(row, mode) as number)));
-	if (values.some((page) => page.some((sample) => sample.length !== step.n || !sample.every(Number.isFinite)))) return null;
+		.map(row => valueOf(row, mode) as number)));
+	if (values.some(page => page.some(sample => sample.length !== step.n || !sample.every(Number.isFinite)))) return null;
 	const indices = Array.from({length: step.n}, (_, index) => index);
 	let seed = 12345;
 	const randomIndex = () => {
@@ -160,7 +160,7 @@ function totals(group: Group, mode: string, valueOf: ValueOf): Difference[] | nu
 		for (const page of values) {
 			const sample = sampleIndices();
 			page.forEach((condition, index) => {
-				sums[index] += median(sample.map((i) => condition[i]).sort((a, b) => a - b));
+				sums[index] += median(sample.map(i => condition[i]).sort((a, b) => a - b));
 			});
 		}
 		return pairs.map(([compared, reference]) => sums[step.conds.indexOf(compared)] - sums[step.conds.indexOf(reference)]);
@@ -168,7 +168,7 @@ function totals(group: Group, mode: string, valueOf: ValueOf): Difference[] | nu
 	const point = differences(() => indices);
 	const samples = Array.from({length: 2000}, () => differences(() => indices.map(randomIndex)));
 	return point.map((value, index) => {
-		const distribution = samples.map((sample) => sample[index]).sort((a, b) => a - b);
+		const distribution = samples.map(sample => sample[index]).sort((a, b) => a - b);
 		const [compared, reference] = pairs[index];
 		return {compared, reference, value, low: distribution[50], high: distribution[1949]};
 	});
@@ -189,21 +189,21 @@ export function writeSummary(root: string, identity: Identity, conditions: Condi
 	};
 	// 備えるはずの機能が動かなかった試行は、軽く見えるので比較に使わない
 	const valueOf: ValueOf = (row, mode) => unconfirmedFeatures(row, conditions[row.cond]).length ? null : metricValue(row, mode);
-	const summary = groups.flatMap(({step, rows}) => step.pages.flatMap((page) => metrics(step, page).flatMap((mode) => {
-		const pageRows = rows.filter((row) => row.page === page);
-		const stats: Array<Omit<SummaryRow, "page" | "mode" | "overhead">> = step.conds.map((cond) => {
-			const trials = pageRows.filter((row) => row.cond === cond);
-			const data = (trials.map((row) => valueOf(row, mode)).filter(Number.isFinite) as number[]).sort((a, b) => a - b);
-			const scripts = [...new Set(trials.flatMap((row) => row.ran ?? []))].sort();
+	const summary = groups.flatMap(({step, rows}) => step.pages.flatMap(page => metrics(step, page).flatMap(mode => {
+		const pageRows = rows.filter(row => row.page === page);
+		const stats: Array<Omit<SummaryRow, "page" | "mode" | "overhead">> = step.conds.map(cond => {
+			const trials = pageRows.filter(row => row.cond === cond);
+			const data = (trials.map(row => valueOf(row, mode)).filter(Number.isFinite) as number[]).sort((a, b) => a - b);
+			const scripts = [...new Set(trials.flatMap(row => row.ran ?? []))].sort();
 			const checks = Object.keys(trials[0]?.offline ?? {});
 			return {
 				cond, median: data.length ? median(data) : null, min: data[0] ?? null, max: data.at(-1) ?? null,
 				runs: trials.length, ...((equivalent || regression) && {observations: data.length}), ...(equivalent && {scripts}),
-				...(checks.length && {checks: Object.fromEntries(checks.map((name) => [name, trials.filter((row) => row.offline?.[name]).length]))})
+				...(checks.length && {checks: Object.fromEntries(checks.map(name => [name, trials.filter(row => row.offline?.[name]).length]))})
 			};
 		});
-		const baseline = (stats.find((row) => row.cond === "A") as {median: number | null}).median;
-		return stats.map((row) => ({
+		const baseline = (stats.find(row => row.cond === "A") as {median: number | null}).median;
+		return stats.map(row => ({
 			page, mode, ...(detail && {throttle: step.throttle}), ...row,
 			overhead: row.median === null || baseline === null ? null : row.median - baseline
 		}));
@@ -225,20 +225,20 @@ export function writeSummary(root: string, identity: Identity, conditions: Condi
 			"ページの JavaScript のメモリは、ブラウザが不要になったデータを2回回収した後の使用量です。",
 			...unconfirmedNotes(groups, conditions, PAGE_NAMES),
 		];
-		const conditionIds = [...new Set(summary.map((row) => row.cond))];
+		const conditionIds = [...new Set(summary.map(row => row.cond))];
 		const aggregate = [];
-		for (const [mode, throttle] of Object.keys(metricLabels).flatMap((mode) =>
-			[...new Set(summary.filter((row) => row.mode === mode).map((row) => row.throttle))].map((rate): [string, number] => [mode, rate as number]))) {
-			const selected = summary.filter((row) => row.mode === mode && row.throttle === throttle);
+		for (const [mode, throttle] of Object.keys(metricLabels).flatMap(mode =>
+			[...new Set(summary.filter(row => row.mode === mode).map(row => row.throttle))].map((rate): [string, number] => [mode, rate as number]))) {
+			const selected = summary.filter(row => row.mode === mode && row.throttle === throttle);
 			if (!selected.length) continue;
 			const lowerIsBetter = mode !== "idle-requests" && mode !== "idle-clar-responses";
 			lines.push("", "## " + metricLabels[mode] + (throttle > 1 ? "・CPU " + throttle + "倍低速" : ""), "",
-				"| ページ | " + conditionIds.map((id) => conditions[id].label).join(" | ") + " |",
+				"| ページ | " + conditionIds.map(id => conditions[id].label).join(" | ") + " |",
 				"|---|" + conditionIds.map(() => "---:|").join(""));
-			for (const page of new Set(selected.map((row) => row.page))) {
-				const individual = selected.find((row) => row.page === page && row.cond === "B_independent")?.median;
-				const cells = conditionIds.map((id) => {
-					const row = selected.find((item) => item.cond === id && item.page === page);
+			for (const page of new Set(selected.map(row => row.page))) {
+				const individual = selected.find(row => row.page === page && row.cond === "B_independent")?.median;
+				const cells = conditionIds.map(id => {
+					const row = selected.find(item => item.cond === id && item.page === page);
 					if (!row || row.median === null) return "—";
 					const value = format(row.median);
 					const lower = id === "C_all" && lowerIsBetter
@@ -284,7 +284,7 @@ export function writeSummary(root: string, identity: Identity, conditions: Condi
 		"",
 		"| ページ | 指標 | 条件 | 中央値 | 最小〜最大 | 増分 | 回数 |",
 		"|---|---|---|---:|---:|---:|---:|",
-		...summary.map((row) => "| " + [row.page, row.mode, conditions[row.cond].label, format(row.median),
+		...summary.map(row => "| " + [row.page, row.mode, conditions[row.cond].label, format(row.median),
 			row.min === null ? "—" : format(row.min) + "〜" + format(row.max), format(row.overhead),
 			regression && row.observations !== row.runs ? row.observations + "/" + row.runs : row.runs].join(" | ") + " |"),
 	];

@@ -35,7 +35,7 @@ function targetFor(problem: string | undefined, sourceFile: string): Target {
 
 /** 入力例をフォルダに書く。.in が1つでもあれば、書き換えない。 */
 function writeSamples(folder: string, samples: readonly Sample[]): number {
-	if (samples.length === 0 || fs.readdirSync(folder).some((name) => name.endsWith(".in"))) return 0;
+	if (samples.length === 0 || fs.readdirSync(folder).some(name => name.endsWith(".in"))) return 0;
 	samples.forEach(({input, output}, i) => {
 		fs.writeFileSync(path.join(folder, `${i + 1}.in`), input, "utf8");
 		if (output !== undefined) fs.writeFileSync(path.join(folder, `${i + 1}.out`), output, "utf8");
@@ -60,7 +60,7 @@ function report(spec: Spec, file: string): void {
 function checkExisting(folder: string, file: string): number {
 	const spec = parseSpec(fs.readFileSync(file, "utf8"));
 	console.log(`Using ${file} (use -f to make it again)`);
-	for (const name of fs.readdirSync(folder).filter((entry) => entry.endsWith(".in")).sort()) {
+	for (const name of fs.readdirSync(folder).filter(entry => entry.endsWith(".in")).sort()) {
 		const result = parseInput(spec, fs.readFileSync(path.join(folder, name), "utf8"));
 		if ("error" in result) {
 			console.log(color.colorizeWarning(`${name} does not match: ${result.error}`, "cli"));

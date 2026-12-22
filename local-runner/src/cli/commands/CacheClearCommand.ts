@@ -15,7 +15,7 @@ export class CacheClearCommand implements Command {
 	] as const;
 
 	execute(args: readonly string[]): number {
-		const [flag, value, extra] = args.flatMap((arg) => arg.startsWith("--task=") ? ["--task", arg.slice("--task=".length)] : [arg]);
+		const [flag, value, extra] = args.flatMap(arg => arg.startsWith("--task=") ? ["--task", arg.slice("--task=".length)] : [arg]);
 		if ((flag === "-a" || flag === "--all") && value === undefined) {
 			const removed = sampleCache.clearSampleCache();
 			console.log(`Deleted all cached samples (${removed}).`);

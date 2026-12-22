@@ -1,9 +1,10 @@
+import {updateCatalog} from "@catalog/tables";
 import {matchPage} from "@domain/page/route";
+import {readToastSettings, TOAST_SETTINGS_ID} from "@domain/settings/toast-place";
 import {FeatureRuntime} from "@application/feature/runtime";
 import {importLegacySettings} from "@application/settings/legacy-import";
 import {SettingsService} from "@application/settings/settings-service";
 import {UpdateChecker, type DevelopmentBuild} from "@application/update/update-checker";
-import {updateCatalog} from "@catalog/tables";
 import {ConsoleLogger} from "@adapters/console-logger";
 import {DocumentLifecycle} from "@adapters/page/document-lifecycle";
 import {LocalStorageLegacyInbox} from "@adapters/page/local-storage-legacy-inbox";
@@ -13,7 +14,6 @@ import {GmHttpClient} from "@adapters/userscript/gm-services";
 import {createSettingsPanel, type SettingsPanel} from "@features/settings-panel/index";
 import {addNavigationEntry} from "@features/settings-panel/navigation-entry";
 import {notifyUpdate} from "@features/settings-panel/update-notice";
-import {readToastSettings, TOAST_SETTINGS_ID} from "@domain/settings/toast-place";
 import {installPageButtonStyle} from "@ui/button/page-button";
 import {configureToasts} from "@ui/toast/toast";
 import {createServices, judges} from "./container";
@@ -70,7 +70,7 @@ export function bootstrap(): void {
 			addNavigationEntry(page.judge.navigationLists, host.name, () => panel?.open());
 		}
 		// 新しいバージョンは、バージョンごとに1回だけ知らせる。設定画面にはいつでも表示する
-		void updates.check(Date.now()).then((status) => {
+		void updates.check(Date.now()).then(status => {
 			if (updates.claimNotification()) notifyUpdate(host.name, status, translate);
 		});
 	});

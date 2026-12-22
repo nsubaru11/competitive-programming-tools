@@ -1,8 +1,8 @@
+import type {Translate} from "@catalog/messages";
 import {statementCatalog} from "@catalog/tables";
 import {option, shownWhen} from "@domain/settings/option";
 import {isSampleTitle} from "@domain/statement/sample";
 import {defineFeature} from "@application/feature/definition";
-import type {Translate} from "@catalog/messages";
 import {h, injectStyle} from "@ui/element";
 import css from "./efficient-layout.css" with {type: "text"};
 

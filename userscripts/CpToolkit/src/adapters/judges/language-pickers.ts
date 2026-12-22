@@ -1,7 +1,7 @@
-import {watchDomChanges} from "@adapters/page/dom-changes";
-import {pageGlobals} from "@adapters/page/globals";
 import type {LanguagePicker} from "@application/ports/judge-site";
 import type {PageBridge} from "@application/ports/page-bridge";
+import {watchDomChanges} from "@adapters/page/dom-changes";
+import {pageGlobals} from "@adapters/page/globals";
 import {CODEFORCES_LANGUAGE_SELECT} from "./codeforces";
 import {languagesOf} from "./languages";
 
@@ -59,7 +59,7 @@ function nativeSelect(selector: string): Finder {
 
 /** 画面の部品で作った選択欄は、項目のクリックで選択を知る。 */
 function onOptionClick(option: string): (report: () => void) => () => void {
-	return (report) => {
+	return report => {
 		const listener = (event: Event): void => {
 			// 選んだ値が画面に反映されてから呼ぶ
 			if (event.target instanceof Element && event.target.closest(option)) setTimeout(report);
@@ -95,7 +95,7 @@ const aoj: Finder = {
 
 /** element を描いた部品をさかのぼって、選択欄の引数を返す。 */
 function reactSelectProps(element: Element): ReactSelectProps | null {
-	const key = Object.keys(element).find((name) => name.startsWith("__reactFiber"));
+	const key = Object.keys(element).find(name => name.startsWith("__reactFiber"));
 	for (let fiber = key ? (element as unknown as Record<string, ReactFiber>)[key] : null; fiber; fiber = fiber.return) {
 		const props = fiber.memoizedProps;
 		if (props?.onChange && props.children) return props;
@@ -111,7 +111,7 @@ const libraryChecker: Finder = {
 		const items = [reactSelectProps(combobox)?.children].flat(2) as {props?: {value?: unknown; children?: unknown}}[];
 		return {
 			anchor: control,
-			languages: () => items.flatMap((item) => {
+			languages: () => items.flatMap(item => {
 				const {value, children} = item?.props ?? {};
 				return typeof value === "string" && value && typeof children === "string" ? [{id: value, label: children}] : [];
 			}),

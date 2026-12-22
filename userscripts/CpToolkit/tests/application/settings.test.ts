@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, mock, test} from "bun:test";
-import {LocalStorageLegacyInbox} from "@adapters/page/local-storage-legacy-inbox";
 import {importLegacySettings} from "@application/settings/legacy-import";
 import {SettingsService} from "@application/settings/settings-service";
+import {LocalStorageLegacyInbox} from "@adapters/page/local-storage-legacy-inbox";
 import {MemoryStore} from "../support/fakes";
 
 describe("旧スクリプトの設定の引き継ぎ", () => {

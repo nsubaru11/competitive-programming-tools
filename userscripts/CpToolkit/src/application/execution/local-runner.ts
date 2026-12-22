@@ -20,7 +20,7 @@ function object(value: unknown): value is Record<string, unknown> {
 }
 
 function strings(value: unknown): value is string[] {
-	return Array.isArray(value) && value.every((item) => typeof item === "string");
+	return Array.isArray(value) && value.every(item => typeof item === "string");
 }
 
 function compiler(value: unknown): value is LocalRunnerCompilerInfo {
@@ -74,7 +74,7 @@ export class LocalRunnerClient {
 	list(refresh = false): Promise<LocalRunnerCompilerInfo[]> {
 		const url = this.endpoint();
 		if (this.compilers?.url === url && (!refresh || !this.compilers.settled)) return this.compilers.list;
-		const list = this.post<unknown>({mode: "list"}, METADATA_TIMEOUT_MS).then((value) => {
+		const list = this.post<unknown>({mode: "list"}, METADATA_TIMEOUT_MS).then(value => {
 			if (!Array.isArray(value) || !value.every(compiler)) throw new LocalRunnerError("Invalid compiler list from the server.", 200);
 			return value;
 		});
@@ -141,7 +141,7 @@ export class LocalRunnerClient {
 		const url = this.endpoint();
 		if (url === null) throw new LocalRunnerError("The server is not configured.", 0);
 		if (this.version?.url !== url || Date.now() >= this.version.expires) {
-			const value = this.post<unknown>({mode: "status"}, METADATA_TIMEOUT_MS).then((info) => {
+			const value = this.post<unknown>({mode: "status"}, METADATA_TIMEOUT_MS).then(info => {
 				if (!object(info) || info.status !== "running" || typeof info.version !== "string" || !/^\d+\.\d+\.\d+$/.test(info.version)) {
 					throw new LocalRunnerError("Invalid version response from the server.", 200);
 				}

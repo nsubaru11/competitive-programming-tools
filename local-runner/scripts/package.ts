@@ -44,8 +44,8 @@ fs.mkdirSync(path.join(BUILD_DIR, "classes"), {recursive: true});
 
 // 埋め込むファイルを作る。名前は EMBEDDED_FILES と揃え、サーバーはその名前で探す。
 const dispatcherSources = fs.readdirSync(JAVA_SOURCE_DIR)
-	.filter((name) => name.endsWith(".java") && name !== "WarmUp.java")
-	.map((name) => path.join(JAVA_SOURCE_DIR, name));
+	.filter(name => name.endsWith(".java") && name !== "WarmUp.java")
+	.map(name => path.join(JAVA_SOURCE_DIR, name));
 run("javac", ["--release", JAVA_RELEASE, "-encoding", "UTF-8", "-g", "-d", path.join(BUILD_DIR, "classes"), ...dispatcherSources]);
 const dispatcherJar = path.join(BUILD_DIR, EMBEDDED_FILES.dispatcherJar);
 run("jar", ["--create", "--file", dispatcherJar, "-C", path.join(BUILD_DIR, "classes"), "."]);

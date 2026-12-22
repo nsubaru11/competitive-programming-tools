@@ -274,1738 +274,6 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 */
 
 (() => {
-	// CpToolkit/src/domain/page/route.ts
-	function usesSnippets({variables}) {
-		return variables !== undefined;
-	}
-
-	var SUBMISSION_ROUTES = [
-		"atcoder:task",
-		"atcoder:submit",
-		"atcoder:customTest",
-		"codeforces:page",
-		"aoj:page",
-		"libraryChecker:page",
-		"paiza:page",
-		"yukicoder:problem",
-	];
-	var PATH_AND_QUERY_PATTERN = /^[a-z]+:\/\/[^/?#]+([^#]*)/i;
-	var CONTEST_PATH_PATTERN = /^\/contests\/([^/?#]+)/;
-
-	function contestIdOf(pathname) {
-		return CONTEST_PATH_PATTERN.exec(pathname)?.[1];
-	}
-
-	function matchPatternToRegExp(pattern) {
-		const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replaceAll("*", ".*");
-		return new RegExp(`^${escaped}$`);
-	}
-
-	function matchPage(judges, href) {
-		const judge = judges.find(({matches}) => matches.some((pattern) => matchPatternToRegExp(pattern).test(href)));
-		if (!judge) return null;
-		const pathAndQuery = PATH_AND_QUERY_PATTERN.exec(href)?.[1] || "/";
-		const routeIds = Object.entries(judge.routes)
-			.filter(([, pattern]) => new RegExp(pattern).test(pathAndQuery))
-			.map(([name]) => `${judge.id}:${name}`);
-		return {judge, routeIds: new Set(routeIds)};
-	}
-
-	// CpToolkit/src/application/feature/runtime.ts
-	class FeatureRuntime {
-		entries;
-		listeners = new Set();
-		dependencies;
-
-		constructor(dependencies) {
-			this.dependencies = dependencies;
-			this.entries = dependencies.features.map((feature) => ({
-				feature,
-				status: {state: "pending"},
-				active: false,
-				dispose: undefined,
-				appliedKey: "",
-				baseline: null,
-				queue: Promise.resolve(),
-			}));
-		}
-
-		start() {
-			for (const entry of this.entries) {
-				entry.appliedKey = this.settingsKey(entry.feature);
-				this.enqueue(entry, () => this.applyInitial(entry));
-			}
-			this.dependencies.settings.subscribe(() => this.applyChanges());
-		}
-
-		async settled() {
-			await Promise.all(this.entries.map((entry) => entry.queue));
-		}
-
-		statusOf(featureId) {
-			return this.entries.find(({feature}) => feature.id === featureId)?.status ?? {state: "outOfScope"};
-		}
-
-		subscribe(listener) {
-			this.listeners.add(listener);
-		}
-
-		settingsKey({id, defaultEnabled, liveOptions}) {
-			const {settings} = this.dependencies;
-			return JSON.stringify(
-				[settings.isEnabled(id, defaultEnabled), settings.storedOptions(id) ?? {}],
-				(key, value) => (liveOptions.includes(key) ? undefined : value),
-			);
-		}
-
-		isEnabled({id, defaultEnabled}) {
-			return this.dependencies.settings.isEnabled(id, defaultEnabled);
-		}
-
-		isInScope({routes}) {
-			const routeIds = this.dependencies.page?.routeIds;
-			return routeIds !== undefined && routes.some((route) => routeIds.has(route));
-		}
-
-		enqueue(entry, task) {
-			entry.queue = entry.queue.then(task);
-		}
-
-		applyChanges() {
-			for (const entry of this.entries) {
-				const key = this.settingsKey(entry.feature);
-				if (key === entry.appliedKey) continue;
-				entry.appliedKey = key;
-				this.enqueue(entry, () => this.applyChange(entry, key));
-			}
-		}
-
-		async applyInitial(entry) {
-			const {feature} = entry;
-			if (!this.isInScope(feature)) {
-				this.setStatus(entry, {state: "outOfScope"});
-			} else if (this.isEnabled(feature)) {
-				await this.activate(entry);
-			} else {
-				this.setStatus(entry, {state: "disabled"});
-			}
-			entry.baseline = {key: entry.appliedKey, status: entry.status};
-		}
-
-		async applyChange(entry, key) {
-			const {feature} = entry;
-			if (key !== entry.appliedKey || !this.isInScope(feature)) return;
-			if (!feature.live) {
-				this.setStatus(entry, this.statusBeforeReload(entry, key));
-				return;
-			}
-			this.deactivate(entry);
-			if (this.isEnabled(feature)) await this.activate(entry);
-			else this.setStatus(entry, {state: "disabled"});
-		}
-
-		statusBeforeReload({feature, baseline}, key) {
-			if (baseline?.key === key) return baseline.status;
-			const remainsDisabled = baseline?.status.state === "disabled" && !this.isEnabled(feature);
-			return remainsDisabled ? {state: "disabled"} : {state: "reloadRequired"};
-		}
-
-		async activate(entry) {
-			const {feature} = entry;
-			const {lifecycle, logger, services, settings} = this.dependencies;
-			this.setStatus(entry, {state: "pending"});
-			try {
-				if (feature.preload) {
-					lifecycle
-						.reach("parsed")
-						.then(feature.preload)
-						.catch((error) => logger.error(`Failed to preload ${feature.id}`, error));
-				}
-				await lifecycle.reach(feature.phase);
-				entry.dispose = await feature.run(settings.storedOptions(feature.id), services);
-				entry.active = true;
-				this.setStatus(entry, {state: "running"});
-			} catch (error) {
-				logger.error(`Failed to start ${feature.id}`, error);
-				this.setStatus(entry, {state: "failed", message: String(error)});
-			}
-		}
-
-		deactivate(entry) {
-			if (!entry.active) return;
-			try {
-				entry.dispose?.();
-			} catch (error) {
-				this.dependencies.logger.error(`Failed to stop ${entry.feature.id}`, error);
-			}
-			entry.active = false;
-			entry.dispose = undefined;
-		}
-
-		setStatus(entry, status) {
-			entry.status = status;
-			for (const listener of this.listeners) listener();
-		}
-	}
-
-	// ../shared/src/async.ts
-	function sleep(ms) {
-		return new Promise((resolve) => setTimeout(resolve, ms));
-	}
-
-	// ../shared/src/atcoder-samples.ts
-	var SAMPLE_HEADINGS = [
-		{input: true, pattern: /^(?:入力例|Sample Input|Input Example)\s*#?\s*(\d*)$/i},
-		{
-			input: false,
-			pattern: /^(?:出力例|Sample Output|Output Example|Output for (?:the )?Sample Input)\s*#?\s*(\d*)$/i,
-		},
-		{input: false, pattern: /^入力例\s*#?\s*(\d*)\s*に対する出力例$/},
-	];
-
-	function atCoderSampleHeading(text) {
-		const heading = text.normalize("NFKC").trim();
-		for (const {input, pattern} of SAMPLE_HEADINGS) {
-			const match = pattern.exec(heading);
-			if (match) return {input, number: match[1] ? Number(match[1]) : undefined};
-		}
-		return null;
-	}
-
-	// ../shared/src/query.ts
-	function buildQueryString(data) {
-		const params = new URLSearchParams();
-		for (const [key, value] of Object.entries(data)) {
-			if (value == null) continue;
-			params.set(key, String(value));
-		}
-		return params.toString();
-	}
-
-	// ../shared/src/atcoder-url.ts
-	var ATCODER_TASK_URL_PATTERN = /^https:\/\/atcoder\.jp\/contests\/([^/?#]+)\/tasks\/([^/?#]+)/;
-
-	function parseAtCoderTaskUrl(url) {
-		const match = url.match(ATCODER_TASK_URL_PATTERN);
-		if (!match) return null;
-		return {
-			contestId: match[1],
-			taskId: match[2],
-		};
-	}
-
-	function buildAtCoderClarificationsUrl(contestId) {
-		return `https://atcoder.jp/contests/${contestId}/clarifications`;
-	}
-
-	function buildAtCoderClarificationCountUrl(contestId, sinceMs) {
-		const since = `${new Date(sinceMs).toISOString().slice(0, 19).replace("T", " ")}+0000`;
-		return `${buildAtCoderClarificationsUrl(contestId)}/count?t=${encodeURIComponent(since)}`;
-	}
-
-	function buildAtCoderSubmissionsQuery(filter) {
-		const params = {};
-		if (filter.language !== undefined) params["f.LanguageName"] = filter.language;
-		if (filter.status !== undefined) params["f.Status"] = filter.status;
-		if (filter.orderBy !== undefined) params["orderBy"] = filter.orderBy;
-		if (filter.task) params["f.Task"] = filter.task;
-		return buildQueryString(params);
-	}
-
-	function buildAtCoderSubmissionUrl(contestId, submissionId) {
-		return `https://atcoder.jp/contests/${contestId}/submissions/${submissionId}`;
-	}
-
-	function buildAtCoderSubmissionStatusJsonUrl(contestId, submissionIds) {
-		const base = `https://atcoder.jp/contests/${contestId}/submissions/me/status/json`;
-		const params = new URLSearchParams();
-		params.set("reload", "true");
-		for (const sid of submissionIds) {
-			params.append("sids[]", String(sid));
-		}
-		return `${base}?${params.toString()}`;
-	}
-
-	// ../shared/src/utils.ts
-	function normalizeNewlines(text) {
-		return text.replace(
-			/\r\n?/g,
-			`
-`,
-		);
-	}
-
-	var IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
-
-	function isIdentifier(name) {
-		return IDENTIFIER.test(name);
-	}
-
-	function isPlainObject(value) {
-		return typeof value === "object" && value !== null && !Array.isArray(value);
-	}
-
-	// ../shared/src/debug-flag.ts
-	function lineEnd(source, from) {
-		const match = /[\r\n]/g;
-		match.lastIndex = from;
-		return match.exec(source)?.index ?? source.length;
-	}
-
-	function afterNewline(source, index) {
-		return (
-			index +
-			(source.startsWith(
-				`\r
-`,
-				index,
-			)
-				? 2
-				: 1)
-		);
-	}
-
-	var lineComment =
-		(marker, continued = false) =>
-		(source, at) => {
-			if (!source.startsWith(marker, at)) return null;
-			let end = lineEnd(source, at);
-			while (continued && end < source.length && source[end - 1] === "\\")
-				end = lineEnd(source, afterNewline(source, end));
-			return {end, literal: false};
-		};
-	var blockComment = (open, close) => (source, at) => {
-		if (!source.startsWith(open, at)) return null;
-		const end = source.indexOf(close, at + open.length);
-		return {end: end < 0 ? source.length : end + close.length, literal: false};
-	};
-	var nestedBlockComment = (open, close) => (source, at) => {
-		if (!source.startsWith(open, at)) return null;
-		for (let i = at, depth = 0; i < source.length;) {
-			if (source.startsWith(open, i)) {
-				depth++;
-				i += open.length;
-			} else if (source.startsWith(close, i)) {
-				i += close.length;
-				if (--depth === 0) return {end: i, literal: false};
-			} else i++;
-		}
-		return {end: source.length, literal: false};
-	};
-	var quoted =
-		(quote, {escapes = true, multiline = false} = {}) =>
-		(source, at) => {
-			if (!source.startsWith(quote, at)) return null;
-			for (let i = at + quote.length; i < source.length; i++) {
-				if (escapes && source[i] === "\\") i++;
-				else if (
-					!multiline &&
-					(source[i] ===
-						`
-` ||
-						source[i] === "\r")
-				)
-					return {end: i, literal: true};
-				else if (source.startsWith(quote, i)) return {end: i + quote.length, literal: true};
-			}
-			return {end: source.length, literal: true};
-		};
-	var rawQuoted = (open, closeOf) => (source, at) => {
-		const match = open.exec(source.slice(at, at + 40));
-		if (!match || match.index !== 0) return null;
-		const close = closeOf(match);
-		const end = source.indexOf(close, at + match[0].length);
-		return {end: end < 0 ? source.length : end + close.length, literal: true};
-	};
-	var numberLiteral = (source, at) => {
-		if (!/[0-9]/.test(source[at] ?? "") || /[\w$]/.test(source[at - 1] ?? "")) return null;
-		let end = at + 1;
-		while (end < source.length && /[\w']/.test(source[end])) end++;
-		return {end, literal: false};
-	};
-	var rustChar = (source, at) => {
-		const match = /^'(?:\\(?:u\{[0-9a-fA-F]+\}|x[0-9a-fA-F]{2}|.)|[^'\\\r\n])'/u.exec(source.slice(at, at + 12));
-		return match ? {end: at + match[0].length, literal: true} : null;
-	};
-
-	function pythonStringEnd(source, start) {
-		const quote = source[start];
-		const delimiter = source.startsWith(quote.repeat(3), start) ? quote.repeat(3) : quote;
-		const formatted = /^(?:f|fr|rf)$/i.test(
-			source.slice(Math.max(0, start - 2), start).match(/[a-z]+$/i)?.[0] ?? "",
-		);
-		for (let i = start + delimiter.length, braces = 0; i < source.length; i++) {
-			const ch = source[i];
-			if (ch === "\\") {
-				i += source.startsWith(
-					`\r
-`,
-					i + 1,
-				)
-					? 2
-					: 1;
-			} else if (braces > 0) {
-				if (ch === "'" || ch === '"') i = pythonStringEnd(source, i) - 1;
-				else if (ch === "#") i = lineEnd(source, i) - 1;
-				else if (ch === "{") braces++;
-				else if (ch === "}") braces--;
-			} else if (source.startsWith(delimiter, i)) {
-				return i + delimiter.length;
-			} else if (formatted && ch === "{") {
-				if (source[i + 1] === "{") i++;
-				else braces = 1;
-			}
-		}
-		return source.length;
-	}
-
-	var pythonString = (source, at) => {
-		return source[at] === "'" || source[at] === '"' ? {end: pythonStringEnd(source, at), literal: true} : null;
-	};
-	var C_FAMILY_DECLARATION = (flag) =>
-		new RegExp(
-			String.raw`^([ \t]*(?:(?:static|const|constexpr|constinit|inline|volatile|extern)[ \t]+)*(?:bool|_Bool|auto)[ \t]+${flag}[ \t]*=[ \t]*)(true|false)[ \t]*;`,
-		);
-	var C_SCANNERS = [numberLiteral, lineComment("//", true), blockComment("/*", "*/"), quoted('"'), quoted("'")];
-	var DEBUG_FLAG_SYNTAXES = {
-		python3: {
-			scanners: [lineComment("#"), pythonString],
-			declaration: (flag) =>
-				new RegExp(String.raw`^(${flag}[ \t]*(?::[ \t]*bool[ \t]*)?=[ \t]*)(True|False)[ \t]*;?[ \t]*$`),
-			literals: ["False", "True"],
-			scope: "indent",
-		},
-		c: {
-			scanners: C_SCANNERS,
-			declaration: C_FAMILY_DECLARATION,
-			literals: ["false", "true"],
-			scope: "braces",
-			preprocessor: true,
-		},
-		cpp: {
-			scanners: [rawQuoted(/R"([^\s\\()]{0,16})\(/, (match) => `)${match[1]}"`), ...C_SCANNERS],
-			declaration: C_FAMILY_DECLARATION,
-			literals: ["false", "true"],
-			scope: "braces",
-			preprocessor: true,
-		},
-		go: {
-			scanners: [
-				lineComment("//"),
-				blockComment("/*", "*/"),
-				quoted('"'),
-				quoted("'"),
-				quoted("`", {escapes: false, multiline: true}),
-			],
-			declaration: (flag) =>
-				new RegExp(
-					String.raw`^([ \t]*(?:const|var)[ \t]+${flag}(?:[ \t]+bool)?[ \t]*=[ \t]*)(true|false)[ \t]*;?[ \t]*(?:$|//)`,
-				),
-			literals: ["false", "true"],
-			scope: "braces",
-		},
-		rust: {
-			scanners: [
-				lineComment("//"),
-				nestedBlockComment("/*", "*/"),
-				rawQuoted(/b?r(#*)"/, (match) => `"${match[1]}`),
-				quoted('"', {multiline: true}),
-				rustChar,
-			],
-			declaration: (flag) =>
-				new RegExp(
-					String.raw`^([ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?(?:const|static)[ \t]+${flag}[ \t]*:[ \t]*bool[ \t]*=[ \t]*)(true|false)[ \t]*;`,
-				),
-			literals: ["false", "true"],
-			scope: "braces",
-		},
-	};
-	var DEBUG_FLAG_FAMILIES = Object.keys(DEBUG_FLAG_SYNTAXES);
-
-	function masked(source, scanners) {
-		const parts = [];
-		for (let i = 0; i < source.length;) {
-			let token = null;
-			for (const scanner of scanners) {
-				token = scanner(source, i);
-				if (token) break;
-			}
-			if (!token || token.end <= i) {
-				parts.push(source[i++]);
-				continue;
-			}
-			const text = source.slice(i, token.end);
-			if (token.literal) {
-				let mask = text.replace(/[^\r\n]/g, " ");
-				mask = "@" + mask.slice(1);
-				parts.push(mask);
-			} else {
-				parts.push(/^[0-9]/.test(text) ? text : text.replace(/[^\r\n]/g, " "));
-			}
-			i = token.end;
-		}
-		return parts.join("");
-	}
-
-	function findDebugFlag(source, flag, syntax) {
-		const code = masked(source, syntax.scanners);
-		const pattern = syntax.declaration(flag);
-		let found = null;
-		for (let lineStart = 0, depth = 0, continued = false; lineStart < code.length;) {
-			const end = lineEnd(code, lineStart);
-			const line = code.slice(lineStart, end);
-			const preprocessor = syntax.preprocessor === true && line.trimStart().startsWith("#");
-			if (!continued && !preprocessor && depth === 0) {
-				const declaration = pattern.exec(line);
-				if (declaration) {
-					if (found) return "multiple";
-					const start = lineStart + declaration[1].length;
-					found = {start, end: start + declaration[2].length};
-				}
-			}
-			if (!preprocessor && (syntax.scope === "indent" || !continued)) {
-				for (const ch of line) {
-					if ("([{".includes(ch)) depth++;
-					else if (")]}".includes(ch)) depth--;
-				}
-			}
-			continued = line.endsWith("\\");
-			lineStart = end < code.length ? afterNewline(code, end) : end + 1;
-		}
-		return found;
-	}
-
-	function rewriteDebugFlag(source, flag, debug, family) {
-		const syntax = DEBUG_FLAG_SYNTAXES[family];
-		if (!syntax || !isIdentifier(flag)) return source;
-		const found = findDebugFlag(source, flag, syntax);
-		if (found === "multiple") return null;
-		if (!found) return source;
-		return source.slice(0, found.start) + syntax.literals[debug ? 1 : 0] + source.slice(found.end);
-	}
-
-	// ../shared/src/easy-test-judge.ts
-	var NUMBER_PATTERN = /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/;
-	var SCALE = 2 ** -512;
-
-	function withinAllowableError(x, y, allowableError) {
-		if (!NUMBER_PATTERN.test(x) || !NUMBER_PATTERN.test(y) || !(x.includes(".") || y.includes("."))) return false;
-		const a = Number(x);
-		const b = Number(y);
-		if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(allowableError)) return false;
-		const difference = Math.abs(a - b);
-		if (Number.isFinite(difference)) return difference <= Math.max(allowableError, Math.abs(b) * allowableError);
-		const a2 = a * SCALE;
-		const b2 = b * SCALE;
-		return Math.abs(a2 - b2) <= Math.max(allowableError * SCALE, Math.abs(b2) * allowableError);
-	}
-
-	function evaluateEasyTestOutput(runResult, expectedOutput, options = {trim: true, split: true}) {
-		const status = runResult.status;
-		if (status !== "OK" || typeof expectedOutput !== "string") {
-			return {status, output: runResult.output || "", expectedOutput};
-		}
-		let output = runResult.output || "";
-		let expected = expectedOutput;
-		if (options.trim) {
-			expected = expected.trim();
-			output = output.trim();
-		}
-		let equals = (x, y) => x === y;
-		const allowableError = options.allowableError;
-		if (allowableError) {
-			equals = (x, y) => x === y || withinAllowableError(x, y, allowableError);
-		}
-		if (options.split) {
-			const superEquals = equals;
-			equals = (x, y) => {
-				const xs = x.split(/\s+/);
-				const ys = y.split(/\s+/);
-				if (xs.length !== ys.length) return false;
-				for (let i = 0; i < xs.length; i++) {
-					if (!superEquals(xs[i], ys[i])) return false;
-				}
-				return true;
-			};
-		}
-		const judgedStatus = equals(output, expected) ? "AC" : "WA";
-		return {status: judgedStatus, output, expectedOutput: expected};
-	}
-
-	// ../shared/src/java-lex.ts
-	var JAVA_LEXEME =
-		/\s+|\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"""(?:\\[\s\S]|(?!""")[^\\])*?(?:"""|$)|"(?:\\[\s\S]|[^"\\\n])*(?:"|$)|'(?:\\[\s\S]|[^'\\\n])*(?:'|$)|[\p{ID_Start}\p{Sc}\p{Pc}$][\p{ID_Continue}\p{Sc}\p{Pc}$]*|\.\.\.|::|[^\s]/gu;
-	var PAIRS = {")": "(", "]": "[", "}": "{"};
-	var JAVA_IDENTIFIER = /^[\p{ID_Start}\p{Sc}\p{Pc}$][\p{ID_Continue}\p{Sc}\p{Pc}$]*$/u;
-
-	function scanJava(source, decoded = false) {
-		const tokens = [];
-		const stack = [];
-		let complete = decoded || !/\\u+[\da-fA-F]{4}/.test(source);
-		for (const m of source.matchAll(JAVA_LEXEME)) {
-			const text = m[0];
-			if (text.startsWith("/*") && !text.endsWith("*/")) complete = false;
-			if (/^\s/u.test(text) || text.startsWith("//") || text.startsWith("/*")) continue;
-			const token = {text, start: m.index, end: m.index + text.length, pair: -1};
-			if (text.startsWith('"') || text.startsWith("'")) {
-				const delimiter = text.startsWith('"""') ? '"""' : text[0];
-				if (text.length < 2 * delimiter.length || !text.endsWith(delimiter)) complete = false;
-			} else if (text === "(" || text === "[" || text === "{") {
-				stack.push(tokens.length);
-			} else if (Object.hasOwn(PAIRS, text)) {
-				const open = stack.pop();
-				if (open === undefined || tokens[open].text !== PAIRS[text]) complete = false;
-				else {
-					token.pair = open;
-					tokens[open].pair = tokens.length;
-				}
-			}
-			tokens.push(token);
-		}
-		return {tokens, complete: complete && stack.length === 0};
-	}
-
-	function isJavaQualifiedName(name) {
-		return name.split(".").every((part) => JAVA_IDENTIFIER.test(part));
-	}
-
-	function qualifiedName(tokens, start) {
-		let index = start;
-		if (!JAVA_IDENTIFIER.test(tokens[index]?.text ?? "")) return null;
-		let name = tokens[index++].text;
-		while (tokens[index]?.text === ".") {
-			const part = tokens[index + 1]?.text ?? "";
-			if (part !== "*" && !JAVA_IDENTIFIER.test(part)) return null;
-			name += "." + part;
-			index += 2;
-			if (part === "*") break;
-		}
-		return tokens[index]?.text === ";" ? {name, end: index} : null;
-	}
-
-	var UNICODE_ESCAPE = /^\\u+([\da-fA-F]{4})/;
-
-	function decodeUnicodeEscapes(source) {
-		const chars = [];
-		const offsets = [];
-		for (let i = 0, backslashes = 0; i < source.length;) {
-			const escape =
-				source[i] === "\\" && backslashes % 2 === 0 ? UNICODE_ESCAPE.exec(source.slice(i, i + 32)) : null;
-			if (escape) {
-				chars.push(String.fromCharCode(Number.parseInt(escape[1], 16)));
-				offsets.push(i);
-				i += escape[0].length;
-				backslashes = 0;
-				continue;
-			}
-			backslashes = source[i] === "\\" ? backslashes + 1 : 0;
-			chars.push(source[i]);
-			offsets.push(i);
-			i++;
-		}
-		offsets.push(source.length);
-		return {text: chars.join(""), offsets};
-	}
-
-	// ../shared/src/java-imports.ts
-	function importRanges(source) {
-		const {tokens} = scanJava(source);
-		const result = [];
-		for (let i = 0; i < tokens.length; i++) {
-			const token = tokens[i];
-			if (token.text === "{") break;
-			if (token.pair > i) {
-				i = token.pair;
-				continue;
-			}
-			if (token.text !== "import") continue;
-			const declaration = qualifiedName(tokens, i + (tokens[i + 1]?.text === "static" ? 2 : 1));
-			if (declaration) {
-				result.push({name: declaration.name, start: token.start, end: tokens[declaration.end].end});
-				i = declaration.end;
-			}
-		}
-		return result;
-	}
-
-	function importsPackage(code, packageName) {
-		return importRanges(normalizeNewlines(code)).some(({name}) => name.startsWith(packageName + "."));
-	}
-
-	function diagnosticOffset(lineStarts, source, diagnostic) {
-		const start = lineStarts[diagnostic.line - 1];
-		if (start === undefined || diagnostic.column <= 0) return -1;
-		for (
-			let offset = start, column = 1;
-			offset < source.length &&
-			source[offset] !==
-				`
-`;
-			offset++
-		) {
-			if (column === diagnostic.column) return offset;
-			column += source[offset] === "\t" ? 8 - ((column - 1) % 8) : 1;
-			if (column > diagnostic.column) return -1;
-		}
-		return -1;
-	}
-
-	function unresolvedImports(code, diagnostics) {
-		const source = normalizeNewlines(code);
-		const imports = importRanges(source);
-		const found = new Set();
-		const starts = [0];
-		for (let i = 0; i < source.length; i++)
-			if (
-				source[i] ===
-				`
-`
-			)
-				starts.push(i + 1);
-		for (const item of diagnostics) {
-			if (item.kind !== "ERROR" || !/^compiler\.err\.(?:doesnt\.exist$|cant\.resolve(?:\.|$))/.test(item.code))
-				continue;
-			if (item.importName) {
-				found.add(item.importName);
-				continue;
-			}
-			const offset = diagnosticOffset(starts, source, item);
-			const range = imports.find(({start, end}) => start <= offset && offset < end);
-			if (range) found.add(range.name);
-		}
-		const inSourceOrder = imports.map(({name}) => name).filter((name) => found.has(name));
-		return [...new Set([...inSourceOrder, ...found])];
-	}
-
-	// ../shared/src/java-transform.ts
-	var TYPE_KEYWORDS = new Set(["class", "interface", "record", "enum"]);
-	var NOT_TYPE_WORDS = new Set([
-		...TYPE_KEYWORDS,
-		"new",
-		"return",
-		"throw",
-		"case",
-		"instanceof",
-		"extends",
-		"implements",
-		"import",
-		"package",
-	]);
-	var MODIFIERS = new Set([
-		"public",
-		"protected",
-		"private",
-		"static",
-		"final",
-		"abstract",
-		"native",
-		"synchronized",
-		"strictfp",
-	]);
-
-	function declaresStringParameter(tokens, index) {
-		let previous = index - 1;
-		while (previous >= 0 && tokens[previous].text === ",") {
-			previous -= 2;
-		}
-		if (tokens[previous]?.text !== "<") return false;
-		const before = tokens[previous - 1]?.text;
-		return (
-			TYPE_KEYWORDS.has(tokens[previous - 2]?.text) || MODIFIERS.has(before) || ["{", ";", "}"].includes(before)
-		);
-	}
-
-	function withoutAnnotations(tokens, start, end) {
-		const words = [];
-		for (let i = start; i < end; i++) {
-			if (tokens[i].text !== "@") {
-				words.push(tokens[i].text);
-				continue;
-			}
-			i++;
-			while (tokens[i + 1]?.text === ".") i += 2;
-			if (tokens[i + 1]?.text === "(") i = tokens[i + 1].pair;
-		}
-		return words;
-	}
-
-	function topLevelTypes(tokens) {
-		const types = [];
-		for (let i = 0; i < tokens.length; i++) {
-			const token = tokens[i];
-			if (token.pair > i) {
-				i = token.pair;
-				continue;
-			}
-			if (
-				!TYPE_KEYWORDS.has(token.text) ||
-				tokens[i - 1]?.text === "." ||
-				!JAVA_IDENTIFIER.test(tokens[i + 1]?.text ?? "")
-			)
-				continue;
-			const nameIndex = i + 1;
-			let open = nameIndex + 1;
-			while (open < tokens.length && tokens[open].text !== "{") {
-				open = Math.max(open, tokens[open].pair) + 1;
-			}
-			if (open === tokens.length) break;
-			types.push({nameIndex, open, close: tokens[open].pair, kind: token.text});
-			i = tokens[open].pair;
-		}
-		return types;
-	}
-
-	function isMainParameter(tokens, start, end, stringShadowed) {
-		const words = withoutAnnotations(tokens, start, end).filter((word) => word !== "final");
-		if (words.slice(0, 4).join("") === "java.lang.") words.splice(0, 4);
-		else if (stringShadowed) return false;
-		if (words.shift() !== "String") return false;
-		if (words[0] === "...") return words.length === 2 && JAVA_IDENTIFIER.test(words[1]);
-		if (words.length !== 3) return false;
-		return (
-			(words[0] === "[" && words[1] === "]" && JAVA_IDENTIFIER.test(words[2])) ||
-			(JAVA_IDENTIFIER.test(words[0]) && words[1] === "[" && words[2] === "]")
-		);
-	}
-
-	function declaresMain(tokens, type, stringShadowed) {
-		for (let memberStart = type.open + 1, i = memberStart; i < type.close; i++) {
-			const token = tokens[i];
-			if (token.text === "void" && tokens[i + 1]?.text === "main" && tokens[i + 2]?.text === "(") {
-				const modifiers = withoutAnnotations(tokens, memberStart, i);
-				if (
-					modifiers.includes("static") &&
-					(modifiers.includes("public") || (type.kind === "interface" && !modifiers.includes("private"))) &&
-					isMainParameter(tokens, i + 3, tokens[i + 2].pair, stringShadowed)
-				)
-					return true;
-			}
-			if (token.pair > i) i = token.pair;
-			if (token.text === "{" || token.text === ";") memberStart = i + 1;
-		}
-		return false;
-	}
-
-	function addRenameEdits(tokens, type, packageName, edits) {
-		const name = tokens[type.nameIndex].text;
-		if (name === "Main") return null;
-		const declaredAsValue = tokens.some((token, i) => {
-			if (token.text !== name || i === type.nameIndex) return false;
-			const before = tokens[i - 1]?.text ?? "";
-			const afterType =
-				before === "]" || before === ">" || (JAVA_IDENTIFIER.test(before) && !NOT_TYPE_WORDS.has(before));
-			return afterType && ["=", ";", ",", ")", ":"].includes(tokens[i + 1]?.text ?? "");
-		});
-		const members = memberLevel(tokens, type);
-		for (let i = 0; i < tokens.length; i++) {
-			const token = tokens[i];
-			const prev = tokens[i - 1]?.text;
-			if (token.text === "Main" && (prev !== "." || (insideImport(tokens, i) && tokens[i + 1]?.text === ";")))
-				return "nameCollision";
-			if (token.text !== name) continue;
-			if (tokens[i + 1]?.text === "(" && i !== type.nameIndex && prev !== "new") {
-				if (prev === ".") {
-					if (tokens[qualifiedStart(tokens, i) - 1]?.text !== "new") continue;
-				} else if (!members.has(i)) continue;
-				else if (prev === ">") return "ambiguousReference";
-				else if (
-					prev !== undefined &&
-					!MODIFIERS.has(prev) &&
-					!["{", "}", ";", ")"].includes(prev) &&
-					!afterAnnotationName(tokens, i)
-				)
-					continue;
-			}
-			if (prev === ".") {
-				const owner = tokens[i - 2]?.text;
-				const ownMember = owner === "this" || (owner === name && tokens[i - 3]?.text !== ".");
-				if (ownMember) edits.push({start: token.start, end: token.end, text: "Main"});
-				else if ((packageName && qualifiedPrefix(tokens, i) === packageName) || declaredAsValue)
-					return "ambiguousReference";
-				continue;
-			}
-			edits.push({start: token.start, end: token.end, text: "Main"});
-		}
-		return null;
-	}
-
-	function qualifiedStart(tokens, index) {
-		let start = index;
-		while (tokens[start - 1]?.text === "." && JAVA_IDENTIFIER.test(tokens[start - 2]?.text ?? "")) start -= 2;
-		return start;
-	}
-
-	function afterAnnotationName(tokens, index) {
-		const start = qualifiedStart(tokens, index - 1);
-		return JAVA_IDENTIFIER.test(tokens[index - 1]?.text ?? "") && tokens[start - 1]?.text === "@";
-	}
-
-	function memberLevel(tokens, type) {
-		const indexes = new Set();
-		for (let i = type.open + 1; i < type.close; i++) {
-			indexes.add(i);
-			if (tokens[i].pair > i) i = tokens[i].pair;
-		}
-		return indexes;
-	}
-
-	function insideImport(tokens, index) {
-		for (let i = index - 1; i >= 0 && ![";", "{", "}"].includes(tokens[i].text); i--) {
-			if (tokens[i].text === "import") return true;
-		}
-		return false;
-	}
-
-	function qualifiedPrefix(tokens, index) {
-		const parts = [];
-		for (let i = index - 1; i >= 1 && tokens[i].text === "." && JAVA_IDENTIFIER.test(tokens[i - 1].text); i -= 2)
-			parts.unshift(tokens[i - 1].text);
-		return parts.join(".");
-	}
-
-	function addDebugEdit(tokens, type, flag, edits) {
-		for (let i = type.open + 1; i < type.close; i++) {
-			if (tokens[i].pair > i) {
-				i = tokens[i].pair;
-				continue;
-			}
-			if (
-				tokens[i].text !== "boolean" ||
-				!JAVA_IDENTIFIER.test(tokens[i + 1]?.text ?? "") ||
-				tokens[i + 2]?.text === "("
-			)
-				continue;
-			for (let j = i + 1; j < type.close; j++) {
-				const token = tokens[j];
-				if (token.text === ";" || token.text === "{") break;
-				if (token.pair > j) {
-					j = token.pair;
-					continue;
-				}
-				if (
-					(j === i + 1 || tokens[j - 1].text === ",") &&
-					token.text === flag &&
-					tokens[j + 1]?.text === "=" &&
-					tokens[j + 2]?.text === "true" &&
-					[",", ";"].includes(tokens[j + 3]?.text)
-				) {
-					edits.push({start: tokens[j + 2].start, end: tokens[j + 2].end, text: "false"});
-					return;
-				}
-			}
-		}
-	}
-
-	function transformJavaForSubmission(originalCode, options = {}) {
-		const renameMain = options.renameMain !== false;
-		if (!renameMain && !options.debugFlag) return {sourceCode: originalCode, issue: null};
-		const source = normalizeNewlines(originalCode);
-		const {tokens, complete} = scanJava(source);
-		const failure = (issue) => ({sourceCode: originalCode, issue});
-		if (!complete) return failure("unsupportedSyntax");
-		const edits = [];
-		let packageName = "";
-		let stringShadowed = false;
-		for (let i = 0; i < tokens.length; i++) {
-			const word = tokens[i].text;
-			if (word === "package") {
-				const declaration = qualifiedName(tokens, i + 1);
-				if (!declaration || declaration.name.endsWith(".*")) return failure("unsupportedSyntax");
-				packageName = declaration.name;
-				const end = tokens[declaration.end].end;
-				if (renameMain)
-					edits.push({
-						start: tokens[i].start,
-						end:
-							source[end] ===
-							`
-`
-								? end + 1
-								: end,
-						text: "",
-					});
-			}
-			if (word === "import") {
-				const declaration = qualifiedName(tokens, i + (tokens[i + 1]?.text === "static" ? 2 : 1));
-				if (declaration?.name.endsWith(".String") && declaration.name !== "java.lang.String")
-					stringShadowed = true;
-			}
-			if (word === "String" && (TYPE_KEYWORDS.has(tokens[i - 1]?.text) || declaresStringParameter(tokens, i)))
-				stringShadowed = true;
-		}
-		const candidates = topLevelTypes(tokens).filter((type) => declaresMain(tokens, type, stringShadowed));
-		const type =
-			candidates.length === 1
-				? candidates[0]
-				: candidates.find(({nameIndex}) => tokens[nameIndex].text === "Main");
-		if (!type) return failure(candidates.length === 0 ? "mainNotFound" : "ambiguousMain");
-		const issue = renameMain ? addRenameEdits(tokens, type, packageName, edits) : null;
-		if (issue) return failure(issue);
-		if (options.debugFlag) addDebugEdit(tokens, type, options.debugFlag, edits);
-		const result = [];
-		let cursor = 0;
-		for (const edit of edits.sort((a, b) => a.start - b.start)) {
-			if (edit.start < cursor) return failure("ambiguousReference");
-			result.push(source.slice(cursor, edit.start), edit.text);
-			cursor = edit.end;
-		}
-		result.push(source.slice(cursor));
-		return {sourceCode: result.join(""), issue: null};
-	}
-
-	// ../shared/src/json.ts
-	function safeJsonParse(text, fallback) {
-		if (typeof text !== "string") return fallback;
-		try {
-			return JSON.parse(text);
-		} catch {
-			return fallback;
-		}
-	}
-
-	function parseStoredObject(raw) {
-		if (raw == null) return {};
-		if (typeof raw === "string") {
-			const parsed = safeJsonParse(raw, null);
-			if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-				return parsed;
-			}
-			return {};
-		}
-		if (typeof raw === "object" && !Array.isArray(raw)) {
-			return raw;
-		}
-		return {};
-	}
-
-	// ../shared/src/local-runner.ts
-	function includesSubmissionHeader(code, header, offset = 0) {
-		if (!header.trim()) return true;
-		const end = offset + header.length;
-		return (
-			code.startsWith(header, offset) &&
-			(end === code.length ||
-				code[end] ===
-					`
-` ||
-				code.startsWith(
-					`\r
-`,
-					end,
-				))
-		);
-	}
-
-	function isHttpUrl(value) {
-		return /^https?:\/\//.test(value);
-	}
-
-	function toEasyTestStatus(status, exitCode = 0, stdoutTruncated = false) {
-		switch (status) {
-			case "success":
-				if (exitCode !== 0) return "RE";
-				return stdoutTruncated ? "OLE" : "OK";
-			case "runtimeError":
-				return "RE";
-			case "timeLimitExceeded":
-				return "TLE";
-			case "compileError":
-				return "CE";
-			case "internalError":
-			case "badRequest":
-			default:
-				return "IE";
-		}
-	}
-
-	// ../shared/src/version.ts
-	function parseVersion(text) {
-		return /^\d+(\.\d+)*$/.test(text) ? text.split(".").map(Number) : null;
-	}
-
-	function compareVersionNumbers(left, right) {
-		for (let index = 0; index < Math.max(left.length, right.length); index++) {
-			const difference = (left[index] ?? 0) - (right[index] ?? 0);
-			if (difference !== 0) return difference;
-		}
-		return 0;
-	}
-
-	// CpToolkit/src/domain/settings/migrations.ts
-	var EASY_TEST_KEYS_OFF = {testAndSubmit: "", testAll: "", toggleEasyTest: ""};
-	var ALL_SITES = ["atcoder", "codeforces", "yukicoder", "aoj", "libraryChecker", "paiza"];
-	var VERSION_2_SITES = {
-		"easy-test": ["atcoder", "codeforces", "yukicoder"],
-		"keyboard-shortcuts": ALL_SITES,
-		"local-runner": ALL_SITES,
-		"source-comments": ALL_SITES,
-		"submission-helper": ALL_SITES,
-		"paiza-language": ["paiza"],
-	};
-
-	function migrateToVersion2(settings) {
-		const easyTest = settings.features["easy-test"];
-		if (!easyTest) return settings;
-		const {keyboardShortcuts, ...easyTestOptions} = easyTest.options ?? {};
-		const features = {...settings.features, "easy-test": {...easyTest, options: easyTestOptions}};
-		if (keyboardShortcuts === false) {
-			const shortcuts = settings.features["keyboard-shortcuts"];
-			features["keyboard-shortcuts"] = {...shortcuts, options: {...EASY_TEST_KEYS_OFF, ...shortcuts?.options}};
-		}
-		return {...settings, features};
-	}
-
-	function migrateToVersion3(settings) {
-		const features = Object.entries(settings.features).map(([id, feature]) => {
-			const {enabled, ...rest} = feature;
-			if (enabled === undefined) return [id, feature];
-			const sites = {...rest.sites};
-			for (const site of VERSION_2_SITES[id] ?? ["atcoder"]) {
-				sites[site] = {...sites[site], enabled: sites[site]?.enabled ?? enabled};
-			}
-			return [id, {...rest, sites}];
-		});
-		return {...settings, features: Object.fromEntries(features)};
-	}
-
-	// CpToolkit/src/domain/settings/legacy.ts
-	function defined(options) {
-		return Object.fromEntries(Object.entries(options).filter(([, value]) => value != null));
-	}
-
-	function parseFlag(value) {
-		return value === "true" ? true : value === "false" ? false : undefined;
-	}
-
-	var LEGACY_SCRIPTS = {
-		AtCoderHighlighter: (stored) => [
-			{
-				featureId: "statement-highlight",
-				options: defined({
-					numberColor: stored.numColor,
-					variableColor: stored.varColor,
-					timeColor: stored.timeLimitColor,
-					memoryColor: stored.memoryLimitColor,
-				}),
-			},
-		],
-		AtCoderWidenContainer: (stored) => [
-			{
-				featureId: "wide-layout",
-				options: defined({width: stored.containerWidth}),
-			},
-		],
-		PaizaLanguageSelector: (stored) => [
-			{
-				featureId: "paiza-language",
-				options: defined({language: stored.paiza_target_language}),
-			},
-		],
-		AtCoderEasyTestForJava: (stored) => {
-			const config = parseStoredObject(stored.config);
-			const keys =
-				parseFlag(config["ui.useKeyboardShortcut"]) === false
-					? [{featureId: "keyboard-shortcuts", options: EASY_TEST_KEYS_OFF}]
-					: [];
-			return [
-				{featureId: "local-runner", options: defined({url: config["codeRunner.localRunnerURL"] || undefined})},
-				{
-					featureId: "easy-test",
-					enableOn: ["atcoder", "codeforces", "yukicoder"],
-					options: defined({
-						precompile: parseFlag(config["codeRunner.precompile.enable"]),
-					}),
-				},
-				...keys,
-			];
-		},
-	};
-
-	// CpToolkit/src/application/settings/legacy-import.ts
-	function importLegacySettings(inbox, settings) {
-		for (const [scriptId, migrate] of Object.entries(LEGACY_SCRIPTS)) {
-			const stored = inbox.take(scriptId);
-			if (stored === undefined) continue;
-			for (const {featureId, options, enableOn = []} of migrate(parseStoredObject(stored))) {
-				for (const site of enableOn) {
-					if (!settings.hasEnabledChoice(featureId, site)) settings.forSite(site).setEnabled(featureId, true);
-				}
-				if (Object.keys(parseStoredObject(settings.storedOptions(featureId))).length > 0) continue;
-				for (const [key, value] of Object.entries(options)) settings.setOption(featureId, key, value);
-			}
-		}
-	}
-
-	// CpToolkit/src/domain/settings/settings.ts
-	var CURRENT_SETTINGS_VERSION = 3;
-	var MIGRATIONS = {1: migrateToVersion2, 2: migrateToVersion3};
-
-	function createDefaultSettings() {
-		return {version: CURRENT_SETTINGS_VERSION, features: {}};
-	}
-
-	function parseSiteFeatureSettings(raw) {
-		const {enabled, options} = parseStoredObject(raw);
-		return {
-			...(typeof enabled === "boolean" ? {enabled} : {}),
-			options: parseStoredObject(options),
-		};
-	}
-
-	function parseFeatureSettings(raw) {
-		const sites = Object.entries(parseStoredObject(parseStoredObject(raw).sites));
-		return {
-			...parseSiteFeatureSettings(raw),
-			...(sites.length > 0
-				? {sites: Object.fromEntries(sites.map(([site, value]) => [site, parseSiteFeatureSettings(value)]))}
-				: {}),
-		};
-	}
-
-	function isSiteFeatureSettings(value) {
-		return (
-			isPlainObject(value) &&
-			(value.enabled === undefined || typeof value.enabled === "boolean") &&
-			(value.options === undefined || isPlainObject(value.options))
-		);
-	}
-
-	function isSettingsBackup(raw) {
-		if (!isPlainObject(raw) || !isPlainObject(raw.features)) return false;
-		const {version} = raw;
-		if (
-			typeof version !== "number" ||
-			!Number.isSafeInteger(version) ||
-			version < 1 ||
-			version > CURRENT_SETTINGS_VERSION
-		)
-			return false;
-		return Object.values(raw.features).every(
-			(feature) =>
-				isSiteFeatureSettings(feature) &&
-				(!isPlainObject(feature) ||
-					feature.sites === undefined ||
-					(isPlainObject(feature.sites) && Object.values(feature.sites).every(isSiteFeatureSettings))),
-		);
-	}
-
-	function parseSettings(raw) {
-		if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return createDefaultSettings();
-		const {version, features} = parseStoredObject(raw);
-		const entries = Object.entries(parseStoredObject(features));
-		let settings = {
-			version: typeof version === "number" && Number.isSafeInteger(version) && version >= 0 ? version : 1,
-			features: Object.fromEntries(entries.map(([id, value]) => [id, parseFeatureSettings(value)])),
-		};
-		while (settings.version < CURRENT_SETTINGS_VERSION) {
-			const migrated = MIGRATIONS[settings.version]?.(settings) ?? settings;
-			settings = {...migrated, version: settings.version + 1};
-		}
-		return settings;
-	}
-
-	function updateFeatureSettings(settings, featureId, patch) {
-		const current = settings.features[featureId];
-		const next = {...current, ...patch, options: {...current?.options, ...patch.options}};
-		return {...settings, features: {...settings.features, [featureId]: next}};
-	}
-
-	function updateSiteFeatureSettings(settings, featureId, site, patch) {
-		const current = settings.features[featureId];
-		const currentSite = current?.sites?.[site];
-		const nextSite = {...currentSite, ...patch, options: {...currentSite?.options, ...patch.options}};
-		const next = {...current, sites: {...current?.sites, [site]: nextSite}};
-		return {...settings, features: {...settings.features, [featureId]: next}};
-	}
-
-	function isFeatureEnabled(settings, featureId, site, defaultEnabled) {
-		const feature = settings.features[featureId];
-		if (site === null) return feature?.enabled ?? defaultEnabled === true;
-		return (
-			feature?.sites?.[site]?.enabled ??
-			(typeof defaultEnabled === "boolean" ? defaultEnabled : defaultEnabled.includes(site))
-		);
-	}
-
-	function featureOptions(settings, featureId, site) {
-		const feature = settings.features[featureId];
-		return {...feature?.options, ...(site === null ? undefined : feature?.sites?.[site]?.options)};
-	}
-
-	// CpToolkit/src/domain/validation/guards.ts
-	var isBoolean = (value) => typeof value === "boolean";
-	var isString = (value) => typeof value === "string";
-	var isNumber = (value) => typeof value === "number";
-
-	function isArrayOf(isItem) {
-		return (value) => Array.isArray(value) && value.every(isItem);
-	}
-
-	function isRecordOf(isItem) {
-		return (value) => isPlainObject(value) && Object.values(value).every(isItem);
-	}
-
-	function isOptional(isItem) {
-		return (value) => value === undefined || isItem(value);
-	}
-
-	function isObjectOf(fields) {
-		const entries = Object.entries(fields);
-		return (value) => isPlainObject(value) && entries.every(([key, isField]) => isField(value[key]));
-	}
-
-	// CpToolkit/src/domain/source/snippets.ts
-	var SNIPPET_KINDS = ["template", "header", "footer"];
-	var ALL_LANGUAGES = "all";
-	var isKind = (value) => SNIPPET_KINDS.some((kind) => kind === value);
-	var isSnippetBody = isObjectOf({
-		text: isString,
-		commentOut: isBoolean,
-		multiline: isOptional(isBoolean),
-	});
-	var isSnippet = isObjectOf({
-		id: isString,
-		kind: isKind,
-		name: isString,
-		language: isString,
-		site: isOptional(isString),
-		text: isString,
-		commentOut: isBoolean,
-		multiline: isOptional(isBoolean),
-	});
-	var isSnippets = isObjectOf({
-		items: isArrayOf(isSnippet),
-		selected: isObjectOf({
-			template: isRecordOf(isString),
-			header: isRecordOf(isString),
-			footer: isRecordOf(isString),
-		}),
-		overrides: isObjectOf({header: isRecordOf(isSnippetBody), footer: isRecordOf(isSnippetBody)}),
-		autoInsert: isOptional(isArrayOf(isString)),
-	});
-	var EMPTY_SNIPPETS = {
-		items: [],
-		selected: {template: {}, header: {}, footer: {}},
-		overrides: {header: {}, footer: {}},
-	};
-
-	function slotKey({site, language}) {
-		return site ? `${site}:${language}` : language;
-	}
-
-	function selectedSnippetId({selected}, kind, language, site) {
-		const ids = selected[kind];
-		const target = language ?? ALL_LANGUAGES;
-		if (site !== null) {
-			const local = ids[slotKey({site, language: target})] ?? ids[slotKey({site, language: ALL_LANGUAGES})];
-			if (local !== undefined) return local;
-		}
-		return ids[target] ?? ids[ALL_LANGUAGES];
-	}
-
-	function selectedSnippet(snippets, kind, language, site = null) {
-		const id = selectedSnippetId(snippets, kind, language, site);
-		if (id === undefined) return null;
-		return snippets.items.find((item) => item.id === id && item.kind === kind) ?? null;
-	}
-
-	function effectiveAffix(snippets, kind, task, language, site = null) {
-		return snippets.overrides[kind][task] ?? selectedSnippet(snippets, kind, language, site);
-	}
-
-	function isUsed({selected}, item) {
-		return selected[item.kind][slotKey(item)] === item.id;
-	}
-
-	function isAutoInsert({autoInsert}, site) {
-		return autoInsert?.includes(site) === true;
-	}
-
-	function setAutoInsert(snippets, site, enabled) {
-		const {autoInsert = [], ...rest} = snippets;
-		const others = autoInsert.filter((id) => id !== site);
-		const next = enabled ? [...others, site] : others;
-		return next.length > 0 ? {...rest, autoInsert: next} : rest;
-	}
-
-	function useSnippet(snippets, id, used) {
-		const item = snippets.items.find((candidate) => candidate.id === id);
-		if (!item || used === isUsed(snippets, item)) return snippets;
-		const {[slotKey(item)]: _previous, ...others} = snippets.selected[item.kind];
-		const next = used ? {...others, [slotKey(item)]: id} : others;
-		return {...snippets, selected: {...snippets.selected, [item.kind]: next}};
-	}
-
-	function addSnippet(snippets, item, selectIfVacant = true) {
-		const added = {...snippets, items: [...snippets.items, item]};
-		const vacant = added.selected[item.kind][slotKey(item)] === undefined;
-		return selectIfVacant && vacant ? useSnippet(added, item.id, true) : added;
-	}
-
-	function updateSnippet(snippets, id, patch) {
-		const current = snippets.items.find((item) => item.id === id);
-		if (!current) return snippets;
-		const {site, ...fields} = {...current, ...patch};
-		const target = site ? {...fields, site} : fields;
-		const moved = slotKey(target) !== slotKey(current);
-		const wasUsed = isUsed(snippets, current);
-		const base = moved ? useSnippet(snippets, id, false) : snippets;
-		const updated = {...base, items: base.items.map((item) => (item.id === id ? target : item))};
-		if (!moved) return updated;
-		const vacant = updated.selected[current.kind][slotKey(target)] === undefined;
-		return wasUsed && vacant ? useSnippet(updated, id, true) : updated;
-	}
-
-	function removeSnippet(snippets, id) {
-		const without = useSnippet(snippets, id, false);
-		return {...without, items: without.items.filter((item) => item.id !== id)};
-	}
-
-	function setOverride(snippets, kind, task, body) {
-		const {[task]: _previous, ...others} = snippets.overrides[kind];
-		const next = body === null ? others : {...others, [task]: body};
-		return {...snippets, overrides: {...snippets.overrides, [kind]: next}};
-	}
-
-	function bodyOf({text, commentOut, multiline}) {
-		return {text, commentOut, ...(multiline !== undefined && {multiline})};
-	}
-
-	function sameBody(a, b) {
-		return a.text === b.text && a.commentOut === b.commentOut && a.multiline === b.multiline;
-	}
-
-	function sameSnippet(a, b) {
-		return (
-			a.id === b.id &&
-			a.kind === b.kind &&
-			a.name === b.name &&
-			a.language === b.language &&
-			a.site === b.site &&
-			sameBody(a, b)
-		);
-	}
-
-	function withoutRepeatedHash(task) {
-		return task.replace(/(\/problem(?:\/\d+)?\/([^/#?]+))#\2$/, "$1");
-	}
-
-	function migrateSnippets(legacy) {
-		let snippets = EMPTY_SNIPPETS;
-		const addLegacy = (draft) => {
-			const id = String(snippets.items.length + 1);
-			snippets = addSnippet(snippets, {...draft, id});
-			return id;
-		};
-		for (const kind of ["header", "footer"]) {
-			const {last, presets, tasks} = legacy[kind];
-			const current = last?.text.trim() ? last : null;
-			let used = null;
-			for (const preset of presets) {
-				const id = addLegacy({...bodyOf(preset), kind, name: preset.name, language: ALL_LANGUAGES});
-				if (current && sameBody(preset, current)) used ??= id;
-			}
-			if (current && used === null) {
-				used = addLegacy({...bodyOf(current), kind, name: "", language: ALL_LANGUAGES});
-			}
-			const selected = used === null ? {} : {[ALL_LANGUAGES]: used};
-			snippets = {...snippets, selected: {...snippets.selected, [kind]: selected}};
-			for (const [task, body] of Object.entries(tasks))
-				snippets = setOverride(snippets, kind, withoutRepeatedHash(task), bodyOf(body));
-		}
-		return snippets;
-	}
-
-	// CpToolkit/src/application/ports/key-value-store.ts
-	function readStored(store, key, isValid, fallback) {
-		const value = store.get(key);
-		return isValid(value) ? value : fallback;
-	}
-
-	// CpToolkit/src/application/source/snippet-store.ts
-	var STORAGE_KEY = "source-comments:snippets";
-	var isPreset = (value) => {
-		return isSnippetBody(value) && isObjectOf({name: isString})(value);
-	};
-
-	class SnippetStore {
-		state;
-
-		constructor(state) {
-			this.state = state;
-		}
-
-		read() {
-			const stored = this.state.get(STORAGE_KEY);
-			if (isSnippets(stored)) return stored;
-			return migrateSnippets({header: this.legacy("header"), footer: this.legacy("footer")});
-		}
-
-		write(snippets) {
-			this.state.set(STORAGE_KEY, snippets);
-		}
-
-		update(change) {
-			const next = change(this.read());
-			this.write(next);
-			return next;
-		}
-
-		exportData() {
-			const snippets = this.read();
-			return JSON.stringify(snippets) === JSON.stringify(EMPTY_SNIPPETS) ? undefined : snippets;
-		}
-
-		importData(data) {
-			if (isSnippets(data)) this.write(data);
-		}
-
-		legacy(kind) {
-			const key = (name) => `source-comments:${kind}:${name}`;
-			return {
-				last: readStored(this.state, key("last"), isSnippetBody, null),
-				presets: readStored(this.state, key("presets"), isArrayOf(isPreset), []),
-				tasks: readStored(this.state, key("tasks"), isRecordOf(isSnippetBody), {}),
-			};
-		}
-	}
-
-	// CpToolkit/src/application/settings/settings-service.ts
-	var STORAGE_KEY2 = "settings";
-
-	class SettingsService {
-		site = null;
-		settings;
-		listeners = new Set();
-		store;
-
-		constructor(store) {
-			this.store = store;
-			const stored = store.get(STORAGE_KEY2);
-			const raw = typeof stored === "string" ? safeJsonParse(stored, null) : stored;
-			const fresh = raw === null || raw === undefined;
-			this.settings = fresh ? createDefaultSettings() : parseSettings(raw);
-			const storedVersion =
-				raw && typeof raw === "object" && !Array.isArray(raw) && "version" in raw ? raw.version : undefined;
-			if (storedVersion !== this.settings.version) store.set(STORAGE_KEY2, this.settings);
-			store.subscribeRemote(STORAGE_KEY2, (value) => this.replace(parseSettings(value)));
-		}
-
-		forSite(site) {
-			if (site === null) return this;
-			return {
-				site,
-				isEnabled: (featureId, defaultEnabled) =>
-					isFeatureEnabled(this.settings, featureId, site, defaultEnabled),
-				storedOptions: (featureId) => featureOptions(this.settings, featureId, site),
-				setEnabled: (featureId, enabled) =>
-					this.commit(updateSiteFeatureSettings(this.settings, featureId, site, {enabled})),
-				setOption: (featureId, key, value) => {
-					this.commit(updateSiteFeatureSettings(this.settings, featureId, site, {options: {[key]: value}}));
-				},
-				setSharedOption: (featureId, key, value) => this.setOption(featureId, key, value),
-				subscribe: (listener) => this.subscribe(listener),
-			};
-		}
-
-		isEnabled(featureId, defaultEnabled) {
-			return isFeatureEnabled(this.settings, featureId, null, defaultEnabled);
-		}
-
-		hasEnabledChoice(featureId, site) {
-			return this.settings.features[featureId]?.sites?.[site]?.enabled !== undefined;
-		}
-
-		storedOptions(featureId) {
-			return this.settings.features[featureId]?.options;
-		}
-
-		setEnabled(featureId, enabled) {
-			this.commit(updateFeatureSettings(this.settings, featureId, {enabled}));
-		}
-
-		setOption(featureId, key, value) {
-			this.commit(updateFeatureSettings(this.settings, featureId, {options: {[key]: value}}));
-		}
-
-		setSharedOption(featureId, key, value) {
-			this.setOption(featureId, key, value);
-		}
-
-		reset() {
-			this.commit(createDefaultSettings());
-		}
-
-		exportJson() {
-			const snippets = new SnippetStore(this.store).exportData();
-			return JSON.stringify({...this.settings, ...(snippets && {snippets})}, null, "\t");
-		}
-
-		importJson(text) {
-			let parsed;
-			try {
-				parsed = JSON.parse(text);
-			} catch {
-				return false;
-			}
-			if (!isSettingsBackup(parsed)) return false;
-			this.commit(parseSettings(parsed));
-			new SnippetStore(this.store).importData(parsed.snippets);
-			return true;
-		}
-
-		subscribe(listener) {
-			this.listeners.add(listener);
-		}
-
-		commit(settings) {
-			this.store.set(STORAGE_KEY2, settings);
-			this.replace(settings);
-		}
-
-		replace(settings) {
-			this.settings = settings;
-			for (const listener of this.listeners) listener();
-		}
-	}
-
-	// CpToolkit/src/domain/update/version.ts
-	function isVersion(text) {
-		return parseVersion(text) !== null;
-	}
-
-	function isNewerVersion(latest, current) {
-		const left = parseVersion(latest);
-		const right = parseVersion(current);
-		if (left === null || right === null) return false;
-		return compareVersionNumbers(left, right) > 0;
-	}
-
-	function readMetadataValue(metadata, key) {
-		for (const line of metadata.split(`
-`)) {
-			const match = /^\s*\/\/\s*@(\S+)\s+(.*?)\s*$/.exec(line);
-			if (match && match[1] === key && match[2] !== "") return match[2];
-		}
-		return null;
-	}
-
-	function changelogAnchor(version) {
-		return version.replaceAll(".", "");
-	}
-
-	function httpsHostOf(url) {
-		return /^https:\/\/([^/:?#@]+)(?=[/:?#]|$)/i.exec(url)?.[1]?.toLowerCase() ?? null;
-	}
-
-	// CpToolkit/src/application/update/update-checker.ts
-	var STATE_KEY = "update:state";
-	var HOUR_MS = 60 * 60 * 1000;
-	var REQUEST_TIMEOUT_MS = 1e4;
-	var HEADER_RANGE = "bytes=0-8191";
-	var isStored = isObjectOf({latest: isString, checkedAt: isNumber, notified: isString});
-	var EMPTY = {latest: "", checkedAt: 0, notified: ""};
-
-	class UpdateChecker {
-		dependencies;
-		localBuildAvailable = false;
-
-		constructor(dependencies) {
-			this.dependencies = dependencies;
-		}
-
-		status() {
-			const {host, developmentBuild} = this.dependencies;
-			if (developmentBuild) {
-				return {
-					current: host.version,
-					latest: null,
-					downloadUrl: null,
-					supported: true,
-					localBuildAvailable: this.localBuildAvailable,
-				};
-			}
-			const {latest} = this.stored();
-			const newer = isNewerVersion(latest, host.version);
-			return {
-				current: host.version,
-				latest: newer ? latest : null,
-				downloadUrl: newer ? host.downloadUrl : null,
-				supported: this.checkUrl() !== null,
-			};
-		}
-
-		async check(now, force = false) {
-			const {developmentBuild} = this.dependencies;
-			if (developmentBuild) return force ? this.checkLocalBuild(developmentBuild) : this.result("skipped");
-			const url = this.checkUrl();
-			const stored = this.stored();
-			const due = now - stored.checkedAt >= this.dependencies.intervalHours * HOUR_MS;
-			if (url === null || (!force && !due)) return this.result("skipped");
-			this.save({...stored, checkedAt: now});
-			try {
-				const response = await this.dependencies.http.send({
-					url,
-					headers: {Range: HEADER_RANGE},
-					timeoutMs: REQUEST_TIMEOUT_MS,
-				});
-				const version =
-					response.status === 200 || response.status === 206
-						? readMetadataValue(response.text, "version")
-						: null;
-				if (version === null || !isVersion(version)) return this.result("failed");
-				this.save({...this.stored(), latest: version});
-				return this.result("checked");
-			} catch {
-				return this.result("failed");
-			}
-		}
-
-		claimNotification() {
-			const {latest} = this.status();
-			const stored = this.stored();
-			if (latest === null || stored.notified === latest) return false;
-			this.save({...stored, notified: latest});
-			return true;
-		}
-
-		async checkLocalBuild({url, builtAt}) {
-			try {
-				const response = await this.dependencies.http.send({url, timeoutMs: REQUEST_TIMEOUT_MS});
-				const latest =
-					response.status === 0 || response.status === 200
-						? readMetadataValue(response.text.slice(0, 1024), "buildTime")
-						: null;
-				if (latest === null || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(latest))
-					return this.result("failed");
-				this.localBuildAvailable = latest > builtAt;
-				return this.result("checked");
-			} catch {
-				return this.result("failed");
-			}
-		}
-
-		result(outcome) {
-			return {...this.status(), outcome};
-		}
-
-		checkUrl() {
-			const {host, allowedHosts} = this.dependencies;
-			const url = host.updateUrl ?? host.downloadUrl;
-			if (url === null) return null;
-			const urlHost = httpsHostOf(url);
-			return urlHost !== null && allowedHosts.includes(urlHost) ? url : null;
-		}
-
-		stored() {
-			return readStored(this.dependencies.state, STATE_KEY, isStored, EMPTY);
-		}
-
-		save(value) {
-			this.dependencies.state.set(STATE_KEY, value);
-		}
-	}
-
 	// CpToolkit/data/contest-links.yaml
 	var contest_links_default = {
 		lists: [
@@ -3114,132 +1382,924 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	var tessokuDifficulties = tessoku_default.difficulties;
 	var libraries = libraries_default;
 
-	// CpToolkit/src/adapters/console-logger.ts
-	class ConsoleLogger {
-		prefix;
-
-		constructor(prefix) {
-			this.prefix = prefix;
-		}
-
-		error(message, cause) {
-			console.error(`[${this.prefix}] ${message}`, cause);
-		}
+	// CpToolkit/src/domain/page/route.ts
+	function usesSnippets({variables}) {
+		return variables !== undefined;
 	}
 
-	// CpToolkit/src/adapters/page/document-lifecycle.ts
-	function waitForEvent(target, eventName) {
-		return new Promise((resolve) => target.addEventListener(eventName, () => resolve(), {once: true}));
+	var SUBMISSION_ROUTES = [
+		"atcoder:task",
+		"atcoder:submit",
+		"atcoder:customTest",
+		"codeforces:page",
+		"aoj:page",
+		"libraryChecker:page",
+		"paiza:page",
+		"yukicoder:problem",
+	];
+	var PATH_AND_QUERY_PATTERN = /^[a-z]+:\/\/[^/?#]+([^#]*)/i;
+	var CONTEST_PATH_PATTERN = /^\/contests\/([^/?#]+)/;
+
+	function contestIdOf(pathname) {
+		return CONTEST_PATH_PATTERN.exec(pathname)?.[1];
 	}
 
-	class DocumentLifecycle {
-		async reach(phase) {
-			if ((phase === "parsed" || phase === "ready") && document.readyState === "loading") {
-				await waitForEvent(document, "DOMContentLoaded");
-				if (phase === "ready") await sleep(0);
+	function matchPatternToRegExp(pattern) {
+		const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replaceAll("*", ".*");
+		return new RegExp(`^${escaped}$`);
+	}
+
+	function matchPage(judges, href) {
+		const judge = judges.find(({matches}) => matches.some((pattern) => matchPatternToRegExp(pattern).test(href)));
+		if (!judge) return null;
+		const pathAndQuery = PATH_AND_QUERY_PATTERN.exec(href)?.[1] || "/";
+		const routeIds = Object.entries(judge.routes)
+			.filter(([, pattern]) => new RegExp(pattern).test(pathAndQuery))
+			.map(([name]) => `${judge.id}:${name}`);
+		return {judge, routeIds: new Set(routeIds)};
+	}
+
+	// ../shared/src/async.ts
+	function sleep(ms) {
+		return new Promise((resolve) => setTimeout(resolve, ms));
+	}
+
+	// ../shared/src/atcoder-samples.ts
+	var SAMPLE_HEADINGS = [
+		{input: true, pattern: /^(?:入力例|Sample Input|Input Example)\s*#?\s*(\d*)$/i},
+		{
+			input: false,
+			pattern: /^(?:出力例|Sample Output|Output Example|Output for (?:the )?Sample Input)\s*#?\s*(\d*)$/i,
+		},
+		{input: false, pattern: /^入力例\s*#?\s*(\d*)\s*に対する出力例$/},
+	];
+
+	function atCoderSampleHeading(text) {
+		const heading = text.normalize("NFKC").trim();
+		for (const {input, pattern} of SAMPLE_HEADINGS) {
+			const match = pattern.exec(heading);
+			if (match) return {input, number: match[1] ? Number(match[1]) : undefined};
+		}
+		return null;
+	}
+
+	// ../shared/src/query.ts
+	function buildQueryString(data) {
+		const params = new URLSearchParams();
+		for (const [key, value] of Object.entries(data)) {
+			if (value == null) continue;
+			params.set(key, String(value));
+		}
+		return params.toString();
+	}
+
+	// ../shared/src/atcoder-url.ts
+	var ATCODER_TASK_URL_PATTERN = /^https:\/\/atcoder\.jp\/contests\/([^/?#]+)\/tasks\/([^/?#]+)/;
+
+	function parseAtCoderTaskUrl(url) {
+		const match = url.match(ATCODER_TASK_URL_PATTERN);
+		if (!match) return null;
+		return {
+			contestId: match[1],
+			taskId: match[2],
+		};
+	}
+
+	function buildAtCoderClarificationsUrl(contestId) {
+		return `https://atcoder.jp/contests/${contestId}/clarifications`;
+	}
+
+	function buildAtCoderClarificationCountUrl(contestId, sinceMs) {
+		const since = `${new Date(sinceMs).toISOString().slice(0, 19).replace("T", " ")}+0000`;
+		return `${buildAtCoderClarificationsUrl(contestId)}/count?t=${encodeURIComponent(since)}`;
+	}
+
+	function buildAtCoderSubmissionsQuery(filter) {
+		const params = {};
+		if (filter.language !== undefined) params["f.LanguageName"] = filter.language;
+		if (filter.status !== undefined) params["f.Status"] = filter.status;
+		if (filter.orderBy !== undefined) params["orderBy"] = filter.orderBy;
+		if (filter.task) params["f.Task"] = filter.task;
+		return buildQueryString(params);
+	}
+
+	function buildAtCoderSubmissionUrl(contestId, submissionId) {
+		return `https://atcoder.jp/contests/${contestId}/submissions/${submissionId}`;
+	}
+
+	function buildAtCoderSubmissionStatusJsonUrl(contestId, submissionIds) {
+		const base = `https://atcoder.jp/contests/${contestId}/submissions/me/status/json`;
+		const params = new URLSearchParams();
+		params.set("reload", "true");
+		for (const sid of submissionIds) {
+			params.append("sids[]", String(sid));
+		}
+		return `${base}?${params.toString()}`;
+	}
+
+	// ../shared/src/utils.ts
+	function normalizeNewlines(text) {
+		return text.replace(
+			/\r\n?/g,
+			`
+`,
+		);
+	}
+
+	var IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+	function isIdentifier(name) {
+		return IDENTIFIER.test(name);
+	}
+
+	function isPlainObject(value) {
+		return typeof value === "object" && value !== null && !Array.isArray(value);
+	}
+
+	// ../shared/src/debug-flag.ts
+	function lineEnd(source, from) {
+		const match = /[\r\n]/g;
+		match.lastIndex = from;
+		return match.exec(source)?.index ?? source.length;
+	}
+
+	function afterNewline(source, index) {
+		return (
+			index +
+			(source.startsWith(
+				`\r
+`,
+				index,
+			)
+				? 2
+				: 1)
+		);
+	}
+
+	var lineComment =
+		(marker, continued = false) =>
+		(source, at) => {
+			if (!source.startsWith(marker, at)) return null;
+			let end = lineEnd(source, at);
+			while (continued && end < source.length && source[end - 1] === "\\")
+				end = lineEnd(source, afterNewline(source, end));
+			return {end, literal: false};
+		};
+	var blockComment = (open, close) => (source, at) => {
+		if (!source.startsWith(open, at)) return null;
+		const end = source.indexOf(close, at + open.length);
+		return {end: end < 0 ? source.length : end + close.length, literal: false};
+	};
+	var nestedBlockComment = (open, close) => (source, at) => {
+		if (!source.startsWith(open, at)) return null;
+		for (let i = at, depth = 0; i < source.length;) {
+			if (source.startsWith(open, i)) {
+				depth++;
+				i += open.length;
+			} else if (source.startsWith(close, i)) {
+				i += close.length;
+				if (--depth === 0) return {end: i, literal: false};
+			} else i++;
+		}
+		return {end: source.length, literal: false};
+	};
+	var quoted =
+		(quote, {escapes = true, multiline = false} = {}) =>
+		(source, at) => {
+			if (!source.startsWith(quote, at)) return null;
+			for (let i = at + quote.length; i < source.length; i++) {
+				if (escapes && source[i] === "\\") i++;
+				else if (
+					!multiline &&
+					(source[i] ===
+						`
+` ||
+						source[i] === "\r")
+				)
+					return {end: i, literal: true};
+				else if (source.startsWith(quote, i)) return {end: i + quote.length, literal: true};
 			}
-			if (phase === "load" && document.readyState !== "complete") {
-				await waitForEvent(window, "load");
+			return {end: source.length, literal: true};
+		};
+	var rawQuoted = (open, closeOf) => (source, at) => {
+		const match = open.exec(source.slice(at, at + 40));
+		if (!match || match.index !== 0) return null;
+		const close = closeOf(match);
+		const end = source.indexOf(close, at + match[0].length);
+		return {end: end < 0 ? source.length : end + close.length, literal: true};
+	};
+	var numberLiteral = (source, at) => {
+		if (!/[0-9]/.test(source[at] ?? "") || /[\w$]/.test(source[at - 1] ?? "")) return null;
+		let end = at + 1;
+		while (end < source.length && /[\w']/.test(source[end])) end++;
+		return {end, literal: false};
+	};
+	var rustChar = (source, at) => {
+		const match = /^'(?:\\(?:u\{[0-9a-fA-F]+\}|x[0-9a-fA-F]{2}|.)|[^'\\\r\n])'/u.exec(source.slice(at, at + 12));
+		return match ? {end: at + match[0].length, literal: true} : null;
+	};
+
+	function pythonStringEnd(source, start) {
+		const quote = source[start];
+		const delimiter = source.startsWith(quote.repeat(3), start) ? quote.repeat(3) : quote;
+		const formatted = /^(?:f|fr|rf)$/i.test(
+			source.slice(Math.max(0, start - 2), start).match(/[a-z]+$/i)?.[0] ?? "",
+		);
+		for (let i = start + delimiter.length, braces = 0; i < source.length; i++) {
+			const ch = source[i];
+			if (ch === "\\") {
+				i += source.startsWith(
+					`\r
+`,
+					i + 1,
+				)
+					? 2
+					: 1;
+			} else if (braces > 0) {
+				if (ch === "'" || ch === '"') i = pythonStringEnd(source, i) - 1;
+				else if (ch === "#") i = lineEnd(source, i) - 1;
+				else if (ch === "{") braces++;
+				else if (ch === "}") braces--;
+			} else if (source.startsWith(delimiter, i)) {
+				return i + delimiter.length;
+			} else if (formatted && ch === "{") {
+				if (source[i + 1] === "{") i++;
+				else braces = 1;
+			}
+		}
+		return source.length;
+	}
+
+	var pythonString = (source, at) => {
+		return source[at] === "'" || source[at] === '"' ? {end: pythonStringEnd(source, at), literal: true} : null;
+	};
+	var C_FAMILY_DECLARATION = (flag) =>
+		new RegExp(
+			String.raw`^([ \t]*(?:(?:static|const|constexpr|constinit|inline|volatile|extern)[ \t]+)*(?:bool|_Bool|auto)[ \t]+${flag}[ \t]*=[ \t]*)(true|false)[ \t]*;`,
+		);
+	var C_SCANNERS = [numberLiteral, lineComment("//", true), blockComment("/*", "*/"), quoted('"'), quoted("'")];
+	var DEBUG_FLAG_SYNTAXES = {
+		python3: {
+			scanners: [lineComment("#"), pythonString],
+			declaration: (flag) =>
+				new RegExp(String.raw`^(${flag}[ \t]*(?::[ \t]*bool[ \t]*)?=[ \t]*)(True|False)[ \t]*;?[ \t]*$`),
+			literals: ["False", "True"],
+			scope: "indent",
+		},
+		c: {
+			scanners: C_SCANNERS,
+			declaration: C_FAMILY_DECLARATION,
+			literals: ["false", "true"],
+			scope: "braces",
+			preprocessor: true,
+		},
+		cpp: {
+			scanners: [rawQuoted(/R"([^\s\\()]{0,16})\(/, (match) => `)${match[1]}"`), ...C_SCANNERS],
+			declaration: C_FAMILY_DECLARATION,
+			literals: ["false", "true"],
+			scope: "braces",
+			preprocessor: true,
+		},
+		go: {
+			scanners: [
+				lineComment("//"),
+				blockComment("/*", "*/"),
+				quoted('"'),
+				quoted("'"),
+				quoted("`", {escapes: false, multiline: true}),
+			],
+			declaration: (flag) =>
+				new RegExp(
+					String.raw`^([ \t]*(?:const|var)[ \t]+${flag}(?:[ \t]+bool)?[ \t]*=[ \t]*)(true|false)[ \t]*;?[ \t]*(?:$|//)`,
+				),
+			literals: ["false", "true"],
+			scope: "braces",
+		},
+		rust: {
+			scanners: [
+				lineComment("//"),
+				nestedBlockComment("/*", "*/"),
+				rawQuoted(/b?r(#*)"/, (match) => `"${match[1]}`),
+				quoted('"', {multiline: true}),
+				rustChar,
+			],
+			declaration: (flag) =>
+				new RegExp(
+					String.raw`^([ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?(?:const|static)[ \t]+${flag}[ \t]*:[ \t]*bool[ \t]*=[ \t]*)(true|false)[ \t]*;`,
+				),
+			literals: ["false", "true"],
+			scope: "braces",
+		},
+	};
+	var DEBUG_FLAG_FAMILIES = Object.keys(DEBUG_FLAG_SYNTAXES);
+
+	function masked(source, scanners) {
+		const parts = [];
+		for (let i = 0; i < source.length;) {
+			let token = null;
+			for (const scanner of scanners) {
+				token = scanner(source, i);
+				if (token) break;
+			}
+			if (!token || token.end <= i) {
+				parts.push(source[i++]);
+				continue;
+			}
+			const text = source.slice(i, token.end);
+			if (token.literal) {
+				let mask = text.replace(/[^\r\n]/g, " ");
+				mask = "@" + mask.slice(1);
+				parts.push(mask);
+			} else {
+				parts.push(/^[0-9]/.test(text) ? text : text.replace(/[^\r\n]/g, " "));
+			}
+			i = token.end;
+		}
+		return parts.join("");
+	}
+
+	function findDebugFlag(source, flag, syntax) {
+		const code = masked(source, syntax.scanners);
+		const pattern = syntax.declaration(flag);
+		let found = null;
+		for (let lineStart = 0, depth = 0, continued = false; lineStart < code.length;) {
+			const end = lineEnd(code, lineStart);
+			const line = code.slice(lineStart, end);
+			const preprocessor = syntax.preprocessor === true && line.trimStart().startsWith("#");
+			if (!continued && !preprocessor && depth === 0) {
+				const declaration = pattern.exec(line);
+				if (declaration) {
+					if (found) return "multiple";
+					const start = lineStart + declaration[1].length;
+					found = {start, end: start + declaration[2].length};
+				}
+			}
+			if (!preprocessor && (syntax.scope === "indent" || !continued)) {
+				for (const ch of line) {
+					if ("([{".includes(ch)) depth++;
+					else if (")]}".includes(ch)) depth--;
+				}
+			}
+			continued = line.endsWith("\\");
+			lineStart = end < code.length ? afterNewline(code, end) : end + 1;
+		}
+		return found;
+	}
+
+	function rewriteDebugFlag(source, flag, debug, family) {
+		const syntax = DEBUG_FLAG_SYNTAXES[family];
+		if (!syntax || !isIdentifier(flag)) return source;
+		const found = findDebugFlag(source, flag, syntax);
+		if (found === "multiple") return null;
+		if (!found) return source;
+		return source.slice(0, found.start) + syntax.literals[debug ? 1 : 0] + source.slice(found.end);
+	}
+
+	// ../shared/src/easy-test-judge.ts
+	var NUMBER_PATTERN = /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/;
+	var SCALE = 2 ** -512;
+
+	function withinAllowableError(x, y, allowableError) {
+		if (!NUMBER_PATTERN.test(x) || !NUMBER_PATTERN.test(y) || !(x.includes(".") || y.includes("."))) return false;
+		const a = Number(x);
+		const b = Number(y);
+		if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(allowableError)) return false;
+		const difference = Math.abs(a - b);
+		if (Number.isFinite(difference)) return difference <= Math.max(allowableError, Math.abs(b) * allowableError);
+		const a2 = a * SCALE;
+		const b2 = b * SCALE;
+		return Math.abs(a2 - b2) <= Math.max(allowableError * SCALE, Math.abs(b2) * allowableError);
+	}
+
+	function evaluateEasyTestOutput(runResult, expectedOutput, options = {trim: true, split: true}) {
+		const status = runResult.status;
+		if (status !== "OK" || typeof expectedOutput !== "string") {
+			return {status, output: runResult.output || "", expectedOutput};
+		}
+		let output = runResult.output || "";
+		let expected = expectedOutput;
+		if (options.trim) {
+			expected = expected.trim();
+			output = output.trim();
+		}
+		let equals = (x, y) => x === y;
+		const allowableError = options.allowableError;
+		if (allowableError) {
+			equals = (x, y) => x === y || withinAllowableError(x, y, allowableError);
+		}
+		if (options.split) {
+			const superEquals = equals;
+			equals = (x, y) => {
+				const xs = x.split(/\s+/);
+				const ys = y.split(/\s+/);
+				if (xs.length !== ys.length) return false;
+				for (let i = 0; i < xs.length; i++) {
+					if (!superEquals(xs[i], ys[i])) return false;
+				}
+				return true;
+			};
+		}
+		const judgedStatus = equals(output, expected) ? "AC" : "WA";
+		return {status: judgedStatus, output, expectedOutput: expected};
+	}
+
+	// ../shared/src/java-lex.ts
+	var JAVA_LEXEME =
+		/\s+|\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"""(?:\\[\s\S]|(?!""")[^\\])*?(?:"""|$)|"(?:\\[\s\S]|[^"\\\n])*(?:"|$)|'(?:\\[\s\S]|[^'\\\n])*(?:'|$)|[\p{ID_Start}\p{Sc}\p{Pc}$][\p{ID_Continue}\p{Sc}\p{Pc}$]*|\.\.\.|::|[^\s]/gu;
+	var PAIRS = {")": "(", "]": "[", "}": "{"};
+	var JAVA_IDENTIFIER = /^[\p{ID_Start}\p{Sc}\p{Pc}$][\p{ID_Continue}\p{Sc}\p{Pc}$]*$/u;
+
+	function scanJava(source, decoded = false) {
+		const tokens = [];
+		const stack = [];
+		let complete = decoded || !/\\u+[\da-fA-F]{4}/.test(source);
+		for (const m of source.matchAll(JAVA_LEXEME)) {
+			const text = m[0];
+			if (text.startsWith("/*") && !text.endsWith("*/")) complete = false;
+			if (/^\s/u.test(text) || text.startsWith("//") || text.startsWith("/*")) continue;
+			const token = {text, start: m.index, end: m.index + text.length, pair: -1};
+			if (text.startsWith('"') || text.startsWith("'")) {
+				const delimiter = text.startsWith('"""') ? '"""' : text[0];
+				if (text.length < 2 * delimiter.length || !text.endsWith(delimiter)) complete = false;
+			} else if (text === "(" || text === "[" || text === "{") {
+				stack.push(tokens.length);
+			} else if (Object.hasOwn(PAIRS, text)) {
+				const open = stack.pop();
+				if (open === undefined || tokens[open].text !== PAIRS[text]) complete = false;
+				else {
+					token.pair = open;
+					tokens[open].pair = tokens.length;
+				}
+			}
+			tokens.push(token);
+		}
+		return {tokens, complete: complete && stack.length === 0};
+	}
+
+	function isJavaQualifiedName(name) {
+		return name.split(".").every((part) => JAVA_IDENTIFIER.test(part));
+	}
+
+	function qualifiedName(tokens, start) {
+		let index = start;
+		if (!JAVA_IDENTIFIER.test(tokens[index]?.text ?? "")) return null;
+		let name = tokens[index++].text;
+		while (tokens[index]?.text === ".") {
+			const part = tokens[index + 1]?.text ?? "";
+			if (part !== "*" && !JAVA_IDENTIFIER.test(part)) return null;
+			name += "." + part;
+			index += 2;
+			if (part === "*") break;
+		}
+		return tokens[index]?.text === ";" ? {name, end: index} : null;
+	}
+
+	var UNICODE_ESCAPE = /^\\u+([\da-fA-F]{4})/;
+
+	function decodeUnicodeEscapes(source) {
+		const chars = [];
+		const offsets = [];
+		for (let i = 0, backslashes = 0; i < source.length;) {
+			const escape =
+				source[i] === "\\" && backslashes % 2 === 0 ? UNICODE_ESCAPE.exec(source.slice(i, i + 32)) : null;
+			if (escape) {
+				chars.push(String.fromCharCode(Number.parseInt(escape[1], 16)));
+				offsets.push(i);
+				i += escape[0].length;
+				backslashes = 0;
+				continue;
+			}
+			backslashes = source[i] === "\\" ? backslashes + 1 : 0;
+			chars.push(source[i]);
+			offsets.push(i);
+			i++;
+		}
+		offsets.push(source.length);
+		return {text: chars.join(""), offsets};
+	}
+
+	// ../shared/src/java-imports.ts
+	function importRanges(source) {
+		const {tokens} = scanJava(source);
+		const result = [];
+		for (let i = 0; i < tokens.length; i++) {
+			const token = tokens[i];
+			if (token.text === "{") break;
+			if (token.pair > i) {
+				i = token.pair;
+				continue;
+			}
+			if (token.text !== "import") continue;
+			const declaration = qualifiedName(tokens, i + (tokens[i + 1]?.text === "static" ? 2 : 1));
+			if (declaration) {
+				result.push({name: declaration.name, start: token.start, end: tokens[declaration.end].end});
+				i = declaration.end;
+			}
+		}
+		return result;
+	}
+
+	function importsPackage(code, packageName) {
+		return importRanges(normalizeNewlines(code)).some(({name}) => name.startsWith(packageName + "."));
+	}
+
+	function diagnosticOffset(lineStarts, source, diagnostic) {
+		const start = lineStarts[diagnostic.line - 1];
+		if (start === undefined || diagnostic.column <= 0) return -1;
+		for (
+			let offset = start, column = 1;
+			offset < source.length &&
+			source[offset] !==
+				`
+`;
+			offset++
+		) {
+			if (column === diagnostic.column) return offset;
+			column += source[offset] === "\t" ? 8 - ((column - 1) % 8) : 1;
+			if (column > diagnostic.column) return -1;
+		}
+		return -1;
+	}
+
+	function unresolvedImports(code, diagnostics) {
+		const source = normalizeNewlines(code);
+		const imports = importRanges(source);
+		const found = new Set();
+		const starts = [0];
+		for (let i = 0; i < source.length; i++)
+			if (
+				source[i] ===
+				`
+`
+			)
+				starts.push(i + 1);
+		for (const item of diagnostics) {
+			if (item.kind !== "ERROR" || !/^compiler\.err\.(?:doesnt\.exist$|cant\.resolve(?:\.|$))/.test(item.code))
+				continue;
+			if (item.importName) {
+				found.add(item.importName);
+				continue;
+			}
+			const offset = diagnosticOffset(starts, source, item);
+			const range = imports.find(({start, end}) => start <= offset && offset < end);
+			if (range) found.add(range.name);
+		}
+		const inSourceOrder = imports.map(({name}) => name).filter((name) => found.has(name));
+		return [...new Set([...inSourceOrder, ...found])];
+	}
+
+	// ../shared/src/java-transform.ts
+	var TYPE_KEYWORDS = new Set(["class", "interface", "record", "enum"]);
+	var NOT_TYPE_WORDS = new Set([
+		...TYPE_KEYWORDS,
+		"new",
+		"return",
+		"throw",
+		"case",
+		"instanceof",
+		"extends",
+		"implements",
+		"import",
+		"package",
+	]);
+	var MODIFIERS = new Set([
+		"public",
+		"protected",
+		"private",
+		"static",
+		"final",
+		"abstract",
+		"native",
+		"synchronized",
+		"strictfp",
+	]);
+
+	function declaresStringParameter(tokens, index) {
+		let previous = index - 1;
+		while (previous >= 0 && tokens[previous].text === ",") {
+			previous -= 2;
+		}
+		if (tokens[previous]?.text !== "<") return false;
+		const before = tokens[previous - 1]?.text;
+		return (
+			TYPE_KEYWORDS.has(tokens[previous - 2]?.text) || MODIFIERS.has(before) || ["{", ";", "}"].includes(before)
+		);
+	}
+
+	function withoutAnnotations(tokens, start, end) {
+		const words = [];
+		for (let i = start; i < end; i++) {
+			if (tokens[i].text !== "@") {
+				words.push(tokens[i].text);
+				continue;
+			}
+			i++;
+			while (tokens[i + 1]?.text === ".") i += 2;
+			if (tokens[i + 1]?.text === "(") i = tokens[i + 1].pair;
+		}
+		return words;
+	}
+
+	function topLevelTypes(tokens) {
+		const types = [];
+		for (let i = 0; i < tokens.length; i++) {
+			const token = tokens[i];
+			if (token.pair > i) {
+				i = token.pair;
+				continue;
+			}
+			if (
+				!TYPE_KEYWORDS.has(token.text) ||
+				tokens[i - 1]?.text === "." ||
+				!JAVA_IDENTIFIER.test(tokens[i + 1]?.text ?? "")
+			)
+				continue;
+			const nameIndex = i + 1;
+			let open = nameIndex + 1;
+			while (open < tokens.length && tokens[open].text !== "{") {
+				open = Math.max(open, tokens[open].pair) + 1;
+			}
+			if (open === tokens.length) break;
+			types.push({nameIndex, open, close: tokens[open].pair, kind: token.text});
+			i = tokens[open].pair;
+		}
+		return types;
+	}
+
+	function isMainParameter(tokens, start, end, stringShadowed) {
+		const words = withoutAnnotations(tokens, start, end).filter((word) => word !== "final");
+		if (words.slice(0, 4).join("") === "java.lang.") words.splice(0, 4);
+		else if (stringShadowed) return false;
+		if (words.shift() !== "String") return false;
+		if (words[0] === "...") return words.length === 2 && JAVA_IDENTIFIER.test(words[1]);
+		if (words.length !== 3) return false;
+		return (
+			(words[0] === "[" && words[1] === "]" && JAVA_IDENTIFIER.test(words[2])) ||
+			(JAVA_IDENTIFIER.test(words[0]) && words[1] === "[" && words[2] === "]")
+		);
+	}
+
+	function declaresMain(tokens, type, stringShadowed) {
+		for (let memberStart = type.open + 1, i = memberStart; i < type.close; i++) {
+			const token = tokens[i];
+			if (token.text === "void" && tokens[i + 1]?.text === "main" && tokens[i + 2]?.text === "(") {
+				const modifiers = withoutAnnotations(tokens, memberStart, i);
+				if (
+					modifiers.includes("static") &&
+					(modifiers.includes("public") || (type.kind === "interface" && !modifiers.includes("private"))) &&
+					isMainParameter(tokens, i + 3, tokens[i + 2].pair, stringShadowed)
+				)
+					return true;
+			}
+			if (token.pair > i) i = token.pair;
+			if (token.text === "{" || token.text === ";") memberStart = i + 1;
+		}
+		return false;
+	}
+
+	function addRenameEdits(tokens, type, packageName, edits) {
+		const name = tokens[type.nameIndex].text;
+		if (name === "Main") return null;
+		const declaredAsValue = tokens.some((token, i) => {
+			if (token.text !== name || i === type.nameIndex) return false;
+			const before = tokens[i - 1]?.text ?? "";
+			const afterType =
+				before === "]" || before === ">" || (JAVA_IDENTIFIER.test(before) && !NOT_TYPE_WORDS.has(before));
+			return afterType && ["=", ";", ",", ")", ":"].includes(tokens[i + 1]?.text ?? "");
+		});
+		const members = memberLevel(tokens, type);
+		for (let i = 0; i < tokens.length; i++) {
+			const token = tokens[i];
+			const prev = tokens[i - 1]?.text;
+			if (token.text === "Main" && (prev !== "." || (insideImport(tokens, i) && tokens[i + 1]?.text === ";")))
+				return "nameCollision";
+			if (token.text !== name) continue;
+			if (tokens[i + 1]?.text === "(" && i !== type.nameIndex && prev !== "new") {
+				if (prev === ".") {
+					if (tokens[qualifiedStart(tokens, i) - 1]?.text !== "new") continue;
+				} else if (!members.has(i)) continue;
+				else if (prev === ">") return "ambiguousReference";
+				else if (
+					prev !== undefined &&
+					!MODIFIERS.has(prev) &&
+					!["{", "}", ";", ")"].includes(prev) &&
+					!afterAnnotationName(tokens, i)
+				)
+					continue;
+			}
+			if (prev === ".") {
+				const owner = tokens[i - 2]?.text;
+				const ownMember = owner === "this" || (owner === name && tokens[i - 3]?.text !== ".");
+				if (ownMember) edits.push({start: token.start, end: token.end, text: "Main"});
+				else if ((packageName && qualifiedPrefix(tokens, i) === packageName) || declaredAsValue)
+					return "ambiguousReference";
+				continue;
+			}
+			edits.push({start: token.start, end: token.end, text: "Main"});
+		}
+		return null;
+	}
+
+	function qualifiedStart(tokens, index) {
+		let start = index;
+		while (tokens[start - 1]?.text === "." && JAVA_IDENTIFIER.test(tokens[start - 2]?.text ?? "")) start -= 2;
+		return start;
+	}
+
+	function afterAnnotationName(tokens, index) {
+		const start = qualifiedStart(tokens, index - 1);
+		return JAVA_IDENTIFIER.test(tokens[index - 1]?.text ?? "") && tokens[start - 1]?.text === "@";
+	}
+
+	function memberLevel(tokens, type) {
+		const indexes = new Set();
+		for (let i = type.open + 1; i < type.close; i++) {
+			indexes.add(i);
+			if (tokens[i].pair > i) i = tokens[i].pair;
+		}
+		return indexes;
+	}
+
+	function insideImport(tokens, index) {
+		for (let i = index - 1; i >= 0 && ![";", "{", "}"].includes(tokens[i].text); i--) {
+			if (tokens[i].text === "import") return true;
+		}
+		return false;
+	}
+
+	function qualifiedPrefix(tokens, index) {
+		const parts = [];
+		for (let i = index - 1; i >= 1 && tokens[i].text === "." && JAVA_IDENTIFIER.test(tokens[i - 1].text); i -= 2)
+			parts.unshift(tokens[i - 1].text);
+		return parts.join(".");
+	}
+
+	function addDebugEdit(tokens, type, flag, edits) {
+		for (let i = type.open + 1; i < type.close; i++) {
+			if (tokens[i].pair > i) {
+				i = tokens[i].pair;
+				continue;
+			}
+			if (
+				tokens[i].text !== "boolean" ||
+				!JAVA_IDENTIFIER.test(tokens[i + 1]?.text ?? "") ||
+				tokens[i + 2]?.text === "("
+			)
+				continue;
+			for (let j = i + 1; j < type.close; j++) {
+				const token = tokens[j];
+				if (token.text === ";" || token.text === "{") break;
+				if (token.pair > j) {
+					j = token.pair;
+					continue;
+				}
+				if (
+					(j === i + 1 || tokens[j - 1].text === ",") &&
+					token.text === flag &&
+					tokens[j + 1]?.text === "=" &&
+					tokens[j + 2]?.text === "true" &&
+					[",", ";"].includes(tokens[j + 3]?.text)
+				) {
+					edits.push({start: tokens[j + 2].start, end: tokens[j + 2].end, text: "false"});
+					return;
+				}
 			}
 		}
 	}
 
-	// CpToolkit/src/adapters/page/local-storage-legacy-inbox.ts
-	var KEY_PREFIX = "cp-toolkit:legacy:";
+	function transformJavaForSubmission(originalCode, options = {}) {
+		const renameMain = options.renameMain !== false;
+		if (!renameMain && !options.debugFlag) return {sourceCode: originalCode, issue: null};
+		const source = normalizeNewlines(originalCode);
+		const {tokens, complete} = scanJava(source);
+		const failure = (issue) => ({sourceCode: originalCode, issue});
+		if (!complete) return failure("unsupportedSyntax");
+		const edits = [];
+		let packageName = "";
+		let stringShadowed = false;
+		for (let i = 0; i < tokens.length; i++) {
+			const word = tokens[i].text;
+			if (word === "package") {
+				const declaration = qualifiedName(tokens, i + 1);
+				if (!declaration || declaration.name.endsWith(".*")) return failure("unsupportedSyntax");
+				packageName = declaration.name;
+				const end = tokens[declaration.end].end;
+				if (renameMain)
+					edits.push({
+						start: tokens[i].start,
+						end:
+							source[end] ===
+							`
+`
+								? end + 1
+								: end,
+						text: "",
+					});
+			}
+			if (word === "import") {
+				const declaration = qualifiedName(tokens, i + (tokens[i + 1]?.text === "static" ? 2 : 1));
+				if (declaration?.name.endsWith(".String") && declaration.name !== "java.lang.String")
+					stringShadowed = true;
+			}
+			if (word === "String" && (TYPE_KEYWORDS.has(tokens[i - 1]?.text) || declaresStringParameter(tokens, i)))
+				stringShadowed = true;
+		}
+		const candidates = topLevelTypes(tokens).filter((type) => declaresMain(tokens, type, stringShadowed));
+		const type =
+			candidates.length === 1
+				? candidates[0]
+				: candidates.find(({nameIndex}) => tokens[nameIndex].text === "Main");
+		if (!type) return failure(candidates.length === 0 ? "mainNotFound" : "ambiguousMain");
+		const issue = renameMain ? addRenameEdits(tokens, type, packageName, edits) : null;
+		if (issue) return failure(issue);
+		if (options.debugFlag) addDebugEdit(tokens, type, options.debugFlag, edits);
+		const result = [];
+		let cursor = 0;
+		for (const edit of edits.sort((a, b) => a.start - b.start)) {
+			if (edit.start < cursor) return failure("ambiguousReference");
+			result.push(source.slice(cursor, edit.start), edit.text);
+			cursor = edit.end;
+		}
+		result.push(source.slice(cursor));
+		return {sourceCode: result.join(""), issue: null};
+	}
 
-	class LocalStorageLegacyInbox {
-		take(scriptId) {
-			const key = KEY_PREFIX + scriptId;
-			const value = localStorage.getItem(key);
-			if (value === null) return;
-			localStorage.removeItem(key);
-			return safeJsonParse(value, undefined);
+	// ../shared/src/json.ts
+	function safeJsonParse(text, fallback) {
+		if (typeof text !== "string") return fallback;
+		try {
+			return JSON.parse(text);
+		} catch {
+			return fallback;
 		}
 	}
 
-	// CpToolkit/src/adapters/userscript/gm-key-value-store.ts
-	class GmKeyValueStore {
-		get(key) {
-			return GM_getValue(key);
+	function parseStoredObject(raw) {
+		if (raw == null) return {};
+		if (typeof raw === "string") {
+			const parsed = safeJsonParse(raw, null);
+			if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+				return parsed;
+			}
+			return {};
 		}
-
-		set(key, value) {
-			GM_setValue(key, value);
+		if (typeof raw === "object" && !Array.isArray(raw)) {
+			return raw;
 		}
+		return {};
+	}
 
-		subscribeRemote(key, listener) {
-			const id = GM_addValueChangeListener(key, (_name, _oldValue, newValue, remote) => {
-				if (remote) listener(newValue);
-			});
-			return () => GM_removeValueChangeListener(id);
+	// ../shared/src/local-runner.ts
+	function includesSubmissionHeader(code, header, offset = 0) {
+		if (!header.trim()) return true;
+		const end = offset + header.length;
+		return (
+			code.startsWith(header, offset) &&
+			(end === code.length ||
+				code[end] ===
+					`
+` ||
+				code.startsWith(
+					`\r
+`,
+					end,
+				))
+		);
+	}
+
+	function isHttpUrl(value) {
+		return /^https?:\/\//.test(value);
+	}
+
+	function toEasyTestStatus(status, exitCode = 0, stdoutTruncated = false) {
+		switch (status) {
+			case "success":
+				if (exitCode !== 0) return "RE";
+				return stdoutTruncated ? "OLE" : "OK";
+			case "runtimeError":
+				return "RE";
+			case "timeLimitExceeded":
+				return "TLE";
+			case "compileError":
+				return "CE";
+			case "internalError":
+			case "badRequest":
+			default:
+				return "IE";
 		}
 	}
 
-	// CpToolkit/src/adapters/userscript/gm-script-host.ts
-	function metadataUrl(direct, key) {
-		return direct || readMetadataValue(GM_info.scriptMetaStr ?? "", key);
+	// ../shared/src/version.ts
+	function parseVersion(text) {
+		return /^\d+(\.\d+)*$/.test(text) ? text.split(".").map(Number) : null;
 	}
 
-	class GmScriptHost {
-		name = GM_info.script.name;
-		version = GM_info.script.version;
-		updateUrl = metadataUrl(GM_info.script.updateURL, "updateURL");
-		downloadUrl = metadataUrl(GM_info.script.downloadURL, "downloadURL");
-
-		registerCommand(label, action) {
-			GM_registerMenuCommand(label, action);
+	function compareVersionNumbers(left, right) {
+		for (let index = 0; index < Math.max(left.length, right.length); index++) {
+			const difference = (left[index] ?? 0) - (right[index] ?? 0);
+			if (difference !== 0) return difference;
 		}
-	}
-
-	// CpToolkit/src/application/ports/services.ts
-	class RequestStoppedError extends Error {
-		constructor() {
-			super("Request stopped.");
-		}
-	}
-
-	// CpToolkit/src/adapters/userscript/gm-services.ts
-	class GmClipboard {
-		write(text) {
-			GM_setClipboard(text);
-		}
-	}
-
-	var NOTIFICATION_TIMEOUT_MS = 1e4;
-
-	class GmNotifier {
-		notify({title, text, url, tag}) {
-			GM_notification({
-				title,
-				text,
-				timeout: NOTIFICATION_TIMEOUT_MS,
-				...(tag !== undefined && {tag}),
-				...(url !== undefined && {onclick: () => GM_openInTab(url, {active: true})}),
-			});
-		}
-	}
-
-	class GmHttpClient {
-		send({url, method = "GET", headers, body, timeoutMs, onStop}) {
-			let unsubscribe;
-			return new Promise((resolve, reject) => {
-				const request = GM_xmlhttpRequest({
-					url,
-					method,
-					anonymous: true,
-					...(headers && {headers: {...headers}}),
-					...(body !== undefined && {data: body}),
-					...(timeoutMs !== undefined && {timeout: timeoutMs}),
-					onload: ({status, responseText}) => resolve({status, text: responseText}),
-					onerror: ({error}) => reject(new Error(`Request failed: ${url}${error ? ` (${error})` : ""}`)),
-					ontimeout: () => reject(new Error(`Request timed out: ${url}`)),
-				});
-				unsubscribe = onStop?.(() => {
-					reject(new RequestStoppedError());
-					request.abort();
-				});
-			}).finally(() => unsubscribe?.());
-		}
+		return 0;
 	}
 
 	// CpToolkit/src/domain/settings/shortcut.ts
@@ -3474,6 +2534,946 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 
 	function readToastSettings(stored) {
 		return normalizeOptions(toastSettingsOptions, stored);
+	}
+
+	// CpToolkit/src/application/feature/runtime.ts
+	class FeatureRuntime {
+		entries;
+		listeners = new Set();
+		dependencies;
+
+		constructor(dependencies) {
+			this.dependencies = dependencies;
+			this.entries = dependencies.features.map((feature) => ({
+				feature,
+				status: {state: "pending"},
+				active: false,
+				dispose: undefined,
+				appliedKey: "",
+				baseline: null,
+				queue: Promise.resolve(),
+			}));
+		}
+
+		start() {
+			for (const entry of this.entries) {
+				entry.appliedKey = this.settingsKey(entry.feature);
+				this.enqueue(entry, () => this.applyInitial(entry));
+			}
+			this.dependencies.settings.subscribe(() => this.applyChanges());
+		}
+
+		async settled() {
+			await Promise.all(this.entries.map((entry) => entry.queue));
+		}
+
+		statusOf(featureId) {
+			return this.entries.find(({feature}) => feature.id === featureId)?.status ?? {state: "outOfScope"};
+		}
+
+		subscribe(listener) {
+			this.listeners.add(listener);
+		}
+
+		settingsKey({id, defaultEnabled, liveOptions}) {
+			const {settings} = this.dependencies;
+			return JSON.stringify(
+				[settings.isEnabled(id, defaultEnabled), settings.storedOptions(id) ?? {}],
+				(key, value) => (liveOptions.includes(key) ? undefined : value),
+			);
+		}
+
+		isEnabled({id, defaultEnabled}) {
+			return this.dependencies.settings.isEnabled(id, defaultEnabled);
+		}
+
+		isInScope({routes}) {
+			const routeIds = this.dependencies.page?.routeIds;
+			return routeIds !== undefined && routes.some((route) => routeIds.has(route));
+		}
+
+		enqueue(entry, task) {
+			entry.queue = entry.queue.then(task);
+		}
+
+		applyChanges() {
+			for (const entry of this.entries) {
+				const key = this.settingsKey(entry.feature);
+				if (key === entry.appliedKey) continue;
+				entry.appliedKey = key;
+				this.enqueue(entry, () => this.applyChange(entry, key));
+			}
+		}
+
+		async applyInitial(entry) {
+			const {feature} = entry;
+			if (!this.isInScope(feature)) {
+				this.setStatus(entry, {state: "outOfScope"});
+			} else if (this.isEnabled(feature)) {
+				await this.activate(entry);
+			} else {
+				this.setStatus(entry, {state: "disabled"});
+			}
+			entry.baseline = {key: entry.appliedKey, status: entry.status};
+		}
+
+		async applyChange(entry, key) {
+			const {feature} = entry;
+			if (key !== entry.appliedKey || !this.isInScope(feature)) return;
+			if (!feature.live) {
+				this.setStatus(entry, this.statusBeforeReload(entry, key));
+				return;
+			}
+			this.deactivate(entry);
+			if (this.isEnabled(feature)) await this.activate(entry);
+			else this.setStatus(entry, {state: "disabled"});
+		}
+
+		statusBeforeReload({feature, baseline}, key) {
+			if (baseline?.key === key) return baseline.status;
+			const remainsDisabled = baseline?.status.state === "disabled" && !this.isEnabled(feature);
+			return remainsDisabled ? {state: "disabled"} : {state: "reloadRequired"};
+		}
+
+		async activate(entry) {
+			const {feature} = entry;
+			const {lifecycle, logger, services, settings} = this.dependencies;
+			this.setStatus(entry, {state: "pending"});
+			try {
+				if (feature.preload) {
+					lifecycle
+						.reach("parsed")
+						.then(feature.preload)
+						.catch((error) => logger.error(`Failed to preload ${feature.id}`, error));
+				}
+				await lifecycle.reach(feature.phase);
+				entry.dispose = await feature.run(settings.storedOptions(feature.id), services);
+				entry.active = true;
+				this.setStatus(entry, {state: "running"});
+			} catch (error) {
+				logger.error(`Failed to start ${feature.id}`, error);
+				this.setStatus(entry, {state: "failed", message: String(error)});
+			}
+		}
+
+		deactivate(entry) {
+			if (!entry.active) return;
+			try {
+				entry.dispose?.();
+			} catch (error) {
+				this.dependencies.logger.error(`Failed to stop ${entry.feature.id}`, error);
+			}
+			entry.active = false;
+			entry.dispose = undefined;
+		}
+
+		setStatus(entry, status) {
+			entry.status = status;
+			for (const listener of this.listeners) listener();
+		}
+	}
+
+	// CpToolkit/src/domain/settings/migrations.ts
+	var EASY_TEST_KEYS_OFF = {testAndSubmit: "", testAll: "", toggleEasyTest: ""};
+	var ALL_SITES = ["atcoder", "codeforces", "yukicoder", "aoj", "libraryChecker", "paiza"];
+	var VERSION_2_SITES = {
+		"easy-test": ["atcoder", "codeforces", "yukicoder"],
+		"keyboard-shortcuts": ALL_SITES,
+		"local-runner": ALL_SITES,
+		"source-comments": ALL_SITES,
+		"submission-helper": ALL_SITES,
+		"paiza-language": ["paiza"],
+	};
+
+	function migrateToVersion2(settings) {
+		const easyTest = settings.features["easy-test"];
+		if (!easyTest) return settings;
+		const {keyboardShortcuts, ...easyTestOptions} = easyTest.options ?? {};
+		const features = {...settings.features, "easy-test": {...easyTest, options: easyTestOptions}};
+		if (keyboardShortcuts === false) {
+			const shortcuts = settings.features["keyboard-shortcuts"];
+			features["keyboard-shortcuts"] = {...shortcuts, options: {...EASY_TEST_KEYS_OFF, ...shortcuts?.options}};
+		}
+		return {...settings, features};
+	}
+
+	function migrateToVersion3(settings) {
+		const features = Object.entries(settings.features).map(([id, feature]) => {
+			const {enabled, ...rest} = feature;
+			if (enabled === undefined) return [id, feature];
+			const sites = {...rest.sites};
+			for (const site of VERSION_2_SITES[id] ?? ["atcoder"]) {
+				sites[site] = {...sites[site], enabled: sites[site]?.enabled ?? enabled};
+			}
+			return [id, {...rest, sites}];
+		});
+		return {...settings, features: Object.fromEntries(features)};
+	}
+
+	// CpToolkit/src/domain/settings/legacy.ts
+	function defined(options) {
+		return Object.fromEntries(Object.entries(options).filter(([, value]) => value != null));
+	}
+
+	function parseFlag(value) {
+		return value === "true" ? true : value === "false" ? false : undefined;
+	}
+
+	var LEGACY_SCRIPTS = {
+		AtCoderHighlighter: (stored) => [
+			{
+				featureId: "statement-highlight",
+				options: defined({
+					numberColor: stored.numColor,
+					variableColor: stored.varColor,
+					timeColor: stored.timeLimitColor,
+					memoryColor: stored.memoryLimitColor,
+				}),
+			},
+		],
+		AtCoderWidenContainer: (stored) => [
+			{
+				featureId: "wide-layout",
+				options: defined({width: stored.containerWidth}),
+			},
+		],
+		PaizaLanguageSelector: (stored) => [
+			{
+				featureId: "paiza-language",
+				options: defined({language: stored.paiza_target_language}),
+			},
+		],
+		AtCoderEasyTestForJava: (stored) => {
+			const config = parseStoredObject(stored.config);
+			const keys =
+				parseFlag(config["ui.useKeyboardShortcut"]) === false
+					? [{featureId: "keyboard-shortcuts", options: EASY_TEST_KEYS_OFF}]
+					: [];
+			return [
+				{featureId: "local-runner", options: defined({url: config["codeRunner.localRunnerURL"] || undefined})},
+				{
+					featureId: "easy-test",
+					enableOn: ["atcoder", "codeforces", "yukicoder"],
+					options: defined({
+						precompile: parseFlag(config["codeRunner.precompile.enable"]),
+					}),
+				},
+				...keys,
+			];
+		},
+	};
+
+	// CpToolkit/src/application/settings/legacy-import.ts
+	function importLegacySettings(inbox, settings) {
+		for (const [scriptId, migrate] of Object.entries(LEGACY_SCRIPTS)) {
+			const stored = inbox.take(scriptId);
+			if (stored === undefined) continue;
+			for (const {featureId, options, enableOn = []} of migrate(parseStoredObject(stored))) {
+				for (const site of enableOn) {
+					if (!settings.hasEnabledChoice(featureId, site)) settings.forSite(site).setEnabled(featureId, true);
+				}
+				if (Object.keys(parseStoredObject(settings.storedOptions(featureId))).length > 0) continue;
+				for (const [key, value] of Object.entries(options)) settings.setOption(featureId, key, value);
+			}
+		}
+	}
+
+	// CpToolkit/src/domain/settings/settings.ts
+	var CURRENT_SETTINGS_VERSION = 3;
+	var MIGRATIONS = {1: migrateToVersion2, 2: migrateToVersion3};
+
+	function createDefaultSettings() {
+		return {version: CURRENT_SETTINGS_VERSION, features: {}};
+	}
+
+	function parseSiteFeatureSettings(raw) {
+		const {enabled, options} = parseStoredObject(raw);
+		return {
+			...(typeof enabled === "boolean" ? {enabled} : {}),
+			options: parseStoredObject(options),
+		};
+	}
+
+	function parseFeatureSettings(raw) {
+		const sites = Object.entries(parseStoredObject(parseStoredObject(raw).sites));
+		return {
+			...parseSiteFeatureSettings(raw),
+			...(sites.length > 0
+				? {sites: Object.fromEntries(sites.map(([site, value]) => [site, parseSiteFeatureSettings(value)]))}
+				: {}),
+		};
+	}
+
+	function isSiteFeatureSettings(value) {
+		return (
+			isPlainObject(value) &&
+			(value.enabled === undefined || typeof value.enabled === "boolean") &&
+			(value.options === undefined || isPlainObject(value.options))
+		);
+	}
+
+	function isSettingsBackup(raw) {
+		if (!isPlainObject(raw) || !isPlainObject(raw.features)) return false;
+		const {version} = raw;
+		if (
+			typeof version !== "number" ||
+			!Number.isSafeInteger(version) ||
+			version < 1 ||
+			version > CURRENT_SETTINGS_VERSION
+		)
+			return false;
+		return Object.values(raw.features).every(
+			(feature) =>
+				isSiteFeatureSettings(feature) &&
+				(!isPlainObject(feature) ||
+					feature.sites === undefined ||
+					(isPlainObject(feature.sites) && Object.values(feature.sites).every(isSiteFeatureSettings))),
+		);
+	}
+
+	function parseSettings(raw) {
+		if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return createDefaultSettings();
+		const {version, features} = parseStoredObject(raw);
+		const entries = Object.entries(parseStoredObject(features));
+		let settings = {
+			version: typeof version === "number" && Number.isSafeInteger(version) && version >= 0 ? version : 1,
+			features: Object.fromEntries(entries.map(([id, value]) => [id, parseFeatureSettings(value)])),
+		};
+		while (settings.version < CURRENT_SETTINGS_VERSION) {
+			const migrated = MIGRATIONS[settings.version]?.(settings) ?? settings;
+			settings = {...migrated, version: settings.version + 1};
+		}
+		return settings;
+	}
+
+	function updateFeatureSettings(settings, featureId, patch) {
+		const current = settings.features[featureId];
+		const next = {...current, ...patch, options: {...current?.options, ...patch.options}};
+		return {...settings, features: {...settings.features, [featureId]: next}};
+	}
+
+	function updateSiteFeatureSettings(settings, featureId, site, patch) {
+		const current = settings.features[featureId];
+		const currentSite = current?.sites?.[site];
+		const nextSite = {...currentSite, ...patch, options: {...currentSite?.options, ...patch.options}};
+		const next = {...current, sites: {...current?.sites, [site]: nextSite}};
+		return {...settings, features: {...settings.features, [featureId]: next}};
+	}
+
+	function isFeatureEnabled(settings, featureId, site, defaultEnabled) {
+		const feature = settings.features[featureId];
+		if (site === null) return feature?.enabled ?? defaultEnabled === true;
+		return (
+			feature?.sites?.[site]?.enabled ??
+			(typeof defaultEnabled === "boolean" ? defaultEnabled : defaultEnabled.includes(site))
+		);
+	}
+
+	function featureOptions(settings, featureId, site) {
+		const feature = settings.features[featureId];
+		return {...feature?.options, ...(site === null ? undefined : feature?.sites?.[site]?.options)};
+	}
+
+	// CpToolkit/src/domain/validation/guards.ts
+	var isBoolean = (value) => typeof value === "boolean";
+	var isString = (value) => typeof value === "string";
+	var isNumber = (value) => typeof value === "number";
+
+	function isArrayOf(isItem) {
+		return (value) => Array.isArray(value) && value.every(isItem);
+	}
+
+	function isRecordOf(isItem) {
+		return (value) => isPlainObject(value) && Object.values(value).every(isItem);
+	}
+
+	function isOptional(isItem) {
+		return (value) => value === undefined || isItem(value);
+	}
+
+	function isObjectOf(fields) {
+		const entries = Object.entries(fields);
+		return (value) => isPlainObject(value) && entries.every(([key, isField]) => isField(value[key]));
+	}
+
+	// CpToolkit/src/domain/source/snippets.ts
+	var SNIPPET_KINDS = ["template", "header", "footer"];
+	var ALL_LANGUAGES = "all";
+	var isKind = (value) => SNIPPET_KINDS.some((kind) => kind === value);
+	var isSnippetBody = isObjectOf({
+		text: isString,
+		commentOut: isBoolean,
+		multiline: isOptional(isBoolean),
+	});
+	var isSnippet = isObjectOf({
+		id: isString,
+		kind: isKind,
+		name: isString,
+		language: isString,
+		site: isOptional(isString),
+		text: isString,
+		commentOut: isBoolean,
+		multiline: isOptional(isBoolean),
+	});
+	var isSnippets = isObjectOf({
+		items: isArrayOf(isSnippet),
+		selected: isObjectOf({
+			template: isRecordOf(isString),
+			header: isRecordOf(isString),
+			footer: isRecordOf(isString),
+		}),
+		overrides: isObjectOf({header: isRecordOf(isSnippetBody), footer: isRecordOf(isSnippetBody)}),
+		autoInsert: isOptional(isArrayOf(isString)),
+	});
+	var EMPTY_SNIPPETS = {
+		items: [],
+		selected: {template: {}, header: {}, footer: {}},
+		overrides: {header: {}, footer: {}},
+	};
+
+	function slotKey({site, language}) {
+		return site ? `${site}:${language}` : language;
+	}
+
+	function selectedSnippetId({selected}, kind, language, site) {
+		const ids = selected[kind];
+		const target = language ?? ALL_LANGUAGES;
+		if (site !== null) {
+			const local = ids[slotKey({site, language: target})] ?? ids[slotKey({site, language: ALL_LANGUAGES})];
+			if (local !== undefined) return local;
+		}
+		return ids[target] ?? ids[ALL_LANGUAGES];
+	}
+
+	function selectedSnippet(snippets, kind, language, site = null) {
+		const id = selectedSnippetId(snippets, kind, language, site);
+		if (id === undefined) return null;
+		return snippets.items.find((item) => item.id === id && item.kind === kind) ?? null;
+	}
+
+	function effectiveAffix(snippets, kind, task, language, site = null) {
+		return snippets.overrides[kind][task] ?? selectedSnippet(snippets, kind, language, site);
+	}
+
+	function isUsed({selected}, item) {
+		return selected[item.kind][slotKey(item)] === item.id;
+	}
+
+	function isAutoInsert({autoInsert}, site) {
+		return autoInsert?.includes(site) === true;
+	}
+
+	function setAutoInsert(snippets, site, enabled) {
+		const {autoInsert = [], ...rest} = snippets;
+		const others = autoInsert.filter((id) => id !== site);
+		const next = enabled ? [...others, site] : others;
+		return next.length > 0 ? {...rest, autoInsert: next} : rest;
+	}
+
+	function useSnippet(snippets, id, used) {
+		const item = snippets.items.find((candidate) => candidate.id === id);
+		if (!item || used === isUsed(snippets, item)) return snippets;
+		const {[slotKey(item)]: _previous, ...others} = snippets.selected[item.kind];
+		const next = used ? {...others, [slotKey(item)]: id} : others;
+		return {...snippets, selected: {...snippets.selected, [item.kind]: next}};
+	}
+
+	function addSnippet(snippets, item, selectIfVacant = true) {
+		const added = {...snippets, items: [...snippets.items, item]};
+		const vacant = added.selected[item.kind][slotKey(item)] === undefined;
+		return selectIfVacant && vacant ? useSnippet(added, item.id, true) : added;
+	}
+
+	function updateSnippet(snippets, id, patch) {
+		const current = snippets.items.find((item) => item.id === id);
+		if (!current) return snippets;
+		const {site, ...fields} = {...current, ...patch};
+		const target = site ? {...fields, site} : fields;
+		const moved = slotKey(target) !== slotKey(current);
+		const wasUsed = isUsed(snippets, current);
+		const base = moved ? useSnippet(snippets, id, false) : snippets;
+		const updated = {...base, items: base.items.map((item) => (item.id === id ? target : item))};
+		if (!moved) return updated;
+		const vacant = updated.selected[current.kind][slotKey(target)] === undefined;
+		return wasUsed && vacant ? useSnippet(updated, id, true) : updated;
+	}
+
+	function removeSnippet(snippets, id) {
+		const without = useSnippet(snippets, id, false);
+		return {...without, items: without.items.filter((item) => item.id !== id)};
+	}
+
+	function setOverride(snippets, kind, task, body) {
+		const {[task]: _previous, ...others} = snippets.overrides[kind];
+		const next = body === null ? others : {...others, [task]: body};
+		return {...snippets, overrides: {...snippets.overrides, [kind]: next}};
+	}
+
+	function bodyOf({text, commentOut, multiline}) {
+		return {text, commentOut, ...(multiline !== undefined && {multiline})};
+	}
+
+	function sameBody(a, b) {
+		return a.text === b.text && a.commentOut === b.commentOut && a.multiline === b.multiline;
+	}
+
+	function sameSnippet(a, b) {
+		return (
+			a.id === b.id &&
+			a.kind === b.kind &&
+			a.name === b.name &&
+			a.language === b.language &&
+			a.site === b.site &&
+			sameBody(a, b)
+		);
+	}
+
+	function withoutRepeatedHash(task) {
+		return task.replace(/(\/problem(?:\/\d+)?\/([^/#?]+))#\2$/, "$1");
+	}
+
+	function migrateSnippets(legacy) {
+		let snippets = EMPTY_SNIPPETS;
+		const addLegacy = (draft) => {
+			const id = String(snippets.items.length + 1);
+			snippets = addSnippet(snippets, {...draft, id});
+			return id;
+		};
+		for (const kind of ["header", "footer"]) {
+			const {last, presets, tasks} = legacy[kind];
+			const current = last?.text.trim() ? last : null;
+			let used = null;
+			for (const preset of presets) {
+				const id = addLegacy({...bodyOf(preset), kind, name: preset.name, language: ALL_LANGUAGES});
+				if (current && sameBody(preset, current)) used ??= id;
+			}
+			if (current && used === null) {
+				used = addLegacy({...bodyOf(current), kind, name: "", language: ALL_LANGUAGES});
+			}
+			const selected = used === null ? {} : {[ALL_LANGUAGES]: used};
+			snippets = {...snippets, selected: {...snippets.selected, [kind]: selected}};
+			for (const [task, body] of Object.entries(tasks))
+				snippets = setOverride(snippets, kind, withoutRepeatedHash(task), bodyOf(body));
+		}
+		return snippets;
+	}
+
+	// CpToolkit/src/application/ports/key-value-store.ts
+	function readStored(store, key, isValid, fallback) {
+		const value = store.get(key);
+		return isValid(value) ? value : fallback;
+	}
+
+	// CpToolkit/src/application/source/snippet-store.ts
+	var STORAGE_KEY = "source-comments:snippets";
+	var isPreset = (value) => {
+		return isSnippetBody(value) && isObjectOf({name: isString})(value);
+	};
+
+	class SnippetStore {
+		state;
+
+		constructor(state) {
+			this.state = state;
+		}
+
+		read() {
+			const stored = this.state.get(STORAGE_KEY);
+			if (isSnippets(stored)) return stored;
+			return migrateSnippets({header: this.legacy("header"), footer: this.legacy("footer")});
+		}
+
+		write(snippets) {
+			this.state.set(STORAGE_KEY, snippets);
+		}
+
+		update(change) {
+			const next = change(this.read());
+			this.write(next);
+			return next;
+		}
+
+		exportData() {
+			const snippets = this.read();
+			return JSON.stringify(snippets) === JSON.stringify(EMPTY_SNIPPETS) ? undefined : snippets;
+		}
+
+		importData(data) {
+			if (isSnippets(data)) this.write(data);
+		}
+
+		legacy(kind) {
+			const key = (name) => `source-comments:${kind}:${name}`;
+			return {
+				last: readStored(this.state, key("last"), isSnippetBody, null),
+				presets: readStored(this.state, key("presets"), isArrayOf(isPreset), []),
+				tasks: readStored(this.state, key("tasks"), isRecordOf(isSnippetBody), {}),
+			};
+		}
+	}
+
+	// CpToolkit/src/application/settings/settings-service.ts
+	var STORAGE_KEY2 = "settings";
+
+	class SettingsService {
+		site = null;
+		settings;
+		listeners = new Set();
+		store;
+
+		constructor(store) {
+			this.store = store;
+			const stored = store.get(STORAGE_KEY2);
+			const raw = typeof stored === "string" ? safeJsonParse(stored, null) : stored;
+			const fresh = raw === null || raw === undefined;
+			this.settings = fresh ? createDefaultSettings() : parseSettings(raw);
+			const storedVersion =
+				raw && typeof raw === "object" && !Array.isArray(raw) && "version" in raw ? raw.version : undefined;
+			if (storedVersion !== this.settings.version) store.set(STORAGE_KEY2, this.settings);
+			store.subscribeRemote(STORAGE_KEY2, (value) => this.replace(parseSettings(value)));
+		}
+
+		forSite(site) {
+			if (site === null) return this;
+			return {
+				site,
+				isEnabled: (featureId, defaultEnabled) =>
+					isFeatureEnabled(this.settings, featureId, site, defaultEnabled),
+				storedOptions: (featureId) => featureOptions(this.settings, featureId, site),
+				setEnabled: (featureId, enabled) =>
+					this.commit(updateSiteFeatureSettings(this.settings, featureId, site, {enabled})),
+				setOption: (featureId, key, value) => {
+					this.commit(updateSiteFeatureSettings(this.settings, featureId, site, {options: {[key]: value}}));
+				},
+				setSharedOption: (featureId, key, value) => this.setOption(featureId, key, value),
+				subscribe: (listener) => this.subscribe(listener),
+			};
+		}
+
+		isEnabled(featureId, defaultEnabled) {
+			return isFeatureEnabled(this.settings, featureId, null, defaultEnabled);
+		}
+
+		hasEnabledChoice(featureId, site) {
+			return this.settings.features[featureId]?.sites?.[site]?.enabled !== undefined;
+		}
+
+		storedOptions(featureId) {
+			return this.settings.features[featureId]?.options;
+		}
+
+		setEnabled(featureId, enabled) {
+			this.commit(updateFeatureSettings(this.settings, featureId, {enabled}));
+		}
+
+		setOption(featureId, key, value) {
+			this.commit(updateFeatureSettings(this.settings, featureId, {options: {[key]: value}}));
+		}
+
+		setSharedOption(featureId, key, value) {
+			this.setOption(featureId, key, value);
+		}
+
+		reset() {
+			this.commit(createDefaultSettings());
+		}
+
+		exportJson() {
+			const snippets = new SnippetStore(this.store).exportData();
+			return JSON.stringify({...this.settings, ...(snippets && {snippets})}, null, "\t");
+		}
+
+		importJson(text) {
+			let parsed;
+			try {
+				parsed = JSON.parse(text);
+			} catch {
+				return false;
+			}
+			if (!isSettingsBackup(parsed)) return false;
+			this.commit(parseSettings(parsed));
+			new SnippetStore(this.store).importData(parsed.snippets);
+			return true;
+		}
+
+		subscribe(listener) {
+			this.listeners.add(listener);
+		}
+
+		commit(settings) {
+			this.store.set(STORAGE_KEY2, settings);
+			this.replace(settings);
+		}
+
+		replace(settings) {
+			this.settings = settings;
+			for (const listener of this.listeners) listener();
+		}
+	}
+
+	// CpToolkit/src/domain/update/version.ts
+	function isVersion(text) {
+		return parseVersion(text) !== null;
+	}
+
+	function isNewerVersion(latest, current) {
+		const left = parseVersion(latest);
+		const right = parseVersion(current);
+		if (left === null || right === null) return false;
+		return compareVersionNumbers(left, right) > 0;
+	}
+
+	function readMetadataValue(metadata, key) {
+		for (const line of metadata.split(`
+`)) {
+			const match = /^\s*\/\/\s*@(\S+)\s+(.*?)\s*$/.exec(line);
+			if (match && match[1] === key && match[2] !== "") return match[2];
+		}
+		return null;
+	}
+
+	function changelogAnchor(version) {
+		return version.replaceAll(".", "");
+	}
+
+	function httpsHostOf(url) {
+		return /^https:\/\/([^/:?#@]+)(?=[/:?#]|$)/i.exec(url)?.[1]?.toLowerCase() ?? null;
+	}
+
+	// CpToolkit/src/application/update/update-checker.ts
+	var STATE_KEY = "update:state";
+	var HOUR_MS = 60 * 60 * 1000;
+	var REQUEST_TIMEOUT_MS = 1e4;
+	var HEADER_RANGE = "bytes=0-8191";
+	var isStored = isObjectOf({latest: isString, checkedAt: isNumber, notified: isString});
+	var EMPTY = {latest: "", checkedAt: 0, notified: ""};
+
+	class UpdateChecker {
+		dependencies;
+		localBuildAvailable = false;
+
+		constructor(dependencies) {
+			this.dependencies = dependencies;
+		}
+
+		status() {
+			const {host, developmentBuild} = this.dependencies;
+			if (developmentBuild) {
+				return {
+					current: host.version,
+					latest: null,
+					downloadUrl: null,
+					supported: true,
+					localBuildAvailable: this.localBuildAvailable,
+				};
+			}
+			const {latest} = this.stored();
+			const newer = isNewerVersion(latest, host.version);
+			return {
+				current: host.version,
+				latest: newer ? latest : null,
+				downloadUrl: newer ? host.downloadUrl : null,
+				supported: this.checkUrl() !== null,
+			};
+		}
+
+		async check(now, force = false) {
+			const {developmentBuild} = this.dependencies;
+			if (developmentBuild) return force ? this.checkLocalBuild(developmentBuild) : this.result("skipped");
+			const url = this.checkUrl();
+			const stored = this.stored();
+			const due = now - stored.checkedAt >= this.dependencies.intervalHours * HOUR_MS;
+			if (url === null || (!force && !due)) return this.result("skipped");
+			this.save({...stored, checkedAt: now});
+			try {
+				const response = await this.dependencies.http.send({
+					url,
+					headers: {Range: HEADER_RANGE},
+					timeoutMs: REQUEST_TIMEOUT_MS,
+				});
+				const version =
+					response.status === 200 || response.status === 206
+						? readMetadataValue(response.text, "version")
+						: null;
+				if (version === null || !isVersion(version)) return this.result("failed");
+				this.save({...this.stored(), latest: version});
+				return this.result("checked");
+			} catch {
+				return this.result("failed");
+			}
+		}
+
+		claimNotification() {
+			const {latest} = this.status();
+			const stored = this.stored();
+			if (latest === null || stored.notified === latest) return false;
+			this.save({...stored, notified: latest});
+			return true;
+		}
+
+		async checkLocalBuild({url, builtAt}) {
+			try {
+				const response = await this.dependencies.http.send({url, timeoutMs: REQUEST_TIMEOUT_MS});
+				const latest =
+					response.status === 0 || response.status === 200
+						? readMetadataValue(response.text.slice(0, 1024), "buildTime")
+						: null;
+				if (latest === null || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(latest))
+					return this.result("failed");
+				this.localBuildAvailable = latest > builtAt;
+				return this.result("checked");
+			} catch {
+				return this.result("failed");
+			}
+		}
+
+		result(outcome) {
+			return {...this.status(), outcome};
+		}
+
+		checkUrl() {
+			const {host, allowedHosts} = this.dependencies;
+			const url = host.updateUrl ?? host.downloadUrl;
+			if (url === null) return null;
+			const urlHost = httpsHostOf(url);
+			return urlHost !== null && allowedHosts.includes(urlHost) ? url : null;
+		}
+
+		stored() {
+			return readStored(this.dependencies.state, STATE_KEY, isStored, EMPTY);
+		}
+
+		save(value) {
+			this.dependencies.state.set(STATE_KEY, value);
+		}
+	}
+
+	// CpToolkit/src/adapters/console-logger.ts
+	class ConsoleLogger {
+		prefix;
+
+		constructor(prefix) {
+			this.prefix = prefix;
+		}
+
+		error(message, cause) {
+			console.error(`[${this.prefix}] ${message}`, cause);
+		}
+	}
+
+	// CpToolkit/src/adapters/page/document-lifecycle.ts
+	function waitForEvent(target, eventName) {
+		return new Promise((resolve) => target.addEventListener(eventName, () => resolve(), {once: true}));
+	}
+
+	class DocumentLifecycle {
+		async reach(phase) {
+			if ((phase === "parsed" || phase === "ready") && document.readyState === "loading") {
+				await waitForEvent(document, "DOMContentLoaded");
+				if (phase === "ready") await sleep(0);
+			}
+			if (phase === "load" && document.readyState !== "complete") {
+				await waitForEvent(window, "load");
+			}
+		}
+	}
+
+	// CpToolkit/src/adapters/page/local-storage-legacy-inbox.ts
+	var KEY_PREFIX = "cp-toolkit:legacy:";
+
+	class LocalStorageLegacyInbox {
+		take(scriptId) {
+			const key = KEY_PREFIX + scriptId;
+			const value = localStorage.getItem(key);
+			if (value === null) return;
+			localStorage.removeItem(key);
+			return safeJsonParse(value, undefined);
+		}
+	}
+
+	// CpToolkit/src/adapters/userscript/gm-key-value-store.ts
+	class GmKeyValueStore {
+		get(key) {
+			return GM_getValue(key);
+		}
+
+		set(key, value) {
+			GM_setValue(key, value);
+		}
+
+		subscribeRemote(key, listener) {
+			const id = GM_addValueChangeListener(key, (_name, _oldValue, newValue, remote) => {
+				if (remote) listener(newValue);
+			});
+			return () => GM_removeValueChangeListener(id);
+		}
+	}
+
+	// CpToolkit/src/adapters/userscript/gm-script-host.ts
+	function metadataUrl(direct, key) {
+		return direct || readMetadataValue(GM_info.scriptMetaStr ?? "", key);
+	}
+
+	class GmScriptHost {
+		name = GM_info.script.name;
+		version = GM_info.script.version;
+		updateUrl = metadataUrl(GM_info.script.updateURL, "updateURL");
+		downloadUrl = metadataUrl(GM_info.script.downloadURL, "downloadURL");
+
+		registerCommand(label, action) {
+			GM_registerMenuCommand(label, action);
+		}
+	}
+
+	// CpToolkit/src/application/ports/services.ts
+	class RequestStoppedError extends Error {
+		constructor() {
+			super("Request stopped.");
+		}
+	}
+
+	// CpToolkit/src/adapters/userscript/gm-services.ts
+	class GmClipboard {
+		write(text) {
+			GM_setClipboard(text);
+		}
+	}
+
+	var NOTIFICATION_TIMEOUT_MS = 1e4;
+
+	class GmNotifier {
+		notify({title, text, url, tag}) {
+			GM_notification({
+				title,
+				text,
+				timeout: NOTIFICATION_TIMEOUT_MS,
+				...(tag !== undefined && {tag}),
+				...(url !== undefined && {onclick: () => GM_openInTab(url, {active: true})}),
+			});
+		}
+	}
+
+	class GmHttpClient {
+		send({url, method = "GET", headers, body, timeoutMs, onStop}) {
+			let unsubscribe;
+			return new Promise((resolve, reject) => {
+				const request = GM_xmlhttpRequest({
+					url,
+					method,
+					anonymous: true,
+					...(headers && {headers: {...headers}}),
+					...(body !== undefined && {data: body}),
+					...(timeoutMs !== undefined && {timeout: timeoutMs}),
+					onload: ({status, responseText}) => resolve({status, text: responseText}),
+					onerror: ({error}) => reject(new Error(`Request failed: ${url}${error ? ` (${error})` : ""}`)),
+					ontimeout: () => reject(new Error(`Request timed out: ${url}`)),
+				});
+				unsubscribe = onStop?.(() => {
+					reject(new RequestStoppedError());
+					request.abort();
+				});
+			}).finally(() => unsubscribe?.());
+		}
 	}
 
 	// CpToolkit/src/ui/element.ts
@@ -4528,6 +4528,165 @@ ${css}`,
 			url: sharedAcrossSites(option.text("http://localhost:8080", "localRunner.url", {validate: isHttpUrl})),
 		},
 	};
+
+	// CpToolkit/src/features/settings-panel/easy-test-settings.css
+	var easy_test_settings_default = `h3 {
+	margin: 0 0 10px;
+	font-size: 15px;
+}
+
+.order-description {
+	margin: -4px 0 10px;
+	color: var(--cp-text-muted);
+	font-size: 13px;
+}
+
+.runner-order {
+	display: grid;
+	gap: 8px;
+	margin-bottom: 20px;
+}
+
+.runner-order h3 {
+	margin: 12px 0 0;
+}
+
+.runner-order small, .override div div {
+	display: block;
+	color: var(--cp-text-muted);
+	font-size: 13px;
+}
+
+.scope, .runner-order li, .override {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.scope select, .runner-order li div, .override > div {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.scope select {
+	height: 42px;
+	padding: 6px 12px;
+	border: 1px solid var(--cp-border);
+	border-radius: 6px;
+	color: var(--cp-text);
+	background: var(--cp-surface);
+	font: inherit;
+	font-size: 16px;
+	cursor: pointer;
+}
+
+.scope button {
+	min-height: 42px;
+}
+
+.editor:not([hidden]), .endpoint {
+	display: grid;
+	gap: 10px;
+}
+
+.endpoint > div {
+	display: flex;
+	gap: 8px;
+}
+
+.endpoint button {
+	flex-shrink: 0;
+}
+
+.endpoint input {
+	min-width: 0;
+	width: 100%;
+	box-sizing: border-box;
+	background: var(--cp-surface);
+	color: var(--cp-text);
+	border: 1px solid var(--cp-border);
+	border-radius: 6px;
+	font: inherit;
+	padding: 8px;
+}
+
+.endpoint [role="alert"]:empty, .runner-order [hidden] {
+	display: none;
+}
+
+.runner-order li.inactive {
+	background: var(--cp-surface-muted);
+	color: var(--cp-text-muted);
+}
+
+.runner-order ol {
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--cp-border);
+	border-radius: 8px;
+}
+
+.runner-order li, .override {
+	padding: 8px 10px;
+}
+
+.runner-order li + li, .override + .override {
+	border-top: 1px solid var(--cp-border);
+}
+
+.rank {
+	color: var(--cp-text-muted);
+	width: 22px;
+	text-align: center;
+}
+
+.runner-order button {
+	min-width: 36px;
+	padding: 4px 10px;
+}
+
+.runner-order button:disabled {
+	opacity: .45;
+}
+
+.overrides {
+	background: var(--cp-surface-muted);
+	border-radius: 8px;
+}
+
+.overrides > small {
+	padding: 12px;
+}
+
+@media (max-width: 500px) {
+	.scope, .runner-order li {
+		flex-wrap: wrap;
+	}
+	.scope select, .runner-order li div {
+		flex-basis: 65%;
+	}
+	.override {
+		flex-wrap: wrap;
+	}
+	.override > div {
+		flex-basis: 100%;
+	}
+}
+
+.runner-order [role="alert"]:empty, .reuse:empty {
+	display: none;
+}
+
+.runner-order [role="alert"] {
+	color: var(--cp-danger, #cf222e);
+}
+
+.runner-order li div button, .reuse button {
+	margin: 4px 6px 0 0;
+	font-size: 13px;
+}
+`;
 
 	// CpToolkit/src/ui/form/controls.ts
 	function createSwitch(accessibleName, onChange) {
@@ -5587,165 +5746,6 @@ dialog {
 	background: var(--cp-accent);
 	color: var(--cp-on-accent);
 	font-weight: 600;
-}
-`;
-
-	// CpToolkit/src/features/settings-panel/easy-test-settings.css
-	var easy_test_settings_default = `h3 {
-	margin: 0 0 10px;
-	font-size: 15px;
-}
-
-.order-description {
-	margin: -4px 0 10px;
-	color: var(--cp-text-muted);
-	font-size: 13px;
-}
-
-.runner-order {
-	display: grid;
-	gap: 8px;
-	margin-bottom: 20px;
-}
-
-.runner-order h3 {
-	margin: 12px 0 0;
-}
-
-.runner-order small, .override div div {
-	display: block;
-	color: var(--cp-text-muted);
-	font-size: 13px;
-}
-
-.scope, .runner-order li, .override {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-}
-
-.scope select, .runner-order li div, .override > div {
-	flex: 1;
-	min-width: 0;
-	overflow-wrap: anywhere;
-}
-
-.scope select {
-	height: 42px;
-	padding: 6px 12px;
-	border: 1px solid var(--cp-border);
-	border-radius: 6px;
-	color: var(--cp-text);
-	background: var(--cp-surface);
-	font: inherit;
-	font-size: 16px;
-	cursor: pointer;
-}
-
-.scope button {
-	min-height: 42px;
-}
-
-.editor:not([hidden]), .endpoint {
-	display: grid;
-	gap: 10px;
-}
-
-.endpoint > div {
-	display: flex;
-	gap: 8px;
-}
-
-.endpoint button {
-	flex-shrink: 0;
-}
-
-.endpoint input {
-	min-width: 0;
-	width: 100%;
-	box-sizing: border-box;
-	background: var(--cp-surface);
-	color: var(--cp-text);
-	border: 1px solid var(--cp-border);
-	border-radius: 6px;
-	font: inherit;
-	padding: 8px;
-}
-
-.endpoint [role="alert"]:empty, .runner-order [hidden] {
-	display: none;
-}
-
-.runner-order li.inactive {
-	background: var(--cp-surface-muted);
-	color: var(--cp-text-muted);
-}
-
-.runner-order ol {
-	margin: 0;
-	padding: 0;
-	border: 1px solid var(--cp-border);
-	border-radius: 8px;
-}
-
-.runner-order li, .override {
-	padding: 8px 10px;
-}
-
-.runner-order li + li, .override + .override {
-	border-top: 1px solid var(--cp-border);
-}
-
-.rank {
-	color: var(--cp-text-muted);
-	width: 22px;
-	text-align: center;
-}
-
-.runner-order button {
-	min-width: 36px;
-	padding: 4px 10px;
-}
-
-.runner-order button:disabled {
-	opacity: .45;
-}
-
-.overrides {
-	background: var(--cp-surface-muted);
-	border-radius: 8px;
-}
-
-.overrides > small {
-	padding: 12px;
-}
-
-@media (max-width: 500px) {
-	.scope, .runner-order li {
-		flex-wrap: wrap;
-	}
-	.scope select, .runner-order li div {
-		flex-basis: 65%;
-	}
-	.override {
-		flex-wrap: wrap;
-	}
-	.override > div {
-		flex-basis: 100%;
-	}
-}
-
-.runner-order [role="alert"]:empty, .reuse:empty {
-	display: none;
-}
-
-.runner-order [role="alert"] {
-	color: var(--cp-danger, #cf222e);
-}
-
-.runner-order li div button, .reuse button {
-	margin: 4px 6px 0 0;
-	font-size: 13px;
 }
 `;
 
@@ -8414,6 +8414,54 @@ ${reason}`
 		return {...result, ...judged};
 	}
 
+	// CpToolkit/src/application/execution/runner-failures.ts
+	var FAILURES_KEY = "easy-test:failed-runners";
+	var RETRY_AFTER_MS = 10 * 60000;
+
+	function memoryStore() {
+		const values = new Map();
+		return {get: (key) => values.get(key), set: (key, value) => void values.set(key, value)};
+	}
+
+	class RunnerFailures {
+		store;
+		now;
+
+		constructor(store = memoryStore(), now = Date.now) {
+			this.store = store;
+			this.now = now;
+		}
+
+		snapshot() {
+			const now = this.now();
+			const delays = new Map();
+			for (const [key, until] of Object.entries(this.read())) {
+				if (until > now) delays.set(key, until - now);
+			}
+			return delays;
+		}
+
+		add(key) {
+			this.store.set(FAILURES_KEY, {...this.read(), [key]: this.now() + RETRY_AFTER_MS});
+		}
+
+		delete(key) {
+			const next = {...this.read()};
+			if (next[key] === undefined) return;
+			delete next[key];
+			this.store.set(FAILURES_KEY, next);
+		}
+
+		clear() {
+			this.store.set(FAILURES_KEY, {});
+		}
+
+		read() {
+			const value = this.store.get(FAILURES_KEY);
+			return isRecordOf(isNumber)(value) ? value : {};
+		}
+	}
+
 	// CpToolkit/src/application/execution/sample-batch.ts
 	function cannotRetry(error) {
 		return /(?:HTTP|returned) 429|timed out|TimeoutError/i.test(error ?? "");
@@ -8503,54 +8551,6 @@ ${reason}`
 				return result;
 			});
 			return Promise.race([work, this.stopped.promise.then(() => cancel)]);
-		}
-	}
-
-	// CpToolkit/src/application/execution/runner-failures.ts
-	var FAILURES_KEY = "easy-test:failed-runners";
-	var RETRY_AFTER_MS = 10 * 60000;
-
-	function memoryStore() {
-		const values = new Map();
-		return {get: (key) => values.get(key), set: (key, value) => void values.set(key, value)};
-	}
-
-	class RunnerFailures {
-		store;
-		now;
-
-		constructor(store = memoryStore(), now = Date.now) {
-			this.store = store;
-			this.now = now;
-		}
-
-		snapshot() {
-			const now = this.now();
-			const delays = new Map();
-			for (const [key, until] of Object.entries(this.read())) {
-				if (until > now) delays.set(key, until - now);
-			}
-			return delays;
-		}
-
-		add(key) {
-			this.store.set(FAILURES_KEY, {...this.read(), [key]: this.now() + RETRY_AFTER_MS});
-		}
-
-		delete(key) {
-			const next = {...this.read()};
-			if (next[key] === undefined) return;
-			delete next[key];
-			this.store.set(FAILURES_KEY, next);
-		}
-
-		clear() {
-			this.store.set(FAILURES_KEY, {});
-		}
-
-		read() {
-			const value = this.store.get(FAILURES_KEY);
-			return isRecordOf(isNumber)(value) ? value : {};
 		}
 	}
 
@@ -10591,29 +10591,6 @@ ${reason}`
 		}
 	}
 
-	// CpToolkit/src/adapters/page/contest-tasks.ts
-	function parseAtCoderTaskPage(source) {
-		const page = typeof source === "string" ? new DOMParser().parseFromString(source, "text/html") : source;
-		return [...page.querySelectorAll("#contest-nav-tabs + .col-sm-12 tbody tr")].flatMap((row) => {
-			const [labelCell, nameCell] = row.querySelectorAll("td");
-			const link = labelCell?.querySelector("a");
-			const url = link?.getAttribute("href");
-			if (!link || !url) return [];
-			return [{url, label: link.textContent ?? "", name: nameCell?.textContent?.trim() ?? ""}];
-		});
-	}
-
-	function parseCodeforcesContestPage(html) {
-		const page = new DOMParser().parseFromString(html, "text/html");
-		return [...page.querySelectorAll("table.problems tr")].flatMap((row) => {
-			const link = row.querySelector("td.id a");
-			const url = link?.getAttribute("href");
-			if (!link || !url) return [];
-			const name = row.querySelectorAll("td")[1]?.querySelector("a")?.textContent?.trim() ?? "";
-			return [{url, label: link.textContent?.trim() ?? "", name}];
-		});
-	}
-
 	// CpToolkit/src/adapters/page/live-editor.ts
 	function liveEditor(current, events) {
 		return {
@@ -11027,6 +11004,134 @@ ${reason}`
 		}
 	}
 
+	// CpToolkit/src/adapters/page/contest-tasks.ts
+	function parseAtCoderTaskPage(source) {
+		const page = typeof source === "string" ? new DOMParser().parseFromString(source, "text/html") : source;
+		return [...page.querySelectorAll("#contest-nav-tabs + .col-sm-12 tbody tr")].flatMap((row) => {
+			const [labelCell, nameCell] = row.querySelectorAll("td");
+			const link = labelCell?.querySelector("a");
+			const url = link?.getAttribute("href");
+			if (!link || !url) return [];
+			return [{url, label: link.textContent ?? "", name: nameCell?.textContent?.trim() ?? ""}];
+		});
+	}
+
+	function parseCodeforcesContestPage(html) {
+		const page = new DOMParser().parseFromString(html, "text/html");
+		return [...page.querySelectorAll("table.problems tr")].flatMap((row) => {
+			const link = row.querySelector("td.id a");
+			const url = link?.getAttribute("href");
+			if (!link || !url) return [];
+			const name = row.querySelectorAll("td")[1]?.querySelector("a")?.textContent?.trim() ?? "";
+			return [{url, label: link.textContent?.trim() ?? "", name}];
+		});
+	}
+
+	// CpToolkit/src/adapters/page/element-script-loader.ts
+	function waitForLoad(element, url) {
+		return new Promise((resolve, reject) => {
+			element.addEventListener("load", () => resolve(), {once: true});
+			element.addEventListener("error", () => reject(new Error(`Failed to load ${url}`)), {once: true});
+			document.head.append(element);
+		});
+	}
+
+	class ElementScriptLoader {
+		loadScript({url, integrity}) {
+			const script = Object.assign(document.createElement("script"), {
+				src: url,
+				integrity,
+				crossOrigin: "anonymous",
+			});
+			return waitForLoad(script, url);
+		}
+
+		loadStylesheet({url, integrity}) {
+			const link = Object.assign(document.createElement("link"), {
+				rel: "stylesheet",
+				href: url,
+				integrity,
+				crossOrigin: "anonymous",
+			});
+			return waitForLoad(link, url);
+		}
+	}
+
+	// CpToolkit/src/adapters/page/locale.ts
+	function detectLocale() {
+		const meta = document.querySelector('meta[http-equiv="Content-Language"]');
+		return (meta?.content || navigator.language).startsWith("ja") ? "ja" : "en";
+	}
+
+	// CpToolkit/src/adapters/page/page-bridge.ts
+	var MATH_OPTIONS = {
+		delimiters: [
+			{left: "$$", right: "$$", display: true},
+			{left: "$", right: "$", display: false},
+			{left: "\\(", right: "\\)", display: false},
+			{left: "\\[", right: "\\]", display: true},
+		],
+		ignoredTags: ["script", "noscript", "style", "textarea", "code", "option"],
+		ignoredClasses: ["prettyprint", "source-code-for-copy"],
+		throwOnError: false,
+	};
+
+	function toElement(target) {
+		if (target instanceof Element) return target;
+		throw new TypeError("A page element is required.");
+	}
+
+	class UnsafeWindowPageBridge {
+		onChange(element, listener) {
+			const jQuery = pageGlobals().jQuery;
+			if (jQuery) jQuery(element).on("change", listener);
+			else toElement(element).addEventListener("change", listener);
+		}
+
+		triggerChange(element) {
+			const target = toElement(element);
+			target.dispatchEvent(new Event("input", {bubbles: true}));
+			target.dispatchEvent(new Event("change", {bubbles: true}));
+			pageGlobals().jQuery?.(element).trigger("change");
+		}
+
+		renderMath(target) {
+			pageGlobals().renderMathInElement?.(toElement(target), MATH_OPTIONS);
+		}
+
+		highlightCode() {
+			pageGlobals().PR?.prettyPrint();
+		}
+
+		contestPeriod() {
+			const {startTime, endTime} = pageGlobals();
+			return startTime && endTime ? {startMs: startTime.valueOf(), endMs: endTime.valueOf()} : null;
+		}
+
+		serverNow() {
+			return pageGlobals().getServerTime?.().valueOf() ?? Date.now();
+		}
+
+		isLoggedIn() {
+			return Boolean(pageGlobals().userScreenName);
+		}
+	}
+
+	// CpToolkit/src/adapters/page/same-origin-http-client.ts
+	class SameOriginHttpClient {
+		async send({url, method = "GET", headers, body, timeoutMs}) {
+			if (new URL(url, location.href).origin !== location.origin) throw new Error(`Cross-origin request: ${url}`);
+			const response = await fetch(url, {
+				method,
+				credentials: "include",
+				...(timeoutMs && {signal: AbortSignal.timeout(timeoutMs)}),
+				...(headers && {headers: {...headers}}),
+				...(body !== undefined && {body}),
+			});
+			return {status: response.status, text: await response.text()};
+		}
+	}
+
 	// CpToolkit/src/adapters/page/submission-form.ts
 	function findSubmitButton({submitButtons, labeledSubmit}) {
 		for (const selector of submitButtons) {
@@ -11153,6 +11258,44 @@ ${reason}`
 				);
 			},
 		};
+	}
+
+	// CpToolkit/src/adapters/page/worker-ticker.ts
+	var WORKER_SOURCE = "onmessage = ({data}) => setInterval(() => postMessage(0), data);";
+
+	function tickOnPage(intervalMs, listener) {
+		const timer = setInterval(listener, intervalMs);
+		return () => clearInterval(timer);
+	}
+
+	class WorkerTicker {
+		start(intervalMs, listener) {
+			let worker;
+			let url;
+			let stop = () => {
+				if (worker) {
+					worker.onerror = null;
+					worker.terminate();
+				}
+				if (url) URL.revokeObjectURL(url);
+				worker = undefined;
+				url = undefined;
+			};
+			const fallBack = () => {
+				stop();
+				stop = tickOnPage(intervalMs, listener);
+			};
+			try {
+				url = URL.createObjectURL(new Blob([WORKER_SOURCE], {type: "text/javascript"}));
+				worker = new Worker(url);
+				worker.onmessage = () => listener();
+				worker.onerror = fallBack;
+				worker.postMessage(intervalMs);
+			} catch {
+				fallBack();
+			}
+			return () => stop();
+		}
 	}
 
 	// CpToolkit/src/adapters/results/submit-click.ts
@@ -11477,146 +11620,156 @@ ${reason}`
 		}
 	}
 
-	// CpToolkit/src/adapters/page/element-script-loader.ts
-	function waitForLoad(element, url) {
-		return new Promise((resolve, reject) => {
-			element.addEventListener("load", () => resolve(), {once: true});
-			element.addEventListener("error", () => reject(new Error(`Failed to load ${url}`)), {once: true});
-			document.head.append(element);
-		});
-	}
+	// CpToolkit/src/adapters/runners/serial-queue.ts
+	class SerialQueue {
+		last = Promise.resolve();
 
-	class ElementScriptLoader {
-		loadScript({url, integrity}) {
-			const script = Object.assign(document.createElement("script"), {
-				src: url,
-				integrity,
-				crossOrigin: "anonymous",
+		run(task) {
+			const result = this.last.then(task);
+			this.last = result.catch(() => {
+				return;
 			});
-			return waitForLoad(script, url);
-		}
-
-		loadStylesheet({url, integrity}) {
-			const link = Object.assign(document.createElement("link"), {
-				rel: "stylesheet",
-				href: url,
-				integrity,
-				crossOrigin: "anonymous",
-			});
-			return waitForLoad(link, url);
+			return result;
 		}
 	}
 
-	// CpToolkit/src/adapters/page/locale.ts
-	function detectLocale() {
-		const meta = document.querySelector('meta[http-equiv="Content-Language"]');
-		return (meta?.content || navigator.language).startsWith("ja") ? "ja" : "en";
-	}
+	class CrossTabQueue {
+		queue = new SerialQueue();
+		lockName;
 
-	// CpToolkit/src/adapters/page/page-bridge.ts
-	var MATH_OPTIONS = {
-		delimiters: [
-			{left: "$$", right: "$$", display: true},
-			{left: "$", right: "$", display: false},
-			{left: "\\(", right: "\\)", display: false},
-			{left: "\\[", right: "\\]", display: true},
-		],
-		ignoredTags: ["script", "noscript", "style", "textarea", "code", "option"],
-		ignoredClasses: ["prettyprint", "source-code-for-copy"],
-		throwOnError: false,
-	};
-
-	function toElement(target) {
-		if (target instanceof Element) return target;
-		throw new TypeError("A page element is required.");
-	}
-
-	class UnsafeWindowPageBridge {
-		onChange(element, listener) {
-			const jQuery = pageGlobals().jQuery;
-			if (jQuery) jQuery(element).on("change", listener);
-			else toElement(element).addEventListener("change", listener);
+		constructor(lockName) {
+			this.lockName = lockName;
 		}
 
-		triggerChange(element) {
-			const target = toElement(element);
-			target.dispatchEvent(new Event("input", {bubbles: true}));
-			target.dispatchEvent(new Event("change", {bubbles: true}));
-			pageGlobals().jQuery?.(element).trigger("change");
-		}
-
-		renderMath(target) {
-			pageGlobals().renderMathInElement?.(toElement(target), MATH_OPTIONS);
-		}
-
-		highlightCode() {
-			pageGlobals().PR?.prettyPrint();
-		}
-
-		contestPeriod() {
-			const {startTime, endTime} = pageGlobals();
-			return startTime && endTime ? {startMs: startTime.valueOf(), endMs: endTime.valueOf()} : null;
-		}
-
-		serverNow() {
-			return pageGlobals().getServerTime?.().valueOf() ?? Date.now();
-		}
-
-		isLoggedIn() {
-			return Boolean(pageGlobals().userScreenName);
+		run(task) {
+			if (!navigator.locks) return this.queue.run(task);
+			return navigator.locks.request(this.lockName, task);
 		}
 	}
 
-	// CpToolkit/src/adapters/page/same-origin-http-client.ts
-	class SameOriginHttpClient {
-		async send({url, method = "GET", headers, body, timeoutMs}) {
-			if (new URL(url, location.href).origin !== location.origin) throw new Error(`Cross-origin request: ${url}`);
-			const response = await fetch(url, {
-				method,
-				credentials: "include",
-				...(timeoutMs && {signal: AbortSignal.timeout(timeoutMs)}),
-				...(headers && {headers: {...headers}}),
-				...(body !== undefined && {body}),
-			});
-			return {status: response.status, text: await response.text()};
+	// CpToolkit/src/adapters/runners/atcoder-custom-test.ts
+	var LOCK_NAME = "cp-toolkit:atcoder-custom-test";
+	var MAX_POLLS = 300;
+	var MAX_SUBMITS = 3;
+	var POLL_INTERVAL_MS = 1000;
+
+	class CustomTestQueue {
+		queue = new CrossTabQueue(LOCK_NAME);
+		site;
+
+		constructor(site) {
+			this.site = site;
 		}
-	}
 
-	// CpToolkit/src/adapters/page/worker-ticker.ts
-	var WORKER_SOURCE = "onmessage = ({data}) => setInterval(() => postMessage(0), data);";
+		get baseUrl() {
+			return location.href.replace(/\/(tasks\/.+|submit.*)$/, "/custom_test");
+		}
 
-	function tickOnPage(intervalMs, listener) {
-		const timer = setInterval(listener, intervalMs);
-		return () => clearInterval(timer);
-	}
+		run(languageId, sourceCode, input, options) {
+			return this.queue.run(() => this.execute(languageId, sourceCode, input, options));
+		}
 
-	class WorkerTicker {
-		start(intervalMs, listener) {
-			let worker;
-			let url;
-			let stop = () => {
-				if (worker) {
-					worker.onerror = null;
-					worker.terminate();
+		async execute(languageId, sourceCode, input, {cancelled}) {
+			if (cancelled?.()) return {status: "CANCEL", input};
+			if (!(await this.submit(languageId, sourceCode, input, cancelled))) return {status: "CANCEL", input};
+			for (let attempt = 0; attempt < MAX_POLLS; attempt++) {
+				await sleep(POLL_INTERVAL_MS / 10);
+				const data = await this.fetchStatus();
+				const {Result: result} = data;
+				if (!result || data.Interval !== undefined) {
+					await sleep(data.Interval ?? POLL_INTERVAL_MS);
+					continue;
 				}
-				if (url) URL.revokeObjectURL(url);
-				worker = undefined;
-				url = undefined;
-			};
-			const fallBack = () => {
-				stop();
-				stop = tickOnPage(intervalMs, listener);
-			};
-			try {
-				url = URL.createObjectURL(new Blob([WORKER_SOURCE], {type: "text/javascript"}));
-				worker = new Worker(url);
-				worker.onmessage = () => listener();
-				worker.onerror = fallBack;
-				worker.postMessage(intervalMs);
-			} catch {
-				fallBack();
+				const compileFailed = String(result.TimeConsumption).startsWith("-");
+				const status = result.ExitCode === 0 ? "OK" : compileFailed ? "CE" : "RE";
+				return {
+					status,
+					exitCode: result.ExitCode,
+					execTime: Number.parseInt(String(result.TimeConsumption), 10),
+					memory: Number.parseInt(String(result.MemoryConsumption), 10),
+					input,
+					output: data.Stdout ?? "",
+					error: data.Stderr ?? "",
+				};
 			}
-			return () => stop();
+			return {status: "TLE", input, error: "Test timed out"};
+		}
+
+		async submit(languageId, sourceCode, input, cancelled) {
+			const body = buildQueryString({
+				"data.LanguageId": languageId,
+				sourceCode,
+				input,
+				csrf_token: pageGlobals().csrfToken,
+			});
+			let rejection = "";
+			for (let attempt = 0; attempt < MAX_SUBMITS; attempt++) {
+				if (cancelled?.()) return false;
+				const {text, status} = await this.site.send({
+					timeoutMs: 30000,
+					url: `${this.baseUrl}/submit/json`,
+					method: "POST",
+					headers: {"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"},
+					body,
+				});
+				if (status !== 200) throw new Error(`AtCoder HTTP ${status}`);
+				if (!text) return true;
+				rejection = text;
+				await this.waitUntilFinished();
+			}
+			throw new Error(rejection);
+		}
+
+		async waitUntilFinished() {
+			for (let attempt = 0; attempt < MAX_POLLS; attempt++) {
+				const {Interval: interval} = await this.fetchStatus();
+				if (interval === undefined) return;
+				await sleep(interval);
+			}
+		}
+
+		async fetchStatus() {
+			const response = await this.site.send({timeoutMs: 30000, url: `${this.baseUrl}/json?reload=true`});
+			if (response.status !== 200) throw new Error(`AtCoder HTTP ${response.status}`);
+			return JSON.parse(response.text);
+		}
+	}
+
+	class AtCoderRunner {
+		kind = "judge";
+		id;
+		label;
+		queue;
+		language;
+
+		constructor(queue, language) {
+			this.queue = queue;
+			this.language = language;
+			this.id = `atcoder:${language.id}`;
+			this.label = `${language.label} [AtCoder]`;
+		}
+
+		run(sourceCode, input, options) {
+			return this.queue.run(this.language.id, sourceCode, input, options);
+		}
+	}
+
+	class AtCoderRunnerProvider {
+		queue;
+		judge;
+
+		constructor(site, judge) {
+			this.judge = judge;
+			this.queue = new CustomTestQueue(site);
+		}
+
+		async runnersFor(language) {
+			const judge = await this.judge();
+			if (judge?.id !== "atcoder") return [];
+			const sameFamily = judge.languages().filter(({id, family}) => {
+				return id === language.id || (family !== null && family === language.family);
+			});
+			return sameFamily.map((candidate) => new AtCoderRunner(this.queue, candidate));
 		}
 	}
 
@@ -12024,159 +12177,6 @@ ${reason}`
 			label: runner.label,
 			run: (source, input, options) => runner.run(source, input, options),
 		};
-	}
-
-	// CpToolkit/src/adapters/runners/serial-queue.ts
-	class SerialQueue {
-		last = Promise.resolve();
-
-		run(task) {
-			const result = this.last.then(task);
-			this.last = result.catch(() => {
-				return;
-			});
-			return result;
-		}
-	}
-
-	class CrossTabQueue {
-		queue = new SerialQueue();
-		lockName;
-
-		constructor(lockName) {
-			this.lockName = lockName;
-		}
-
-		run(task) {
-			if (!navigator.locks) return this.queue.run(task);
-			return navigator.locks.request(this.lockName, task);
-		}
-	}
-
-	// CpToolkit/src/adapters/runners/atcoder-custom-test.ts
-	var LOCK_NAME = "cp-toolkit:atcoder-custom-test";
-	var MAX_POLLS = 300;
-	var MAX_SUBMITS = 3;
-	var POLL_INTERVAL_MS = 1000;
-
-	class CustomTestQueue {
-		queue = new CrossTabQueue(LOCK_NAME);
-		site;
-
-		constructor(site) {
-			this.site = site;
-		}
-
-		get baseUrl() {
-			return location.href.replace(/\/(tasks\/.+|submit.*)$/, "/custom_test");
-		}
-
-		run(languageId, sourceCode, input, options) {
-			return this.queue.run(() => this.execute(languageId, sourceCode, input, options));
-		}
-
-		async execute(languageId, sourceCode, input, {cancelled}) {
-			if (cancelled?.()) return {status: "CANCEL", input};
-			if (!(await this.submit(languageId, sourceCode, input, cancelled))) return {status: "CANCEL", input};
-			for (let attempt = 0; attempt < MAX_POLLS; attempt++) {
-				await sleep(POLL_INTERVAL_MS / 10);
-				const data = await this.fetchStatus();
-				const {Result: result} = data;
-				if (!result || data.Interval !== undefined) {
-					await sleep(data.Interval ?? POLL_INTERVAL_MS);
-					continue;
-				}
-				const compileFailed = String(result.TimeConsumption).startsWith("-");
-				const status = result.ExitCode === 0 ? "OK" : compileFailed ? "CE" : "RE";
-				return {
-					status,
-					exitCode: result.ExitCode,
-					execTime: Number.parseInt(String(result.TimeConsumption), 10),
-					memory: Number.parseInt(String(result.MemoryConsumption), 10),
-					input,
-					output: data.Stdout ?? "",
-					error: data.Stderr ?? "",
-				};
-			}
-			return {status: "TLE", input, error: "Test timed out"};
-		}
-
-		async submit(languageId, sourceCode, input, cancelled) {
-			const body = buildQueryString({
-				"data.LanguageId": languageId,
-				sourceCode,
-				input,
-				csrf_token: pageGlobals().csrfToken,
-			});
-			let rejection = "";
-			for (let attempt = 0; attempt < MAX_SUBMITS; attempt++) {
-				if (cancelled?.()) return false;
-				const {text, status} = await this.site.send({
-					timeoutMs: 30000,
-					url: `${this.baseUrl}/submit/json`,
-					method: "POST",
-					headers: {"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"},
-					body,
-				});
-				if (status !== 200) throw new Error(`AtCoder HTTP ${status}`);
-				if (!text) return true;
-				rejection = text;
-				await this.waitUntilFinished();
-			}
-			throw new Error(rejection);
-		}
-
-		async waitUntilFinished() {
-			for (let attempt = 0; attempt < MAX_POLLS; attempt++) {
-				const {Interval: interval} = await this.fetchStatus();
-				if (interval === undefined) return;
-				await sleep(interval);
-			}
-		}
-
-		async fetchStatus() {
-			const response = await this.site.send({timeoutMs: 30000, url: `${this.baseUrl}/json?reload=true`});
-			if (response.status !== 200) throw new Error(`AtCoder HTTP ${response.status}`);
-			return JSON.parse(response.text);
-		}
-	}
-
-	class AtCoderRunner {
-		kind = "judge";
-		id;
-		label;
-		queue;
-		language;
-
-		constructor(queue, language) {
-			this.queue = queue;
-			this.language = language;
-			this.id = `atcoder:${language.id}`;
-			this.label = `${language.label} [AtCoder]`;
-		}
-
-		run(sourceCode, input, options) {
-			return this.queue.run(this.language.id, sourceCode, input, options);
-		}
-	}
-
-	class AtCoderRunnerProvider {
-		queue;
-		judge;
-
-		constructor(site, judge) {
-			this.judge = judge;
-			this.queue = new CustomTestQueue(site);
-		}
-
-		async runnersFor(language) {
-			const judge = await this.judge();
-			if (judge?.id !== "atcoder") return [];
-			const sameFamily = judge.languages().filter(({id, family}) => {
-				return id === language.id || (family !== null && family === language.family);
-			});
-			return sameFamily.map((candidate) => new AtCoderRunner(this.queue, candidate));
-		}
 	}
 
 	// CpToolkit/src/adapters/runners/pyodide-worker.ts
@@ -15649,6 +15649,43 @@ input[aria-invalid="true"] {
 }
 `;
 
+	// CpToolkit/src/features/easy-test/environment.ts
+	function environmentColumns(label) {
+		const suffix = /\s+\[(.+)\]$/.exec(label);
+		const body = suffix ? label.slice(0, suffix.index) : label;
+		const version =
+			/^(.+?)\s+\((.+)\)$/.exec(body) ??
+			/^([^()]+)\((.+)\)$/.exec(body) ??
+			/^(.+?)\s+(\d.*)$/.exec(body) ??
+			(suffix?.[1] === "Wandbox" ? /^(\S+)\s+(.+)$/.exec(body) : null);
+		return [version?.[1]?.trim() || body, version?.[2] ?? "", suffix?.[1] ?? ""];
+	}
+
+	function replaceEnvironments(select, options) {
+		if (typeof CSS !== "undefined" && CSS.supports?.("appearance", "base-select")) {
+			select.replaceChildren(
+				h("button", {type: "button"}, document.createElement("selectedcontent")),
+				...options,
+			);
+		} else select.replaceChildren(...options);
+	}
+
+	function environmentOption(value, label, mode = "", status = "") {
+		const [language, version, host] = environmentColumns(label);
+		const title = [mode, label, status].filter(Boolean).join(" · ");
+		const option = h("option", {value, className: "runner-choice", title, ariaLabel: title});
+		if (typeof CSS !== "undefined" && CSS.supports?.("appearance", "base-select")) {
+			for (const textContent of [mode, language, version, host, status])
+				option.append(h("span", {textContent: textContent && textContent + " "}));
+		} else {
+			const pad = (text, size) =>
+				text + " ".repeat(Math.max(1, size - text.replace(/[^\x20-\x7e]/g, "xx").length));
+			option.textContent =
+				pad(mode, 7) + pad(language, 24) + pad(version, 30) + host + (status ? " · " + status : "");
+		}
+		return option;
+	}
+
 	// CpToolkit/src/features/easy-test/result-row.css
 	var result_row_default = `/* サイトの Bootstrap の有無に左右されないよう、提出欄の下の行は専用のクラスで表示する */
 .cp-et-row {
@@ -15743,43 +15780,6 @@ input[aria-invalid="true"] {
 	background: #d9534f;
 }
 `;
-
-	// CpToolkit/src/features/easy-test/environment.ts
-	function environmentColumns(label) {
-		const suffix = /\s+\[(.+)\]$/.exec(label);
-		const body = suffix ? label.slice(0, suffix.index) : label;
-		const version =
-			/^(.+?)\s+\((.+)\)$/.exec(body) ??
-			/^([^()]+)\((.+)\)$/.exec(body) ??
-			/^(.+?)\s+(\d.*)$/.exec(body) ??
-			(suffix?.[1] === "Wandbox" ? /^(\S+)\s+(.+)$/.exec(body) : null);
-		return [version?.[1]?.trim() || body, version?.[2] ?? "", suffix?.[1] ?? ""];
-	}
-
-	function replaceEnvironments(select, options) {
-		if (typeof CSS !== "undefined" && CSS.supports?.("appearance", "base-select")) {
-			select.replaceChildren(
-				h("button", {type: "button"}, document.createElement("selectedcontent")),
-				...options,
-			);
-		} else select.replaceChildren(...options);
-	}
-
-	function environmentOption(value, label, mode = "", status = "") {
-		const [language, version, host] = environmentColumns(label);
-		const title = [mode, label, status].filter(Boolean).join(" · ");
-		const option = h("option", {value, className: "runner-choice", title, ariaLabel: title});
-		if (typeof CSS !== "undefined" && CSS.supports?.("appearance", "base-select")) {
-			for (const textContent of [mode, language, version, host, status])
-				option.append(h("span", {textContent: textContent && textContent + " "}));
-		} else {
-			const pad = (text, size) =>
-				text + " ".repeat(Math.max(1, size - text.replace(/[^\x20-\x7e]/g, "xx").length));
-			option.textContent =
-				pad(mode, 7) + pad(language, 24) + pad(version, 30) + host + (status ? " · " + status : "");
-		}
-		return option;
-	}
 
 	// CpToolkit/src/features/easy-test/saved-code.ts
 	var SAVED_CODE_KEY = "easy-test:saved-code";
@@ -17406,303 +17406,6 @@ ${efficient_layout_default}`);
 		},
 	});
 
-	// CpToolkit/src/domain/source/comment.ts
-	var SHEBANG_PATTERN = /^#![^\n]*\n/;
-	var VARIABLE_PATTERN = /\{(\w+)\}/g;
-
-	function fillVariables(text, values) {
-		return text.replace(VARIABLE_PATTERN, (match, name) =>
-			Object.hasOwn(values, name) ? (values[name] ?? match) : match,
-		);
-	}
-
-	function toComment(text, {line, open, close}, style) {
-		const lines = text.split(`
-`);
-		const canUseBlock = open !== undefined && close !== undefined && !text.includes(close);
-		if (canUseBlock && style === "block")
-			return [open, ...lines, close].join(`
-`);
-		if (line !== undefined)
-			return lines.map((item) => (item ? `${line} ${item}` : line)).join(`
-`);
-		return canUseBlock
-			? lines.map((item) => `${open} ${item} ${close}`).join(`
-`)
-			: null;
-	}
-
-	function isWholeCode(code, pasted) {
-		return normalizeNewlines(code).trim() === normalizeNewlines(pasted).trim();
-	}
-
-	function headerOffset(code, {preamble}) {
-		const head = SHEBANG_PATTERN.exec(code) ?? (preamble === undefined ? null : new RegExp(preamble).exec(code));
-		return head?.[0].length ?? 0;
-	}
-
-	function insertHeader(code, block, syntax) {
-		const offset = headerOffset(code, syntax);
-		return `${code.slice(0, offset)}${block}${code.slice(offset)}`;
-	}
-
-	function footerOffset(code, {trailer}) {
-		return (trailer === undefined ? null : new RegExp(trailer).exec(code))?.index ?? code.length;
-	}
-
-	function insertFooter(code, block, syntax) {
-		const end = footerOffset(code, syntax);
-		const body = code.slice(0, end).trimEnd();
-		return `${body}${
-			body
-				? `
-`
-				: ""
-		}${block}${code.slice(end)}`;
-	}
-
-	function replaceBlock(code, current, next, fromEnd, syntax = {}) {
-		const index = fromEnd ? footerOffset(code, syntax) - current.length : headerOffset(code, syntax);
-		if (
-			index < 0 ||
-			!current ||
-			!code.startsWith(current, index) ||
-			(index > 0 &&
-				code[index - 1] !==
-					`
-`)
-		)
-			return null;
-		return `${code.slice(0, index)}${next}${code.slice(index + current.length)}`;
-	}
-
-	// CpToolkit/src/application/source/submission-transform.ts
-	var debugFlagSupport = (family) => ({
-		fallback(code, {debugFlag}) {
-			if (debugFlag === "") return {sourceCode: code, issue: null};
-			const sourceCode = rewriteDebugFlag(code, debugFlag, false, family);
-			return sourceCode === null ? {sourceCode: code, issue: "ambiguousDebugFlag"} : {sourceCode, issue: null};
-		},
-	});
-	var LANGUAGE_SUPPORT = {
-		...Object.fromEntries(DEBUG_FLAG_FAMILIES.map((family) => [family, debugFlagSupport(family)])),
-		java: {
-			fallback: (code, {debugFlag, renameMain}) => transformJavaForSubmission(code, {debugFlag, renameMain}),
-			needsLocalRunner: (code, {libraryPackage}) => libraryPackage !== "" && importsPackage(code, libraryPackage),
-			unresolvedImports,
-		},
-	};
-
-	function languageSupport(family) {
-		return LANGUAGE_SUPPORT[family] ?? {};
-	}
-
-	async function transformSubmission(code, language, localRunner, options) {
-		if (localRunner.isAvailable()) {
-			try {
-				const compilerName = await localRunner.compilerFor(language);
-				if (compilerName !== null) {
-					const transformed = await localRunner.transform(code, compilerName);
-					if (transformed.status === "success")
-						return {sourceCode: transformed.sourceCode, via: "localRunner", failure: null};
-					return {
-						sourceCode: code,
-						via: "localRunner",
-						failure: {
-							diagnostics: transformed.diagnostics,
-							items: transformed.diagnosticItems,
-							diagnosticSource: transformed.sourceCode,
-						},
-					};
-				}
-			} catch (error) {
-				if (!(error instanceof LocalRunnerError && error.status === 0)) {
-					return {
-						sourceCode: code,
-						via: "localRunner",
-						failure: {
-							diagnostics: error instanceof Error ? error.message : String(error),
-							items: [],
-							notify: !(error instanceof LocalRunnerError) || error.notify,
-						},
-					};
-				}
-			}
-		}
-		const fallback = languageSupport(language.family).fallback;
-		if (!fallback) return {sourceCode: code, via: "none", failure: null};
-		const {sourceCode, issue} = fallback(code, options);
-		const reasons = {
-			ambiguousDebugFlag: "More than one declaration of the debug flag was found outside blocks.",
-			mainNotFound: "No supported Java main method was found.",
-			ambiguousMain: "More than one Java entry point was found.",
-			nameCollision: "Renaming the entry class would cause a name collision.",
-			ambiguousReference: "The browser cannot reliably resolve references to the entry class.",
-			unsupportedSyntax: "This Java syntax requires a linked server for a safe transform.",
-		};
-		return {sourceCode, via: "fallback", failure: issue ? {diagnostics: reasons[issue], items: []} : null};
-	}
-
-	// CpToolkit/src/application/source/runner-header.ts
-	async function loadRunnerHeader(localRunner, language, name = "") {
-		if (!language?.family || !localRunner.isAvailable()) return "";
-		try {
-			const compiler = await localRunner.compilerFor(language);
-			if (!compiler) return "";
-			const header = (await localRunner.header(compiler, name.trim() || true))?.trimEnd();
-			return header
-				? `${normalizeNewlines(header)}
-
-`
-				: "";
-		} catch (error) {
-			if (error instanceof LocalRunnerError && error.status === 0) return "";
-			throw error;
-		}
-	}
-
-	function withRunnerHeader(code, block, syntax) {
-		const body = normalizeNewlines(code);
-		if (includesSubmissionHeader(body, block.trimEnd(), headerOffset(body, syntax))) return code;
-		return insertHeader(body, block, syntax);
-	}
-
-	// CpToolkit/src/features/submission-helper/index.ts
-	var FOLD_DELAY_MS = 100;
-	var PASTE_ORDER = 10;
-	var LOCAL_RUNNER_GUIDE_URL = "https://github.com/nsubaru11/competitive-programming-tools/tree/main/local-runner";
-
-	function notifyTransformProblem(code, {family}, {failure, via}, options, translate, place) {
-		const support = languageSupport(family);
-		if (failure) {
-			if (failure.notify === false) return;
-			const imports = support.unresolvedImports?.(failure.diagnosticSource ?? code, failure.items) ?? [];
-			const firstError = failure.items.find((item) => item.kind === "ERROR");
-			showActionWarning({
-				place,
-				title: translate(
-					via === "fallback"
-						? "submissionHelper.fallbackFailed"
-						: imports.length > 0
-							? "submissionHelper.unresolvedImports"
-							: "submissionHelper.transformFailed",
-				),
-				detail:
-					imports.length > 0
-						? imports.join(`
-`)
-						: (firstError?.message ??
-							failure.diagnostics.split(
-								`
-`,
-								1,
-							)[0] ??
-							""),
-				...(failure.diagnostics && {
-					more: {label: translate("submissionHelper.diagnostics"), text: failure.diagnostics},
-				}),
-			});
-		} else if (via !== "localRunner" && support.needsLocalRunner?.(code, options)) {
-			showActionWarning({
-				place,
-				title: translate("submissionHelper.localRunnerRequired").replace("{package}", options.libraryPackage),
-				detail: translate("submissionHelper.localRunnerGuide"),
-				href: LOCAL_RUNNER_GUIDE_URL,
-			});
-		}
-	}
-
-	var submissionHelper = defineFeature({
-		id: "submission-helper",
-		title: "submissionHelper.title",
-		description: "submissionHelper.description",
-		category: "category.execution",
-		defaultEnabled: false,
-		routes: SUBMISSION_ROUTES,
-		phase: "ready",
-		options: {
-			foldOnPaste: option.boolean(false, "submissionHelper.foldOnPaste"),
-			debugFlag: sharedAcrossSites(
-				option.text("", "submissionHelper.debugFlag", {
-					validate: (value) => value === "" || isIdentifier(value),
-					invalidMessage: "submissionHelper.debugFlagInvalid",
-					placeholder: "DEBUG",
-				}),
-			),
-			renameMain: sharedAcrossSites(option.boolean(true, "submissionHelper.renameMain")),
-			libraryPackage: sharedAcrossSites(
-				option.text("", "submissionHelper.libraryPackage", {
-					validate: (value) => value === "" || isJavaQualifiedName(value),
-					invalidMessage: "submissionHelper.libraryPackageInvalid",
-					placeholder: "mylib",
-				}),
-			),
-			notification: featureToastPlaceOption,
-		},
-		async start(services) {
-			const {options, judge, editors, localRunner, paste, translate, submissionForm} = services;
-			const target = judge?.submission;
-			if (!judge || !target) return;
-			const form = await submissionForm(target);
-			form.holdSubmitWhile(paste, () =>
-				showActionWarning({
-					place: options.notification,
-					title: translate("submissionHelper.submitChanged"),
-					detail: "",
-				}),
-			);
-			const languageOf = (editor) => {
-				const language = form.language(editor);
-				return language?.family ? {...language, family: language.family} : null;
-			};
-			const lookup = {delayMs: EDITOR_SETUP_DELAY_MS};
-			editors.locate(target, lookup).then((editor) => {
-				if (editor) form.observe(editor);
-			});
-			paste.add(target, lookup, {
-				order: PASTE_ORDER,
-				contextKey: form.contextKey,
-				async transform(code, {editor, pasted, original, isCurrent}) {
-					if (!isWholeCode(original, pasted)) return code;
-					const language = languageOf(editor);
-					if (!language) return code;
-					const result = await transformSubmission(code, language, localRunner, options);
-					if (!isCurrent()) return code;
-					notifyTransformProblem(code, language, result, options, translate, options.notification);
-					if (result.failure) throw new Error(result.failure.diagnostics);
-					if (usesSnippets(judge)) return result.sourceCode;
-					let header;
-					try {
-						header = await loadRunnerHeader(localRunner, language);
-					} catch (error) {
-						if (error instanceof LocalRunnerError && error.notify !== false && isCurrent())
-							showActionWarning({
-								place: options.notification,
-								title: translate("sourceComments.runnerHeaderFailed"),
-								detail: error.message,
-							});
-						throw error;
-					}
-					return isCurrent()
-						? withRunnerHeader(
-								result.sourceCode,
-								header,
-								commentSyntaxOf(languageCatalog, language.family) ?? {},
-							)
-						: code;
-				},
-				applied(editor) {
-					if (!options.foldOnPaste) return;
-					const key = form.contextKey(editor);
-					const code = editor.getValue();
-					setTimeout(() => {
-						if (key === form.contextKey(editor) && editor.getValue() === code) editor.foldTopLevel();
-					}, FOLD_DELAY_MS);
-				},
-			});
-		},
-	});
-
 	// CpToolkit/src/application/execution/pinned-languages.ts
 	var PINNED_KEY = "language-buttons:pinned";
 	var isPinned = isArrayOf(isString);
@@ -18545,6 +18248,162 @@ ${efficient_layout_default}`);
 		},
 	});
 
+	// CpToolkit/src/features/sample-copy/index.ts
+	var sampleCopy = defineFeature({
+		id: "sample-copy",
+		title: "sampleCopy.title",
+		description: "sampleCopy.description",
+		category: "category.statement",
+		defaultEnabled: true,
+		routes: ["aoj:page", "libraryChecker:page", "yukicoder:problem", "codeforces:problem"],
+		phase: "ready",
+		options: {},
+		live: true,
+		start({clipboard, translate, watchSampleBlocks}) {
+			const buttons = new Map();
+			const createButton = ({block, read, newlineAtEnd}, label) => {
+				const button = h("button", {
+					type: "button",
+					className: `btn btn-default btn-sm cp-sample-copy cp-copy ${PAGE_BUTTON_CLASS}`,
+					textContent: label,
+				});
+				button.addEventListener("click", (event) => {
+					event.preventDefault();
+					const text = read ? read() : (block.textContent ?? "");
+					clipboard.write(
+						newlineAtEnd &&
+							!text.endsWith(`
+`)
+							? `${text}
+`
+							: text,
+					);
+					showCopied(button);
+				});
+				return button;
+			};
+			const stop = watchSampleBlocks((found) => {
+				const blocks = new Set(found.map(({block}) => block));
+				for (const [block, button] of buttons) {
+					if (blocks.has(block) && button.isConnected) continue;
+					button.remove();
+					buttons.delete(block);
+				}
+				for (const ref of found) {
+					const {heading, block, part} = ref;
+					if (buttons.has(block)) continue;
+					const shared = found.filter((other) => other.heading === heading).length > 1;
+					const key = !shared
+						? "statementCopy.copy"
+						: part === "input"
+							? "sampleCopy.input"
+							: "sampleCopy.output";
+					const button = createButton(ref, translate(key));
+					placeSampleButton(heading, button);
+					buttons.set(block, button);
+				}
+			});
+			return () => {
+				stop();
+				for (const button of buttons.values()) button.remove();
+			};
+		},
+	});
+
+	// CpToolkit/src/domain/source/comment.ts
+	var SHEBANG_PATTERN = /^#![^\n]*\n/;
+	var VARIABLE_PATTERN = /\{(\w+)\}/g;
+
+	function fillVariables(text, values) {
+		return text.replace(VARIABLE_PATTERN, (match, name) =>
+			Object.hasOwn(values, name) ? (values[name] ?? match) : match,
+		);
+	}
+
+	function toComment(text, {line, open, close}, style) {
+		const lines = text.split(`
+`);
+		const canUseBlock = open !== undefined && close !== undefined && !text.includes(close);
+		if (canUseBlock && style === "block")
+			return [open, ...lines, close].join(`
+`);
+		if (line !== undefined)
+			return lines.map((item) => (item ? `${line} ${item}` : line)).join(`
+`);
+		return canUseBlock
+			? lines.map((item) => `${open} ${item} ${close}`).join(`
+`)
+			: null;
+	}
+
+	function isWholeCode(code, pasted) {
+		return normalizeNewlines(code).trim() === normalizeNewlines(pasted).trim();
+	}
+
+	function headerOffset(code, {preamble}) {
+		const head = SHEBANG_PATTERN.exec(code) ?? (preamble === undefined ? null : new RegExp(preamble).exec(code));
+		return head?.[0].length ?? 0;
+	}
+
+	function insertHeader(code, block, syntax) {
+		const offset = headerOffset(code, syntax);
+		return `${code.slice(0, offset)}${block}${code.slice(offset)}`;
+	}
+
+	function footerOffset(code, {trailer}) {
+		return (trailer === undefined ? null : new RegExp(trailer).exec(code))?.index ?? code.length;
+	}
+
+	function insertFooter(code, block, syntax) {
+		const end = footerOffset(code, syntax);
+		const body = code.slice(0, end).trimEnd();
+		return `${body}${
+			body
+				? `
+`
+				: ""
+		}${block}${code.slice(end)}`;
+	}
+
+	function replaceBlock(code, current, next, fromEnd, syntax = {}) {
+		const index = fromEnd ? footerOffset(code, syntax) - current.length : headerOffset(code, syntax);
+		if (
+			index < 0 ||
+			!current ||
+			!code.startsWith(current, index) ||
+			(index > 0 &&
+				code[index - 1] !==
+					`
+`)
+		)
+			return null;
+		return `${code.slice(0, index)}${next}${code.slice(index + current.length)}`;
+	}
+
+	// CpToolkit/src/application/source/runner-header.ts
+	async function loadRunnerHeader(localRunner, language, name = "") {
+		if (!language?.family || !localRunner.isAvailable()) return "";
+		try {
+			const compiler = await localRunner.compilerFor(language);
+			if (!compiler) return "";
+			const header = (await localRunner.header(compiler, name.trim() || true))?.trimEnd();
+			return header
+				? `${normalizeNewlines(header)}
+
+`
+				: "";
+		} catch (error) {
+			if (error instanceof LocalRunnerError && error.status === 0) return "";
+			throw error;
+		}
+	}
+
+	function withRunnerHeader(code, block, syntax) {
+		const body = normalizeNewlines(code);
+		if (includesSubmissionHeader(body, block.trimEnd(), headerOffset(body, syntax))) return code;
+		return insertHeader(body, block, syntax);
+	}
+
 	// CpToolkit/src/features/source-comments/blocks.ts
 	function createBlockComposer({order, onUnsupported}) {
 		let inserted = {};
@@ -19068,71 +18927,6 @@ ${efficient_layout_default}`);
 		};
 	}
 
-	// CpToolkit/src/domain/source/variables.ts
-	var PROBLEM_URL_PATTERNS = {
-		atcoder: /\/contests\/(?<contest>[^/]+)\/tasks\/(?<task>[^/]+)\/?$/,
-		codeforces: /\/(?:contest|gym|problemset\/problem)\/(?<contest>\d+)(?:\/problem)?\/(?<task>[A-Za-z]\d*)\/?$/,
-		yukicoder: /\/problems\/(?:no\/)?(?<task>\d+)\/?$/,
-		aoj: /\/(?<task>(?:(?<contest>[A-Z]+\d*)_\d+_[A-Z])|\d{4})\/?$/,
-		libraryChecker: /\/problem\/(?<task>[^/]+)\/?$/,
-	};
-
-	function problemIds(judgeId, pathname) {
-		const pattern = PROBLEM_URL_PATTERNS[judgeId];
-		const groups = pattern?.exec(pathname)?.groups;
-		return {task: groups?.["task"] ?? "", contest: groups?.["contest"] ?? ""};
-	}
-
-	var TITLE_PREFIXES = {
-		atcoder: /^(?:[A-Z]{1,2}\d*|Ex)\s+-\s+/,
-		codeforces: /^[A-Z]\d*(?:\.| -)\s+/,
-	};
-
-	function problemTitle(judgeId, heading) {
-		const text = heading.replace(/\s+/g, " ").trim();
-		const prefix = TITLE_PREFIXES[judgeId];
-		return prefix ? text.replace(prefix, "") : text;
-	}
-
-	function localDate(now) {
-		const pad = (value) => String(value).padStart(2, "0");
-		return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-	}
-
-	// CpToolkit/src/features/source-comments/variables.ts
-	var snippetSites = judges.filter(usesSnippets);
-
-	function problemVariables(judge, url, heading) {
-		const ids = () => problemIds(judge.id, new URL(url, location.href).pathname);
-		const values = {
-			url: () => url,
-			task: () => ids().task,
-			contest: () => ids().contest,
-			title: () => problemTitle(judge.id, heading),
-			date: () => localDate(new Date()),
-		};
-		return Object.fromEntries((judge.variables ?? []).map((name) => [name, values[name]()]));
-	}
-
-	var LABELS = {
-		url: "sourceComments.variableUrl",
-		task: "sourceComments.variableTask",
-		contest: "sourceComments.variableContest",
-		title: "sourceComments.variableTitle",
-		date: "sourceComments.variableDate",
-	};
-	var SITE_LABELS = {
-		yukicoder: {task: "sourceComments.variableTaskNumber"},
-		aoj: {contest: "sourceComments.variableCourse"},
-	};
-
-	function describeVariables(translate, {id, name, variables = []}) {
-		const list = variables.map((variable) => translate(SITE_LABELS[id]?.[variable] ?? LABELS[variable]));
-		return translate("sourceComments.variables")
-			.replace("{site}", name)
-			.replace("{list}", () => list.join(translate("sourceComments.variableSeparator")));
-	}
-
 	// CpToolkit/src/features/source-comments/source-comments.css
 	var source_comments_default = `/* 長いコードを編集できる広さにする。開くたびや内容を選び直すたびに大きさが変わらないよう、高さも決める */
 dialog {
@@ -19354,6 +19148,71 @@ dialog {
 	}
 }
 `;
+
+	// CpToolkit/src/domain/source/variables.ts
+	var PROBLEM_URL_PATTERNS = {
+		atcoder: /\/contests\/(?<contest>[^/]+)\/tasks\/(?<task>[^/]+)\/?$/,
+		codeforces: /\/(?:contest|gym|problemset\/problem)\/(?<contest>\d+)(?:\/problem)?\/(?<task>[A-Za-z]\d*)\/?$/,
+		yukicoder: /\/problems\/(?:no\/)?(?<task>\d+)\/?$/,
+		aoj: /\/(?<task>(?:(?<contest>[A-Z]+\d*)_\d+_[A-Z])|\d{4})\/?$/,
+		libraryChecker: /\/problem\/(?<task>[^/]+)\/?$/,
+	};
+
+	function problemIds(judgeId, pathname) {
+		const pattern = PROBLEM_URL_PATTERNS[judgeId];
+		const groups = pattern?.exec(pathname)?.groups;
+		return {task: groups?.["task"] ?? "", contest: groups?.["contest"] ?? ""};
+	}
+
+	var TITLE_PREFIXES = {
+		atcoder: /^(?:[A-Z]{1,2}\d*|Ex)\s+-\s+/,
+		codeforces: /^[A-Z]\d*(?:\.| -)\s+/,
+	};
+
+	function problemTitle(judgeId, heading) {
+		const text = heading.replace(/\s+/g, " ").trim();
+		const prefix = TITLE_PREFIXES[judgeId];
+		return prefix ? text.replace(prefix, "") : text;
+	}
+
+	function localDate(now) {
+		const pad = (value) => String(value).padStart(2, "0");
+		return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+	}
+
+	// CpToolkit/src/features/source-comments/variables.ts
+	var snippetSites = judges.filter(usesSnippets);
+
+	function problemVariables(judge, url, heading) {
+		const ids = () => problemIds(judge.id, new URL(url, location.href).pathname);
+		const values = {
+			url: () => url,
+			task: () => ids().task,
+			contest: () => ids().contest,
+			title: () => problemTitle(judge.id, heading),
+			date: () => localDate(new Date()),
+		};
+		return Object.fromEntries((judge.variables ?? []).map((name) => [name, values[name]()]));
+	}
+
+	var LABELS = {
+		url: "sourceComments.variableUrl",
+		task: "sourceComments.variableTask",
+		contest: "sourceComments.variableContest",
+		title: "sourceComments.variableTitle",
+		date: "sourceComments.variableDate",
+	};
+	var SITE_LABELS = {
+		yukicoder: {task: "sourceComments.variableTaskNumber"},
+		aoj: {contest: "sourceComments.variableCourse"},
+	};
+
+	function describeVariables(translate, {id, name, variables = []}) {
+		const list = variables.map((variable) => translate(SITE_LABELS[id]?.[variable] ?? LABELS[variable]));
+		return translate("sourceComments.variables")
+			.replace("{site}", name)
+			.replace("{list}", () => list.join(translate("sourceComments.variableSeparator")));
+	}
 
 	// CpToolkit/src/features/source-comments/panel.ts
 	var TAB_LABELS = {
@@ -19956,68 +19815,6 @@ ${source_comments_default}`,
 				clearTimeout(timer);
 				for (const lap of document.querySelectorAll(`.${LAP_CLASS}`)) lap.remove();
 				style.remove();
-			};
-		},
-	});
-
-	// CpToolkit/src/features/sample-copy/index.ts
-	var sampleCopy = defineFeature({
-		id: "sample-copy",
-		title: "sampleCopy.title",
-		description: "sampleCopy.description",
-		category: "category.statement",
-		defaultEnabled: true,
-		routes: ["aoj:page", "libraryChecker:page", "yukicoder:problem", "codeforces:problem"],
-		phase: "ready",
-		options: {},
-		live: true,
-		start({clipboard, translate, watchSampleBlocks}) {
-			const buttons = new Map();
-			const createButton = ({block, read, newlineAtEnd}, label) => {
-				const button = h("button", {
-					type: "button",
-					className: `btn btn-default btn-sm cp-sample-copy cp-copy ${PAGE_BUTTON_CLASS}`,
-					textContent: label,
-				});
-				button.addEventListener("click", (event) => {
-					event.preventDefault();
-					const text = read ? read() : (block.textContent ?? "");
-					clipboard.write(
-						newlineAtEnd &&
-							!text.endsWith(`
-`)
-							? `${text}
-`
-							: text,
-					);
-					showCopied(button);
-				});
-				return button;
-			};
-			const stop = watchSampleBlocks((found) => {
-				const blocks = new Set(found.map(({block}) => block));
-				for (const [block, button] of buttons) {
-					if (blocks.has(block) && button.isConnected) continue;
-					button.remove();
-					buttons.delete(block);
-				}
-				for (const ref of found) {
-					const {heading, block, part} = ref;
-					if (buttons.has(block)) continue;
-					const shared = found.filter((other) => other.heading === heading).length > 1;
-					const key = !shared
-						? "statementCopy.copy"
-						: part === "input"
-							? "sampleCopy.input"
-							: "sampleCopy.output";
-					const button = createButton(ref, translate(key));
-					placeSampleButton(heading, button);
-					buttons.set(block, button);
-				}
-			});
-			return () => {
-				stop();
-				for (const button of buttons.values()) button.remove();
 			};
 		},
 	});
@@ -20747,6 +20544,209 @@ ${statement_highlight_default}`);
 				}
 				style.remove();
 			};
+		},
+	});
+
+	// CpToolkit/src/application/source/submission-transform.ts
+	var debugFlagSupport = (family) => ({
+		fallback(code, {debugFlag}) {
+			if (debugFlag === "") return {sourceCode: code, issue: null};
+			const sourceCode = rewriteDebugFlag(code, debugFlag, false, family);
+			return sourceCode === null ? {sourceCode: code, issue: "ambiguousDebugFlag"} : {sourceCode, issue: null};
+		},
+	});
+	var LANGUAGE_SUPPORT = {
+		...Object.fromEntries(DEBUG_FLAG_FAMILIES.map((family) => [family, debugFlagSupport(family)])),
+		java: {
+			fallback: (code, {debugFlag, renameMain}) => transformJavaForSubmission(code, {debugFlag, renameMain}),
+			needsLocalRunner: (code, {libraryPackage}) => libraryPackage !== "" && importsPackage(code, libraryPackage),
+			unresolvedImports,
+		},
+	};
+
+	function languageSupport(family) {
+		return LANGUAGE_SUPPORT[family] ?? {};
+	}
+
+	async function transformSubmission(code, language, localRunner, options) {
+		if (localRunner.isAvailable()) {
+			try {
+				const compilerName = await localRunner.compilerFor(language);
+				if (compilerName !== null) {
+					const transformed = await localRunner.transform(code, compilerName);
+					if (transformed.status === "success")
+						return {sourceCode: transformed.sourceCode, via: "localRunner", failure: null};
+					return {
+						sourceCode: code,
+						via: "localRunner",
+						failure: {
+							diagnostics: transformed.diagnostics,
+							items: transformed.diagnosticItems,
+							diagnosticSource: transformed.sourceCode,
+						},
+					};
+				}
+			} catch (error) {
+				if (!(error instanceof LocalRunnerError && error.status === 0)) {
+					return {
+						sourceCode: code,
+						via: "localRunner",
+						failure: {
+							diagnostics: error instanceof Error ? error.message : String(error),
+							items: [],
+							notify: !(error instanceof LocalRunnerError) || error.notify,
+						},
+					};
+				}
+			}
+		}
+		const fallback = languageSupport(language.family).fallback;
+		if (!fallback) return {sourceCode: code, via: "none", failure: null};
+		const {sourceCode, issue} = fallback(code, options);
+		const reasons = {
+			ambiguousDebugFlag: "More than one declaration of the debug flag was found outside blocks.",
+			mainNotFound: "No supported Java main method was found.",
+			ambiguousMain: "More than one Java entry point was found.",
+			nameCollision: "Renaming the entry class would cause a name collision.",
+			ambiguousReference: "The browser cannot reliably resolve references to the entry class.",
+			unsupportedSyntax: "This Java syntax requires a linked server for a safe transform.",
+		};
+		return {sourceCode, via: "fallback", failure: issue ? {diagnostics: reasons[issue], items: []} : null};
+	}
+
+	// CpToolkit/src/features/submission-helper/index.ts
+	var FOLD_DELAY_MS = 100;
+	var PASTE_ORDER = 10;
+	var LOCAL_RUNNER_GUIDE_URL = "https://github.com/nsubaru11/competitive-programming-tools/tree/main/local-runner";
+
+	function notifyTransformProblem(code, {family}, {failure, via}, options, translate, place) {
+		const support = languageSupport(family);
+		if (failure) {
+			if (failure.notify === false) return;
+			const imports = support.unresolvedImports?.(failure.diagnosticSource ?? code, failure.items) ?? [];
+			const firstError = failure.items.find((item) => item.kind === "ERROR");
+			showActionWarning({
+				place,
+				title: translate(
+					via === "fallback"
+						? "submissionHelper.fallbackFailed"
+						: imports.length > 0
+							? "submissionHelper.unresolvedImports"
+							: "submissionHelper.transformFailed",
+				),
+				detail:
+					imports.length > 0
+						? imports.join(`
+`)
+						: (firstError?.message ??
+							failure.diagnostics.split(
+								`
+`,
+								1,
+							)[0] ??
+							""),
+				...(failure.diagnostics && {
+					more: {label: translate("submissionHelper.diagnostics"), text: failure.diagnostics},
+				}),
+			});
+		} else if (via !== "localRunner" && support.needsLocalRunner?.(code, options)) {
+			showActionWarning({
+				place,
+				title: translate("submissionHelper.localRunnerRequired").replace("{package}", options.libraryPackage),
+				detail: translate("submissionHelper.localRunnerGuide"),
+				href: LOCAL_RUNNER_GUIDE_URL,
+			});
+		}
+	}
+
+	var submissionHelper = defineFeature({
+		id: "submission-helper",
+		title: "submissionHelper.title",
+		description: "submissionHelper.description",
+		category: "category.execution",
+		defaultEnabled: false,
+		routes: SUBMISSION_ROUTES,
+		phase: "ready",
+		options: {
+			foldOnPaste: option.boolean(false, "submissionHelper.foldOnPaste"),
+			debugFlag: sharedAcrossSites(
+				option.text("", "submissionHelper.debugFlag", {
+					validate: (value) => value === "" || isIdentifier(value),
+					invalidMessage: "submissionHelper.debugFlagInvalid",
+					placeholder: "DEBUG",
+				}),
+			),
+			renameMain: sharedAcrossSites(option.boolean(true, "submissionHelper.renameMain")),
+			libraryPackage: sharedAcrossSites(
+				option.text("", "submissionHelper.libraryPackage", {
+					validate: (value) => value === "" || isJavaQualifiedName(value),
+					invalidMessage: "submissionHelper.libraryPackageInvalid",
+					placeholder: "mylib",
+				}),
+			),
+			notification: featureToastPlaceOption,
+		},
+		async start(services) {
+			const {options, judge, editors, localRunner, paste, translate, submissionForm} = services;
+			const target = judge?.submission;
+			if (!judge || !target) return;
+			const form = await submissionForm(target);
+			form.holdSubmitWhile(paste, () =>
+				showActionWarning({
+					place: options.notification,
+					title: translate("submissionHelper.submitChanged"),
+					detail: "",
+				}),
+			);
+			const languageOf = (editor) => {
+				const language = form.language(editor);
+				return language?.family ? {...language, family: language.family} : null;
+			};
+			const lookup = {delayMs: EDITOR_SETUP_DELAY_MS};
+			editors.locate(target, lookup).then((editor) => {
+				if (editor) form.observe(editor);
+			});
+			paste.add(target, lookup, {
+				order: PASTE_ORDER,
+				contextKey: form.contextKey,
+				async transform(code, {editor, pasted, original, isCurrent}) {
+					if (!isWholeCode(original, pasted)) return code;
+					const language = languageOf(editor);
+					if (!language) return code;
+					const result = await transformSubmission(code, language, localRunner, options);
+					if (!isCurrent()) return code;
+					notifyTransformProblem(code, language, result, options, translate, options.notification);
+					if (result.failure) throw new Error(result.failure.diagnostics);
+					if (usesSnippets(judge)) return result.sourceCode;
+					let header;
+					try {
+						header = await loadRunnerHeader(localRunner, language);
+					} catch (error) {
+						if (error instanceof LocalRunnerError && error.notify !== false && isCurrent())
+							showActionWarning({
+								place: options.notification,
+								title: translate("sourceComments.runnerHeaderFailed"),
+								detail: error.message,
+							});
+						throw error;
+					}
+					return isCurrent()
+						? withRunnerHeader(
+								result.sourceCode,
+								header,
+								commentSyntaxOf(languageCatalog, language.family) ?? {},
+							)
+						: code;
+				},
+				applied(editor) {
+					if (!options.foldOnPaste) return;
+					const key = form.contextKey(editor);
+					const code = editor.getValue();
+					setTimeout(() => {
+						if (key === form.contextKey(editor) && editor.getValue() === code) editor.foldTopLevel();
+					}, FOLD_DELAY_MS);
+				},
+			});
 		},
 	});
 
