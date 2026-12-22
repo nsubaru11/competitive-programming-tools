@@ -482,18 +482,15 @@ a {
 	color: var(--rn-danger);
 }
 
-/* 見出しの行に直接置くので、サイトの明るい背景に合わせ、暗い配色には変えない */
+/* ページに直接置くので、サイトの明るい背景に合わせ、暗い配色には変えない */
 .meter {
-	position: relative;
-	/* 見出しの大きな文字の中央に合わせる */
-	top: -4px;
-	display: inline-flex;
+	display: flex;
 	align-items: center;
 	gap: 8px;
-	margin-left: 16px;
+	width: fit-content;
+	margin-bottom: 4px;
 	color: #333333;
 	font-size: 14px;
-	vertical-align: middle;
 	white-space: nowrap;
 }
 
@@ -517,7 +514,6 @@ a {
 }
 
 .meter-fill {
-	display: block;
 	height: 100%;
 	background: #2da44e;
 	transition: width 0.4s ease-out;
@@ -737,13 +733,12 @@ input[aria-invalid="true"] {
 
 	function createMeter(heading) {
 		const label = h("span");
-		const fill = h("span", {className: "meter-fill"});
-		const bar = h("span", {className: "meter-bar", role: "meter", ariaValueMin: "0"}, fill);
+		const fill = h("div", {className: "meter-fill"});
+		const bar = h("div", {className: "meter-bar", role: "meter", ariaValueMin: "0"}, fill);
 		const count = h("span", {className: "meter-count"});
-		const frame = h("span", {className: "meter"}, label, bar, count);
+		const frame = h("div", {className: "meter"}, label, bar, count);
 		const host = createHost(frame);
-		host.style.display = "inline";
-		heading.after(host);
+		heading.parentElement?.prepend(host);
 		return {host, frame, label, bar, fill, count};
 	}
 
@@ -755,18 +750,19 @@ input[aria-invalid="true"] {
 			return;
 		}
 		if (!meter?.host.isConnected) meter = createMeter(heading);
-		const {rating, gap, size, solved} = progress;
+		const {rating, gap, counted} = progress;
+		const {size, solved} = counted ?? {size: 1, solved: 0};
 		const name = `レート${rating}相当`;
-		meter.frame.title = `レートが ${rating} ± ${gap} の${size}人のうち、AC した人数です。中央の線は、通知を出す半数です。`;
+		meter.frame.title = `コンテスト前のレートが ${rating} ± ${gap} の人のうち、AC した人数です。中央の線は、通知を出す半数です。`;
 		meter.label.textContent = name;
 		Object.assign(meter.bar, {
 			ariaLabel: `${name}で AC した人数`,
 			ariaValueMax: String(size),
 			ariaValueNow: String(solved),
-			ariaValueText: `${size}人中${solved}人`,
+			ariaValueText: counted ? `${size}人中${solved}人` : "集計中",
 		});
 		meter.fill.style.width = `${(solved / size) * 100}%`;
-		meter.count.textContent = `${solved}/${size}人`;
+		meter.count.textContent = counted ? `${solved}/${size}人` : "集計中";
 	}
 
 	function createToggle({label, checked, onChange}) {
@@ -933,14 +929,18 @@ input[aria-invalid="true"] {
 		}
 
 		progress(taskId, now) {
-			const range = peerRangeOf(this.options.settings(), this.options.session.kind);
+			const {session, settings} = this.options;
+			const range = peerRangeOf(settings(), session.kind);
+			if (!range || now < session.startMs) return null;
 			const {timeline} = this.state();
-			if (!range || !timeline?.peers || !isSameRange(timeline.peerRange, range)) return null;
-			return {
-				...range,
-				size: timeline.peers.size,
-				solved: countSolved(timeline.peers, taskId, this.elapsedMs(now)),
-			};
+			if (!timeline || !isSameRange(timeline.peerRange, range)) return {...range, counted: null};
+			const {peers} = timeline;
+			return (
+				peers && {
+					...range,
+					counted: {size: peers.size, solved: countSolved(peers, taskId, this.elapsedMs(now))},
+				}
+			);
 		}
 
 		elapsedMs(now) {
@@ -1163,10 +1163,14 @@ input[aria-invalid="true"] {
 					detail: "AtCoder にログインしているか確認してください。読めるようになると、通知を再開します。",
 				}),
 		});
+		const updateMeter = (now) => {
+			if (taskId !== null) showMeter(watcher.progress(taskId, now));
+		};
+		updateMeter(serverNow());
 		startTicker(1000, () => {
 			const now = serverNow();
 			const active = watcher.tick(now, {focused: document.hasFocus(), visible: !document.hidden});
-			if (taskId !== null) showMeter(watcher.progress(taskId, now));
+			updateMeter(now);
 			return active;
 		});
 	}

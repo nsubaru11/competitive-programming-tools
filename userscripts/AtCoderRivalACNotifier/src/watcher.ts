@@ -45,8 +45,8 @@ type SessionState = {
 
 /** 1つの問題を、レートの近い人のうち何人が AC したか。 */
 export type PeerProgress = PeerRange & {
-	readonly size: number;
-	readonly solved: number;
+	/** まだ順位表を読んでいなければ null。 */
+	readonly counted: {readonly size: number; readonly solved: number} | null;
 };
 
 /** 利用者がこのタブを見ているか。 */
@@ -187,12 +187,15 @@ export class RivalWatcher {
 		return true;
 	}
 
-	/** レートの近い人の、いまの AC の人数。相手を作らない設定か、まだ読んでいなければ null。担当でないタブでも使える。 */
+	/** レートの近い人の、いまの AC の人数。相手を作らない設定か、作れなかったか、開始前なら null。担当でないタブでも使える。 */
 	progress(taskId: string, now: number): PeerProgress | null {
-		const range = peerRangeOf(this.options.settings(), this.options.session.kind);
+		const {session, settings} = this.options;
+		const range = peerRangeOf(settings(), session.kind);
+		if (!range || now < session.startMs) return null;
 		const {timeline} = this.state();
-		if (!range || !timeline?.peers || !isSameRange(timeline.peerRange, range)) return null;
-		return {...range, size: timeline.peers.size, solved: countSolved(timeline.peers, taskId, this.elapsedMs(now))};
+		if (!timeline || !isSameRange(timeline.peerRange, range)) return {...range, counted: null};
+		const {peers} = timeline;
+		return peers && {...range, counted: {size: peers.size, solved: countSolved(peers, taskId, this.elapsedMs(now))}};
 	}
 
 	/** 知らせてよい AC の時刻の上限。コンテスト中は、読んだ結果をすべて知らせる。 */

@@ -136,18 +136,15 @@ a {
 	color: var(--rn-danger);
 }
 
-/* 見出しの行に直接置くので、サイトの明るい背景に合わせ、暗い配色には変えない */
+/* ページに直接置くので、サイトの明るい背景に合わせ、暗い配色には変えない */
 .meter {
-	position: relative;
-	/* 見出しの大きな文字の中央に合わせる */
-	top: -4px;
-	display: inline-flex;
+	display: flex;
 	align-items: center;
 	gap: 8px;
-	margin-left: 16px;
+	width: fit-content;
+	margin-bottom: 4px;
 	color: #333333;
 	font-size: 14px;
-	vertical-align: middle;
 	white-space: nowrap;
 }
 
@@ -171,7 +168,6 @@ a {
 }
 
 .meter-fill {
-	display: block;
 	height: 100%;
 	background: #2da44e;
 	transition: width 0.4s ease-out;

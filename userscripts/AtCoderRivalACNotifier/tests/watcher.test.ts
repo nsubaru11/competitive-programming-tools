@@ -61,8 +61,11 @@ function createScene(session: Session, boards: Boards, initial: Partial<Settings
 				await new Promise(resolve => setTimeout(resolve));
 				return active;
 			};
-			/** 開始から elapsedMs の時刻の、A 問題の AC の人数。 */
-			const solvedAt = (elapsedMs: number) => watcher.progress("abc350_a", START + elapsedMs)?.solved ?? null;
+			/** 開始から elapsedMs の時刻の、A 問題の AC の人数。まだ読んでいなければ pending、メーターを出さないなら null。 */
+			const solvedAt = (elapsedMs: number): number | "pending" | null => {
+				const progress = watcher.progress("abc350_a", START + elapsedMs);
+				return progress && (progress.counted?.solved ?? "pending");
+			};
 			return Object.assign(tick, {solvedAt});
 		},
 	};
@@ -413,7 +416,7 @@ describe("レートの近い人の AC の人数", () => {
 	test("バーチャル参加中は、自分の経過時間に合わせて増える", async () => {
 		const scene = createScene(VIRTUAL, {peers}, {peerRating: 1200});
 		const [tick, other] = [scene.openTab("tab"), scene.openTab("other")];
-		expect(tick.solvedAt(0)).toBeNull();
+		expect([-1, 0].map(elapsedMs => tick.solvedAt(elapsedMs))).toEqual([null, "pending"]);
 		await tick(0);
 		expect([0, 1, 5, 20].map(minutes => tick.solvedAt(minutes * MINUTE_MS))).toEqual([0, 1, 5, 10]);
 		// 読み取りをしないタブでも、同じ記録から数える
@@ -430,15 +433,26 @@ describe("レートの近い人の AC の人数", () => {
 		expect(tick.solvedAt(SECOND_READ_MS)).toBe(3);
 	});
 
-	test("レートの相手を OFF にするか、範囲を変えたら、読み直すまで出さない", async () => {
+	test("レートの相手を OFF にすると出さず、範囲を変えると読み直すまで集計中にする", async () => {
 		const scene = createScene(VIRTUAL, {peers}, {peerRating: 1200});
 		const tick = scene.openTab("tab");
 		await tick(0);
 		const {settings} = scene;
-		for (const changes of [{peer: {live: true, virtual: false}}, {peerGap: 300}, {peerRating: null}]) {
+		for (const [changes, expected] of [
+			[{peer: {live: true, virtual: false}}, null],
+			[{peerRating: null}, null],
+			[{peerGap: 300}, "pending"],
+		] as const) {
 			scene.settings = {...settings, ...changes};
-			expect(tick.solvedAt(5 * MINUTE_MS)).toBeNull();
+			expect(tick.solvedAt(5 * MINUTE_MS)).toBe(expected);
 		}
+	});
+
+	test("参加者が足りずに相手を作れなければ出さない", async () => {
+		const scene = createScene(VIRTUAL, {}, {peerRating: 3900});
+		const tick = scene.openTab("tab");
+		await tick(0);
+		expect(tick.solvedAt(5 * MINUTE_MS)).toBeNull();
 	});
 });
 

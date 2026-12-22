@@ -147,10 +147,12 @@ describe("配布物", () => {
 		hasFocus.mockReturnValue(true);
 		document.body.innerHTML = '<div id="row"><span class="h2">A - Problem A</span></div>';
 		now = START + 4 * MINUTE_MS;
+		const count = () => document.querySelector("#row > div")?.shadowRoot?.querySelector(".meter-count")?.textContent;
 		await run({settings: {peerRating: 1200}});
+		expect(count()).toBe("集計中");
 		await tick(now);
 		await tick(now + 1000);
-		expect(document.querySelector("#row > div")?.shadowRoot?.querySelector(".meter-count")?.textContent).toBe("10/10人");
+		expect(count()).toBe("10/10人");
 	});
 
 	test("終わったコンテストでは何も読まず、設定だけを開ける", async () => {

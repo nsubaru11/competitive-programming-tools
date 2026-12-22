@@ -65,32 +65,35 @@ describe("画面内の通知", () => {
 });
 
 describe("showMeter", () => {
-	const progress = {rating: 1200, gap: 100, size: 40, solved: 10};
+	const progressOf = (solved: number) => ({rating: 1200, gap: 100, counted: {size: 40, solved}});
 	const HEADING = '<div id="row"><span class="h2">A - Problem A</span><span id="task-lang-btn"></span></div>';
 	const meters = (): Element[] => [...document.querySelectorAll("#row > div")];
 	const fill = (): HTMLElement => meters()[0]!.shadowRoot!.querySelector<HTMLElement>(".meter-fill")!;
 
-	test("見出しの右に出し、同じメーターを伸ばす", () => {
+	const text = (): string | undefined => meters()[0]?.shadowRoot?.querySelector(".meter")?.textContent;
+
+	test("問題名の上に行を作り、読み終わるまでは集計中と出し、同じメーターを伸ばす", () => {
 		document.body.innerHTML = HEADING;
-		showMeter(progress);
+		showMeter({...progressOf(0), counted: null});
 		const [first] = meters();
-		expect(first?.previousElementSibling?.className).toBe("h2");
+		expect(document.querySelector("#row")?.firstElementChild).toBe(first!);
+		expect([fill().style.width, text()]).toEqual(["0%", "レート1200相当集計中"]);
+		showMeter(progressOf(10));
 		expect(fill().style.width).toBe("25%");
-		showMeter({...progress, solved: 20});
+		showMeter(progressOf(20));
 		expect(meters()).toEqual([first!]);
-		expect(fill().style.width).toBe("50%");
-		expect(first?.shadowRoot?.querySelector(".meter")?.textContent).toBe("レート1200相当20/40人");
+		expect([fill().style.width, text()]).toEqual(["50%", "レート1200相当20/40人"]);
 		// 見出しの文字を読む他のスクリプトに、メーターの文字を混ぜない
 		expect(document.querySelector("#row")?.textContent).toBe("A - Problem A");
 	});
 
 	test("数えられなくなったら片付け、見出しが無いページでは何もしない", () => {
 		document.body.innerHTML = HEADING;
-		showMeter(progress);
+		showMeter(progressOf(10));
 		showMeter(null);
 		expect(meters()).toHaveLength(0);
 		document.body.innerHTML = "";
-		showMeter(progress);
+		showMeter(progressOf(10));
 		expect(document.body.childElementCount).toBe(0);
 	});
 });

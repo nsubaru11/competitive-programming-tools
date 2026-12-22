@@ -137,19 +137,19 @@ type Meter = {
 
 let meter: Meter | null = null;
 
+/** 問題名の長さやブラウザの幅に左右されないよう、問題名の上に専用の行を作る。 */
 function createMeter(heading: Element): Meter {
 	const label = h("span");
-	const fill = h("span", {className: "meter-fill"});
-	const bar = h("span", {className: "meter-bar", role: "meter", ariaValueMin: "0"}, fill);
+	const fill = h("div", {className: "meter-fill"});
+	const bar = h("div", {className: "meter-bar", role: "meter", ariaValueMin: "0"}, fill);
 	const count = h("span", {className: "meter-count"});
-	const frame = h("span", {className: "meter"}, label, bar, count);
+	const frame = h("div", {className: "meter"}, label, bar, count);
 	const host = createHost(frame);
-	host.style.display = "inline";
-	heading.after(host);
+	heading.parentElement?.prepend(host);
 	return {host, frame, label, bar, fill, count};
 }
 
-/** 問題の見出しの右に、レートの近い人のうち何人が AC したかをメーターで出す。null なら片付ける。 */
+/** 問題名の上に、レートの近い人のうち何人が AC したかをメーターで出す。null なら片付ける。 */
 export function showMeter(progress: PeerProgress | null): void {
 	const heading = document.querySelector(".h2");
 	if (!progress || !heading) {
@@ -158,18 +158,19 @@ export function showMeter(progress: PeerProgress | null): void {
 		return;
 	}
 	if (!meter?.host.isConnected) meter = createMeter(heading);
-	const {rating, gap, size, solved} = progress;
+	const {rating, gap, counted} = progress;
+	const {size, solved} = counted ?? {size: 1, solved: 0};
 	const name = `レート${rating}相当`;
-	meter.frame.title = `レートが ${rating} ± ${gap} の${size}人のうち、AC した人数です。中央の線は、通知を出す半数です。`;
+	meter.frame.title = `コンテスト前のレートが ${rating} ± ${gap} の人のうち、AC した人数です。中央の線は、通知を出す半数です。`;
 	meter.label.textContent = name;
 	Object.assign(meter.bar, {
 		ariaLabel: `${name}で AC した人数`,
 		ariaValueMax: String(size),
 		ariaValueNow: String(solved),
-		ariaValueText: `${size}人中${solved}人`,
+		ariaValueText: counted ? `${size}人中${solved}人` : "集計中",
 	});
 	meter.fill.style.width = `${(solved / size) * 100}%`;
-	meter.count.textContent = `${solved}/${size}人`;
+	meter.count.textContent = counted ? `${solved}/${size}人` : "集計中";
 }
 
 function createToggle({label, checked, onChange}: Toggle): HTMLElement {

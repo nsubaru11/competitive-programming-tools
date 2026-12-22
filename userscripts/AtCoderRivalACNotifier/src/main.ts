@@ -101,10 +101,15 @@ async function start(): Promise<void> {
 			detail: "AtCoder にログインしているか確認してください。読めるようになると、通知を再開します。",
 		}),
 	});
+	const updateMeter = (now: number): void => {
+		if (taskId !== null) showMeter(watcher.progress(taskId, now));
+	};
+	// 後から行を足すと本文が下にずれるので、最初の読み取りを待たずに出す
+	updateMeter(serverNow());
 	startTicker(1000, () => {
 		const now = serverNow();
 		const active = watcher.tick(now, {focused: document.hasFocus(), visible: !document.hidden});
-		if (taskId !== null) showMeter(watcher.progress(taskId, now));
+		updateMeter(now);
 		return active;
 	});
 }
