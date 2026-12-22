@@ -74,6 +74,15 @@ Tampermonkey のメニューの「設定を開く」から変更します。変�
 
 設定は Tampermonkey に保存します。バーチャル参加の開始時刻、順位表から読んだ相手の結果、通知済みの AC などの途中の記録は、AtCoder のサイトのデータとしてブラウザに保存します。AtCoder 以外とは通信しません。
 
+## 参考にしたスクリプト
+
+次のスクリプトの動作と実装を参考にしました。コードは含んでいません。
+
+| スクリプト                                                         | 作者      | ライセンス | 参考にした点                                             |
+|--------------------------------------------------------------------|-----------|------------|----------------------------------------------------------|
+| [AtCoder Standings Watcher](https://greasyfork.org/scripts/428862) | magurofly | MIT        | 順位表を定期的に読み、お気に入りの人の AC を通知する動作 |
+| [ac-predictor](https://greasyfork.org/scripts/369954)              | keymoon   | MIT        | コンテスト中の順位表から、参加者のレートを読む方法       |
+
 ## ライセンス
 
 [0BSD](https://github.com/nsubaru11/competitive-programming-tools/blob/main/LICENSE)
