@@ -17,7 +17,7 @@ competitive-programming-tools/
 |---------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
 | CP Toolkit                | [userscripts/CpToolkit/DEVELOPMENT.md](../userscripts/CpToolkit/DEVELOPMENT.md)                                                        |
 | UserScript                | [userscripts/README.md](../userscripts/README.md)                                                                                      |
-| AtCoder Rival AC Notifier | [userscripts/README.md](../userscripts/README.md#atcoder-rival-ac-notifier)                                                            |
+| AtCoder Rival AC Notifier | [userscripts/AtCoderRivalACNotifier/DEVELOPMENT.md](../userscripts/AtCoderRivalACNotifier/DEVELOPMENT.md)                              |
 | Local Runner              | [local-runner/docs/DEVELOPMENT.md](../local-runner/docs/DEVELOPMENT.md)、[local-runner/java/README.md](../local-runner/java/README.md) |
 | 共通コード                | [shared/README.md](../shared/README.md)                                                                                                |
 

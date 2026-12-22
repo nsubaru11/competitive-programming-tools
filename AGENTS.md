@@ -4,7 +4,7 @@
 
 - 解答を手元で実行・判定・提出する Local Runner と、ジャッジサイトの機能を補う UserScript（CP Toolkit、AtCoder Rival AC Notifier）のソースを管理する。
 - Bun のワークスペースは `shared/`（共通コード）、`local-runner/`（CLI とサーバー）、`userscripts/`（UserScript）に分かれる。
-- 開発の入口は [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。CP Toolkit は [userscripts/CpToolkit/DEVELOPMENT.md](userscripts/CpToolkit/DEVELOPMENT.md)、AtCoder Rival AC Notifier は [userscripts/README.md](userscripts/README.md#atcoder-rival-ac-notifier)、Local Runner は [local-runner/docs/DEVELOPMENT.md](local-runner/docs/DEVELOPMENT.md) を読む。
+- 開発の入口は [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。CP Toolkit は [userscripts/CpToolkit/DEVELOPMENT.md](userscripts/CpToolkit/DEVELOPMENT.md)、AtCoder Rival AC Notifier は [userscripts/AtCoderRivalACNotifier/DEVELOPMENT.md](userscripts/AtCoderRivalACNotifier/DEVELOPMENT.md)、Local Runner は [local-runner/docs/DEVELOPMENT.md](local-runner/docs/DEVELOPMENT.md) を読む。
 - このリポジトリ単独でビルドとテストができる。
 
 ## 守ること

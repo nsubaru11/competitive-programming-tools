@@ -1,90 +1,133 @@
-# AtCoder Rival AC Notifier
+<div align="center">
+<h1>AtCoder Rival AC Notifier</h1>
+<p><strong>お気に入りの人が問題を AC すると通知する UserScript</strong></p>
+<p>AtCoder のコンテスト中とバーチャル参加中に、「○○ が C を AC」と知らせます。指定したレートの仮想の相手も加えられます。</p>
+<p><a href="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderRivalACNotifier/dist/AtCoderRivalACNotifier.user.js"><strong>インストール</strong></a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/AtCoderRivalACNotifier/CHANGELOG.md">変更履歴</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/issues">不具合と要望</a></p>
+</div>
 
-AtCoder のお気に入りの人が問題を AC すると、「○○ が C を AC」と通知する UserScript です。コンテスト中とバーチャル参加中に使えます。お気に入りの人のほかに、指定したレートの仮想の相手も作れます。
-
-[インストール](https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderRivalACNotifier/dist/AtCoderRivalACNotifier.user.js) ・ [変更履歴](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/AtCoderRivalACNotifier/CHANGELOG.md) ・ [不具合と要望](https://github.com/nsubaru11/competitive-programming-tools/issues)
-
-## インストール
+## 1. インストール
 
 1. ブラウザに [Tampermonkey](https://www.tampermonkey.net/) を入れます。
 2. Chrome などの Chromium 系のブラウザでは、Tampermonkey の拡張機能の詳細で「ユーザー スクリプトを許可する」をオンにします。
 3. [配布用のファイル](https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderRivalACNotifier/dist/AtCoderRivalACNotifier.user.js)を開き、表示された画面でインストールします。
 
-## 使い方
+## 2. 使い方
 
 AtCoder にログインし、参加中のコンテストのページを開いておきます。問題、提出、順位表など、そのコンテストのどのページでも構いません。
 
-通知する相手は、AtCoder の[お気に入り](https://atcoder.jp/settings/fav)に登録した人です。登録済みなのに相手が表示されないときは、お気に入り管理のページを一度開いてください。
+通知する相手は、AtCoder の[お気に入り](https://atcoder.jp/settings/fav)に登録した人です。登録済みなのに相手が設定画面に表示されないときは、お気に入り管理のページを一度開いてください。
 
-### コンテスト中
+### 2.1 コンテスト中
 
-開始の直後と約1分後に順位表を読み、その後は80〜100秒ごとに読んで、新しい AC を知らせます。そのため、AC から通知までに100秒ほどかかることがあります。
+新しい AC を知らせます。AC から通知までに100秒ほどかかることがあります。コンテストの途中でページを開いたときは、それまでの AC もまとめて知らせます。
 
-### バーチャル参加中
+### 2.2 バーチャル参加中
 
 自分の開始からの経過時間が、相手が AC した時間に達したときに知らせます。相手がコンテストに参加していれば本番の結果を、参加していなければバーチャル参加の結果を使います。
 
-相手の結果は、最初に1回だけ読みます。そのときにお気に入りの人がバーチャル参加をしていれば、その人が終わるまで80〜100秒ごとに読み直します。自分より後に始めた人の AC は、通知できないことがあります。
-
 参加のページで登録のボタンを押すと、自動で始まります。インストールする前に登録していた場合は、参加のページを一度開いてください。
 
-### 指定したレートの相手
+同じ時間帯にバーチャル参加をしている人の AC も知らせます。ただし、自分より後に始めた人の AC は、通知できないことがあります。
 
-設定でレートを入力すると、そのレートの仮想の相手が加わります。コンテスト前のレートが指定した範囲に入る人を選び、その半数が AC した時刻を相手の AC の時刻にします。AC した人が半数に満たない問題は、相手も解けません。
+### 2.3 指定したレートの相手
 
-範囲は「±」の欄で指定します。レートが 1200、± が 100 なら、レートが 1100〜1300 の人が対象です。1000人を超えるときは、範囲の全体から均等に1000人を選びます。
+設定でレートを入力すると、そのレートの仮想の相手が加わります。レートの近い参加者の半数が AC した時刻を、相手の AC の時刻にします。AC した人が半数に満たない問題は、相手も解けません。
 
-選ぶ人は、コンテスト中とバーチャル参加中で違います。
+対象にする範囲は「±」の欄で指定します。レートが 1200、± が 100 なら、コンテスト前のレートが 1100〜1300 の人が対象です。お気に入りに登録しているかどうかは関係しません。
 
-- **コンテスト中**は、最初に順位表を読んだときの登録者です。登録だけして参加しない人を見分けられないので、時刻はバーチャル参加中より遅めになります。ABC の高いレートや ARC の低いレートでは、そのような人が多く、差が大きくなります。
-- **バーチャル参加中**は、本番で1回以上提出した人です。バーチャル参加をした人は、そのときのレートが分からないので含めません。レートの付かないコンテストでは、相手を作れません。
+- 対象の人が10人に満たないと、相手を作れません。画面の左下でお知らせするので、範囲を広げてみてください。
+- レートの付かないコンテストのバーチャル参加では、相手を作れません。
+- コンテスト中の相手は、バーチャル参加中より AC が遅めになります。登録だけして参加しない人も、対象に含まれるためです。
 
-お気に入りに登録しているかどうかや、人ごとの通知の設定は関係しません。
-
-条件に合う人が10人に満たないコンテストでは、相手を作れません。そのときは画面の左下でお知らせするので、範囲を広げてみてください。
-
-## 通知
+## 3. 通知
 
 - **画面内の通知**は左下に出ます。題名を押すと問題を開き、それ以外を押すと閉じます。何もしなければ10秒で消えます。
 - **デスクトップ通知**は、コンテストのページを操作していないときに出ます。押すと問題を開きます。複数の AC をまとめた通知では、問題の一覧を開きます。
 - **4件以上の AC** が重なったときは、画面内の通知を1つにまとめます。「一覧」を押すと、すべての AC を読めます。
 
-コンテストの途中でページを開いたときは、それまでの AC もまとめて知らせます。複数のタブを開いていても、同じ AC の通知は1回だけです。操作中のタブと、画面に出ているタブを優先します。
+複数のタブを開いていても、同じ AC の通知は1回だけです。操作中のタブと、画面に出ているタブを優先します。
 
-順位表を読めない状態が続くと、画面内でお知らせします。AtCoder にログインしているか確認してください。
+「順位表を読めません」と表示されたときは、AtCoder にログインしているか確認してください。
 
-## 設定
+## 4. 設定
 
 コンテストのページを開き、Tampermonkey のメニューの「設定を開く」から変更します。変更はすぐに保存します。
 
-| 設定                                                 | 内容                                                                               | 既定    |
-|------------------------------------------------------|------------------------------------------------------------------------------------|---------|
-| お気に入りの人の「コンテスト中」「バーチャル参加中」 | お気に入りの人の AC の通知を、場面ごとに切り替えます。                             | ON      |
-| お気に入りの人の名前                                 | 人ごとに切り替えます。お気に入りに追加した人は ON で始まります。                   | 全員 ON |
-| レートの相手の「コンテスト中」「バーチャル参加中」   | 指定したレートの相手の AC の通知を、場面ごとに切り替えます。                       | ON      |
-| レート                                               | 仮想の相手のレートです。1〜4000 の整数を入力します。空欄なら作りません。           | 空欄    |
-| ±                                                    | 仮想の相手のもとにする参加者の、レートの差の上限です。1〜4000 の整数を入力します。 | 100     |
-| デスクトップ通知                                     | コンテストのページを操作していないときの通知を切り替えます。                       | ON      |
+<table>
+<thead>
+<tr style="background-color: rgba(128, 128, 128, 0.25)">
+<th>設定&emsp;</th>
+<th>内容&emsp;</th>
+<th>既定</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>お気に入りの人の「コンテスト中」「バーチャル参加中」&emsp;</td>
+<td>お気に入りの人の AC の通知を、場面ごとに切り替えます。&emsp;</td>
+<td>ON</td>
+</tr>
+<tr style="background-color: rgba(128, 128, 128, 0.1)">
+<td>お気に入りの人の名前&emsp;</td>
+<td>人ごとに切り替えます。お気に入りに追加した人は ON で始まります。&emsp;</td>
+<td>全員 ON</td>
+</tr>
+<tr>
+<td>レートの相手の「コンテスト中」「バーチャル参加中」&emsp;</td>
+<td>指定したレートの相手の AC の通知を、場面ごとに切り替えます。&emsp;</td>
+<td>ON</td>
+</tr>
+<tr style="background-color: rgba(128, 128, 128, 0.1)">
+<td>レート&emsp;</td>
+<td>仮想の相手のレートです。1〜4000 の整数を入力します。空欄なら作りません。&emsp;</td>
+<td>空欄</td>
+</tr>
+<tr>
+<td>±&emsp;</td>
+<td>対象にする参加者の、レートの差の上限です。1〜4000 の整数を入力します。&emsp;</td>
+<td>100</td>
+</tr>
+<tr style="background-color: rgba(128, 128, 128, 0.1)">
+<td>デスクトップ通知&emsp;</td>
+<td>コンテストのページを操作していないときの通知を切り替えます。&emsp;</td>
+<td>ON</td>
+</tr>
+</tbody></table>
 
-## 対象外のコンテスト
+## 5. 対象外のコンテスト
 
 - ヒューリスティックのコンテスト（AHC など）
 - チーム戦
 - 開催期間が24時間を超えるコンテスト
 
-## 保存するデータ
+## 6. 通信と保存するデータ
 
-設定は Tampermonkey に保存します。バーチャル参加の開始時刻、順位表から読んだ相手の結果、通知済みの AC などの途中の記録は、AtCoder のサイトのデータとしてブラウザに保存します。AtCoder 以外とは通信しません。
+このスクリプトは、AtCoder 以外とは通信しません。作者のサーバーへ情報を送ることもありません。
 
-## 参考にしたスクリプト
+設定は Tampermonkey に保存します。バーチャル参加の開始時刻、相手の結果、通知済みの AC は、AtCoder のサイトのデータとしてブラウザに保存します。
 
-次のスクリプトの動作と実装を参考にしました。コードは含んでいません。
+<details>
+<summary><b>AtCoder への通信の頻度</b></summary>
+<ul>
+<li><strong>コンテスト中</strong>：開始の直後と約1分後に順位表を取得し、その後は、サイトの順位表の自動更新と同じ80〜100秒ごとに取得します。</li>
+<li><strong>バーチャル参加中</strong>：本番とバーチャルの順位表を、必要なものだけ1回ずつ取得します。お気に入りの人がバーチャル参加をしている間は、バーチャルの順位表だけを80〜100秒ごとに取得します。</li>
+<li><strong>バーチャル参加の登録の後</strong>：開始時刻を調べるために、参加のページを1回取得します。</li>
+</ul>
+<p>複数のタブを開いていても、順位表を取得するのは1つのタブだけです。取得に失敗すると、間隔を最長10分まで延ばします。</p>
+</details>
 
-| スクリプト                                                         | 作者      | ライセンス | 参考にした点                                             |
-|--------------------------------------------------------------------|-----------|------------|----------------------------------------------------------|
-| [AtCoder Standings Watcher](https://greasyfork.org/scripts/428862) | magurofly | MIT        | 順位表を定期的に読み、お気に入りの人の AC を通知する動作 |
-| [ac-predictor](https://greasyfork.org/scripts/369954)              | keymoon   | MIT        | コンテスト中の順位表から、参加者のレートを読む方法       |
+## 7. ソースコードとライセンス
 
-## ライセンス
+配布するコードは、TypeScript のソースを1ファイルにまとめたものです。難読化も最小化もしていません。ソースは [GitHub](https://github.com/nsubaru11/competitive-programming-tools/tree/main/userscripts/AtCoderRivalACNotifier) で公開しています。
 
-[0BSD](https://github.com/nsubaru11/competitive-programming-tools/blob/main/LICENSE)
+開発には Claude を使用しています。設計と仕様は作者が決めています。
+
+ライセンスは [0BSD](https://github.com/nsubaru11/competitive-programming-tools/blob/main/LICENSE) です。次のスクリプトの動作と実装を参考にしました。コードは含んでいません。
+
+- [AtCoder Standings Watcher](https://greasyfork.org/scripts/428862)（magurofly、MIT）：順位表を定期的に読み、お気に入りの人の AC を通知する動作
+- [ac-predictor](https://greasyfork.org/scripts/369954)（keymoon、MIT）：コンテスト中の順位表から、参加者のレートを読む方法
+
+開発の情報は [DEVELOPMENT.md](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/AtCoderRivalACNotifier/DEVELOPMENT.md) にまとめています。
+
+## 8. 不具合と要望
+
+[GitHub の Issue](https://github.com/nsubaru11/competitive-programming-tools/issues) へお寄せください。
