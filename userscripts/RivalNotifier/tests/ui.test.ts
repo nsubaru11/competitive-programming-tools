@@ -38,14 +38,16 @@ describe("showToast", () => {
 });
 
 describe("openSettingsDialog", () => {
+	const DESKTOP = {label: "desktop", checked: true, onChange: () => undefined};
 	const open = (content: Partial<SettingsDialogContent> = {}): HTMLDialogElement => {
-		openSettingsDialog({people: [], toggles: [], rating: [], ...content});
+		openSettingsDialog({favorites: {scenes: [], people: []}, peer: {scenes: [], rating: []}, desktop: DESKTOP, ...content});
 		return shadow().querySelector("dialog")!;
 	};
 
 	test("切り替えた内容を渡す", () => {
 		const onChange = mock((_checked: boolean) => undefined);
-		const input = open({people: [{label: "alice", checked: true, onChange}]}).querySelector<HTMLInputElement>("input[type=checkbox]")!;
+		const dialog = open({favorites: {scenes: [], people: [{label: "alice", checked: true, onChange}]}});
+		const input = dialog.querySelector<HTMLInputElement>("input[type=checkbox]")!;
 		expect(input.checked).toBe(true);
 		input.checked = false;
 		input.dispatchEvent(new Event("change"));
@@ -58,7 +60,7 @@ describe("openSettingsDialog", () => {
 
 	test("数として読めない欄が残る間は、理由を表示する", () => {
 		const field = {value: "", placeholder: "", onChange: (text: string) => text === "100"};
-		const dialog = open({rating: [{...field, label: "レート"}, {...field, label: "±"}]});
+		const dialog = open({peer: {scenes: [], rating: [{...field, label: "レート"}, {...field, label: "±"}]}});
 		const [rating, gap] = dialog.querySelectorAll<HTMLInputElement>("input[type=text]");
 		const error = dialog.querySelector<HTMLElement>(".error")!;
 		const enter = (input: HTMLInputElement | undefined, value: string): void => {

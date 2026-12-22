@@ -121,6 +121,11 @@
 		return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= MAX_RATING;
 	}
 
+	function toScenes(value) {
+		const {live, virtual} = value ?? {};
+		return {live: live !== false, virtual: virtual !== false};
+	}
+
 	function parseRating(text) {
 		if (text.trim() === "") return null;
 		const value = Number(text);
@@ -130,8 +135,8 @@
 	function loadSettings() {
 		const stored = GM_getValue(SETTINGS_KEY, {});
 		return {
-			live: stored.live !== false,
-			virtual: stored.virtual !== false,
+			favorites: toScenes(stored.favorites),
+			peer: toScenes(stored.peer),
 			desktop: stored.desktop !== false,
 			peerRating: isRating(stored.peerRating) ? stored.peerRating : null,
 			peerGap: isRating(stored.peerGap) ? stored.peerGap : DEFAULT_PEER_GAP,
@@ -492,9 +497,10 @@ label {
 	overflow-wrap: anywhere;
 }
 
-.fields {
+.row {
 	display: flex;
-	gap: 8px;
+	flex-wrap: wrap;
+	gap: 0 16px;
 }
 
 input[type="checkbox"] {
@@ -593,15 +599,23 @@ input[aria-invalid="true"] {
 		return h("label", {}, input, label);
 	}
 
+	function createScenes(scenes) {
+		return h("div", {className: "row"}, ...scenes.map(createToggle));
+	}
+
 	function createPeople(people) {
-		if (people.length > 0) return h("div", {className: "names"}, ...people.map(createToggle));
-		return h(
-			"p",
-			{},
-			"お気に入りがありません。",
-			h("a", {href: FAVORITES_URL, target: "_blank", rel: "noopener", textContent: "お気に入り管理"}),
-			"を開いて登録してください。登録済みの場合も、一度開くとこのブラウザに読み込まれます。",
-		);
+		if (people.length > 0) {
+			return [h("p", {textContent: "通知する相手"}), h("div", {className: "names"}, ...people.map(createToggle))];
+		}
+		return [
+			h(
+				"p",
+				{},
+				"お気に入りがありません。",
+				h("a", {href: FAVORITES_URL, target: "_blank", rel: "noopener", textContent: "お気に入り管理"}),
+				"を開いて登録してください。登録済みの場合も、一度開くとこのブラウザに読み込まれます。",
+			),
+		];
 	}
 
 	function createNumberFields(fields) {
@@ -618,25 +632,27 @@ input[aria-invalid="true"] {
 			});
 			return h("label", {}, label, input);
 		});
-		return [h("div", {className: "fields"}, ...labels), error];
+		return [h("div", {className: "row"}, ...labels), error];
 	}
 
-	function openSettingsDialog({people, toggles, rating}) {
+	function openSettingsDialog({favorites, peer, desktop}) {
 		const close = h("button", {type: "button", textContent: "閉じる"});
 		const dialog = h(
 			"dialog",
 			{},
 			h("header", {}, h("h2", {id: TITLE_ID, textContent: "AtCoder Rival Notifier の設定"}), close),
-			h("h3", {textContent: "通知する相手"}),
-			createPeople(people),
+			h("h3", {textContent: "お気に入りの人"}),
+			createScenes(favorites.scenes),
+			...createPeople(favorites.people),
 			h("h3", {textContent: "指定したレートの相手"}),
+			createScenes(peer.scenes),
 			h("p", {
 				textContent:
 					"コンテスト前のレートがこの範囲の人の、半数が AC した時刻に通知します。レートが空欄なら作りません。",
 			}),
-			...createNumberFields(rating),
-			h("h3", {textContent: "通知する場面"}),
-			...toggles.map(createToggle),
+			...createNumberFields(peer.rating),
+			h("h3", {textContent: "デスクトップ通知"}),
+			createToggle(desktop),
 		);
 		dialog.setAttribute("aria-labelledby", TITLE_ID);
 		dialog.setAttribute("closedby", "any");
@@ -685,8 +701,8 @@ input[aria-invalid="true"] {
 		return true;
 	}
 
-	function peerRangeOf({peerRating, peerGap}) {
-		return peerRating === null ? null : {rating: peerRating, gap: peerGap};
+	function peerRangeOf({peer, peerRating, peerGap}, kind) {
+		return peer[kind] && peerRating !== null ? {rating: peerRating, gap: peerGap} : null;
 	}
 
 	function isSameRange(a, b) {
@@ -719,7 +735,8 @@ input[aria-invalid="true"] {
 			if (now < session.startMs) return true;
 			if (now >= session.endMs + LIVE_GRACE_MS) return false;
 			const settings = this.options.settings();
-			if (!settings[session.kind] || !holdLease(session.id, tab, now, focused)) return true;
+			const enabled = settings.favorites[session.kind] || settings.peer[session.kind];
+			if (!enabled || !holdLease(session.id, tab, now, focused)) return true;
 			if (visible || settings.desktop) this.announce(now, settings);
 			const {nextReadAt, finished} = this.state();
 			if (finished || (session.kind === "virtual" && now >= session.endMs)) return false;
@@ -731,18 +748,25 @@ input[aria-invalid="true"] {
 			return sessions.get(this.options.session.id) ?? INITIAL_STATE;
 		}
 
+		favorites(settings) {
+			const {session, favorites} = this.options;
+			return settings.favorites[session.kind] ? favorites() : [];
+		}
+
 		save(now, changes) {
 			sessions.set(this.options.session.id, {...this.state(), ...changes}, now);
 		}
 
 		announce(now, settings) {
-			const {session, favorites, onSolved} = this.options;
+			const {session, onSolved} = this.options;
 			const {timeline, seen} = this.state();
 			if (!timeline) return;
-			const enabled = new Set(favorites().filter((name) => !settings.muted.includes(name)));
+			const enabled = new Set(this.favorites(settings).filter((name) => !settings.muted.includes(name)));
 			const rivals = preferOfficial(timeline.official, timeline.virtual).filter(({name}) => enabled.has(name));
 			const peers =
-				timeline.peer && isSameRange(timeline.peerRange, peerRangeOf(settings)) ? [timeline.peer] : [];
+				timeline.peer && isSameRange(timeline.peerRange, peerRangeOf(settings, session.kind))
+					? [timeline.peer]
+					: [];
 			const elapsedMs = session.kind === "live" ? Infinity : now - session.startMs;
 			const known = new Set(seen);
 			const fresh = solvesUntil(elapsedMs, [...rivals, ...peers], timeline.tasks).filter(
@@ -759,9 +783,9 @@ input[aria-invalid="true"] {
 		}
 
 		async update(now, settings) {
-			const {session, favorites} = this.options;
-			const names = favorites();
-			const peerRange = peerRangeOf(settings);
+			const {session} = this.options;
+			const names = this.favorites(settings);
+			const peerRange = peerRangeOf(settings, session.kind);
 			if (names.length === 0 && !peerRange) return;
 			this.reading = true;
 			const opening = this.isOpening(now);
@@ -794,12 +818,13 @@ input[aria-invalid="true"] {
 			} = this.options;
 			const stored = this.state().timeline;
 			const live = kind === "live";
-			const chosen = live && stored && isSameRange(stored.peerRange, peerRange) ? stored.peerNames : null;
+			const range = peerRange ?? stored?.peerRange ?? null;
+			const chosen = live && stored && isSameRange(stored.peerRange, range) ? stored.peerNames : null;
 			const {tasks, people, peers} = await read(contestId, "official", {
 				names,
-				peers: peerRange && selectPeers(kind, peerRange, chosen),
+				peers: range && selectPeers(kind, range, chosen),
 			});
-			const peer = peerRange && createPeer(peerRange.rating, peers, tasks);
+			const peer = range && createPeer(range.rating, peers, tasks);
 			if (peerRange && !peer && !chosen) onPeerUnavailable(peerRange);
 			const timeline = {
 				tasks,
@@ -809,7 +834,7 @@ input[aria-invalid="true"] {
 				peer,
 				peerNames: live ? (chosen ?? peers.map(({name}) => name)) : [],
 				names,
-				peerRange,
+				peerRange: range,
 			};
 			this.save(now, {timeline});
 			return timeline;
@@ -820,7 +845,7 @@ input[aria-invalid="true"] {
 			const stored = this.state().timeline;
 			const reusable =
 				stored &&
-				isSameRange(stored.peerRange, peerRange) &&
+				(!peerRange || isSameRange(stored.peerRange, peerRange)) &&
 				names.every((name) => stored.names.includes(name));
 			const timeline = reusable ? stored : await this.readOfficial(names, peerRange, now);
 			if (!timeline.virtualPending) return;
@@ -834,14 +859,20 @@ input[aria-invalid="true"] {
 
 	// RivalNotifier/src/main.ts
 	var NOTIFICATION_TIMEOUT_MS = 1e4;
+	var SCENES = [
+		["live", "コンテスト中"],
+		["virtual", "バーチャル参加中"],
+	];
 
 	function openSettings() {
 		const settings = loadSettings();
-		const toggle = (label, key) => ({
-			label,
-			checked: settings[key],
-			onChange: (checked) => changeSettings(() => ({[key]: checked})),
-		});
+		const scenes = (target) =>
+			SCENES.map(([scene, label]) => ({
+				label,
+				checked: settings[target][scene],
+				onChange: (checked) =>
+					changeSettings((current) => ({[target]: {...current[target], [scene]: checked}})),
+			}));
 		const numberField = (label, value, placeholder, toChanges) => ({
 			label,
 			value: String(value ?? ""),
@@ -854,26 +885,32 @@ input[aria-invalid="true"] {
 			},
 		});
 		openSettingsDialog({
-			people: readFavorites().map((name) => ({
-				label: name,
-				checked: !settings.muted.includes(name),
-				onChange: (checked) =>
-					changeSettings(({muted}) => {
-						const others = muted.filter((other) => other !== name);
-						return {muted: checked ? others : [...others, name]};
-					}),
-			})),
-			toggles: [
-				toggle("コンテスト中", "live"),
-				toggle("バーチャル参加中", "virtual"),
-				toggle("コンテストのページを操作していないときは、デスクトップ通知も出す", "desktop"),
-			],
-			rating: [
-				numberField("レート", settings.peerRating, "例：1200", (value) => ({peerRating: value})),
-				numberField("±", settings.peerGap, String(DEFAULT_PEER_GAP), (value) => ({
-					peerGap: value ?? DEFAULT_PEER_GAP,
+			favorites: {
+				scenes: scenes("favorites"),
+				people: readFavorites().map((name) => ({
+					label: name,
+					checked: !settings.muted.includes(name),
+					onChange: (checked) =>
+						changeSettings(({muted}) => {
+							const others = muted.filter((other) => other !== name);
+							return {muted: checked ? others : [...others, name]};
+						}),
 				})),
-			],
+			},
+			peer: {
+				scenes: scenes("peer"),
+				rating: [
+					numberField("レート", settings.peerRating, "例：1200", (value) => ({peerRating: value})),
+					numberField("±", settings.peerGap, String(DEFAULT_PEER_GAP), (value) => ({
+						peerGap: value ?? DEFAULT_PEER_GAP,
+					})),
+				],
+			},
+			desktop: {
+				label: "コンテストのページを操作していないときに出す",
+				checked: settings.desktop,
+				onChange: (checked) => changeSettings(() => ({desktop: checked})),
+			},
 		});
 	}
 

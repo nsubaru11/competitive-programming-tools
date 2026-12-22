@@ -5,7 +5,8 @@ import type {Settings} from "../src/storage";
 import {type Attention, findSession, holdLease, RivalWatcher, type Session} from "../src/watcher";
 import {MINUTE_MS, participant, TASKS} from "./fixtures";
 
-const DEFAULTS: Settings = {live: true, virtual: true, desktop: true, peerRating: null, peerGap: 100, muted: []};
+const ON = {live: true, virtual: true};
+const DEFAULTS: Settings = {favorites: ON, peer: ON, desktop: true, peerRating: null, peerGap: 100, muted: []};
 const START = 10_000 * MINUTE_MS;
 const LIVE: Session = {id: "abc350", kind: "live", contestId: "abc350", startMs: START, endMs: START + 100 * MINUTE_MS};
 const VIRTUAL: Session = {...LIVE, id: `abc350@${START}`, kind: "virtual"};
@@ -171,13 +172,73 @@ describe("コンテスト中", () => {
 	});
 
 	test("設定で切るか、お気に入りが空なら読まない", async () => {
-		const scene = createScene(LIVE, {}, {live: false});
+		const OFF = {live: false, virtual: true};
+		const scene = createScene(LIVE, {}, {favorites: OFF, peer: OFF, peerRating: 1200});
 		const tick = scene.openTab("tab");
 		await tick(INTERVAL_MS);
 		scene.settings = DEFAULTS;
 		scene.favorites = [];
 		await tick(INTERVAL_MS + 1000);
 		expect(scene.reads).toHaveLength(0);
+	});
+});
+
+describe("お気に入りの人とレートの相手の切り替え", () => {
+	const boards = {
+		official: [participant("alice", [4]), participant("bob", [4])],
+		peers: Array.from({length: 10}, () => participant("user", [4])),
+	};
+	const PEER_KEY = "レート 1200 の相手/abc350_a";
+
+	/** 開始の4分後に、最初の読み取りの結果を知らせる。 */
+	async function announcedIn(session: Session, settings: Partial<Settings>): Promise<string[]> {
+		const scene = createScene(session, boards, {peerRating: 1200, ...settings});
+		const tick = scene.openTab("tab");
+		await tick(4 * MINUTE_MS);
+		await tick(4 * MINUTE_MS + 1000);
+		return scene.announced.flat();
+	}
+
+	for (const [session, off] of [[LIVE, {live: false, virtual: true}], [VIRTUAL, {live: true, virtual: false}]] as const) {
+		test(`片方を OFF にしても、もう片方は知らせる（${session.kind}）`, async () => {
+			expect(await announcedIn(session, {favorites: off})).toEqual([PEER_KEY]);
+			localStorage.clear();
+			expect(await announcedIn(session, {peer: off})).toEqual(["alice/abc350_a", "bob/abc350_a"]);
+		});
+	}
+
+	test("人ごとに全員を OFF にしても、レートの相手は知らせる", async () => {
+		expect(await announcedIn(LIVE, {muted: ["alice", "bob"]})).toEqual([PEER_KEY]);
+	});
+
+	test("コンテスト中にレートの相手を OFF にしても、ON に戻すと最初に選んだ登録者で続ける", async () => {
+		const registered = (solved: number, count: number): readonly Participant[] => {
+			return Array.from({length: count}, (_, index) => participant(`user${index}`, index < solved ? [1] : []));
+		};
+		const scene = createScene(LIVE, {peers: registered(0, 10)}, {peerRating: 1200});
+		const tick = scene.openTab("tab");
+		await tick(FIRST_READ_MS);
+		scene.settings = {...scene.settings, peer: {live: false, virtual: true}};
+		scene.boards = {peers: registered(5, 20)};
+		await tick(SECOND_READ_MS);
+		await tick(SECOND_READ_MS + 1000);
+		expect(scene.announced).toEqual([]);
+		scene.settings = {...scene.settings, peer: ON};
+		await tick(SECOND_READ_MS + 2000);
+		expect(scene.announced).toEqual([[PEER_KEY]]);
+	});
+
+	test("レートの相手を OFF にしたら、作ってある相手も知らせない", async () => {
+		const scene = createScene(VIRTUAL, boards, {favorites: {live: true, virtual: false}, peerRating: 1200});
+		const tick = scene.openTab("tab");
+		await tick(0);
+		scene.settings = {...scene.settings, peer: {live: true, virtual: false}};
+		await tick(4 * MINUTE_MS);
+		expect(scene.announced).toEqual([]);
+		scene.settings = {...scene.settings, peer: ON};
+		await tick(4 * MINUTE_MS + 1000);
+		expect(scene.announced).toEqual([[PEER_KEY]]);
+		expect(scene.reads).toHaveLength(1);
 	});
 });
 

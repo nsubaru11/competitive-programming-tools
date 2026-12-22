@@ -155,9 +155,10 @@ label {
 	overflow-wrap: anywhere;
 }
 
-.fields {
+.row {
 	display: flex;
-	gap: 8px;
+	flex-wrap: wrap;
+	gap: 0 16px;
 }
 
 input[type="checkbox"] {

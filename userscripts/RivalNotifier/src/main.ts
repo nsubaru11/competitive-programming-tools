@@ -9,13 +9,15 @@ import {startTicker} from "./worker";
 /** 指定しないと閉じるまで残る。 */
 const NOTIFICATION_TIMEOUT_MS = 10_000;
 
+const SCENES = [["live", "コンテスト中"], ["virtual", "バーチャル参加中"]] as const;
+
 function openSettings(): void {
 	const settings = loadSettings();
-	const toggle = (label: string, key: "live" | "virtual" | "desktop") => ({
+	const scenes = (target: "favorites" | "peer") => SCENES.map(([scene, label]) => ({
 		label,
-		checked: settings[key],
-		onChange: (checked: boolean) => changeSettings(() => ({[key]: checked})),
-	});
+		checked: settings[target][scene],
+		onChange: (checked: boolean) => changeSettings(current => ({[target]: {...current[target], [scene]: checked}})),
+	}));
 	const numberField = (label: string, value: number | null, placeholder: string, toChanges: (value: number | null) => Partial<Settings>) => ({
 		label,
 		value: String(value ?? ""),
@@ -28,23 +30,29 @@ function openSettings(): void {
 		},
 	});
 	openSettingsDialog({
-		people: readFavorites().map(name => ({
-			label: name,
-			checked: !settings.muted.includes(name),
-			onChange: checked => changeSettings(({muted}) => {
-				const others = muted.filter(other => other !== name);
-				return {muted: checked ? others : [...others, name]};
-			}),
-		})),
-		toggles: [
-			toggle("コンテスト中", "live"),
-			toggle("バーチャル参加中", "virtual"),
-			toggle("コンテストのページを操作していないときは、デスクトップ通知も出す", "desktop"),
-		],
-		rating: [
-			numberField("レート", settings.peerRating, "例：1200", value => ({peerRating: value})),
-			numberField("±", settings.peerGap, String(DEFAULT_PEER_GAP), value => ({peerGap: value ?? DEFAULT_PEER_GAP})),
-		],
+		favorites: {
+			scenes: scenes("favorites"),
+			people: readFavorites().map(name => ({
+				label: name,
+				checked: !settings.muted.includes(name),
+				onChange: checked => changeSettings(({muted}) => {
+					const others = muted.filter(other => other !== name);
+					return {muted: checked ? others : [...others, name]};
+				}),
+			})),
+		},
+		peer: {
+			scenes: scenes("peer"),
+			rating: [
+				numberField("レート", settings.peerRating, "例：1200", value => ({peerRating: value})),
+				numberField("±", settings.peerGap, String(DEFAULT_PEER_GAP), value => ({peerGap: value ?? DEFAULT_PEER_GAP})),
+			],
+		},
+		desktop: {
+			label: "コンテストのページを操作していないときに出す",
+			checked: settings.desktop,
+			onChange: checked => changeSettings(() => ({desktop: checked})),
+		},
 	});
 }
 

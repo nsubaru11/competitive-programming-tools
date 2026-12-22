@@ -117,8 +117,9 @@ export function holdLease(id: string, tab: string, now: number, focused: boolean
 	return true;
 }
 
-function peerRangeOf({peerRating, peerGap}: Settings): PeerRange | null {
-	return peerRating === null ? null : {rating: peerRating, gap: peerGap};
+/** この場面でレートの相手を作る範囲。作らないなら null。 */
+function peerRangeOf({peer, peerRating, peerGap}: Settings, kind: Session["kind"]): PeerRange | null {
+	return peer[kind] && peerRating !== null ? {rating: peerRating, gap: peerGap} : null;
 }
 
 function isSameRange(a: PeerRange | null, b: PeerRange | null): boolean {
@@ -155,7 +156,8 @@ export class RivalWatcher {
 		if (now >= session.endMs + LIVE_GRACE_MS) return false;
 
 		const settings = this.options.settings();
-		if (!settings[session.kind] || !holdLease(session.id, tab, now, focused)) return true;
+		const enabled = settings.favorites[session.kind] || settings.peer[session.kind];
+		if (!enabled || !holdLease(session.id, tab, now, focused)) return true;
 		// 隠れたタブの通知は読まれないまま消えるので、デスクトップ通知を出さないなら、タブに戻るまで待つ
 		if (visible || settings.desktop) this.announce(now, settings);
 		const {nextReadAt, finished} = this.state();
@@ -169,17 +171,23 @@ export class RivalWatcher {
 		return sessions.get(this.options.session.id) ?? INITIAL_STATE;
 	}
 
+	/** この場面で通知するお気に入りの人。人ごとに OFF にした人も含む。 */
+	private favorites(settings: Settings): readonly string[] {
+		const {session, favorites} = this.options;
+		return settings.favorites[session.kind] ? favorites() : [];
+	}
+
 	private save(now: number, changes: Partial<SessionState>): void {
 		sessions.set(this.options.session.id, {...this.state(), ...changes}, now);
 	}
 
 	private announce(now: number, settings: Settings): void {
-		const {session, favorites, onSolved} = this.options;
+		const {session, onSolved} = this.options;
 		const {timeline, seen} = this.state();
 		if (!timeline) return;
-		const enabled = new Set(favorites().filter(name => !settings.muted.includes(name)));
+		const enabled = new Set(this.favorites(settings).filter(name => !settings.muted.includes(name)));
 		const rivals = preferOfficial(timeline.official, timeline.virtual).filter(({name}) => enabled.has(name));
-		const peers = timeline.peer && isSameRange(timeline.peerRange, peerRangeOf(settings)) ? [timeline.peer] : [];
+		const peers = timeline.peer && isSameRange(timeline.peerRange, peerRangeOf(settings, session.kind)) ? [timeline.peer] : [];
 		const elapsedMs = session.kind === "live" ? Infinity : now - session.startMs;
 		const known = new Set(seen);
 		const fresh = solvesUntil(elapsedMs, [...rivals, ...peers], timeline.tasks).filter(solve => !known.has(solveKey(solve)));
@@ -196,9 +204,9 @@ export class RivalWatcher {
 
 	/** 順位表を読んで記憶する。 */
 	private async update(now: number, settings: Settings): Promise<void> {
-		const {session, favorites} = this.options;
-		const names = favorites();
-		const peerRange = peerRangeOf(settings);
+		const {session} = this.options;
+		const names = this.favorites(settings);
+		const peerRange = peerRangeOf(settings, session.kind);
 		if (names.length === 0 && !peerRange) return;
 		this.reading = true;
 		// 読んでいる間に別のタブが担当になっても、重ねて読まないように、先に次の時刻を決める
@@ -234,9 +242,11 @@ export class RivalWatcher {
 		const {session: {kind, contestId}, read, onPeerUnavailable} = this.options;
 		const stored = this.state().timeline;
 		const live = kind === "live";
-		const chosen = live && stored && isSameRange(stored.peerRange, peerRange) ? stored.peerNames : null;
-		const {tasks, people, peers} = await read(contestId, "official", {names, peers: peerRange && selectPeers(kind, peerRange, chosen)});
-		const peer = peerRange && createPeer(peerRange.rating, peers, tasks);
+		// レートの相手を OFF にしている間も読み続け、ON に戻したときに同じ相手を使う
+		const range = peerRange ?? stored?.peerRange ?? null;
+		const chosen = live && stored && isSameRange(stored.peerRange, range) ? stored.peerNames : null;
+		const {tasks, people, peers} = await read(contestId, "official", {names, peers: range && selectPeers(kind, range, chosen)});
+		const peer = range && createPeer(range.rating, peers, tasks);
 		if (peerRange && !peer && !chosen) onPeerUnavailable(peerRange);
 		const timeline = {
 			tasks,
@@ -246,7 +256,7 @@ export class RivalWatcher {
 			peer,
 			peerNames: live ? chosen ?? peers.map(({name}) => name) : [],
 			names,
-			peerRange,
+			peerRange: range,
 		};
 		this.save(now, {timeline});
 		return timeline;
@@ -260,7 +270,7 @@ export class RivalWatcher {
 	private async readBoth(names: readonly string[], peerRange: PeerRange | null, now: number): Promise<void> {
 		const {session, read} = this.options;
 		const stored = this.state().timeline;
-		const reusable = stored && isSameRange(stored.peerRange, peerRange) && names.every(name => stored.names.includes(name));
+		const reusable = stored && (!peerRange || isSameRange(stored.peerRange, peerRange)) && names.every(name => stored.names.includes(name));
 		const timeline = reusable ? stored : await this.readOfficial(names, peerRange, now);
 		if (!timeline.virtualPending) return;
 		const entered = new Set(timeline.official.filter(({submitted}) => submitted).map(({name}) => name));

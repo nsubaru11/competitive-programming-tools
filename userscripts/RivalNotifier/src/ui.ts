@@ -27,11 +27,17 @@ export type NumberField = {
 };
 
 export type SettingsDialogContent = {
-	/** 通知する相手。空なら、お気に入りの登録を案内する。 */
-	readonly people: readonly Toggle[];
-	readonly toggles: readonly Toggle[];
-	/** 仮想の相手のレートと、その幅。 */
-	readonly rating: readonly NumberField[];
+	readonly favorites: {
+		readonly scenes: readonly Toggle[];
+		/** 人ごとの切り替え。空なら、お気に入りの登録を案内する。 */
+		readonly people: readonly Toggle[];
+	};
+	readonly peer: {
+		readonly scenes: readonly Toggle[];
+		/** 仮想の相手のレートと、その幅。 */
+		readonly rating: readonly NumberField[];
+	};
+	readonly desktop: Toggle;
 };
 
 const TOAST_DURATION_MS = 10_000;
@@ -111,15 +117,21 @@ function createToggle({label, checked, onChange}: Toggle): HTMLElement {
 	return h("label", {}, input, label);
 }
 
-function createPeople(people: readonly Toggle[]): HTMLElement {
-	if (people.length > 0) return h("div", {className: "names"}, ...people.map(createToggle));
-	return h(
+function createScenes(scenes: readonly Toggle[]): HTMLElement {
+	return h("div", {className: "row"}, ...scenes.map(createToggle));
+}
+
+function createPeople(people: readonly Toggle[]): HTMLElement[] {
+	if (people.length > 0) {
+		return [h("p", {textContent: "通知する相手"}), h("div", {className: "names"}, ...people.map(createToggle))];
+	}
+	return [h(
 		"p",
 		{},
 		"お気に入りがありません。",
 		h("a", {href: FAVORITES_URL, target: "_blank", rel: "noopener", textContent: "お気に入り管理"}),
 		"を開いて登録してください。登録済みの場合も、一度開くとこのブラウザに読み込まれます。",
-	);
+	)];
 }
 
 /** 数の入力欄を横に並べる。読めない値があれば、下に理由を表示する。 */
@@ -137,23 +149,25 @@ function createNumberFields(fields: readonly NumberField[]): HTMLElement[] {
 		});
 		return h("label", {}, label, input);
 	});
-	return [h("div", {className: "fields"}, ...labels), error];
+	return [h("div", {className: "row"}, ...labels), error];
 }
 
 /** 設定の画面を開く。変えた内容はすぐに保存し、閉じると画面を片付ける。 */
-export function openSettingsDialog({people, toggles, rating}: SettingsDialogContent): void {
+export function openSettingsDialog({favorites, peer, desktop}: SettingsDialogContent): void {
 	const close = h("button", {type: "button", textContent: "閉じる"});
 	const dialog = h(
 		"dialog",
 		{},
 		h("header", {}, h("h2", {id: TITLE_ID, textContent: "AtCoder Rival Notifier の設定"}), close),
-		h("h3", {textContent: "通知する相手"}),
-		createPeople(people),
+		h("h3", {textContent: "お気に入りの人"}),
+		createScenes(favorites.scenes),
+		...createPeople(favorites.people),
 		h("h3", {textContent: "指定したレートの相手"}),
+		createScenes(peer.scenes),
 		h("p", {textContent: "コンテスト前のレートがこの範囲の人の、半数が AC した時刻に通知します。レートが空欄なら作りません。"}),
-		...createNumberFields(rating),
-		h("h3", {textContent: "通知する場面"}),
-		...toggles.map(createToggle),
+		...createNumberFields(peer.rating),
+		h("h3", {textContent: "デスクトップ通知"}),
+		createToggle(desktop),
 	);
 	dialog.setAttribute("aria-labelledby", TITLE_ID);
 	// 枠の外を押すと閉じる

@@ -1,8 +1,14 @@
-export type Settings = {
-	/** コンテスト中に通知する。 */
+/** 場面ごとの切り替え。live はコンテスト中、virtual はバーチャル参加中。 */
+export type Scenes = {
 	readonly live: boolean;
-	/** バーチャル参加中に通知する。 */
 	readonly virtual: boolean;
+};
+
+export type Settings = {
+	/** お気に入りの人の AC を通知する場面。 */
+	readonly favorites: Scenes;
+	/** 仮想の相手の AC を通知する場面。お気に入りの人の設定とは関係しない。 */
+	readonly peer: Scenes;
 	/** コンテストのページを操作していないときは、デスクトップ通知も出す。 */
 	readonly desktop: boolean;
 	/** 仮想の相手のレート。null なら作らない。 */
@@ -23,6 +29,11 @@ function isRating(value: unknown): value is number {
 	return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= MAX_RATING;
 }
 
+function toScenes(value: unknown): Scenes {
+	const {live, virtual} = (value ?? {}) as Partial<Record<keyof Scenes, unknown>>;
+	return {live: live !== false, virtual: virtual !== false};
+}
+
 /** レートと幅の入力欄の文字を読む。空なら null、範囲の外か整数でなければ undefined。 */
 export function parseRating(text: string): number | null | undefined {
 	if (text.trim() === "") return null;
@@ -34,8 +45,8 @@ export function parseRating(text: string): number | null | undefined {
 export function loadSettings(): Settings {
 	const stored = GM_getValue<Partial<Record<keyof Settings, unknown>>>(SETTINGS_KEY, {});
 	return {
-		live: stored.live !== false,
-		virtual: stored.virtual !== false,
+		favorites: toScenes(stored.favorites),
+		peer: toScenes(stored.peer),
 		desktop: stored.desktop !== false,
 		peerRating: isRating(stored.peerRating) ? stored.peerRating : null,
 		peerGap: isRating(stored.peerGap) ? stored.peerGap : DEFAULT_PEER_GAP,

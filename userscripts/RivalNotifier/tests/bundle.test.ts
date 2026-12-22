@@ -151,10 +151,26 @@ describe("配布物", () => {
 		expect(tickers).toHaveLength(0);
 
 		commands.get("設定を開く")!();
-		const [person] = document.body.lastElementChild!.shadowRoot!.querySelectorAll<HTMLInputElement>("input[type=checkbox]");
-		person!.checked = false;
-		person!.dispatchEvent(new Event("change"));
-		expect(stored).toMatchObject({settings: {muted: ["alice"]}});
+		const labels = [...document.body.lastElementChild!.shadowRoot!.querySelectorAll("label:has(input[type=checkbox])")];
+		expect(labels.map(({textContent}) => textContent)).toEqual([
+			"コンテスト中",
+			"バーチャル参加中",
+			"alice",
+			"コンテスト中",
+			"バーチャル参加中",
+			"コンテストのページを操作していないときに出す",
+		]);
+		const turnOff = (index: number): void => {
+			const input = labels[index]!.querySelector("input")!;
+			input.checked = false;
+			input.dispatchEvent(new Event("change"));
+		};
+		turnOff(1);
+		turnOff(2);
+		turnOff(3);
+		expect(stored).toMatchObject({
+			settings: {favorites: {live: true, virtual: false}, peer: {live: false, virtual: true}, desktop: true, muted: ["alice"]},
+		});
 
 		const [rating, gap] = document.body.lastElementChild!.shadowRoot!.querySelectorAll<HTMLInputElement>("input[type=text]");
 		for (const [input, value] of [[rating, "1200"], [gap, "50"]] as const) {
