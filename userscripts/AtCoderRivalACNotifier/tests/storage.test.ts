@@ -51,7 +51,7 @@ describe("Records", () => {
 	});
 
 	test("保存値が壊れていれば、無いものとして扱う", () => {
-		localStorage.setItem("rival-ac-notifier:sessions", "{broken");
+		localStorage.setItem("atcoder-rival-ac-notifier:sessions", "{broken");
 		expect(new Records("sessions", 1000).get("abc350")).toBeUndefined();
 	});
 });

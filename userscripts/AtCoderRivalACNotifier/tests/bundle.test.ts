@@ -79,7 +79,7 @@ describe("配布物", () => {
 		.flatMap(host => [...host.shadowRoot?.querySelectorAll(".toast-title") ?? []].map(({textContent}) => textContent));
 
 	beforeAll(async () => {
-		code = await Bun.file(join(import.meta.dir, "../dist/RivalAcNotifier.user.js")).text();
+		code = await Bun.file(join(import.meta.dir, "../dist/AtCoderRivalACNotifier.user.js")).text();
 	});
 
 	afterEach(() => {

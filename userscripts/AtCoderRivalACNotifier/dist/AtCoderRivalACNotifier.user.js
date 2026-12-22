@@ -5,7 +5,7 @@
 // @description AtCoder のお気に入りの人が問題を AC すると通知します。コンテスト中とバーチャル参加に対応し、指定したレートの相手も作れます。
 // @author      nsubaru
 // @license     0BSD
-// @homepageURL https://github.com/nsubaru11/competitive-programming-tools/tree/main/userscripts/RivalAcNotifier
+// @homepageURL https://github.com/nsubaru11/competitive-programming-tools/tree/main/userscripts/AtCoderRivalACNotifier
 // @supportURL  https://github.com/nsubaru11/competitive-programming-tools/issues
 // @match       https://atcoder.jp/contests/*
 // @grant       unsafeWindow
@@ -17,13 +17,13 @@
 // @run-at      document-idle
 // @icon        https://atcoder.jp/favicon.ico
 // @noframes
-// @updateURL   https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/RivalAcNotifier/dist/RivalAcNotifier.user.js
-// @downloadURL https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/RivalAcNotifier/dist/RivalAcNotifier.user.js
+// @updateURL   https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderRivalACNotifier/dist/AtCoderRivalACNotifier.user.js
+// @downloadURL https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderRivalACNotifier/dist/AtCoderRivalACNotifier.user.js
 // ==/UserScript==
 
 // @formatter:off
 (() => {
-	// RivalAcNotifier/src/rivals.ts
+	// AtCoderRivalACNotifier/src/rivals.ts
 	var MIN_PEERS = 10;
 
 	function peerName(rating) {
@@ -112,7 +112,7 @@
 		};
 	}
 
-	// RivalAcNotifier/src/storage.ts
+	// AtCoderRivalACNotifier/src/storage.ts
 	var DEFAULT_PEER_GAP = 100;
 	var SETTINGS_KEY = "settings";
 	var MAX_RATING = 4000;
@@ -162,7 +162,7 @@
 		lifetimeMs;
 
 		constructor(name, lifetimeMs) {
-			this.key = `rival-ac-notifier:${name}`;
+			this.key = `atcoder-rival-ac-notifier:${name}`;
 			this.lifetimeMs = lifetimeMs;
 		}
 
@@ -183,7 +183,7 @@
 		}
 	}
 
-	// RivalAcNotifier/src/site.ts
+	// AtCoderRivalACNotifier/src/site.ts
 	var VIRTUAL_START_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
 	var virtualStarts = new Records("virtual-starts", VIRTUAL_START_LIFETIME_MS);
 
@@ -248,7 +248,7 @@
 		}
 	}
 
-	// RivalAcNotifier/src/worker.ts
+	// AtCoderRivalACNotifier/src/worker.ts
 	function startWorker(source, onMessage, onError) {
 		const url = URL.createObjectURL(new Blob([source], {type: "text/javascript"}));
 		const worker = new Worker(url);
@@ -271,7 +271,7 @@
 		);
 	}
 
-	// RivalAcNotifier/src/standings.ts
+	// AtCoderRivalACNotifier/src/standings.ts
 	function sliceStandings(raw, {names, peers: selection}) {
 		const AC_STATUS = 1;
 		const NANOSECONDS_PER_MS = 1e6;
@@ -342,7 +342,7 @@
 		}
 	}
 
-	// RivalAcNotifier/src/ui.css
+	// AtCoderRivalACNotifier/src/ui.css
 	var ui_default = `:host {
 	color-scheme: light dark;
 	--rn-surface: #ffffff;
@@ -530,7 +530,7 @@ input[aria-invalid="true"] {
 }
 `;
 
-	// RivalAcNotifier/src/ui.ts
+	// AtCoderRivalACNotifier/src/ui.ts
 	var TOAST_DURATION_MS = 1e4;
 	var TITLE_ID = "settings-title";
 	var FAVORITES_URL = "https://atcoder.jp/settings/fav";
@@ -669,7 +669,7 @@ input[aria-invalid="true"] {
 		dialog.showModal();
 	}
 
-	// RivalAcNotifier/src/watcher.ts
+	// AtCoderRivalACNotifier/src/watcher.ts
 	var DAY_MS = 24 * 60 * 60 * 1000;
 	var HEURISTIC_PATTERN = /^ahc\d|heuristic/;
 	var MIN_INTERVAL_MS = 80000;
@@ -870,7 +870,7 @@ input[aria-invalid="true"] {
 		}
 	}
 
-	// RivalAcNotifier/src/main.ts
+	// AtCoderRivalACNotifier/src/main.ts
 	var NOTIFICATION_TIMEOUT_MS = 1e4;
 	var SCENES = [
 		["live", "コンテスト中"],

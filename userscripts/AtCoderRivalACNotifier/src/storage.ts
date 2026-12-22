@@ -81,7 +81,7 @@ export class Records<T> {
 
 	constructor(name: string, lifetimeMs: number) {
 		// サイトや他のスクリプトの値と重ならないようにする
-		this.key = `rival-ac-notifier:${name}`;
+		this.key = `atcoder-rival-ac-notifier:${name}`;
 		this.lifetimeMs = lifetimeMs;
 	}
 
