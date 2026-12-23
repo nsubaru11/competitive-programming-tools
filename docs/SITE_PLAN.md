@@ -1,23 +1,16 @@
 # サイトの計画
 
-[案内サイト](https://nsubaru11.github.io/competitive-programming-tools/)の、残りの作業です。作り方と公開の手順は[サイトの開発](../site/DEVELOPMENT.md)、決めたことは [D-15](DECISIONS.md#d-15-案内サイトの作り) と [D-16](DECISIONS.md#d-16-solve-times-の作り) にあります。残りの作業が済んだら、この文書は削除します。
+[案内サイト](https://nsubaru11.github.io/competitive-programming-tools/)と、[同じ処理で作るほかのサイト](../site/DEVELOPMENT.md#ほかのリポジトリのサイト)の、残りの作業です。作り方と公開の手順は[サイトの開発](../site/DEVELOPMENT.md)、決めたことは [D-15](DECISIONS.md#d-15-案内サイトの作り) と [D-16](DECISIONS.md#d-16-solve-times-の作り) にあります。残りの作業が済んだら、この文書は削除します。
 
-## 1. ほかのリポジトリへの広げ方
+## 1. ほかのリポジトリのサイト
 
-この章の内容は案です。それぞれに着手するときに決めます。作り方は[ほかのリポジトリのサイト](../site/DEVELOPMENT.md#ほかのリポジトリのサイト)にあります。
-
-| リポジトリ                                                                           | 内容                                         | 注意                                                                                               |
-|--------------------------------------------------------------------------------------|----------------------------------------------|----------------------------------------------------------------------------------------------------|
-| [C++ のライブラリ](https://github.com/nsubaru11/competitive-programming-cpp-library) | 統合ページからのリンクだけにします。         | 解説がまだ2ファイルなので、増えてから作ります。                                                    |
-| [解答](https://github.com/nsubaru11/competitive-programming)                         | 解答の検索と、各サイトへのリンクを置きます。 | 索引は、Git で管理しているファイルだけから作ります。手元だけに置く非公開の解答を混ぜないためです。 |
-
-解答は1,593ファイルで、全文でも gzip で約 0.4 MB です。索引を1つの JSON にすれば、ブラウザの中で検索できます。
+[C++ のライブラリ](https://github.com/nsubaru11/competitive-programming-cpp-library)のサイトは、解説がまだ2ファイルなので、増えてから作ります。
 
 ## 2. 確かめていないこと
 
 - Chrome 以外のブラウザでの取得と表示
 - スマートフォンの実機での表示と操作
-- ほかのリポジトリから Action を呼ぶビルドと、Dependabot による Action の更新
+- Dependabot による Action（`build-site`）の更新
 - 年末年始などに、AWC の休みがあるか（あれば[日程](../site/apps/solve-times/DEVELOPMENT.md#awc-の日程)に足します）
 
 ## 3. 残している変更
