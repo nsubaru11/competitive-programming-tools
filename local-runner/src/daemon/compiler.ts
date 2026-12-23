@@ -7,7 +7,7 @@ import * as filesystem from "../utils/filesystem";
 import * as formatter from "../utils/formatter";
 import {md5} from "../utils/hash";
 import {PreparationTimeoutError} from "../utils/interruption";
-import * as logging from "../utils/logging";
+import {logger} from "../utils/logging";
 import * as dispatcher from "./dispatcher";
 import {JAVA_ENV, JAVA_PATH, JAVA_VERSION} from "./javaTools";
 import {runCommand} from "./processRunner";
@@ -70,7 +70,7 @@ async function compileSource(sourceCode: string, hash: string): Promise<CompileE
 
 	const existing = findCompiledProgram(rootDir, sourceCode);
 	if (existing) {
-		logging.logInfo(formatter.formatCompileSummary("java", "CACHED", hash));
+		logger.debug(formatter.formatCompileSummary("java", "CACHED", hash));
 		return {rootDir, classDir, mainClass: "Main", ...existing, status: "compiled", error: null};
 	}
 
@@ -87,7 +87,7 @@ async function compileSource(sourceCode: string, hash: string): Promise<CompileE
 	const compileTime = Date.now() - compileStart;
 
 	if (compiled) {
-		logging.logInfo(formatter.formatCompileSummary("java", "OK", hash, compileTime));
+		logger.info(formatter.formatCompileSummary("java", "OK", hash, compileTime));
 		writeIsolationMarker(rootDir, requiresIsolation);
 		return {
 			rootDir,
@@ -99,7 +99,7 @@ async function compileSource(sourceCode: string, hash: string): Promise<CompileE
 		};
 	}
 
-	logging.logWarn(formatter.formatCompileSummary("java", "NG", hash, compileTime));
+	logger.info(formatter.formatCompileSummary("java", "NG", hash, compileTime));
 	if (compileResult.timedOut) throw new PreparationTimeoutError(errorText);
 	return {
 		rootDir,
@@ -119,7 +119,7 @@ export function getCompileCacheSize(): number {
 /** ソースのコンパイル結果。覚えていても、作業フォルダのクラスが消えていればコンパイルし直す。 */
 export function getCompiledEntry(sourceCode: string): Promise<CompileEntry> {
 	const hash = hashCode(sourceCode);
-	return compileCache.get(hash, () => compileSource(sourceCode, hash), () => logging.logInfo(formatter.formatCompileSummary("java", "CACHED", hash)));
+	return compileCache.get(hash, () => compileSource(sourceCode, hash), () => logger.debug(formatter.formatCompileSummary("java", "CACHED", hash)));
 }
 
 /**

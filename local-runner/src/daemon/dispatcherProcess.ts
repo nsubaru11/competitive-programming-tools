@@ -4,7 +4,7 @@ import type {CompilerDiagnostic, LocalRunnerTransformSummary} from "@cp-tools/sh
 import {LOG_FILE_PATH} from "../config";
 import type {DispatcherRunResult} from "../types";
 import {CanceledError} from "../utils/interruption";
-import * as logging from "../utils/logging";
+import {logger} from "../utils/logging";
 
 // 常駐 JVM（Dispatcher）1つの起動、停止と、1件ずつの通信。通信の形は java/src/PROTOCOL.md にある。
 
@@ -199,7 +199,7 @@ export class DispatcherProcess {
 	/** 次の要求を起動の分だけ待たせないよう、止めたらすぐに起動しておく。失敗したら、次の要求が起動し直す。 */
 	private restart(): void {
 		this.stop();
-		this.ensureReady().catch(() => undefined);
+		this.ensureReady().catch((error: unknown) => logger.error("[Java] Could not restart the Java process", error));
 	}
 
 	private async start(): Promise<void> {
@@ -215,6 +215,8 @@ export class DispatcherProcess {
 		};
 		proc.on("error", fail);
 		proc.on("exit", (code, signal) => {
+			// 要求の処理中なら要求の失敗として記録されるので、待機中に終わったときだけここで残す
+			if (started && this.proc === proc && this.pending === null) logger.error(`[Java] The Java process exited while idle (code=${code}, signal=${signal}).`);
 			fail(new Error(started
 				? `The Java process exited during execution (code=${code}, signal=${signal}).`
 				: `The Java process exited during startup (code=${code}, signal=${signal}). ${STARTUP_HINT}`));
@@ -222,7 +224,7 @@ export class DispatcherProcess {
 		// 書き込みの失敗は、send が write のコールバックで受け取る
 		proc.stdin.on("error", () => undefined);
 		// 起動に失敗した理由（JDK が古いなど）を、窓の無い起動でも後から読めるように記録する
-		proc.stderr.on("data", data => logging.logInfo(`[Java] ${String(data).trimEnd()}`));
+		proc.stderr.on("data", data => logger.debug(`[Java] ${String(data).trimEnd()}`));
 		readline.createInterface({input: proc.stdout, crlfDelay: Infinity}).on("line", line => {
 			if (this.proc !== proc) return;
 			if (started) {
@@ -249,7 +251,7 @@ export class DispatcherProcess {
 		const {pending} = this;
 		// 応答以外の行が混ざった JVM は通信を信頼できないので、止めて以降の要求を巻き込まない
 		if (pending === null) {
-			logging.logWarn(`[Dispatcher] Unexpected response without a pending request: ${line}`);
+			logger.error(`[Dispatcher] Unexpected response without a pending request: ${line}`);
 			this.stop();
 			return;
 		}

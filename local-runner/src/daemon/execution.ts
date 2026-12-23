@@ -9,8 +9,8 @@ import {
 	type LocalRunnerTransformResponse,
 } from "@cp-tools/shared";
 import * as formatter from "../utils/formatter";
-import {PreparationTimeoutError} from "../utils/interruption";
-import * as logging from "../utils/logging";
+import {CanceledError, PreparationTimeoutError} from "../utils/interruption";
+import {logger} from "../utils/logging";
 import type {CommandEngine, CommandLanguage} from "./commandEngine";
 import {hasJavaProgram, prepareJavaCode, runJavaProgram, transformJavaCode} from "./javaEngine";
 import type {RunnerLanguage} from "./languages";
@@ -140,8 +140,7 @@ async function runCommandProgram(programId: string, stdin: string, receivedAt: n
 	const outcome = await commandEngine.run(programId, stdin, signal);
 	if (outcome === null) return null;
 	const response = toRunResponse(outcome);
-	const logger = response.status === "success" ? logging.logInfo : logging.logWarn;
-	logger(formatter.formatRunSummary(response, outcome.startedAt - receivedAt, Date.now() - receivedAt, "process", outcome.language));
+	logger.info(formatter.formatRunSummary(response, outcome.startedAt - receivedAt, Date.now() - receivedAt, "process", outcome.language));
 	return response;
 }
 
@@ -193,7 +192,10 @@ export function transformSource(
 
 /** 事前コンパイルを順番待ちに入れる。結果は、実行の要求が来たときに使う。 */
 export function schedulePrecompile(language: RunnerLanguage, sourceCode: string, debug: boolean): void {
-	preparations.schedule(language.name, sourceCode, {...RUN_PREPARE_OPTIONS, debug});
+	preparations.schedule(language.name, sourceCode, {...RUN_PREPARE_OPTIONS, debug}, error => {
+		if (error instanceof CanceledError || error instanceof PreparationTimeoutError) return;
+		logger.error(`[Precompile] Could not compile ahead (${language.name})`, error);
+	});
 }
 
 /** 覚えていた結果のプログラムが、実行環境に残っているか。Java はコンパイル済みのクラスを、ほかの言語は実行環境の記憶を見る。 */

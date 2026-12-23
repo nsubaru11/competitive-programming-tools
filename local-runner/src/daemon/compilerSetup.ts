@@ -19,7 +19,7 @@ export class CompilerSetup {
 	}
 
 	async warmUp(language: CommandLanguage, templates: string[][]): Promise<void> {
-		const {log, rootDir, compileTimeoutMs, outputLimitBytes} = this.options;
+		const {logger, rootDir, compileTimeoutMs, outputLimitBytes} = this.options;
 		const started = Date.now();
 		const description = language.setup === "builtin:gcc-header-unit" ? "header unit" : language.setup ?? "warmup";
 		try {
@@ -34,9 +34,9 @@ export class CompilerSetup {
 			} else if (language.setup === "builtin:dotnet-project" && language.compile?.includes("{project}")) {
 				await this.project(language);
 			} else if (!language.warmup?.length) return;
-			log(`[Setup] Lang=${language.name} Status=OK Time=${Date.now() - started}ms ${description}`);
+			logger.info(`[Setup] Lang=${language.name} Status=OK Time=${Date.now() - started}ms ${description}`);
 		} catch (error) {
-			log(`[Setup] Lang=${language.name} Status=NG ${description}: ${(error as Error).message}`);
+			logger.warn(`[Setup] Lang=${language.name} Status=NG ${description}`, error);
 		}
 	}
 
@@ -48,7 +48,7 @@ export class CompilerSetup {
 			try {
 				args.splice(1, 0, ...await this.headerUnit(language, template));
 			} catch (error) {
-				this.options.log(`[Setup] Lang=${language.name} Status=NG compiling without a header unit: ${(error as Error).message}`);
+				this.options.logger.warn(`[Setup] Lang=${language.name} Status=NG compiling without a header unit`, error);
 			}
 		}
 	}

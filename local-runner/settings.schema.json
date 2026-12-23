@@ -52,6 +52,16 @@
 						"pattern": "^https?://[^/]+$"
 					},
 					"default": []
+				},
+				"logLevel": {
+					"description": "サーバーの画面に出す記録の下限。原因を調べるときは debug にする。ログのファイルには、この設定によらずすべて残る。",
+					"enum": [
+						"debug",
+						"info",
+						"warn",
+						"error"
+					],
+					"default": "info"
 				}
 			}
 		},

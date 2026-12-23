@@ -1,6 +1,6 @@
 import {RUNNER_CONFIG, SETTINGS} from "../config";
 import type {CompileEntry, DispatcherRunResult} from "../types";
-import * as logging from "../utils/logging";
+import {logger} from "../utils/logging";
 import {type DispatcherCompileResult, DispatcherProcess, type DispatcherTransformResult, encodeField} from "./dispatcherProcess";
 import * as javaTools from "./javaTools";
 
@@ -55,7 +55,7 @@ export function stopDispatchers(): void {
 
 export function logCaptureAndBodySizeBalance(): void {
 	if (RUNNER_CONFIG.maxBodySize < RUNNER_CONFIG.outputLimitBytes) {
-		logging.logWarn(
+		logger.warn(
 			`"run.outputLimitMb" (${SETTINGS.run.outputLimitMb} MB) is larger than the limit of an input (${RUNNER_CONFIG.maxBodySize / (1024 * 1024)} MB). An output over that limit cannot be used as an input.`,
 		);
 	}

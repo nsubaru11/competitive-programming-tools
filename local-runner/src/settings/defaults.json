@@ -4,7 +4,8 @@
 		"backend": "wsl",
 		"autoStart": true,
 		"startTimeoutMs": 60000,
-		"extraOrigins": []
+		"extraOrigins": [],
+		"logLevel": "info"
 	},
 	"run": {
 		"timeoutMs": 10000,

@@ -49,9 +49,9 @@ export class PreparationQueue {
 		this.maxEntries = maxEntries;
 	}
 
-	/** 先にコンパイルしておく。結果は待たない。 */
-	schedule(language: string, sourceCode: string, options: PrepareOptions): void {
-		this.obtain(language, sourceCode, options);
+	/** 先にコンパイルしておく。結果は待たず、失敗（中断と時間切れを含む）は onFailure に渡す。 */
+	schedule(language: string, sourceCode: string, options: PrepareOptions, onFailure?: (error: unknown) => void): void {
+		this.obtain(language, sourceCode, options).result.catch((error: unknown) => onFailure?.(error));
 	}
 
 	/**

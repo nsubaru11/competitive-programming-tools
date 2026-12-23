@@ -1,6 +1,7 @@
 import {SETTINGS} from "../../config";
 import * as color from "../../utils/color";
 import * as atcoder from "../atcoder";
+import {logger} from "../logger";
 import {TaskCommand, type TaskRunContext} from "./TaskCommand";
 
 /** サンプルが全 AC なら（-f 指定時は非 AC でも）AtCoder へ提出し、結果をポーリング表示する。 */
@@ -48,6 +49,7 @@ export class SubmitCommand extends TaskCommand {
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			console.log(`${color.colorizeSuccess("Submitted", "cli")} (ID: ${submissionId} | URL: ${submissionUrl}), but the result could not be read: ${message}`);
+			logger.debug("Could not read the result of the submission", error);
 			return 9;
 		}
 	}

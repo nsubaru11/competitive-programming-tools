@@ -1,4 +1,5 @@
 import {pathToFileURL} from "node:url";
+import {errorMessage} from "@cp-tools/shared";
 import {migrateFromEarlierVersions} from "../migration";
 import {removeStaleFile} from "../update/installer";
 import {colorizeError} from "../utils/color";
@@ -6,8 +7,9 @@ import {VERSION} from "../version";
 import {type Command, CliUsageError} from "./commands/Command";
 import * as registry from "./commands/registry";
 import {COMPLETE_REQUEST, printCompletions} from "./completionRequest";
-import {extractNoColor, hasHelpFlag, joinOptionValues} from "./globalOptions";
+import {extractGlobalFlags, hasHelpFlag, joinOptionValues} from "./globalOptions";
 import {CLI_NAME, commandHelp, globalHelp, unknownCommand} from "./help";
+import {enableVerbose, logger} from "./logger";
 
 /** ヘルプ、バージョン、無いコマンドの指定はここで処理して終了コードを返す。実行するコマンドがあれば、それを返す。 */
 function resolveCommand(name: string | undefined, rest: readonly string[]): Command | number {
@@ -44,8 +46,9 @@ export async function main(rawArgs = process.argv.slice(2)): Promise<number> {
 		return 0;
 	}
 
-	const {args, noColor} = extractNoColor(rawArgs);
+	const {args, noColor, verbose} = extractGlobalFlags(rawArgs);
 	if (noColor) process.env.NO_COLOR = "1";
+	if (verbose) enableVerbose();
 	const [name, ...rest] = args;
 	const command = resolveCommand(name, rest);
 	if (typeof command === "number") return command;
@@ -66,7 +69,8 @@ export async function main(rawArgs = process.argv.slice(2)): Promise<number> {
 			console.error(commandHelp(command));
 			return 1;
 		}
-		console.error(colorizeError(`Error: ${error instanceof Error ? error.message : String(error)}`, "cli"));
+		console.error(colorizeError(`Error: ${errorMessage(error)}`, "cli"));
+		logger.debug("Details of the error", error);
 		return 1;
 	}
 }

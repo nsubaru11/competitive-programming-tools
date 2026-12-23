@@ -1,26 +1,33 @@
 import fs from "node:fs";
-import {LOG_FILE_PATH, RUNNER_CONFIG} from "../config";
-import {stripAnsi} from "./color";
+import {errorDetails, errorMessage, isLevelAtLeast, type LogHandler, Logger, type LogRecord} from "@cp-tools/shared";
+import {LOG_FILE_PATH, RUNNER_CONFIG, SETTINGS} from "../config";
+import {colorizeError, colorizeWarning, stripAnsi} from "./color";
+
+// サーバーの記録。画面には設定の server.logLevel 以上を、ファイルにはすべてを出す。
 
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
-export function logInfo(message: string): void {
-	const line = formatLogLine("INFO", message);
-	process.stdout.write(`${line}\n`);
-	appendLogLine(line);
-}
+/** 画面。例外は文だけを出し、スタックはファイルに任せる。 */
+const screenHandler: LogHandler = {
+	minLevel: SETTINGS.server.logLevel,
+	write(record) {
+		const line = formatLogLine(record);
+		if (isLevelAtLeast(record.level, "error")) process.stderr.write(`${colorizeError(line)}\n`);
+		else if (isLevelAtLeast(record.level, "warn")) process.stderr.write(`${colorizeWarning(line)}\n`);
+		else process.stdout.write(`${line}\n`);
+	},
+};
 
-export function logWarn(message: string): void {
-	const line = formatLogLine("WARN", message);
-	process.stderr.write(`${line}\n`);
-	appendLogLine(line);
-}
+const fileHandler: LogHandler = {
+	minLevel: "debug",
+	write(record) {
+		const details = record.error === undefined ? "" : `\n${errorDetails(record.error)}`;
+		appendLogLine(formatLogLine(record) + details);
+	},
+};
 
-export function logError(message: string): void {
-	const line = formatLogLine("ERROR", message);
-	process.stderr.write(`${line}\n`);
-	appendLogLine(line);
-}
+/** サーバーの記録の窓口。CLI の表示には使わない。 */
+export const logger = new Logger([screenHandler, fileHandler]);
 
 export function trimForLog(text: string | null | undefined, maxLen = 72): string {
 	if (!text) return "";
@@ -29,15 +36,16 @@ export function trimForLog(text: string | null | undefined, maxLen = 72): string
 }
 
 /** 実行環境のタイムゾーンによらず JST で返す。JST に夏時間はないので固定オフセットでよい。 */
-function formatJstTimestamp() {
-	return new Date(Date.now() + JST_OFFSET_MS).toISOString().replace("T", " ").replace("Z", "");
+function formatJstTimestamp(time: Date): string {
+	return new Date(time.getTime() + JST_OFFSET_MS).toISOString().replace("T", " ").replace("Z", "");
 }
 
-function formatLogLine(level: string, message: string) {
-	return `[${formatJstTimestamp()}] [${level}] ${message}`;
+function formatLogLine({level, time, message, error}: LogRecord): string {
+	const reason = error === undefined ? "" : `: ${errorMessage(error)}`;
+	return `[${formatJstTimestamp(time)}] [${level.toUpperCase()}] ${message}${reason}`;
 }
 
-function rotateLogFileIfNeeded() {
+function rotateLogFileIfNeeded(): void {
 	if (RUNNER_CONFIG.maxLogFileSize <= 0 || !fs.existsSync(LOG_FILE_PATH)) {
 		return;
 	}
@@ -55,7 +63,7 @@ function rotateLogFileIfNeeded() {
 	}
 }
 
-function appendLogLine(line: string) {
+function appendLogLine(line: string): void {
 	try {
 		fs.mkdirSync(RUNNER_CONFIG.baseDir, {recursive: true});
 		rotateLogFileIfNeeded();

@@ -3,6 +3,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import {Logger} from "@cp-tools/shared";
+import {stripAnsi} from "../utils/color";
 import {checkForUpdate, latestVersion} from "./check";
 import {installPackage, type PackageFile, toPackageFiles} from "./installer";
 import {compareVersions, type FetchFunction, fetchLatestRelease, findPackageAsset, selectLatestRelease} from "./release";
@@ -182,14 +184,15 @@ describe("fetchLatestRelease", () => {
 describe("checkForUpdate", () => {
 	const api = "https://api.github.com/repos/someone/tools/releases?per_page=100";
 
-	test("通信できなければ何も知らせず、新しい版があれば知らせて覚える", async () => {
+	test("通信できなければ debug にだけ残し、新しい版があれば知らせて覚える", async () => {
 		const messages: string[] = [];
-		await checkForUpdate("someone/tools", "1.0.0", message => messages.push(message), fakeFetch({}).fetchImpl);
+		const logger = new Logger([{minLevel: "info", write: ({message}) => messages.push(stripAnsi(message))}]);
+		await checkForUpdate("someone/tools", "1.0.0", logger, fakeFetch({}).fetchImpl);
 		expect(messages).toEqual([]);
 		expect(latestVersion()).toBeNull();
 
 		const {fetchImpl} = fakeFetch({[api]: () => Response.json([release("local-runner-v1.1.0")])});
-		await checkForUpdate("someone/tools", "1.0.0", message => messages.push(message), fetchImpl);
+		await checkForUpdate("someone/tools", "1.0.0", logger, fetchImpl);
 		expect(messages).toEqual(["Local Runner 1.1.0 is available (running: 1.0.0). Run lr update to install it."]);
 		expect(latestVersion()).toBe("1.1.0");
 	});

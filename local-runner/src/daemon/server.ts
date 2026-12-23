@@ -7,7 +7,7 @@ import type {RunnerStatusInfo} from "../types";
 import {latestVersion} from "../update/check";
 import * as color from "../utils/color";
 import {CanceledError} from "../utils/interruption";
-import * as logging from "../utils/logging";
+import {logger} from "../utils/logging";
 import {VERSION} from "../version";
 import * as compiler from "./compiler";
 import * as dispatcher from "./dispatcher";
@@ -101,7 +101,7 @@ export function createRunnerServer(requestShutdown: () => void, isReady = () => 
 		res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
 		if (!originAllowed) {
-			logging.logWarn(color.colorizeWarning(`[Server] Rejected request from disallowed origin: ${origin}`));
+			logger.warn(`[Server] Rejected request from disallowed origin: ${origin}`);
 			res.writeHead(403, {"Content-Type": "text/plain"});
 			res.end("Forbidden origin");
 			return;
@@ -197,7 +197,7 @@ export function createRunnerServer(requestShutdown: () => void, isReady = () => 
 			} else if (request.mode === "shutdown") {
 				res.writeHead(200, {"Content-Type": "application/json", "Connection": "close"});
 				res.end(JSON.stringify({status: "accepted"}));
-				logging.logInfo("Shutdown requested via API.");
+				logger.info("Shutdown requested via API.");
 				setTimeout(requestShutdown, 50);
 				return;
 			} else {
@@ -210,16 +210,18 @@ export function createRunnerServer(requestShutdown: () => void, isReady = () => 
 			res.end(JSON.stringify(response));
 		} catch (error) {
 			if (error instanceof CanceledError && res.destroyed) {
-				logging.logInfo(`[Run] Status=CANCELED Total=${Date.now() - receivedAt}ms`);
+				logger.info(`[Run] Status=CANCELED Total=${Date.now() - receivedAt}ms`);
 				return;
 			}
 			// 応答に載せるのは Error の message だけにする。ほかの値は、中身を文字列にして返さない。
 			const message = error instanceof Error ? error.message : "Unknown error.";
+			const badRequest = error instanceof BadRequestError;
+			if (badRequest) logger.info(`[Server] Rejected a ${request.mode} request`, error);
+			else logger.error(`[Server] Could not handle a ${request.mode} request`, error);
 			if (res.headersSent) {
 				res.end(JSON.stringify({status: "internalError", stderr: message}));
 				return;
 			}
-			const badRequest = error instanceof BadRequestError;
 			res.writeHead(badRequest ? 400 : 500, {"Content-Type": "application/json"});
 			res.end(JSON.stringify({status: badRequest ? "badRequest" : "internalError", stderr: message}));
 		}

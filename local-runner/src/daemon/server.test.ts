@@ -1,12 +1,14 @@
 import {afterEach, describe, expect, test} from "bun:test";
 import {once} from "node:events";
 import type {AddressInfo} from "node:net";
+import type {LogRecord} from "@cp-tools/shared";
 import {CanceledError} from "../utils/interruption";
 import type {CommandEngine} from "./commandEngine";
 
 await import("../testSettings");
 const {setCommandEngine} = await import("./execution");
 const {createRunnerServer} = await import("./server");
+const {logger} = await import("../utils/logging");
 
 type Post = (body: Record<string, unknown>, signal?: AbortSignal) => Promise<Response>;
 
@@ -39,6 +41,24 @@ test("準備完了までは実行を受け付けず、同じポートで起動�
 		expect(status.status).toBe(200);
 		expect(await status.json()).toMatchObject({status: "running", pid: process.pid});
 	}, () => ready);
+});
+
+test("想定外の例外は例外ごと error で、誤った要求は info で記録する", async () => {
+	const records: LogRecord[] = [];
+	logger.addHandler({minLevel: "debug", write: record => void records.push(record)});
+	const failure = new TypeError("broken engine");
+	setCommandEngine({run: () => Promise.reject(failure)} as unknown as CommandEngine);
+	try {
+		await withServer(async post => {
+			await (await post({mode: "run", programId: `1-${"0".repeat(32)}`, stdin: ""})).text();
+			await (await post({mode: "run", compilerName: "nolang", sourceCode: "x"})).text();
+		});
+	} finally {
+		setCommandEngine(null);
+	}
+	expect(records.find(({level}) => level === "error")?.error).toBe(failure);
+	expect(records.filter(({level}) => level === "error")).toHaveLength(1);
+	expect(records.find(({message}) => message.includes("Rejected"))?.level).toBe("info");
 });
 
 describe("実行の要求の切断", () => {

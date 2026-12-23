@@ -1,6 +1,6 @@
 import {describe, expect, test} from "bun:test";
 import {allCommands, getCommand} from "./commands/registry";
-import {extractNoColor, hasHelpFlag, joinOptionValues} from "./globalOptions";
+import {extractGlobalFlags, hasHelpFlag, joinOptionValues} from "./globalOptions";
 import {commandHelp, globalHelp, unknownCommand} from "./help";
 
 describe("globalOptions", () => {
@@ -10,10 +10,11 @@ describe("globalOptions", () => {
 		expect(joinOptionValues(["--", "--lang", "pypy"])).toEqual(["--", "--lang", "pypy"]);
 	});
 
-	test("--help と --no-color は -- より前だけを見る", () => {
+	test("--help、--no-color、--verbose は -- より前だけを見る", () => {
 		expect(hasHelpFlag(["D.java", "-h"])).toBe(true);
 		expect(hasHelpFlag(["--", "--help"])).toBe(false);
-		expect(extractNoColor(["test", "--no-color", "--", "--no-color"])).toEqual({args: ["test", "--", "--no-color"], noColor: true});
+		expect(extractGlobalFlags(["test", "--no-color", "--", "--no-color"])).toEqual({args: ["test", "--", "--no-color"], noColor: true, verbose: false});
+		expect(extractGlobalFlags(["--verbose", "test", "--", "--verbose"])).toEqual({args: ["test", "--", "--verbose"], noColor: false, verbose: true});
 	});
 });
 

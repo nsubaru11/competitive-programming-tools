@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import {isPlainObject} from "@cp-tools/shared";
+import {isPlainObject, type LogLevel} from "@cp-tools/shared";
 import schema from "../../settings.schema.json";
 import {md5} from "../utils/hash";
 import defaults from "./defaults.json";
@@ -50,6 +50,8 @@ export type Settings = {
 		autoStart: boolean;
 		startTimeoutMs: number;
 		extraOrigins: string[];
+		/** サーバーの画面に出す記録の下限。ファイルにはすべてを残す。 */
+		logLevel: LogLevel;
 	};
 	run: {
 		timeoutMs: number;
@@ -224,6 +226,6 @@ export function describeSettings(settings: Settings): Array<{name: string; value
 
 /** サーバーが起動時に読む項目の要約。起動後に設定が変わったかを、CLI がこの値で調べる。 */
 export function serverSettingsDigest(settings: Settings): string {
-	const {server: {port, extraOrigins}, run, languages} = settings;
-	return md5(JSON.stringify({port, extraOrigins, run, languages}));
+	const {server: {port, extraOrigins, logLevel}, run, languages} = settings;
+	return md5(JSON.stringify({port, extraOrigins, logLevel, run, languages}));
 }

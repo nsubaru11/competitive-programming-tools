@@ -22,6 +22,8 @@
 | `utils.ts`           | `normalizeNewlines`、`isIdentifier`、`isPlainObject`                     |
 | `version.ts`         | バージョンの解析と比較（`parseVersion`、`compareVersionNumbers`）        |
 | `async.ts`           | `sleep`                                                                  |
+| `logger.ts`          | 記録の重大度と、出力先への振り分け（`Logger`）                           |
+| `errors.ts`          | 例外の文と、調査用の詳細（`errorMessage`、`errorDetails`）               |
 | `types.ts`           | `AtCoderTaskId` など                                                     |
 
 ## 利用例
@@ -39,7 +41,7 @@ import {
 
 ## 設計方針
 
-- **ここに置くもの**：2つ以上のワークスペースが必要とするロジック（URL、ジャッジ、Local Runner プロトコル、Java 変換、設定 JSON、ラップタイム）
-- **ここに置かないもの**：DOM 操作、Tampermonkey UI、CLI のログ表示、JVM 常駐プロセスなど環境依存の処理
+- **ここに置くもの**：2つ以上のワークスペースが必要とするロジック（URL、ジャッジ、Local Runner プロトコル、Java 変換、設定 JSON、ラップタイム、記録の振り分け）
+- **ここに置かないもの**：DOM 操作、Tampermonkey UI、記録の出力先（ファイル、標準エラー出力、console）、JVM 常駐プロセスなど環境依存の処理
 
 `userscripts`、`local-runner`、`site` は、どれも workspace 依存の `@cp-tools/shared` として import します。`userscripts` のビルドは、使っているコードを配布物に含めます。`userscripts/CpToolkit` と `site` はプロジェクト参照で利用するので、`tsconfig.json` の `composite` は外さないでください。

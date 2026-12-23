@@ -11,11 +11,22 @@ function optionCount(args: readonly string[]): number {
 	return end === -1 ? args.length : end;
 }
 
-/** --no-color を取り除き、指定されていたかを返す。 */
-export function extractNoColor(args: readonly string[]): {args: string[]; noColor: boolean} {
+/** どのコマンドにも付けられる、値の無いオプション。 */
+const GLOBAL_FLAGS: ReadonlySet<string> = new Set(["--no-color", "--verbose"]);
+
+export function isGlobalFlag(arg: string): boolean {
+	return GLOBAL_FLAGS.has(arg);
+}
+
+/** --no-color と --verbose を取り除き、指定されていたかを返す。 */
+export function extractGlobalFlags(args: readonly string[]): {args: string[]; noColor: boolean; verbose: boolean} {
 	const count = optionCount(args);
-	const rest = args.filter((arg, index) => index >= count || arg !== "--no-color");
-	return {args: rest, noColor: rest.length !== args.length};
+	const options = args.slice(0, count);
+	return {
+		args: [...options.filter(arg => !isGlobalFlag(arg)), ...args.slice(count)],
+		noColor: options.includes("--no-color"),
+		verbose: options.includes("--verbose"),
+	};
 }
 
 export function hasHelpFlag(args: readonly string[]): boolean {

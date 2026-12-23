@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {canRewriteDebugFlag, DEBUG_FLAG_FAMILIES, rewriteDebugFlag} from "@cp-tools/shared";
+import {canRewriteDebugFlag, DEBUG_FLAG_FAMILIES, type Logger, rewriteDebugFlag} from "@cp-tools/shared";
 import type {CommandLanguageSettings} from "../settings/settings";
 import {stripAnsi} from "../utils/color";
 import {formatCompileSummary} from "../utils/formatter";
@@ -45,7 +45,7 @@ export type EngineOptions = {
 	readonly maxPrograms: number;
 	readonly maxParallelRuns: number;
 	readonly launcher: string | null;
-	readonly log: (message: string) => void;
+	readonly logger: Logger;
 };
 
 export type TransformResult =
@@ -178,7 +178,7 @@ export class CommandEngine {
 		const program = await this.programs.get(
 			programId,
 			() => this.compile(language, compileTemplate, programId, transformed.sourceCode, signal),
-			() => this.options.log(formatCompileSummary(language.name, "CACHED", programId)),
+			() => this.options.logger.debug(formatCompileSummary(language.name, "CACHED", programId)),
 		);
 		return program.result;
 	}
@@ -242,7 +242,7 @@ export class CommandEngine {
 		const sourceFile = path.join(dir, language.sourceFile);
 		const success: Program = {language, dir, result: {status: "success", programId, sourceCode}};
 		if (this.isCompiledOnDisk(dir, sourceFile, sourceCode)) {
-			this.options.log(formatCompileSummary(language.name, "CACHED", programId));
+			this.options.logger.debug(formatCompileSummary(language.name, "CACHED", programId));
 			return success;
 		}
 		fs.rmSync(dir, {recursive: true, force: true});
@@ -266,7 +266,7 @@ export class CommandEngine {
 			}, language.compileSearchPath);
 		} catch (error) {
 			if (error instanceof CanceledError) {
-				this.options.log(formatCompileSummary(language.name, "CANCELED", programId, Date.now() - started));
+				this.options.logger.info(formatCompileSummary(language.name, "CANCELED", programId, Date.now() - started));
 				fs.rmSync(dir, {recursive: true, force: true});
 			}
 			throw error;
@@ -274,10 +274,10 @@ export class CommandEngine {
 		const elapsed = Date.now() - started;
 		if (outcome.exitCode === 0 && !outcome.timedOut) {
 			fs.writeFileSync(path.join(dir, COMPILED_MARKER), "");
-			this.options.log(formatCompileSummary(language.name, "OK", programId, elapsed));
+			this.options.logger.info(formatCompileSummary(language.name, "OK", programId, elapsed));
 			return success;
 		}
-		this.options.log(formatCompileSummary(language.name, "NG", programId, elapsed));
+		this.options.logger.info(formatCompileSummary(language.name, "NG", programId, elapsed));
 		// 端末でなくても色を付ける処理系があるので、色の指定を除く
 		const diagnostics = stripAnsi(hideDirectory(describeFailure(outcome, "Compilation", this.options.compileTimeoutMs), dir));
 		if (outcome.timedOut) {

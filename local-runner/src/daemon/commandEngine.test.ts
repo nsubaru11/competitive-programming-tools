@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
-import {canRewriteDebugFlag, DEBUG_FLAG_FAMILIES, locateDebugFlag, rewriteDebugFlag} from "@cp-tools/shared";
+import {canRewriteDebugFlag, DEBUG_FLAG_FAMILIES, locateDebugFlag, Logger, rewriteDebugFlag} from "@cp-tools/shared";
 import {stripAnsi} from "../utils/color";
 import {CanceledError, PreparationTimeoutError} from "../utils/interruption";
 import {CommandEngine, type CommandLanguage, expandArguments} from "./commandEngine";
@@ -137,7 +137,7 @@ describe.skipIf(python === null || cc === null)("CommandEngine", () => {
 			maxPrograms: overrides.maxPrograms ?? 10,
 			maxParallelRuns: overrides.maxParallelRuns ?? 2,
 			launcher: overrides.launcher === undefined ? launcher : overrides.launcher,
-			log: message => logs.push(stripAnsi(message)),
+			logger: new Logger([{minLevel: "debug", write: ({message}) => logs.push(stripAnsi(message))}]),
 		});
 	}
 

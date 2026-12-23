@@ -1,4 +1,5 @@
 import type {Command} from "./commands/Command";
+import {isGlobalFlag} from "./globalOptions";
 import {commandOptions, GLOBAL_OPTIONS, type OptionHelp} from "./help";
 
 /** タブ補完の候補。何も返さないときは、シェルがファイル名を補完する。 */
@@ -75,7 +76,7 @@ function candidatesFor(args: readonly string[], current: string, commands: reado
  */
 export function complete(words: readonly string[], current: string, commands: readonly Command[], sources: CompletionSources): Candidate[] {
 	const typed = current === "=" ? "" : current;
-	const args = words.filter(word => word !== "=" && word !== "--no-color");
+	const args = words.filter(word => word !== "=" && !isGlobalFlag(word));
 	if (args.includes("--")) return [];
 	return candidatesFor(args, typed, commands, sources).filter(({value}) => value.startsWith(typed));
 }

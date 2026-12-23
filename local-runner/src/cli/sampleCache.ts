@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {CLI_CONFIG} from "../config";
 import type {SamplePair, Task} from "../types";
+import {logger} from "./logger";
 
 /**
  * AtCoder のサンプルケース（パース済み {@link SamplePair}[]）を永続キャッシュする。
@@ -101,8 +102,9 @@ export function writeCachedSamples(task: Task, samples: SamplePair[], timeLimitM
 		fs.mkdirSync(dir, {recursive: true});
 		fs.writeFileSync(file, JSON.stringify(payload), "utf8");
 		pruneIfNeeded(dir);
-	} catch {
-		// キャッシュ書き込み失敗は無視（本処理には影響させない）
+	} catch (error) {
+		// 本処理には影響させない
+		logger.debug("Could not save the samples to the cache", error);
 	}
 }
 

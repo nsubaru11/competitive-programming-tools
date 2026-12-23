@@ -42,6 +42,7 @@ const OPTIONS: readonly Option[] = [
 export const GLOBAL_OPTIONS: readonly OptionHelp[] = [
 	["-h, --help", "show help"],
 	["--no-color", "do not color the output"],
+	["--verbose", "show requests and error details on stderr"],
 ];
 
 /** そのコマンドだけが持つオプション。 */

@@ -2,7 +2,7 @@ import os from "node:os";
 import {type LocalRunnerRunResponse, STALE_PROGRAM_MESSAGE} from "@cp-tools/shared";
 import * as config from "../config";
 import * as formatter from "../utils/formatter";
-import * as logging from "../utils/logging";
+import {logger} from "../utils/logging";
 import type {ProcessOutcome} from "./processRunner";
 
 // 実行の応答の組み立て。Java とコマンドで動かす言語の両方が使う。
@@ -20,7 +20,7 @@ export function missingProgramResponse(programId: string): LocalRunnerRunRespons
 export function compileErrorResponse(diagnostics: string, language: string, receivedAt: number): LocalRunnerRunResponse {
 	const response = notRunResponse("compileError", 1, diagnostics);
 	const waitTime = Date.now() - receivedAt;
-	logging.logWarn(formatter.formatRunSummary(response, waitTime, waitTime, "compile", language));
+	logger.info(formatter.formatRunSummary(response, waitTime, waitTime, "compile", language));
 	return response;
 }
 

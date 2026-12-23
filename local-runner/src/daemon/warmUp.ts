@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import {RUNNER_CONFIG} from "../config";
-import * as logging from "../utils/logging";
+import {logger, trimForLog} from "../utils/logging";
 import * as compiler from "./compiler";
 import * as dispatcher from "./dispatcher";
 import {EMBEDDED_FILES, readEmbeddedText} from "./embedded";
@@ -35,7 +35,7 @@ export async function warmUpDispatcher(librarySourceRoot: string): Promise<void>
 	if (hasDispatcherWarmedUp) {
 		return;
 	}
-	logging.logInfo(
+	logger.debug(
 		`Warm up dispatcher and common I/O... repeat=${RUNNER_CONFIG.warmUpRepeatCount} timeout=${RUNNER_CONFIG.warmUpRunTimeoutMs}ms`,
 	);
 	const warmupSourceCode = await buildWarmUpSourceCode();
@@ -54,9 +54,9 @@ export async function warmUpDispatcher(librarySourceRoot: string): Promise<void>
 		}
 		if (result.exitCode !== 0) {
 			const err = firstLine(result.stderr);
-			throw new Error(`[WarmUp] run ${i}/${RUNNER_CONFIG.warmUpRepeatCount} runtime error${err ? `: ${logging.trimForLog(err)}` : ""}`);
+			throw new Error(`[WarmUp] run ${i}/${RUNNER_CONFIG.warmUpRepeatCount} runtime error${err ? `: ${trimForLog(err)}` : ""}`);
 		}
-		logging.logInfo(`[WarmUp] run ${i}/${RUNNER_CONFIG.warmUpRepeatCount} done ${result.time}ms`);
+		logger.debug(`[WarmUp] run ${i}/${RUNNER_CONFIG.warmUpRepeatCount} done ${result.time}ms`);
 	}
 	hasDispatcherWarmedUp = true;
 }

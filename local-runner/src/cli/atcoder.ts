@@ -4,6 +4,7 @@ import {CLI_CONFIG, resolveConfiguredPath, SETTINGS} from "../config";
 import type {SubmissionFinalResult, SubmitResult, Task} from "../types";
 import * as color from "../utils/color";
 import type {SourceLanguage} from "./language";
+import {logger} from "./logger";
 import * as parser from "./parser";
 
 /** 提出一覧と提出状況の確認は短い間隔で繰り返すので、429 のときは取り直す。 */
@@ -57,7 +58,9 @@ function readSessionFromFile() {
 /** 応答が届かなければ、接続先を含む例外にする。 */
 async function send(url: string, init: RequestInit): Promise<Response> {
 	try {
-		return await fetch(url, init);
+		const response = await fetch(url, init);
+		logger.debug(`GET ${url} -> ${response.status}`);
+		return response;
 	} catch (error) {
 		throw new Error(`Could not connect to ${new URL(url).hostname}. Check the network connection.\n  ${error instanceof Error ? error.message : String(error)}`, {cause: error});
 	}
@@ -125,7 +128,10 @@ async function trackNewSubmission(task: Task, cookieHeader: string, html: string
 	if (previousSubmissionId !== null) {
 		const id = parser.findNewestSubmissionId(html, task.contestId, task.taskScreenName, previousSubmissionId)
 			// 送信は済んでいるので、一覧を読めなくても失敗にせず、一覧の URL を返す
-			|| await waitForNewSubmissionId(task, cookieHeader, previousSubmissionId).catch(() => "");
+			|| await waitForNewSubmissionId(task, cookieHeader, previousSubmissionId).catch((error: unknown) => {
+				logger.debug("Could not read the list of submissions", error);
+				return "";
+			});
 		if (id) return {submissionId: id, submissionUrl: shared.buildAtCoderSubmissionUrl(task.contestId, id)};
 	}
 	return {
@@ -155,6 +161,7 @@ async function postSubmitWithRetry(task: Task, url: string, headers: Record<stri
 			const listUrl = shared.buildAtCoderSubmissionsMeUrl(task.contestId, {task: task.taskScreenName});
 			throw new Error(`The connection was lost while submitting. The code may have been submitted, so check the list before trying again: ${listUrl}\n  ${error instanceof Error ? error.message : String(error)}`, {cause: error});
 		});
+		logger.debug(`POST ${url} -> ${res.status}`);
 		if (res.status !== 429) {
 			return res;
 		}
