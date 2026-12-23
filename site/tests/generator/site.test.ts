@@ -114,6 +114,14 @@ test("同じ場所に作るページが重なったことを知らせる", async
 	expect(problems).toContain("hammer/index.html: more than one page has this path");
 });
 
+test("変換できない数式と、題の無い説明ページを、場所を付けて知らせる", async () => {
+	const {problems} = await build({"hammer/docs/nail/README.md": "$\\nail$\n"});
+	expect(problems).toEqual([
+		"hammer/docs/nail/README.md: formula cannot be converted: $\\nail$ (\\nail is not supported)",
+		"hammer/docs/nail/README.md: has no heading",
+	]);
+});
+
 test("設定の書き間違いを、場所を付けて知らせる", async () => {
 	const sections = FILES["site/data/sections.yaml"];
 	await expect(build({"site/data/sections.yaml": sections.replace("kind: 手", "type: 手")})).rejects.toThrow("sections.yaml[0].items[0] has unknown keys: type");

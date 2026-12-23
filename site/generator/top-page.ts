@@ -2,7 +2,7 @@ import type {Item, Section, SiteInfo} from "./config";
 import type {Context, OutputPage} from "./context";
 import {html, type Html} from "./html";
 import {renderPage} from "./layout";
-import {renderDocument} from "./markdown";
+import type {MarkdownDocument} from "./markdown";
 import {DEFAULT_LANGUAGE, messagesOf} from "./messages";
 
 function card({repository, assets, links}: Context, {name, kind, summary, image, links: actions}: Item): Html {
@@ -19,10 +19,9 @@ ${added && html`<img src="${added.url}" alt="${image.alt}"${added.size && html` 
 `;
 }
 
-/** 項目の一覧と、その下の文章（notes の Markdown）を並べたトップページ。 */
-export function topPage(context: Context, {heading, description}: SiteInfo, sections: readonly Section[], notes: string): OutputPage {
-	const {frame, repository, links} = context;
-	return ["index.html", renderPage(frame, {
+/** 項目の一覧と、その下の文章（notes）を並べたトップページ。 */
+export function topPage(context: Context, {heading, description}: SiteInfo, sections: readonly Section[], notes: MarkdownDocument): OutputPage {
+	return ["index.html", renderPage(context.frame, {
 		language: DEFAULT_LANGUAGE,
 		trail: [],
 		description,
@@ -36,7 +35,7 @@ ${sections.map(({title, items}) => html`<section>
 ${items.map(item => card(context, item))}</div>
 </section>
 `)}<div class="document">
-${renderDocument(repository.read(notes), links.from(notes)).body}</div>
+${notes.body}</div>
 </main>`,
 	})];
 }

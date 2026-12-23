@@ -47,6 +47,13 @@ test("ほかのサイトの画像は、代わりの文字に置き換える", ()
 	expect(body).toContain(">バージョン</a>");
 });
 
+test("数式を、表の中と見出しの中でも変換する", () => {
+	const {headings, body} = render("# 計算量 $n$\n\n| 操作 | 時間 |\n|------|------|\n| 追加 | $\\lvert V\\rvert$ |\n");
+	expect(headings).toEqual([[1, "計算量-n", "計算量 n"]]);
+	expect(body).toContain("<td>追加</td>");
+	expect(body).toMatch(/<td><math>.*<mi>V<\/mi>.*<\/math><\/td>/);
+});
+
 test("表を横に送れる枠に入れ、GitHub のために書いた色と余白を除く", () => {
 	const {body} = render(`<table><tr><th style="color: red">機能&emsp;&emsp;</th><td>a&amp;b&emsp;</td></tr></table>\n`);
 	expect(body).toContain(`<div class="table"><table>`);

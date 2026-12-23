@@ -5,8 +5,9 @@ import {Assets, type Content} from "./assets";
 import {findBrokenLinks} from "./check-links";
 import {readConfig} from "./config";
 import type {Context} from "./context";
-import {docsPages} from "./docs-page";
+import {docsPages, type ItemDocs} from "./docs-page";
 import {SiteLinks} from "./links";
+import {renderDocument, type MarkdownDocument} from "./markdown";
 import {expandPages} from "./pages";
 import {Repository} from "./repository";
 import {notFoundPage, topPage} from "./top-page";
@@ -31,18 +32,18 @@ export type Site = {
 export async function buildSite({root, data}: SiteOptions): Promise<Site> {
 	const {info, sections, groups} = await readConfig(join(root, data));
 	const base = new URL(info.url).pathname;
-	const notes = `${data}/top.md`;
+	const notesPath = `${data}/top.md`;
 	const items = sections.flatMap(section => section.items);
-	const docs = groups.map(group => {
-		const item = items.find(({id}) => id === group.item);
-		if (!item) throw new Error(`pages.yaml refers to an unknown item: ${group.item}`);
-		return {item, group, pages: expandPages(group.pages, root)};
+	const docs = groups.map(({item: id, lang, pages}) => {
+		const item = items.find(known => known.id === id);
+		if (!item) throw new Error(`pages.yaml refers to an unknown item: ${id}`);
+		return {item, lang, pages: expandPages(pages, root)};
 	});
 
 	const repository = new Repository(root, info.repository);
 	const assets = new Assets(base);
 	const links = new SiteLinks(repository, assets, new Map([
-		[notes, base],
+		[notesPath, base],
 		...items.flatMap(({id, app}) => app ? [[app.folder, `${base}${id}/`] as const] : []),
 		...docs.flatMap(({pages}) => pages).map(({source, path}) => [source, base + path] as const),
 	]));
@@ -60,16 +61,28 @@ export async function buildSite({root, data}: SiteOptions): Promise<Site> {
 		},
 	};
 
+	const render = (source: string): MarkdownDocument => renderDocument(repository.read(source), links.from(source));
+	const notes = render(notesPath);
+	const itemDocs: readonly ItemDocs[] = docs.map(({item, lang, pages}) => ({
+		item,
+		lang,
+		documents: pages.map(page => ({...page, url: base + page.path, document: render(page.source)})),
+	}));
+
 	const pages = [
 		topPage(context, info, sections, notes),
 		notFoundPage(context),
-		...docs.flatMap(({item, group, pages}) => docsPages(context, item, group, pages)),
+		...itemDocs.flatMap(group => docsPages(context, group)),
 		...await Promise.all(items.flatMap(item => item.app ? [appPage(context, item, item.app)] : [])),
 	];
+	const documents = itemDocs.flatMap(group => group.documents);
 	const paths = pages.map(([path]) => path);
 	const files = new Map<string, Content>([...pages, ...assets.files]);
 	return {base, files, problems: [
 		...links.problems,
+		...[{source: notesPath, document: notes}, ...documents].flatMap(({source, document}) => document.problems.map(problem => `${source}: ${problem}`)),
+		// 題が無いと、一覧とタブに出す名前が空になる
+		...documents.filter(({document}) => document.title.text === "").map(({source}) => `${source}: has no heading`),
 		...paths.filter((path, i) => paths.indexOf(path) !== i).map(path => `${path}: more than one page has this path`),
 		...findBrokenLinks(files, base),
 	]};

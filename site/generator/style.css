@@ -77,6 +77,8 @@ img { max-width: 100%; height: auto; }
 .document pre { margin: 16px 0; padding: 14px 18px; background: var(--soft); border-radius: 8px; overflow-x: auto; line-height: 1.6; }
 .document pre code { padding: 0; background: none; border-radius: 0; font-size: 14px; overflow-wrap: normal; }
 .document kbd { padding: .1em .45em; background: var(--surface); border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 5px; font: .85em/1.6 var(--mono); }
+/* 端末に数式用の書体が無ければ、最後の math（ブラウザの既定）で出す。日本語と並べると小さく見えるので、少し大きくする */
+.document math { font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", "Noto Sans Math", math; font-size: 1.08em; }
 .document .table { margin: 18px 0; overflow-x: auto; }
 .document table { border-collapse: collapse; font-size: 15px; line-height: 1.65; }
 .document th, .document td { min-width: 6em; padding: 8px 14px; border: 1px solid var(--rule); text-align: left; vertical-align: top; overflow-wrap: break-word; }

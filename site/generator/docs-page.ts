@@ -1,11 +1,17 @@
-import type {Item, PageGroup} from "./config";
+import type {Item} from "./config";
 import type {Context, OutputPage} from "./context";
 import {html, type Html} from "./html";
 import {renderPage} from "./layout";
-import {renderDocument, type MarkdownDocument} from "./markdown";
-import {messagesOf, type Messages} from "./messages";
+import type {MarkdownDocument} from "./markdown";
+import {messagesOf, type Language, type Messages} from "./messages";
 import {navigationOf, trailTo, type NavigationGroup, type NavigationItem} from "./navigation";
 import type {Page} from "./pages";
+
+/** 説明ページ1つ分の、変換した文書。 */
+export type PageDocument = Page & {readonly url: string; readonly document: MarkdownDocument};
+
+/** 項目1つ分の説明ページ。先頭が項目の説明。 */
+export type ItemDocs = {readonly item: Item; readonly lang: Language; readonly documents: readonly PageDocument[]};
 
 /** 目次を付ける見出しの数の下限。短いページには付けない。 */
 const MIN_HEADINGS = 3;
@@ -44,17 +50,11 @@ ${listed.map(({level, id, text}) => html`<li class="level-${level}"><a href="#${
 }
 
 /** 項目1つ分の説明ページを作る。 */
-export function docsPages({base, frame, repository, links}: Context, {name, summary}: Item, {lang}: PageGroup, pages: readonly Page[]): readonly OutputPage[] {
+export function docsPages({frame}: Context, {item: {name, summary}, lang, documents}: ItemDocs): readonly OutputPage[] {
 	const messages = messagesOf(lang);
-	const rendered = pages.map(page => {
-		const document = renderDocument(repository.read(page.source), links.from(page.source));
-		// 題が無いと、一覧とタブに出す名前が空になる
-		if (document.title.text === "") throw new Error(`${page.source} has no heading`);
-		return {...page, document, url: base + page.path};
-	});
-	const first = rendered[0]!;
-	const navigation = navigationOf(rendered, messages.otherPages);
-	return rendered.map(({path, url, document}) => {
+	const first = documents[0]!;
+	const navigation = navigationOf(documents, messages.otherPages);
+	return documents.map(({path, url, document}) => {
 		const trail = trailTo(url, navigation.flatMap(group => group.items));
 		const pagesList = pagesSidebar(name, navigation, trail, messages);
 		const toc = tocSidebar(document, messages);

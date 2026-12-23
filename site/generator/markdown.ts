@@ -1,5 +1,6 @@
 import {headingAnchor} from "@cp-tools/shared";
 import type {Image} from "./assets";
+import {takeFormulas} from "./formulas";
 import {Html} from "./html";
 
 export type Heading = {readonly level: number; readonly id: string; readonly text: Html};
@@ -13,6 +14,8 @@ export type MarkdownDocument = {
 	readonly headings: readonly Heading[];
 	readonly links: readonly DocumentLink[];
 	readonly body: Html;
+	/** 公開の前に直すこと。 */
+	readonly problems: readonly string[];
 };
 
 /** 文書に書かれた場所を、サイトでの URL に直す。 */
@@ -62,7 +65,8 @@ function placeImage(element: HTMLRewriterTypes.Element, {url, size}: Image): voi
  * Bun.markdown は変更の可能性がある API なので、使う場所をこの関数だけにする。
  */
 export function renderDocument(markdown: string, resolver: LinkResolver): MarkdownDocument {
-	const source = Bun.markdown.html(markdown, {autolinks: true});
+	const formulas = takeFormulas(markdown);
+	const source = formulas.restore(Bun.markdown.html(formulas.markdown, {autolinks: true}));
 	const headings = readHeadings(source);
 	const links: DocumentLink[] = [];
 	let passed = 0;
@@ -105,5 +109,5 @@ export function renderDocument(markdown: string, resolver: LinkResolver): Markdo
 			},
 		})
 		.transform(source);
-	return {title: headings[0]?.text ?? new Html(""), headings, links, body: new Html(body)};
+	return {title: headings[0]?.text ?? new Html(""), headings, links, body: new Html(body), problems: formulas.problems};
 }
