@@ -1,5 +1,5 @@
 import {join} from "node:path";
-import type {App, Tool} from "./config";
+import type {App, Item} from "./config";
 import type {Context, OutputPage} from "./context";
 import {html, Html} from "./html";
 import {renderPage} from "./layout";
@@ -12,7 +12,7 @@ async function bundle(entry: string): Promise<string> {
 }
 
 /** ブラウザで動くツールのページを作る。フォルダの page.html を枠に入れ、main.ts と style.css を読み込む。 */
-export async function appPage({base, frame, repository, assets}: Context, {id, name, summary}: Tool, {folder, connect}: App): Promise<OutputPage> {
+export async function appPage({base, frame, repository, assets}: Context, {id, name, summary}: Item, {folder, connect}: App): Promise<OutputPage> {
 	return [`${id}/index.html`, renderPage(frame, {
 		language: DEFAULT_LANGUAGE,
 		trail: [{title: html`${name}`, url: `${base}${id}/`}],

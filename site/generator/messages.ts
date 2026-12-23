@@ -4,7 +4,7 @@ const MESSAGES = {
 		skip: "本文へ移動",
 		trail: "現在の位置",
 		toc: "目次",
-		pagesOf: (tool: string) => `${tool} のページ`,
+		pagesOf: (name: string) => `${name} のページ`,
 		otherPages: "そのほか",
 		notFound: "ページが見つかりません",
 		notFoundDetail: "URL が変わったか、入力が間違っている可能性があります。",

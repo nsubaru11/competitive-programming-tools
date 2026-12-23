@@ -1,16 +1,16 @@
-import type {SiteInfo, Tool, ToolSection} from "./config";
+import type {Item, Section, SiteInfo} from "./config";
 import type {Context, OutputPage} from "./context";
 import {html, type Html} from "./html";
 import {renderPage} from "./layout";
 import {renderDocument} from "./markdown";
 import {DEFAULT_LANGUAGE, messagesOf} from "./messages";
 
-function card({repository, assets, links}: Context, {name, kind, summary, image, links: actions}: Tool): Html {
-	const {url, size} = assets.addImage(repository.pathOf(image.src));
+function card({repository, assets, links}: Context, {name, kind, summary, image, links: actions}: Item): Html {
+	const added = image && assets.addImage(repository.pathOf(image.src));
 	const buttons = actions.map(({label, href}, i) => html`<a class="button${i === 0 ? " primary" : null}" href="${links.from("").link(href)}">${label}</a>`);
 	return html`<article class="card">
-<img src="${url}" alt="${image.alt}"${size && html` width="${size.width}" height="${size.height}"`}>
-<div>
+${added && html`<img src="${added.url}" alt="${image.alt}"${added.size && html` width="${added.size.width}" height="${added.size.height}"`}>
+`}<div>
 <h3>${name} <small>${kind}</small></h3>
 <p>${summary}</p>
 <p class="actions">${buttons}</p>
@@ -19,8 +19,8 @@ function card({repository, assets, links}: Context, {name, kind, summary, image,
 `;
 }
 
-/** ツールの一覧と、その下の文章（notes の Markdown）を並べたトップページ。 */
-export function topPage(context: Context, {heading, description}: SiteInfo, sections: readonly ToolSection[], notes: string): OutputPage {
+/** 項目の一覧と、その下の文章（notes の Markdown）を並べたトップページ。 */
+export function topPage(context: Context, {heading, description}: SiteInfo, sections: readonly Section[], notes: string): OutputPage {
 	const {frame, repository, links} = context;
 	return ["index.html", renderPage(frame, {
 		language: DEFAULT_LANGUAGE,
@@ -30,10 +30,10 @@ export function topPage(context: Context, {heading, description}: SiteInfo, sect
 		main: html`<main id="main" class="page top">
 <h1>${heading}</h1>
 <p class="lead">${description}</p>
-${sections.map(({title, tools}) => html`<section>
+${sections.map(({title, items}) => html`<section>
 <h2>${title}</h2>
 <div class="cards">
-${tools.map(tool => card(context, tool))}</div>
+${items.map(item => card(context, item))}</div>
 </section>
 `)}<div class="document">
 ${renderDocument(repository.read(notes), links.from(notes)).body}</div>

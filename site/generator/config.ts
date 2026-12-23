@@ -1,5 +1,5 @@
 import {join} from "node:path";
-import {isPlainObject} from "@cp-tools/shared";
+import {Field} from "./field";
 import {LANGUAGES, type Language} from "./messages";
 
 /** ボタンやフッターのリンク。href は、リポジトリのルートからのパスか URL で書く。 */
@@ -26,67 +26,32 @@ export type App = {
 	readonly connect: readonly string[];
 };
 
-export type Tool = {
+/** トップページに並べる項目（ツール、説明のまとまりなど）。 */
+export type Item = {
 	readonly id: string;
 	readonly name: string;
 	readonly kind: string;
 	readonly summary: string;
-	readonly image: {readonly src: string; readonly alt: string};
+	readonly image: {readonly src: string; readonly alt: string} | null;
 	/** 先頭のリンクを、目立つボタンにする。 */
 	readonly links: readonly Link[];
 	readonly app: App | null;
 };
 
-/** トップページで、見出しを付けて並べるツールのまとまり。 */
-export type ToolSection = {readonly title: string; readonly tools: readonly Tool[]};
+/** トップページで、見出しを付けて並べる項目のまとまり。 */
+export type Section = {readonly title: string; readonly items: readonly Item[]};
 
 /** 元の Markdown と、サイトの中の場所。source の * に当たる名前が、path の * に入る。 */
 export type PageEntry = {readonly source: string; readonly path: string};
 
-/** ツール1つ分の説明ページ。先頭がツールの説明で、残りはその下に並べる。 */
-export type PageGroup = {readonly tool: string; readonly lang: Language; readonly pages: readonly PageEntry[]};
+/** 項目1つ分の説明ページ。先頭が項目の説明で、残りはその下に並べる。 */
+export type PageGroup = {readonly item: string; readonly lang: Language; readonly pages: readonly PageEntry[]};
 
 export type SiteConfig = {
 	readonly info: SiteInfo;
-	readonly sections: readonly ToolSection[];
+	readonly sections: readonly Section[];
 	readonly groups: readonly PageGroup[];
 };
-
-/** 設定の中の1か所。形が違えば、場所を示すエラーにする。 */
-class Field {
-	readonly #value: unknown;
-	readonly #where: string;
-
-	constructor(value: unknown, where: string) {
-		this.#value = value;
-		this.#where = where;
-	}
-
-	text(): string {
-		return typeof this.#value === "string" && this.#value !== "" ? this.#value : this.fail("must be a non-empty string");
-	}
-
-	list(): readonly Field[] {
-		if (!Array.isArray(this.#value)) return this.fail("must be a list");
-		return this.#value.map((value, i) => new Field(value, `${this.#where}[${i}]`));
-	}
-
-	/** 書き間違いを見逃さないように、足りない項目だけでなく、知らない項目もエラーにする。 */
-	object<K extends string, O extends string = never>(required: readonly K[], optional: readonly O[] = []): Record<K, Field> & Record<O, Field | null> {
-		const value = this.#value;
-		if (!isPlainObject(value)) return this.fail("must be a map");
-		const unknown = Object.keys(value).filter(key => ![...required, ...optional].some(known => known === key));
-		if (unknown.length > 0) this.fail(`has unknown keys: ${unknown.join(", ")}`);
-		return Object.fromEntries([
-			...required.map(key => [key, new Field(value[key], `${this.#where}.${key}`)]),
-			...optional.map(key => [key, key in value ? new Field(value[key], `${this.#where}.${key}`) : null]),
-		]) as Record<K, Field> & Record<O, Field | null>;
-	}
-
-	fail(message: string): never {
-		throw new Error(`${this.#where} ${message}`);
-	}
-}
 
 function readLink(field: Field): Link {
 	const {label, href} = field.object(["label", "href"]);
@@ -106,31 +71,31 @@ function readInfo(field: Field): SiteInfo {
 	};
 }
 
-function readTool(field: Field): Tool {
-	const {id, name, kind, summary, image, links, app} = field.object(["id", "name", "kind", "summary", "image", "links"], ["app"]);
-	const {src, alt} = image.object(["src", "alt"]);
+function readItem(field: Field): Item {
+	const {id, name, kind, summary, links, image, app} = field.object(["id", "name", "kind", "summary", "links"], ["image", "app"]);
+	const imageFields = image?.object(["src", "alt"]);
 	const appFields = app?.object(["folder", "connect"]);
 	return {
 		id: id.text(),
 		name: name.text(),
 		kind: kind.text(),
 		summary: summary.text(),
-		image: {src: src.text(), alt: alt.text()},
+		image: imageFields ? {src: imageFields.src.text(), alt: imageFields.alt.text()} : null,
 		links: links.list().map(readLink),
 		app: appFields ? {folder: appFields.folder.text(), connect: appFields.connect.list().map(origin => origin.text())} : null,
 	};
 }
 
-function readSection(field: Field): ToolSection {
-	const {title, tools} = field.object(["title", "tools"]);
-	return {title: title.text(), tools: tools.list().map(readTool)};
+function readSection(field: Field): Section {
+	const {title, items} = field.object(["title", "items"]);
+	return {title: title.text(), items: items.list().map(readItem)};
 }
 
 function readGroup(field: Field): PageGroup {
-	const {tool, lang, pages} = field.object(["tool", "lang", "pages"]);
+	const {item, lang, pages} = field.object(["item", "lang", "pages"]);
 	const language = LANGUAGES.find(known => known === lang.text()) ?? lang.fail(`must be one of: ${LANGUAGES.join(", ")}`);
 	return {
-		tool: tool.text(),
+		item: item.text(),
 		lang: language,
 		pages: pages.list().map(page => {
 			const {source, path} = page.object(["source", "path"]);
@@ -140,9 +105,9 @@ function readGroup(field: Field): PageGroup {
 	};
 }
 
-/** データのフォルダにある site.yaml、tools.yaml、pages.yaml を読む。 */
+/** データのフォルダにある site.yaml、sections.yaml、pages.yaml を読む。 */
 export async function readConfig(folder: string): Promise<SiteConfig> {
 	const read = async (name: string): Promise<Field> => new Field(Bun.YAML.parse(await Bun.file(join(folder, name)).text()), name);
-	const [info, tools, pages] = await Promise.all([read("site.yaml"), read("tools.yaml"), read("pages.yaml")]);
-	return {info: readInfo(info), sections: tools.list().map(readSection), groups: pages.list().map(readGroup)};
+	const [info, sections, pages] = await Promise.all([read("site.yaml"), read("sections.yaml"), read("pages.yaml")]);
+	return {info: readInfo(info), sections: sections.list().map(readSection), groups: pages.list().map(readGroup)};
 }

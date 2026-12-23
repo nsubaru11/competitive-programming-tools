@@ -1,4 +1,4 @@
-import type {PageGroup, Tool} from "./config";
+import type {Item, PageGroup} from "./config";
 import type {Context, OutputPage} from "./context";
 import {html, type Html} from "./html";
 import {renderPage} from "./layout";
@@ -19,10 +19,10 @@ ${content}</nav>
 `;
 }
 
-function pagesSidebar(tool: string, navigation: readonly NavigationGroup[], current: string, messages: Messages): Html | null {
+function pagesSidebar(name: string, navigation: readonly NavigationGroup[], current: string, messages: Messages): Html | null {
 	// ページが1つだけなら、一覧は要らない
 	if (navigation.flatMap(group => group.items).length < 2) return null;
-	return sidebar("pages", messages.pagesOf(tool), html`${navigation.map(({title, items}) => html`${title && html`<p>${title}</p>
+	return sidebar("pages", messages.pagesOf(name), html`${navigation.map(({title, items}) => html`${title && html`<p>${title}</p>
 `}<ul>
 ${items.map(({title, url}) => html`<li><a href="${url}"${url === current ? html` aria-current="page"` : null}>${title}</a></li>
 `)}</ul>
@@ -38,8 +38,8 @@ ${listed.map(({level, id, text}) => html`<li class="level-${level}"><a href="#${
 `);
 }
 
-/** ツール1つ分の説明ページを作る。 */
-export function docsPages({base, frame, repository, links}: Context, {name, summary}: Tool, {lang}: PageGroup, pages: readonly Page[]): readonly OutputPage[] {
+/** 項目1つ分の説明ページを作る。 */
+export function docsPages({base, frame, repository, links}: Context, {name, summary}: Item, {lang}: PageGroup, pages: readonly Page[]): readonly OutputPage[] {
 	const messages = messagesOf(lang);
 	const rendered = pages.map(page => {
 		const document = renderDocument(repository.read(page.source), links.from(page.source));

@@ -32,18 +32,18 @@ export async function buildSite({root, data}: SiteOptions): Promise<Site> {
 	const {info, sections, groups} = await readConfig(join(root, data));
 	const base = new URL(info.url).pathname;
 	const notes = `${data}/top.md`;
-	const tools = sections.flatMap(section => section.tools);
+	const items = sections.flatMap(section => section.items);
 	const docs = groups.map(group => {
-		const tool = tools.find(({id}) => id === group.tool);
-		if (!tool) throw new Error(`pages.yaml refers to an unknown tool: ${group.tool}`);
-		return {tool, group, pages: expandPages(group.pages, root)};
+		const item = items.find(({id}) => id === group.item);
+		if (!item) throw new Error(`pages.yaml refers to an unknown item: ${group.item}`);
+		return {item, group, pages: expandPages(group.pages, root)};
 	});
 
 	const repository = new Repository(root, info.repository);
 	const assets = new Assets(base);
 	const links = new SiteLinks(repository, assets, new Map([
 		[notes, base],
-		...tools.flatMap(({id, app}) => app ? [[app.folder, `${base}${id}/`] as const] : []),
+		...items.flatMap(({id, app}) => app ? [[app.folder, `${base}${id}/`] as const] : []),
 		...docs.flatMap(({pages}) => pages).map(({source, path}) => [source, base + path] as const),
 	]));
 	const context: Context = {
@@ -63,8 +63,8 @@ export async function buildSite({root, data}: SiteOptions): Promise<Site> {
 	const pages = [
 		topPage(context, info, sections, notes),
 		notFoundPage(context),
-		...docs.flatMap(({tool, group, pages}) => docsPages(context, tool, group, pages)),
-		...await Promise.all(tools.flatMap(tool => tool.app ? [appPage(context, tool, tool.app)] : [])),
+		...docs.flatMap(({item, group, pages}) => docsPages(context, item, group, pages)),
+		...await Promise.all(items.flatMap(item => item.app ? [appPage(context, item, item.app)] : [])),
 	];
 	const files = new Map<string, Content>([...pages, ...assets.files]);
 	return {base, files, problems: [...links.problems, ...findBrokenLinks(files, base)]};

@@ -12,9 +12,9 @@ repository: https://github.com/someone/tools
 footer:
   - {label: 補足, href: site/data/top.md#補足}
 `,
-	"site/data/tools.yaml": `
+	"site/data/sections.yaml": `
 - title: 道具
-  tools:
+  items:
     - id: hammer
       name: Hammer
       kind: 手
@@ -25,12 +25,11 @@ footer:
       name: Clock
       kind: Web
       summary: 時刻を表示します。
-      image: {src: hammer/a.png, alt: 時計}
       links: [{label: 開く, href: apps/clock}]
       app: {folder: apps/clock, connect: [https://api.example.com]}
 `,
 	"site/data/pages.yaml": `
-- tool: hammer
+- item: hammer
   lang: ja
   pages:
     - {source: hammer/README.md, path: hammer/}
@@ -66,6 +65,13 @@ test("設定と Markdown から、すべてのページを作る", async () => {
 	expect(nail).toContain(`<a href="/tools/hammer/nail/" aria-current="page">釘</a>`);
 });
 
+test("画像を省いた項目は、文字だけのカードにする", async () => {
+	const {files} = await build();
+	const cards = String(files.get("index.html")).split(`<article class="card">`).slice(1);
+	expect(cards.map(card => card.includes("<img"))).toEqual([true, false]);
+	expect(cards[1]).toStartWith("\n<div>\n<h3>Clock <small>Web</small></h3>");
+});
+
 test("ブラウザで動くツールのページだけが、スクリプトを読み込み、決めた相手とだけ通信できる", async () => {
 	const {files} = await build();
 	const clock = String(files.get("clock/index.html"));
@@ -86,10 +92,10 @@ test("無い見出しへのリンクを知らせる", async () => {
 });
 
 test("設定の書き間違いを、場所を付けて知らせる", async () => {
-	const tools = FILES["site/data/tools.yaml"];
-	await expect(build({"site/data/tools.yaml": tools.replace("kind: 手", "type: 手")})).rejects.toThrow("tools.yaml[0].tools[0] has unknown keys: type");
-	await expect(build({"site/data/tools.yaml": tools.replace("name: Clock", "name: 1")})).rejects.toThrow("tools.yaml[0].tools[1].name must be a non-empty string");
+	const sections = FILES["site/data/sections.yaml"];
+	await expect(build({"site/data/sections.yaml": sections.replace("kind: 手", "type: 手")})).rejects.toThrow("sections.yaml[0].items[0] has unknown keys: type");
+	await expect(build({"site/data/sections.yaml": sections.replace("name: Clock", "name: 1")})).rejects.toThrow("sections.yaml[0].items[1].name must be a non-empty string");
 	await expect(build({"site/data/pages.yaml": FILES["site/data/pages.yaml"].replace("lang: ja", "lang: fr")})).rejects.toThrow("pages.yaml[0].lang must be one of: ja");
-	await expect(build({"site/data/pages.yaml": FILES["site/data/pages.yaml"].replace("tool: hammer", "tool: saw")})).rejects.toThrow("pages.yaml refers to an unknown tool: saw");
+	await expect(build({"site/data/pages.yaml": FILES["site/data/pages.yaml"].replace("item: hammer", "item: saw")})).rejects.toThrow("pages.yaml refers to an unknown item: saw");
 	await expect(build({"site/data/site.yaml": FILES["site/data/site.yaml"].replace("io/tools/", "io/tools")})).rejects.toThrow("site.yaml.url must end with a slash");
 });

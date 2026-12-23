@@ -1,7 +1,7 @@
-# トップページに並べるツール。src、href、folder は、リポジトリのルートからのパスか URL で書く。
+# トップページに並べる項目。src、href、folder は、リポジトリのルートからのパスか URL で書く。
 # links の先頭は、目立つボタンになる。app を書くと、そのフォルダから <id>/ のページを作る
 - title: インストールして使うツール
-  tools:
+  items:
     - id: cp-toolkit
       name: CP Toolkit
       kind: UserScript
@@ -27,7 +27,7 @@
         - {label: 導入の手順, href: local-runner/README.md#導入}
         - {label: 説明, href: local-runner/README.md}
 - title: Web で使えるツール
-  tools:
+  items:
     - id: solve-times
       name: solve-times
       kind: Web

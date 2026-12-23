@@ -24,7 +24,7 @@ export type NavigationItem = {readonly title: Html; readonly url: string};
 export type NavigationGroup = {readonly title: Html | null; readonly items: readonly NavigationItem[]};
 
 /**
- * ツールのページの一覧を作る。1つずつ書いたページは、書いた順に並べる。
+ * 項目のページの一覧を作る。1つずつ書いたページは、書いた順に並べる。
  * `*` でまとめて書いたページは、先頭のページにあるリンクの順に並べ、リンクの前の見出しで分ける。
  * 先頭のページに説明を足せば一覧も変わるので、並び順を別に書かなくてよい。
  */
