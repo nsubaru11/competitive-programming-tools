@@ -1,6 +1,6 @@
+import {Glob} from "bun";
 import {existsSync} from "node:fs";
 import {join} from "node:path";
-import {Glob} from "bun";
 import type {FolderEntry, PageEntry} from "./config";
 
 /** 説明ページ1つ分の場所。 */
