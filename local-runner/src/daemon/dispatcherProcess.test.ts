@@ -33,7 +33,8 @@ let current: DispatcherProcess | null = null;
 
 function create(env: () => Record<string, string> = () => ({})) {
 	return current = new DispatcherProcess({
-		launch: async () => ({command: process.execPath, args: [script], cwd: dir, env: {...process.env, ...env()}}),
+		// Windows では、止めた直後のプロセスが作業フォルダを使っている間、フォルダを消せない。最後に消す dir は使わない
+		launch: async () => ({command: process.execPath, args: [script], cwd: import.meta.dir, env: {...process.env, ...env()}}),
 		startupTimeoutMs: 10_000,
 	});
 }
