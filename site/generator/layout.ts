@@ -14,7 +14,13 @@ export type Frame = {
 };
 
 /** ブラウザで動くページで読み込むものと、通信を許す相手。 */
-export type Program = {readonly script: string; readonly style: string; readonly connect: readonly string[]};
+export type Program = {
+	readonly script: string;
+	readonly style: string;
+	/** スクリプトが読む JSON のファイル。URL は、script 要素の data-json 属性で渡す。 */
+	readonly data: string | null;
+	readonly connect: readonly string[];
+};
 
 export type PageContent = {
 	readonly language: Language;
@@ -27,11 +33,13 @@ export type PageContent = {
 
 /** 読み込むものと通信先を、このサイトと、許した相手だけにする。応答ヘッダーを変えられないので、HTML の中に書く。 */
 function contentSecurityPolicy(program: Program | null): string {
+	const connect = program ? [...program.data === null ? [] : ["'self'"], ...program.connect] : [];
 	return [
 		"default-src 'none'",
 		"style-src 'self'",
 		"img-src 'self'",
-		...(program ? ["script-src 'self'", `connect-src ${program.connect.join(" ")}`] : []),
+		...(program ? ["script-src 'self'"] : []),
+		...(connect.length > 0 ? [`connect-src ${connect.join(" ")}`] : []),
 		"base-uri 'none'",
 		"form-action 'none'",
 	].join("; ");
@@ -52,7 +60,7 @@ export function renderPage({info, home, style, icon, footer}: Frame, {language, 
 ${description === null ? null : html`<meta name="description" content="${description}">\n`}<link rel="icon" href="${icon}">
 <link rel="stylesheet" href="${style}">
 ${program && html`<link rel="stylesheet" href="${program.style}">
-<script type="module" src="${program.script}"></script>
+<script type="module" src="${program.script}"${program.data && html` data-json="${program.data}"`}></script>
 `}</head>
 <body>
 <a class="skip" href="#main">${messages.skip}</a>

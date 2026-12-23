@@ -153,6 +153,29 @@ test("ブラウザで動くツールのページだけが、スクリプトを�
 	expect(hammer).not.toContain("script-src");
 });
 
+test("data.ts が返した値を JSON のファイルにし、ページのスクリプトから読めるようにする", async () => {
+	const {files, problems} = await build({
+		"site/data/sections.yaml": FILES["site/data/sections.yaml"].replace(", connect: [https://api.example.com]", ""),
+		"apps/clock/data.ts": `import {readdir} from "node:fs/promises";\nexport async function readData(root: string) { return {apps: await readdir(root + "/apps")}; }\n`,
+	});
+	expect(problems).toEqual([]);
+	const clock = String(files.get("clock/index.html"));
+	const data = / data-json="\/tools\/(assets\/clock-[0-9a-f]{10}\.json)"><\/script>/.exec(clock)?.[1];
+	expect(files.get(data!)).toBe(`{"apps":["clock"]}`);
+	expect(clock).toContain("connect-src &#x27;self&#x27;;");
+});
+
+test("data.ts が値を返さないことを、場所を付けて知らせる", async () => {
+	for (const source of ["export const data = 1;\n", "export function readData() {}\n"]) {
+		await expect(build({"apps/clock/data.ts": source})).rejects.toThrow("apps/clock/data.ts must export readData that returns a value");
+	}
+});
+
+test("データも通信先も無いツールには、通信を許さない", async () => {
+	const {files} = await build({"site/data/sections.yaml": FILES["site/data/sections.yaml"].replace(", connect: [https://api.example.com]", "")});
+	expect(String(files.get("clock/index.html"))).not.toContain("connect-src");
+});
+
 test("無い見出しへのリンクを知らせる", async () => {
 	const {problems} = await build({"hammer/docs/nail/README.md": "# 釘\n\n[戻る](../../README.md#none)\n"});
 	expect(problems).toEqual(["hammer/nail/index.html: heading does not exist: /tools/hammer/#none"]);

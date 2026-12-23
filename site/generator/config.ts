@@ -19,10 +19,10 @@ export type SiteInfo = {
 	readonly footer: readonly Link[];
 };
 
-/** ブラウザで動くツール。folder の page.html、style.css、main.ts からページを作る。 */
+/** ブラウザで動くツール。folder の page.html、style.css、main.ts からページを作る。data.ts があれば、ツールが読むデータも作る。 */
 export type App = {
 	readonly folder: string;
-	/** 通信を許す相手。 */
+	/** 通信を許す、ほかのサイト。 */
 	readonly connect: readonly string[];
 };
 
@@ -90,7 +90,7 @@ function readInfo(field: Field): SiteInfo {
 function readItem(field: Field): Item {
 	const {id, name, kind, summary, links, image, app, index} = field.object(["id", "name", "kind", "summary", "links"], ["image", "app", "index"]);
 	const imageFields = image?.object(["src", "alt"]);
-	const appFields = app?.object(["folder", "connect"]);
+	const appFields = app?.object(["folder"], ["connect"]);
 	const indexFields = index?.object(["folder", "source", "guide", "summary"]);
 	return {
 		id: id.text(),
@@ -99,7 +99,7 @@ function readItem(field: Field): Item {
 		summary: summary.text(),
 		image: imageFields ? {src: imageFields.src.text(), alt: imageFields.alt.text()} : null,
 		links: links.list().map(readLink),
-		app: appFields ? {folder: appFields.folder.text(), connect: appFields.connect.texts()} : null,
+		app: appFields ? {folder: appFields.folder.text(), connect: appFields.connect?.texts() ?? []} : null,
 		index: indexFields ? {
 			folder: indexFields.folder.text(),
 			source: indexFields.source.texts(),
