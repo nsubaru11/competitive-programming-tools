@@ -14,7 +14,7 @@
 			"type": "string"
 		},
 		"server": {
-			"description": "サーバーの起動と接続。変更したら stop のあと serve で反映する。",
+			"description": "サーバーの起動と接続。変更したら lr stop のあと lr serve で反映する。",
 			"type": "object",
 			"additionalProperties": false,
 			"properties": {
@@ -26,7 +26,7 @@
 					"default": 8080
 				},
 				"backend": {
-					"description": "Windows でサーバーを動かす場所。wsl は WSL の中、native は Windows の Bun と JDK。",
+					"description": "Windows でサーバーを動かす場所。wsl は WSL の中、native は Windows の JDK(動くのは Java だけ)。",
 					"enum": [
 						"wsl",
 						"native"
@@ -34,7 +34,7 @@
 					"default": "wsl"
 				},
 				"autoStart": {
-					"description": "サーバーが動いていないとき、test などのコマンドが自動で起動する。",
+					"description": "サーバーが動いていないとき、lr test などのコマンドが自動で起動する。",
 					"type": "boolean",
 					"default": true
 				},
@@ -56,7 +56,7 @@
 			}
 		},
 		"run": {
-			"description": "実行の制限。変更したら stop のあと serve で反映する。",
+			"description": "実行の制限。変更したら lr stop のあと lr serve で反映する。",
 			"type": "object",
 			"additionalProperties": false,
 			"properties": {
@@ -88,7 +88,7 @@
 			}
 		},
 		"languages": {
-			"description": "言語ごとの実行環境。変更したら stop のあと serve で反映する。",
+			"description": "言語ごとの実行環境。変更したら lr stop のあと lr serve で反映する。",
 			"type": "object",
 			"additionalProperties": {
 				"description": "コンパイルと実行をコマンドで行う言語。既定の言語は書いた項目だけを上書きし、新しい名前を書けば言語を足せる。",
@@ -168,7 +168,7 @@
 						}
 					},
 					"submit": {
-						"description": "AtCoder の提出フォームの言語名に含まれる文字列。submit がこの言語で提出する。言語名の一部と一致すればよいので、バージョンの手前で切って「C++23 (GCC」のように書く。かっこを閉じていないのは、バージョンが上がっても一致させるため。大文字と小文字は区別しない。",
+						"description": "AtCoder の提出フォームの言語名に含まれる文字列。lr submit がこの言語で提出する。言語名の一部と一致すればよいので、バージョンの手前で切って「C++23 (GCC」のように書く。かっこを閉じていないのは、バージョンが上がっても一致させるため。大文字と小文字は区別しない。",
 						"type": "string",
 						"minLength": 1
 					},
@@ -213,7 +213,7 @@
 						}
 					},
 					"debugFlag": {
-						"description": "デバッグの有無に合わせて値を書き換える変数の名前(例: DEBUG)。行の初めの「名前 = True」を書き換え、提出物では偽にする。書かなければ書き換えない。",
+						"description": "デバッグの有無に合わせて値を書き換える変数の名前(例: DEBUG)。関数やブロックの外に1行で書いた真偽値の宣言だけを書き換え、提出物では偽にする。family が python3、c、cpp、go、rust の言語で使える。書かなければ書き換えない。",
 						"type": "string",
 						"pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
 					},
@@ -413,12 +413,12 @@
 			"additionalProperties": false,
 			"properties": {
 				"check": {
-					"description": "サーバーの起動時に、新しいバージョンがあるかを配布元へ確かめる。あれば起動のログと status に表示する。false にすると、起動時に通信しない。",
+					"description": "サーバーの起動時に、新しいバージョンがあるかを配布元へ確かめる。あれば起動のログと lr status に表示する。false にすると、起動時に通信しない。",
 					"type": "boolean",
 					"default": true
 				},
 				"repository": {
-					"description": "配布元の GitHub のリポジトリ(所有者/名前)。update と起動時の確認が、ここの Release を見る。",
+					"description": "配布元の GitHub のリポジトリ(所有者/名前)。lr update と起動時の確認が、ここの Release を見る。",
 					"type": "string",
 					"pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
 					"default": "nsubaru11/competitive-programming-tools"
