@@ -2,7 +2,7 @@
 // @name           CP Toolkit
 // @name:en        CP Toolkit
 // @namespace      https://github.com/nsubaru11
-// @version        3.7.1
+// @version        3.7.2
 // @description    入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
 // @description:en 34 individually configurable features for competitive programming, primarily on AtCoder, including side-by-side samples, verdict notifications and a Tasks dropdown.
 // @description:ja 入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
@@ -7252,7 +7252,7 @@ ${page_button_places_default}`;
 		"sourceComments.runnerHeaderNone": "Do not add it",
 		"sourceComments.runnerHeaderName": "Linked server header name (empty for the language default)",
 		"sourceComments.runnerHeaderNameInvalid":
-			"Use a name that starts with a letter or digit and contains only letters, digits, _ and - (the same rule as setheader in Local Runner).",
+			"Use a name that starts with a letter or digit and contains only letters, digits, _ and - (the same rule as lr setheader in Local Runner).",
 		"sourceComments.runnerHeaderFailed": "Could not read the linked server header",
 		"sourceComments.placeholder": "e.g. reference URLs",
 		"sourceComments.format": "Comment",
@@ -7716,7 +7716,7 @@ ${page_button_places_default}`;
 		"sourceComments.runnerHeaderNone": "付けない",
 		"sourceComments.runnerHeaderName": "連携サーバーのヘッダーの名前（空欄なら言語の既定）",
 		"sourceComments.runnerHeaderNameInvalid":
-			"英数字で始まり、英数字、_、- だけを使う名前を書いてください（Local Runner の setheader と同じ規則）。",
+			"英数字で始まり、英数字、_、- だけを使う名前を書いてください（Local Runner の lr setheader と同じ規則）。",
 		"sourceComments.runnerHeaderFailed": "連携サーバーのヘッダーを読めませんでした",
 		"sourceComments.placeholder": "参照元の URL など",
 		"sourceComments.format": "コメント",

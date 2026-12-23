@@ -13,6 +13,12 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 ## 3.x
 
+### 3.7.2
+
+2026-12-24
+
+- In Templates, header and footer, the message shown for an invalid “Linked server header name” used an old Local Runner command name. It now says `lr setheader`.
+
 ### 3.7.1
 
 2026-12-22

@@ -188,7 +188,7 @@ sourceComments.runnerHeaderAbove: 問題ごとのヘッダーの上
 sourceComments.runnerHeaderBelow: 問題ごとのヘッダーの下
 sourceComments.runnerHeaderNone: 付けない
 sourceComments.runnerHeaderName: 連携サーバーのヘッダーの名前（空欄なら言語の既定）
-sourceComments.runnerHeaderNameInvalid: 英数字で始まり、英数字、_、- だけを使う名前を書いてください（Local Runner の setheader と同じ規則）。
+sourceComments.runnerHeaderNameInvalid: 英数字で始まり、英数字、_、- だけを使う名前を書いてください（Local Runner の lr setheader と同じ規則）。
 sourceComments.runnerHeaderFailed: 連携サーバーのヘッダーを読めませんでした
 sourceComments.placeholder: 参照元の URL など
 sourceComments.format: コメント

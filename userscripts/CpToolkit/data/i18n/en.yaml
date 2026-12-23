@@ -187,7 +187,7 @@ sourceComments.runnerHeaderAbove: Above the task header
 sourceComments.runnerHeaderBelow: Below the task header
 sourceComments.runnerHeaderNone: Do not add it
 sourceComments.runnerHeaderName: Linked server header name (empty for the language default)
-sourceComments.runnerHeaderNameInvalid: "Use a name that starts with a letter or digit and contains only letters, digits, _ and - (the same rule as setheader in Local Runner)."
+sourceComments.runnerHeaderNameInvalid: "Use a name that starts with a letter or digit and contains only letters, digits, _ and - (the same rule as lr setheader in Local Runner)."
 sourceComments.runnerHeaderFailed: Could not read the linked server header
 sourceComments.placeholder: e.g. reference URLs
 sourceComments.format: Comment
