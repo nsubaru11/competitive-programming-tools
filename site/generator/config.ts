@@ -44,8 +44,11 @@ export type Section = {readonly title: string; readonly items: readonly Item[]};
 /** 元の Markdown と、サイトの中の場所。source の * に当たる名前が、path の * に入る。 */
 export type PageEntry = {readonly source: string; readonly path: string};
 
+/** フォルダの中のすべての Markdown と、サイトの中の場所。except は、載せないファイルとフォルダ（folder からのパス）。 */
+export type FolderEntry = {readonly folder: string; readonly path: string; readonly except: readonly string[]};
+
 /** 項目1つ分の説明ページ。先頭が項目の説明で、残りはその下に並べる。 */
-export type PageGroup = {readonly item: string; readonly lang: Language; readonly pages: readonly PageEntry[]};
+export type PageGroup = {readonly item: string; readonly lang: Language; readonly pages: readonly (PageEntry | FolderEntry)[]};
 
 export type SiteConfig = {
 	readonly info: SiteInfo;
@@ -91,17 +94,21 @@ function readSection(field: Field): Section {
 	return {title: title.text(), items: items.list().map(readItem)};
 }
 
+function readPages(field: Field): PageEntry | FolderEntry {
+	const {path, source, folder, except} = field.object(["path"], ["source", "folder", "except"]);
+	if (!path.text().endsWith("/")) path.fail("must end with a slash");
+	if (folder && !source) return {folder: folder.text(), path: path.text(), except: except?.list().map(name => name.text()) ?? []};
+	if (source && !folder && !except) return {source: source.text(), path: path.text()};
+	return field.fail("must have either source, or folder with optional except");
+}
+
 function readGroup(field: Field): PageGroup {
 	const {item, lang, pages} = field.object(["item", "lang", "pages"]);
 	const language = LANGUAGES.find(known => known === lang.text()) ?? lang.fail(`must be one of: ${LANGUAGES.join(", ")}`);
 	return {
 		item: item.text(),
 		lang: language,
-		pages: pages.list().map(page => {
-			const {source, path} = page.object(["source", "path"]);
-			if (!path.text().endsWith("/")) path.fail("must end with a slash");
-			return {source: source.text(), path: path.text()};
-		}),
+		pages: pages.list().map(readPages),
 	};
 }
 

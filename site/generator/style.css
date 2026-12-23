@@ -95,6 +95,8 @@ img { max-width: 100%; height: auto; }
 .side nav { max-height: 60vh; padding: 0 8px 10px; overflow-y: auto; }
 .side p { margin: 14px 8px 4px; color: var(--sub); font-size: 13px; font-weight: 600; }
 .side ul { margin: 0; padding: 0; list-style: none; }
+/* 下の階層のページ */
+.side ul ul { margin: 2px 0 6px 10px; padding-left: 6px; border-left: 1px solid var(--rule); }
 .side a { display: block; padding: 6px 8px; border-radius: 6px; color: inherit; text-decoration: none; }
 .side a:hover { background: var(--soft); }
 .side [aria-current] { background: var(--soft); font-weight: 600; }

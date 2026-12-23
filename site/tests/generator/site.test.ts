@@ -65,6 +65,24 @@ test("設定と Markdown から、すべてのページを作る", async () => {
 	expect(nail).toContain(`<a href="/tools/hammer/nail/" aria-current="page">釘</a>`);
 });
 
+test("フォルダの文書を、入れ子の一覧と、途中の階層を含む道のりでつなぐ", async () => {
+	const {files, problems} = await build({
+		"site/data/pages.yaml": "- item: hammer\n  lang: ja\n  pages:\n    - {folder: hammer, path: hammer/, except: [draft.md]}\n",
+		"hammer/README.md": "# Hammer\n\n[釘](docs/README.md)\n\n## 使い方\n",
+		"hammer/docs/README.md": "# 釘\n\n[長い釘](long.md)\n",
+		"hammer/docs/long.md": "# 長い釘\n",
+		"hammer/docs/nail/README.md": "# 短い釘\n",
+		"hammer/draft.md": "題の無い下書き\n",
+	});
+	expect(problems).toEqual([]);
+	const long = String(files.get("hammer/docs/long/index.html"));
+	expect(long).toContain("<title>長い釘 - 釘 - Hammer - Tools</title>");
+	expect(long).toContain(`<li><a href="/tools/hammer/docs/">釘</a></li>\n<li><span aria-current="page">長い釘</span></li>`);
+	expect(long).toContain(`<li><a href="/tools/hammer/docs/">釘</a>\n<ul>\n<li><a href="/tools/hammer/docs/long/" aria-current="page">長い釘</a></li>\n<li><a href="/tools/hammer/docs/nail/">短い釘</a></li>\n</ul>\n</li>`);
+	// 下の階層は、見ているページの道のりにあるものだけを開く
+	expect(String(files.get("hammer/index.html"))).not.toContain("長い釘");
+});
+
 test("画像を省いた項目は、文字だけのカードにする", async () => {
 	const {files} = await build();
 	const cards = String(files.get("index.html")).split(`<article class="card">`).slice(1);
@@ -91,6 +109,11 @@ test("無い見出しへのリンクを知らせる", async () => {
 	expect(problems).toEqual(["hammer/nail/index.html: heading does not exist: /tools/hammer/#none"]);
 });
 
+test("同じ場所に作るページが重なったことを知らせる", async () => {
+	const {problems} = await build({"site/data/pages.yaml": FILES["site/data/pages.yaml"].replace("path: hammer/*/", "path: hammer/")});
+	expect(problems).toContain("hammer/index.html: more than one page has this path");
+});
+
 test("設定の書き間違いを、場所を付けて知らせる", async () => {
 	const sections = FILES["site/data/sections.yaml"];
 	await expect(build({"site/data/sections.yaml": sections.replace("kind: 手", "type: 手")})).rejects.toThrow("sections.yaml[0].items[0] has unknown keys: type");
@@ -98,4 +121,5 @@ test("設定の書き間違いを、場所を付けて知らせる", async () =>
 	await expect(build({"site/data/pages.yaml": FILES["site/data/pages.yaml"].replace("lang: ja", "lang: fr")})).rejects.toThrow("pages.yaml[0].lang must be one of: ja");
 	await expect(build({"site/data/pages.yaml": FILES["site/data/pages.yaml"].replace("item: hammer", "item: saw")})).rejects.toThrow("pages.yaml refers to an unknown item: saw");
 	await expect(build({"site/data/site.yaml": FILES["site/data/site.yaml"].replace("io/tools/", "io/tools")})).rejects.toThrow("site.yaml.url must end with a slash");
+	await expect(build({"site/data/pages.yaml": FILES["site/data/pages.yaml"].replace("source: hammer/README.md", "source: hammer/README.md, folder: hammer")})).rejects.toThrow("pages.yaml[0].pages[0] must have either source, or folder with optional except");
 });

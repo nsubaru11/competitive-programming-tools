@@ -1,9 +1,21 @@
 import {expect, test} from "bun:test";
-import {Html} from "../../generator/html";
-import {expandPages, navigationOf} from "../../generator/pages";
+import {expandPages} from "../../generator/pages";
 import {createRepository} from "./repository-folder";
 
-const root = await createRepository({"tool/README.md": "", "tool/docs/b/README.md": "", "tool/docs/a/README.md": "", "tool/docs/a/README.en.md": ""});
+const root = await createRepository({
+	"tool/README.md": "",
+	"tool/docs/b/README.md": "",
+	"tool/docs/a/README.md": "",
+	"tool/docs/a/README.en.md": "",
+	"docs/README.md": "",
+	"docs/tree/README.md": "",
+	"docs/tree/BTreeGuide.md": "",
+	"docs/tree/draft/README.md": "",
+	"docs/Notes.md": "",
+	"docs/Template.md": "",
+	"docs/tree/figure.txt": "",
+	"empty/Notes.md": "",
+});
 
 test("* を使った項目を、当てはまるファイルごとのページに分ける", () => {
 	const pages = expandPages([{source: "tool/README.md", path: "tool/"}, {source: "tool/docs/*/README.md", path: "tool/*/"}], root);
@@ -18,23 +30,17 @@ test("* に当てはまるファイルが無ければ、エラーにする", () 
 	expect(() => expandPages([{source: "none/*/README.md", path: "none/*/"}], root)).toThrow("No file matches none/*/README.md");
 });
 
-test("ページの一覧を、先頭のページのリンクの順に並べ、見出しで分ける", () => {
-	const page = (name: string, matched: boolean) => ({title: new Html(name), url: `/${name}/`, matched});
-	const pages = [page("top", false), page("settings", false), page("a", true), page("b", true), page("c", true), page("d", true)];
-	const heading = (text: string) => new Html(text);
-	const links = [
-		{url: "/settings/", heading: heading("1. はじめに")},
-		{url: "/c/", heading: heading("4.1 表示")},
-		{url: "https://example.com/", heading: heading("4.1 表示")},
-		{url: "/a/", heading: heading("4.2 提出")},
-		{url: "/b/", heading: heading("4.1 表示")},
-		{url: "/c/", heading: heading("5. 補足")},
-	];
-	const groups = navigationOf(pages, links, "そのほか").map(({title, items}) => [title?.text ?? null, items.map(item => item.url)]);
-	expect(groups).toEqual([
-		[null, ["/top/", "/settings/"]],
-		["表示", ["/c/", "/b/"]],
-		["提出", ["/a/"]],
-		["そのほか", ["/d/"]],
+test("フォルダの Markdown を、except に書いたものを除き、同じ階層のページにする", () => {
+	const pages = expandPages([{folder: "docs", path: "guide/", except: ["Template.md", "tree/draft"]}], root);
+	expect(pages).toEqual([
+		{source: "docs/README.md", path: "guide/", matched: true},
+		{source: "docs/Notes.md", path: "guide/Notes/", matched: true},
+		{source: "docs/tree/README.md", path: "guide/tree/", matched: true},
+		{source: "docs/tree/BTreeGuide.md", path: "guide/tree/BTreeGuide/", matched: true},
 	]);
+});
+
+test("except に書いたものと、フォルダの README.md が無ければ、エラーにする", () => {
+	expect(() => expandPages([{folder: "docs", path: "guide/", except: ["Templete.md"]}], root)).toThrow("except of docs does not exist: Templete.md");
+	expect(() => expandPages([{folder: "empty", path: "empty/", except: []}], root)).toThrow("empty/README.md does not exist");
 });

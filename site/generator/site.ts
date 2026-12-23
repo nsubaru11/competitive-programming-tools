@@ -66,6 +66,11 @@ export async function buildSite({root, data}: SiteOptions): Promise<Site> {
 		...docs.flatMap(({item, group, pages}) => docsPages(context, item, group, pages)),
 		...await Promise.all(items.flatMap(item => item.app ? [appPage(context, item, item.app)] : [])),
 	];
+	const paths = pages.map(([path]) => path);
 	const files = new Map<string, Content>([...pages, ...assets.files]);
-	return {base, files, problems: [...links.problems, ...findBrokenLinks(files, base)]};
+	return {base, files, problems: [
+		...links.problems,
+		...paths.filter((path, i) => paths.indexOf(path) !== i).map(path => `${path}: more than one page has this path`),
+		...findBrokenLinks(files, base),
+	]};
 }
