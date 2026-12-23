@@ -271,8 +271,14 @@ tools で作者が決めた事項と、調べて分かった事実の記録。�
     - 定期実行は設けない。新しいコンテストの記録は利用者のブラウザが直接読み、サイトの側で持つデータが無いため。
     - `site/generator/` には、このリポジトリだけの事情を書かない。ほかのリポジトリのサイトも、同じ処理で作れるようにするため。
 - 比べた候補：増えるパッケージの数は、VitePress が173個、Astro が265個、Astro と Starlight が383個だった。
+- 追加（2026-12-23）：
+    - ほかのリポジトリのサイトも、このリポジトリの Action（`build-site`）で作る。呼ぶ側に置くのは設定（`site/data/`）と workflow だけにし、それぞれの `main` から公開する。
+    - Action はコミットの SHA で固定し、呼ぶ側の Dependabot の PR で上げる。このリポジトリを submodule に持つ場合は、submodule の中の Action を呼ぶ。
+    - 数式は、自作の処理で MathML に変換する。対応するのは計算量や添字の式で使う書き方だけにし、知らない書き方があればサイトの作成を失敗させる。
+    - クラス一覧のような索引は、説明ページの表から作る。一覧のための文章やデータを別に書かない。
+- 比べた数式の案（2026-12-23）：Java のライブラリの文書146ページの合計（gzip）は、自作の MathML が286 KB、KaTeX の MathML が295 KB、KaTeX の HTML が313 KB だった。KaTeX の HTML には、ほかに CSS とフォントが要る。
 - 詳細：[サイトの開発](../site/DEVELOPMENT.md)。
-- 再検討の条件：全文検索やバージョンごとの文書が必要になったとき（Starlight への移行を検討する。元の Markdown はそのまま使える）と、Bun の更新で `Bun.markdown` が使えなくなったとき（`marked` などに替える）。
+- 再検討の条件：全文検索やバージョンごとの文書が必要になったとき（Starlight への移行を検討する。元の Markdown はそのまま使える）、Bun の更新で `Bun.markdown` が使えなくなったとき（`marked` などに替える）、数式の書き方が増えて、記号の表に足すだけでは済まなくなったとき（KaTeX を検討する）。
 
 ### D-16 solve-times の作り
 
@@ -296,6 +302,7 @@ tools で作者が決めた事項と、調べて分かった事実の記録。�
 - 決定（2026-12-02）：`package.json` の `packageManager`（`bun@<バージョン>`）を、Bun のバージョンの正にする。CI では `bun-version` を省き、`oven-sh/setup-bun` に `packageManager` を読ませる。`bun run check:docs` は、固定版と一致するリテラルだけを `bun-version` に許す。式や `bun-version-file` による上書き、固定版の欠落はエラーにする。
 - 理由：配布物のビルドは、Bun のバージョンで出力が変わる。手元と CI のバージョンが違うと、CI の配布物の一致検査が落ちる。バージョンの指定が workflow の3か所にしかなく、手元では分からなかった。
 - 撤回（2026-12-02）：同日の初版にあった「workflow の `bun-version` を省き、`packageManager` に任せる案は見送る。`oven-sh/setup-bun` v2.2.0 の README には `packageManager` を読むと書かれているが、実装は確かめていない。省くと、読まれなかったときに最新の Bun が入り、CI の検査が落ちる。CI の3つの workflow には、同じ値を明示する」を撤回した。理由：懸念だった実装を確かめた。固定した SHA（`0c5077e`）のソース（`src/index.ts` と `src/utils.ts`）は、`bun-version` と `bun-version-file` が空のとき、作業フォルダの `package.json` から `packageManager.split("bun@")[1]` を読む。
+- 例外（2026-12-23）：サイトを作る Action（`.github/actions/build-site`）だけは、`bun-version-file` でこのリポジトリの `package.json` を指す。ほかのリポジトリから呼ばれると、作業フォルダの `package.json` は呼び出し元のものになるため。`check:docs` が見るのは `.github/workflows/` だけなので、この Action には当てはまらない。固定した SHA のソースでは、値を `resolve(作業フォルダ, 値)` で読むので、絶対パスを渡せる。
 - 確認済み：[2026-12-02 の実行](https://github.com/nsubaru11/competitive-programming-tools/actions/runs/46814472835/job/143232540529)で、当時の `packageManager` が指定した Bun 1.4.4 を読み込み、配布物の一致検査が通った。
 - 再検討の条件：`setup-bun` の更新で、`packageManager` を読まなくなったとき。
 
@@ -330,7 +337,7 @@ tools で作者が決めた事項と、調べて分かった事実の記録。�
 ### S-04 検査・性能計測・配布の分離
 
 - 決定（2026-12-17）：通常の CI、性能計測、配布を別の workflow にする。配布用の検査は通常の CI と共有し、Release の下書きを作るジョブだけに書き込み権限を付ける。詳細は[開発手順](DEVELOPMENT.md#github-actions)に置く。
-- 追加（2026-12-23）：サイトの公開も別の workflow にする。検査は通常の CI と共有し、公開のジョブだけに Pages への書き込み権限を付ける。
+- 追加（2026-12-23）：サイトの公開も別の workflow にする。検査と書き出しは通常の CI と共有し、公開のジョブだけに Pages への書き込み権限を付ける。書き出しの Action は、ほかのリポジトリのサイトとも共有する。
 - 理由：検査の変更を配布にも反映し、計測のやり直しや検査のキャンセルを配布から切り離す。
 - 再検討の条件：配布と開発で検査内容を分ける必要が生じたとき。
 

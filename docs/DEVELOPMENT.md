@@ -97,7 +97,7 @@ import は間を空けずに、次の順に並べます。同じ組の中は、�
 
 [検査対象の判定](../.github/scripts/select-checks.sh)では、作業ブランチは既定ブランチとの分岐点、PR はマージ先、既定ブランチは push 直前の状態と比べます。共通コード、依存設定、言語一覧（`languages.yaml`）を変えると両方の検査が動きます。文書だけの変更ではツールのビルドを省きます。サイトは README から作るので、変更の内容によらず検査します。
 
-Local Runner は通常の CI と配布で[同じ検査](../.github/actions/check-local-runner/action.yml)を、サイトは通常の CI と公開で[同じ検査](../.github/actions/check-site/action.yml)を使います。UserScript はビルド後の `dist` に未追跡のファイル、変更、削除があると検査に失敗します。
+Local Runner は通常の CI と配布で[同じ検査](../.github/actions/check-local-runner/action.yml)を、サイトは通常の CI と公開で、同じ[型とテストの検査](../.github/actions/check-site/action.yml)と[書き出し](../.github/actions/build-site/action.yml)を使います。書き出しは、[ほかのリポジトリのサイト](../site/DEVELOPMENT.md#ほかのリポジトリのサイト)も使います。UserScript はビルド後の `dist` に未追跡のファイル、変更、削除があると検査に失敗します。
 
 ## 品質の計測
 
