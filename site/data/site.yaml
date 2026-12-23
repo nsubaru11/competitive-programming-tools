@@ -8,3 +8,5 @@ footer:
   - {label: ソースコード, href: https://github.com/nsubaru11/competitive-programming-tools}
   - {label: 不具合と要望, href: https://github.com/nsubaru11/competitive-programming-tools/issues}
   - {label: 外部との通信, href: site/data/top.md#外部との通信}
+  - {label: 解答の検索, href: https://nsubaru11.github.io/competitive-programming/}
+  - {label: Java のライブラリ, href: https://nsubaru11.github.io/competitive-programming-java-library/}
