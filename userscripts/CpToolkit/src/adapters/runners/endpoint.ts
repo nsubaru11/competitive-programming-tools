@@ -1,4 +1,4 @@
-import {sleep} from "@cp-tools/shared";
+import {safeJsonParse, sleep} from "@cp-tools/shared";
 import {type PublicServer, runnerCatalog} from "@catalog/tables";
 import {usesAcl, usesBoost} from "@domain/execution/cpp-libraries";
 import type {JudgeLanguage, RunOptions, RunResult} from "@domain/execution/result";
@@ -19,15 +19,16 @@ function compilerOptions(api: ServerTarget["api"], {family}: JudgeLanguage): str
 	return runnerCatalog.servers.find(server => server.api === api)?.options[family ?? ""];
 }
 
-async function request(http: HttpClient, url: string, data?: object): Promise<Record<string, unknown>> {
+/** server は、どの実行先の失敗かをエラーに示す名前。 */
+async function request(http: HttpClient, server: string, url: string, data?: object): Promise<Record<string, unknown>> {
 	const response = await http.send({
 		url, method: data ? "POST" : "GET", timeoutMs: TIMEOUT,
 		headers: {Accept: "application/json", "Content-Type": "application/json"},
 		...(data && {body: JSON.stringify(data)}),
 	});
-	if (response.status < 200 || response.status >= 300) throw new Error(`HTTP ${response.status}`);
-	const result: unknown = JSON.parse(response.text);
-	if (!result || typeof result !== "object" || Array.isArray(result)) throw new Error("Invalid API response");
+	if (response.status < 200 || response.status >= 300) throw new Error(`${server} HTTP ${response.status}`);
+	const result = safeJsonParse<unknown>(response.text, null);
+	if (!result || typeof result !== "object" || Array.isArray(result)) throw new Error(`${server} returned an invalid response.`);
 	return result as Record<string, unknown>;
 }
 
@@ -48,22 +49,22 @@ function fromBase64(value: unknown): string {
 async function judge0(http: HttpClient, target: ServerTarget, language: JudgeLanguage, source: string, input: string, runOptions: RunOptions): Promise<RunResult> {
 	const base = target.url + "/submissions";
 	const options = compilerOptions("judge0", language);
-	const {token} = await request(http, base + "?base64_encoded=true&wait=false", {
+	const {token} = await request(http, SERVER_NAMES.judge0, base + "?base64_encoded=true&wait=false", {
 		language_id: Number(target.compiler), source_code: toBase64(source), stdin: toBase64(input),
 		...(options !== undefined && {compiler_options: options}),
 	});
-	if (typeof token !== "string" || !/^[\w-]+$/.test(token)) throw new Error("Invalid Judge0 token");
+	if (typeof token !== "string" || !/^[\w-]+$/.test(token)) throw new Error("Judge0 returned an invalid response.");
 	const deadline = Date.now() + 60_000;
 	for (let attempt = 0; Date.now() < deadline; attempt++) {
 		await sleep(attempt === 0 ? 200 : Math.min(300 + 150 * attempt, 1500));
 		if (runOptions.cancelled?.()) return {status: "CANCEL", input};
-		const result = await request(http, base + "/" + token + "?base64_encoded=true");
+		const result = await request(http, SERVER_NAMES.judge0, base + "/" + token + "?base64_encoded=true");
 		const status = result.status;
-		if (!status || typeof status !== "object" || !("id" in status) || typeof status.id !== "number") break;
+		if (!status || typeof status !== "object" || !("id" in status) || typeof status.id !== "number") throw new Error("Judge0 returned an invalid response.");
 		const id = status.id;
 		if (id === 1 || id === 2) continue;
 		if (id === 3 && ((result.exit_code != null && String(result.exit_code) !== "0") || result.exit_signal)) {
-			throw new Error("Inconsistent Judge0 success response");
+			throw new Error("Judge0 reported success, but the program exited with an error.");
 		}
 		return {
 			input, status: id === 3 ? "OK" : id === 5 ? "TLE" : id === 6 ? "CE" : id >= 7 && id <= 12 ? "RE" : "IE",
@@ -75,7 +76,7 @@ async function judge0(http: HttpClient, target: ServerTarget, language: JudgeLan
 			...(typeof result.exit_code === "number" && {exitCode: result.exit_code}),
 		};
 	}
-	throw new Error("Judge0 timed out or returned an invalid status");
+	throw new Error("Judge0 timed out. The server may be busy.");
 }
 
 /** Compiler Explorer のコンパイラの診断には色の制御文字が入り、欄では文字化けに見える。 */
@@ -92,7 +93,7 @@ async function godbolt(http: HttpClient, target: ServerTarget, language: JudgeLa
 	const acl = language.family === "cpp" && usesAcl(source) ? await collectAclFiles(http, source) : null;
 	if (runOptions.cancelled?.()) return {status: "CANCEL", input};
 	const options = compilerOptions("godbolt", language) ?? "";
-	const result = await request(http, target.url + "/api/compiler/" + target.compiler + "/compile", {
+	const result = await request(http, SERVER_NAMES.godbolt, target.url + "/api/compiler/" + target.compiler + "/compile", {
 		// Java は既定の example.java に公開クラスを置けない。元のソースは別ファイルとして渡す。
 		...(java ? {source: "// Main.java", files: [{filename: "Main.java", contents: source}]} : {source}),
 		...(acl && {files: [...acl].map(([filename, contents]) => ({filename, contents}))}),
@@ -105,7 +106,7 @@ async function godbolt(http: HttpClient, target: ServerTarget, language: JudgeLa
 		},
 	});
 	const {code, didExecute, timedOut, truncated, execTime, buildResult} = result;
-	if (typeof code !== "number" || typeof didExecute !== "boolean") throw new Error("Invalid Compiler Explorer response");
+	if (typeof code !== "number" || typeof didExecute !== "boolean") throw new Error("Compiler Explorer returned an invalid response.");
 	// コンパイルの診断は、応答によって buildResult の側にある
 	const build = !didExecute && buildResult && typeof buildResult === "object" && "stderr" in buildResult ? lines(buildResult.stderr) : "";
 	return {

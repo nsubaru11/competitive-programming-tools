@@ -12,6 +12,8 @@ import {aclSupport, type Builtin, type Endpoint, type RunnerTarget, targetKey} f
 import {RunnerFailures} from "./runner-failures";
 import {cannotRetry, RunnerQueue, SampleBatch} from "./sample-batch";
 
+const NO_COMPILER = "The server has no compiler for this language.";
+
 /** 実行環境の表記の末尾にある `[AtCoder]` などの部分。言語の表記と比べるときは除く。 */
 const ENVIRONMENT_SUFFIX = /\s*\[[^\]]*\]$/;
 
@@ -146,7 +148,7 @@ export class RunnerCatalogService {
 				candidates.push({
 					kind, id: kind, label, supports, resolve, ...(backgroundList && {backgroundList}), run: async (source, input, options) => {
 						const runner = await resolve();
-						if (!runner) throw new Error("No matching compiler");
+						if (!runner) throw new Error(NO_COMPILER);
 						return runner.run(source, input, options);
 					}
 				});
@@ -204,7 +206,7 @@ export class RunnerCatalogService {
 				const loading = runner.resolve?.();
 				const actual = loading ? await batch.waitForRunner(loading) : runner;
 				if (batch.isStopped) return {status: "CANCEL", input: testCase.input};
-				if (!actual) throw new Error("No compatible compiler");
+				if (!actual) throw new Error(NO_COMPILER);
 				if (options.cancelled?.()) return {status: "CANCEL", input: testCase.input};
 				label = actual.label;
 				result = await batch.run(this.queue, actual, sourceCode, testCase.input, options, !single);

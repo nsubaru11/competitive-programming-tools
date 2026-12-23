@@ -6,6 +6,6 @@ export const localRunnerSettings = {
 	id: "local-runner",
 	defaultEnabled: true,
 	options: {
-		url: sharedAcrossSites(option.text("http://localhost:8080", "localRunner.url", {validate: isHttpUrl})),
+		url: sharedAcrossSites(option.text("http://localhost:8080", "localRunner.url", {validate: isHttpUrl, invalidMessage: "localRunner.urlInvalid" as const})),
 	},
 } as const;

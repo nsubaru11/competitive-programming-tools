@@ -139,7 +139,7 @@ export class LocalRunnerClient {
 
 	private async requireSubmissionApi(): Promise<void> {
 		const url = this.endpoint();
-		if (url === null) throw new LocalRunnerError("The server is not configured.", 0);
+		if (url === null) throw new LocalRunnerError("The linked server URL is not set.", 0);
 		if (this.version?.url !== url || Date.now() >= this.version.expires) {
 			const value = this.post<unknown>({mode: "status"}, METADATA_TIMEOUT_MS).then(info => {
 				if (!object(info) || info.status !== "running" || typeof info.version !== "string" || !/^\d+\.\d+\.\d+$/.test(info.version)) {
@@ -157,7 +157,7 @@ export class LocalRunnerClient {
 			const key = url + "/" + version;
 			const notify = this.warnedVersion !== key;
 			this.warnedVersion = key;
-			throw new LocalRunnerError(`Server version ${version}: 2.0.0 or later is required to prepare submissions and attach headers.`, 400, notify);
+			throw new LocalRunnerError(`The linked server is version ${version}. Update it to 2.0.0 or later to prepare submissions and attach headers.`, 400, notify);
 		}
 		this.warnedVersion = "";
 	}
@@ -165,7 +165,7 @@ export class LocalRunnerClient {
 	/** 実行はサンプルの数だけ順番に待つことがあるので、既定では時間を制限しない。 */
 	private async post<T>(request: LocalRunnerRequest, timeoutMs?: number, onStop?: RunOptions["onStop"]): Promise<T> {
 		const url = this.endpoint();
-		if (url === null) throw new LocalRunnerError("The server is not configured.", 0);
+		if (url === null) throw new LocalRunnerError("The linked server URL is not set.", 0);
 		const lostConnection = request.mode === "transform" || request.mode === "header" ? -1 : 0;
 		let response;
 		try {
@@ -186,10 +186,10 @@ export class LocalRunnerClient {
 		if (response.status < 200 || response.status >= 300) {
 			if (this.compilers?.url === url) this.compilers = null;
 			if (this.version?.url === url) this.version = null;
-			// 誤りの理由は応答の stderr にある（名前を指定したヘッダーが無いなど）
+			// 誤りの理由は応答の stderr にある（名前を指定したヘッダーが無いなど）。通知は1行目だけを出すので、理由を先に書く
 			const reason = safeJsonParse<{stderr?: unknown} | null>(response.text, null)?.stderr;
-			const detail = typeof reason === "string" && reason ? `\n${reason}` : "";
-			throw new LocalRunnerError(`The server returned ${response.status}.${detail}`, response.status || lostConnection);
+			const detail = typeof reason === "string" && reason ? `${reason}\n` : "";
+			throw new LocalRunnerError(`${detail}The server returned ${response.status}.`, response.status || lostConnection);
 		}
 		try {
 			return JSON.parse(response.text) as T;

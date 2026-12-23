@@ -4525,7 +4525,12 @@ ${css}`,
 		id: "local-runner",
 		defaultEnabled: true,
 		options: {
-			url: sharedAcrossSites(option.text("http://localhost:8080", "localRunner.url", {validate: isHttpUrl})),
+			url: sharedAcrossSites(
+				option.text("http://localhost:8080", "localRunner.url", {
+					validate: isHttpUrl,
+					invalidMessage: "localRunner.urlInvalid",
+				}),
+			),
 		},
 	};
 
@@ -7079,7 +7084,8 @@ ${page_button_places_default}`;
 		"settings.backup": "Backup",
 		"settings.export": "Back up settings to a file",
 		"settings.import": "Restore settings from a file",
-		"settings.importFailed": "The settings file could not be read.",
+		"settings.importFailed":
+			"The settings file could not be read. Choose the JSON file saved with “Back up settings to a file”.",
 		"settings.reset": "Reset to defaults",
 		"settings.resetConfirm": "The settings of all sites will be reset to their defaults. Continue?",
 		"settings.shortcutTitle": "Keyboard shortcut",
@@ -7381,7 +7387,9 @@ ${page_button_places_default}`;
 		"localRunner.description":
 			"Choose the server used to transform submissions, get headers and run Easy Test+. Use Local Runner or a server with the same API.",
 		"localRunner.url": "Server URL",
-		"submissionHelper.submitChanged": "Submission canceled because preparation could not finish.",
+		"localRunner.urlInvalid": "Enter a URL that starts with http:// or https:// (e.g. http://localhost:8080).",
+		"submissionHelper.submitChanged": "Submission canceled because the code could not be prepared",
+		"submissionHelper.submitAgain": "Check the code in the editor, then submit again.",
 		"submissionHelper.fallbackFailed": "The browser could not safely transform this source.",
 		"keyboardShortcuts.title": "Keyboard shortcuts",
 		"keyboardShortcuts.description":
@@ -7438,7 +7446,7 @@ ${page_button_places_default}`;
 		"submissionHelper.libraryPackageInvalid": "Write a Java package name (for example, mylib or mylib.io).",
 		"submissionHelper.foldOnPaste": "Fold the outermost blocks and comments after pasting",
 		"easyTest.submitChanged":
-			"Submission canceled because the source, task, language or runner changed. The test results are still available.",
+			"Submission canceled because the code, task, language or environment changed during the test. The test results are still available.",
 		"easyTest.title": "Easy Test+",
 		"easyTest.description": "Run samples or your own input on the task page and submit when all samples pass.",
 		"easyTest.externalEnabled": "Allow code to be sent to public services and added URLs",
@@ -7458,7 +7466,7 @@ ${page_button_places_default}`;
 		"easyTest.editUrl": "Edit URL",
 		"easyTest.saveUrl": "Save",
 		"easyTest.checkUrl": "Check connection",
-		"easyTest.connectFailed": "Connection failed",
+		"easyTest.connectFailed": "Could not connect. Check that the server is running and that the URL is correct.",
 		"easyTest.unavailable": "Unavailable",
 		"easyTest.order": "Runner order for “Automatic”",
 		"easyTest.orderDescription":
@@ -7551,7 +7559,8 @@ ${page_button_places_default}`;
 		"settings.backup": "設定のバックアップ",
 		"settings.export": "設定をファイルにバックアップ",
 		"settings.import": "ファイルから設定を復元",
-		"settings.importFailed": "設定ファイルを読み込めませんでした。",
+		"settings.importFailed":
+			"設定ファイルを読み込めませんでした。「設定をファイルにバックアップ」で保存した JSON ファイルを選んでください。",
 		"settings.reset": "初期設定に戻す",
 		"settings.resetConfirm": "すべてのサイトの設定を初期設定に戻します。よろしいですか?",
 		"settings.shortcutTitle": "ショートカットキー",
@@ -7841,7 +7850,9 @@ ${page_button_places_default}`;
 		"localRunner.description":
 			"提出用の変換、ヘッダーの取得、Easy Test+ で使うサーバーを指定します。Local Runner か、同じ API に対応するサーバーを使えます。",
 		"localRunner.url": "接続先の URL",
-		"submissionHelper.submitChanged": "提出準備が完了しなかったため、提出を取り消しました。",
+		"localRunner.urlInvalid": "http:// か https:// で始まる URL を入力してください（例：http://localhost:8080）。",
+		"submissionHelper.submitChanged": "提出の準備が終わらなかったため、提出を取り消しました",
+		"submissionHelper.submitAgain": "エディタのコードを確かめて、もう一度提出してください。",
 		"submissionHelper.fallbackFailed": "ブラウザで安全に変換できませんでした。",
 		"keyboardShortcuts.title": "ショートカットキー",
 		"keyboardShortcuts.description":
@@ -7896,7 +7907,7 @@ ${page_button_places_default}`;
 		"submissionHelper.libraryPackageInvalid": "Java のパッケージ名を書いてください（例：mylib、mylib.io）。",
 		"submissionHelper.foldOnPaste": "貼り付け後に、いちばん外側のブロックとコメントを折りたたむ",
 		"easyTest.submitChanged":
-			"テスト中に提出内容または実行環境が変わったため、提出を取り消しました。結果はテスト欄で確認できます。",
+			"テスト中にコード、問題、言語、実行環境のどれかが変わったため、提出を取り消しました。結果はテスト欄で確認できます。",
 		"easyTest.title": "Easy Test+",
 		"easyTest.description":
 			"問題ページでサンプルや自分の入力を実行し、サンプルがすべて通ったらそのまま提出できます。",
@@ -7917,7 +7928,7 @@ ${page_button_places_default}`;
 		"easyTest.editUrl": "URL を編集",
 		"easyTest.saveUrl": "保存",
 		"easyTest.checkUrl": "接続確認",
-		"easyTest.connectFailed": "接続できませんでした",
+		"easyTest.connectFailed": "接続できませんでした。サーバーが起動しているか、URL が正しいかを確かめてください。",
 		"easyTest.unavailable": "利用不可",
 		"easyTest.order": "「自動」で使う実行先の順番",
 		"easyTest.orderDescription":
@@ -7944,7 +7955,7 @@ ${page_button_places_default}`;
 		"easyTest.apiNote":
 			"この言語に対応する処理系をサーバーから自動で選びます。list と run に対応したサーバーの URL を指定してください。",
 		"easyTest.register": "追加",
-		"easyTest.invalidUrl": "認証情報、クエリ、# を含まない HTTP / HTTPS のURLを入力してください。",
+		"easyTest.invalidUrl": "認証情報、クエリ、# を含まない HTTP / HTTPS の URL を入力してください。",
 		"easyTest.duplicate": "同じ実行先が登録されています。",
 		"easyTest.external": "外部サービス",
 		"easyTest.switched":
@@ -8308,7 +8319,7 @@ ${page_button_places_default}`;
 
 		async requireSubmissionApi() {
 			const url = this.endpoint();
-			if (url === null) throw new LocalRunnerError("The server is not configured.", 0);
+			if (url === null) throw new LocalRunnerError("The linked server URL is not set.", 0);
 			if (this.version?.url !== url || Date.now() >= this.version.expires) {
 				const value = this.post({mode: "status"}, METADATA_TIMEOUT_MS).then((info) => {
 					if (
@@ -8334,7 +8345,7 @@ ${page_button_places_default}`;
 				const notify = this.warnedVersion !== key;
 				this.warnedVersion = key;
 				throw new LocalRunnerError(
-					`Server version ${version}: 2.0.0 or later is required to prepare submissions and attach headers.`,
+					`The linked server is version ${version}. Update it to 2.0.0 or later to prepare submissions and attach headers.`,
 					400,
 					notify,
 				);
@@ -8344,7 +8355,7 @@ ${page_button_places_default}`;
 
 		async post(request, timeoutMs, onStop) {
 			const url = this.endpoint();
-			if (url === null) throw new LocalRunnerError("The server is not configured.", 0);
+			if (url === null) throw new LocalRunnerError("The linked server URL is not set.", 0);
 			const lostConnection = request.mode === "transform" || request.mode === "header" ? -1 : 0;
 			let response;
 			try {
@@ -8368,11 +8379,11 @@ ${page_button_places_default}`;
 				const reason = safeJsonParse(response.text, null)?.stderr;
 				const detail =
 					typeof reason === "string" && reason
-						? `
-${reason}`
+						? `${reason}
+`
 						: "";
 				throw new LocalRunnerError(
-					`The server returned ${response.status}.${detail}`,
+					`${detail}The server returned ${response.status}.`,
 					response.status || lostConnection,
 				);
 			}
@@ -8555,6 +8566,7 @@ ${reason}`
 	}
 
 	// CpToolkit/src/application/execution/runner-catalog.ts
+	var NO_COMPILER = "The server has no compiler for this language.";
 	var ENVIRONMENT_SUFFIX = /\s*\[[^\]]*\]$/;
 
 	function rankRunners(items, language, order) {
@@ -8661,7 +8673,7 @@ ${reason}`
 						...(backgroundList && {backgroundList}),
 						run: async (source, input, options) => {
 							const runner = await resolve();
-							if (!runner) throw new Error("No matching compiler");
+							if (!runner) throw new Error(NO_COMPILER);
 							return runner.run(source, input, options);
 						},
 					});
@@ -8727,7 +8739,7 @@ ${reason}`
 					const loading = runner.resolve?.();
 					const actual = loading ? await batch.waitForRunner(loading) : runner;
 					if (batch.isStopped) return {status: "CANCEL", input: testCase.input};
-					if (!actual) throw new Error("No compatible compiler");
+					if (!actual) throw new Error(NO_COMPILER);
 					if (options.cancelled?.()) return {status: "CANCEL", input: testCase.input};
 					label = actual.label;
 					result = await batch.run(this.queue, actual, sourceCode, testCase.input, options, !single);
@@ -12017,7 +12029,7 @@ ${reason}`
 		return runnerCatalog.servers.find((server) => server.api === api)?.options[family ?? ""];
 	}
 
-	async function request(http, url, data) {
+	async function request(http, server, url, data) {
 		const response = await http.send({
 			url,
 			method: data ? "POST" : "GET",
@@ -12025,9 +12037,10 @@ ${reason}`
 			headers: {Accept: "application/json", "Content-Type": "application/json"},
 			...(data && {body: JSON.stringify(data)}),
 		});
-		if (response.status < 200 || response.status >= 300) throw new Error(`HTTP ${response.status}`);
-		const result = JSON.parse(response.text);
-		if (!result || typeof result !== "object" || Array.isArray(result)) throw new Error("Invalid API response");
+		if (response.status < 200 || response.status >= 300) throw new Error(`${server} HTTP ${response.status}`);
+		const result = safeJsonParse(response.text, null);
+		if (!result || typeof result !== "object" || Array.isArray(result))
+			throw new Error(`${server} returned an invalid response.`);
 		return result;
 	}
 
@@ -12043,24 +12056,26 @@ ${reason}`
 	async function judge0(http, target, language, source, input, runOptions) {
 		const base = target.url + "/submissions";
 		const options = compilerOptions("judge0", language);
-		const {token} = await request(http, base + "?base64_encoded=true&wait=false", {
+		const {token} = await request(http, SERVER_NAMES.judge0, base + "?base64_encoded=true&wait=false", {
 			language_id: Number(target.compiler),
 			source_code: toBase64(source),
 			stdin: toBase64(input),
 			...(options !== undefined && {compiler_options: options}),
 		});
-		if (typeof token !== "string" || !/^[\w-]+$/.test(token)) throw new Error("Invalid Judge0 token");
+		if (typeof token !== "string" || !/^[\w-]+$/.test(token))
+			throw new Error("Judge0 returned an invalid response.");
 		const deadline = Date.now() + 60000;
 		for (let attempt = 0; Date.now() < deadline; attempt++) {
 			await sleep(attempt === 0 ? 200 : Math.min(300 + 150 * attempt, 1500));
 			if (runOptions.cancelled?.()) return {status: "CANCEL", input};
-			const result = await request(http, base + "/" + token + "?base64_encoded=true");
+			const result = await request(http, SERVER_NAMES.judge0, base + "/" + token + "?base64_encoded=true");
 			const status = result.status;
-			if (!status || typeof status !== "object" || !("id" in status) || typeof status.id !== "number") break;
+			if (!status || typeof status !== "object" || !("id" in status) || typeof status.id !== "number")
+				throw new Error("Judge0 returned an invalid response.");
 			const id = status.id;
 			if (id === 1 || id === 2) continue;
 			if (id === 3 && ((result.exit_code != null && String(result.exit_code) !== "0") || result.exit_signal)) {
-				throw new Error("Inconsistent Judge0 success response");
+				throw new Error("Judge0 reported success, but the program exited with an error.");
 			}
 			return {
 				input,
@@ -12076,7 +12091,7 @@ ${reason}`
 				...(typeof result.exit_code === "number" && {exitCode: result.exit_code}),
 			};
 		}
-		throw new Error("Judge0 timed out or returned an invalid status");
+		throw new Error("Judge0 timed out. The server may be busy.");
 	}
 
 	var ANSI_ESCAPE = /\u001b\[[0-9;]*[A-Za-z]/g;
@@ -12092,21 +12107,26 @@ ${reason}`
 		const acl = language.family === "cpp" && usesAcl(source) ? await collectAclFiles(http, source) : null;
 		if (runOptions.cancelled?.()) return {status: "CANCEL", input};
 		const options = compilerOptions("godbolt", language) ?? "";
-		const result = await request(http, target.url + "/api/compiler/" + target.compiler + "/compile", {
-			...(java ? {source: "// Main.java", files: [{filename: "Main.java", contents: source}]} : {source}),
-			...(acl && {files: [...acl].map(([filename, contents]) => ({filename, contents}))}),
-			compiler: target.compiler,
-			allowStoreCodeDebug: false,
-			options: {
-				userArguments: java ? "Main.java" : acl ? `${options} -I.` : options,
-				executeParameters: {args: [], stdin: input},
-				compilerOptions: {executorRequest: true},
-				filters: {execute: true},
+		const result = await request(
+			http,
+			SERVER_NAMES.godbolt,
+			target.url + "/api/compiler/" + target.compiler + "/compile",
+			{
+				...(java ? {source: "// Main.java", files: [{filename: "Main.java", contents: source}]} : {source}),
+				...(acl && {files: [...acl].map(([filename, contents]) => ({filename, contents}))}),
+				compiler: target.compiler,
+				allowStoreCodeDebug: false,
+				options: {
+					userArguments: java ? "Main.java" : acl ? `${options} -I.` : options,
+					executeParameters: {args: [], stdin: input},
+					compilerOptions: {executorRequest: true},
+					filters: {execute: true},
+				},
 			},
-		});
+		);
 		const {code, didExecute, timedOut, truncated, execTime, buildResult} = result;
 		if (typeof code !== "number" || typeof didExecute !== "boolean")
-			throw new Error("Invalid Compiler Explorer response");
+			throw new Error("Compiler Explorer returned an invalid response.");
 		const build =
 			!didExecute && buildResult && typeof buildResult === "object" && "stderr" in buildResult
 				? lines(buildResult.stderr)
@@ -19507,7 +19527,7 @@ ${source_comments_default}`,
 				showActionWarning({
 					place: options.notification,
 					title: translate("submissionHelper.submitChanged"),
-					detail: "",
+					detail: translate("submissionHelper.submitAgain"),
 				}),
 			);
 			const store = new SnippetStore(state);
@@ -20695,7 +20715,7 @@ ${statement_highlight_default}`);
 				showActionWarning({
 					place: options.notification,
 					title: translate("submissionHelper.submitChanged"),
-					detail: "",
+					detail: translate("submissionHelper.submitAgain"),
 				}),
 			);
 			const languageOf = (editor) => {

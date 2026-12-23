@@ -83,7 +83,7 @@ export const submissionHelper = defineFeature({
 		if (!judge || !target) return;
 
 		const form = await submissionForm(target);
-		form.holdSubmitWhile(paste, () => showActionWarning({place: options.notification, title: translate("submissionHelper.submitChanged"), detail: ""}));
+		form.holdSubmitWhile(paste, () => showActionWarning({place: options.notification, title: translate("submissionHelper.submitChanged"), detail: translate("submissionHelper.submitAgain")}));
 		const languageOf = (editor: CodeEditor): SubmissionLanguage | null => {
 			const language = form.language(editor);
 			return language?.family ? {...language, family: language.family} : null;

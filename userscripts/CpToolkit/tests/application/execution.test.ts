@@ -72,6 +72,12 @@ describe("LocalRunnerClient", () => {
 		expect(http.requests).toHaveLength(1);
 	});
 
+	test("サーバーが返した理由は、通知に出る1行目に書く", async () => {
+		const http = new FakeHttpClient(() => ({status: 400, text: JSON.stringify({status: "badRequest", stderr: "Unknown language."})}));
+		const client = new LocalRunnerClient(http, () => "http://localhost:8080");
+		await expect(client.run("code", "")).rejects.toThrow("Unknown language.\nThe server returned 400.");
+	});
+
 	test("言語の一覧は覚えておき、通信に失敗したら取り直す", async () => {
 		let fail = false;
 		const http = new FakeHttpClient(() => (fail ? {status: 500, text: ""} : JSON_OK([])));

@@ -10,7 +10,7 @@ settings.reload: Reload page
 settings.backup: Backup
 settings.export: Back up settings to a file
 settings.import: Restore settings from a file
-settings.importFailed: The settings file could not be read.
+settings.importFailed: The settings file could not be read. Choose the JSON file saved with “Back up settings to a file”.
 settings.reset: Reset to defaults
 settings.resetConfirm: The settings of all sites will be reset to their defaults. Continue?
 settings.shortcutTitle: Keyboard shortcut
@@ -318,8 +318,10 @@ ratingGraph.showRecent: recent
 localRunner.title: Linked server
 localRunner.description: "Choose the server used to transform submissions, get headers and run Easy Test+. Use Local Runner or a server with the same API."
 localRunner.url: Server URL
+localRunner.urlInvalid: "Enter a URL that starts with http:// or https:// (e.g. http://localhost:8080)."
 
-submissionHelper.submitChanged: Submission canceled because preparation could not finish.
+submissionHelper.submitChanged: Submission canceled because the code could not be prepared
+submissionHelper.submitAgain: Check the code in the editor, then submit again.
 submissionHelper.fallbackFailed: The browser could not safely transform this source.
 keyboardShortcuts.title: Keyboard shortcuts
 keyboardShortcuts.description: "Submit, copy samples, switch tasks, open pages and more with keys you choose. Double-click or right-click an action in the options to change its key."
@@ -369,7 +371,7 @@ submissionHelper.libraryPackage: "Java library package to warn about on import, 
 submissionHelper.libraryPackageInvalid: "Write a Java package name (for example, mylib or mylib.io)."
 submissionHelper.foldOnPaste: "Fold the outermost blocks and comments after pasting"
 
-easyTest.submitChanged: Submission canceled because the source, task, language or runner changed. The test results are still available.
+easyTest.submitChanged: Submission canceled because the code, task, language or environment changed during the test. The test results are still available.
 easyTest.title: Easy Test+
 easyTest.description: Run samples or your own input on the task page and submit when all samples pass.
 easyTest.externalEnabled: "Allow code to be sent to public services and added URLs"
@@ -389,7 +391,7 @@ easyTest.connected: "Connected"
 easyTest.editUrl: "Edit URL"
 easyTest.saveUrl: "Save"
 easyTest.checkUrl: "Check connection"
-easyTest.connectFailed: "Connection failed"
+easyTest.connectFailed: "Could not connect. Check that the server is running and that the URL is correct."
 easyTest.unavailable: "Unavailable"
 easyTest.order: Runner order for “Automatic”
 easyTest.orderDescription: When the environment is “Automatic”, the place that runs your code (Compiler Explorer, Judge0 and so on) is chosen from the top of each language’s order.

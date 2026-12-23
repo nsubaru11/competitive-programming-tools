@@ -11,7 +11,7 @@ settings.reload: ページを再読み込み
 settings.backup: 設定のバックアップ
 settings.export: 設定をファイルにバックアップ
 settings.import: ファイルから設定を復元
-settings.importFailed: 設定ファイルを読み込めませんでした。
+settings.importFailed: 設定ファイルを読み込めませんでした。「設定をファイルにバックアップ」で保存した JSON ファイルを選んでください。
 settings.reset: 初期設定に戻す
 settings.resetConfirm: すべてのサイトの設定を初期設定に戻します。よろしいですか?
 settings.shortcutTitle: ショートカットキー
@@ -319,8 +319,10 @@ ratingGraph.showRecent: recent
 localRunner.title: 連携サーバー
 localRunner.description: 提出用の変換、ヘッダーの取得、Easy Test+ で使うサーバーを指定します。Local Runner か、同じ API に対応するサーバーを使えます。
 localRunner.url: 接続先の URL
+localRunner.urlInvalid: "http:// か https:// で始まる URL を入力してください（例：http://localhost:8080）。"
 
-submissionHelper.submitChanged: 提出準備が完了しなかったため、提出を取り消しました。
+submissionHelper.submitChanged: 提出の準備が終わらなかったため、提出を取り消しました
+submissionHelper.submitAgain: エディタのコードを確かめて、もう一度提出してください。
 submissionHelper.fallbackFailed: ブラウザで安全に変換できませんでした。
 keyboardShortcuts.title: ショートカットキー
 keyboardShortcuts.description: 提出、入出力例のコピー、問題の切り替え、ページを開く操作などを、好きなキーで行えます。キーは詳細設定の操作をダブルクリックか右クリックして変更します。
@@ -370,7 +372,7 @@ submissionHelper.libraryPackage: 簡易変換では展開できないため、im
 submissionHelper.libraryPackageInvalid: Java のパッケージ名を書いてください（例：mylib、mylib.io）。
 submissionHelper.foldOnPaste: 貼り付け後に、いちばん外側のブロックとコメントを折りたたむ
 
-easyTest.submitChanged: テスト中に提出内容または実行環境が変わったため、提出を取り消しました。結果はテスト欄で確認できます。
+easyTest.submitChanged: テスト中にコード、問題、言語、実行環境のどれかが変わったため、提出を取り消しました。結果はテスト欄で確認できます。
 easyTest.title: Easy Test+
 easyTest.description: 問題ページでサンプルや自分の入力を実行し、サンプルがすべて通ったらそのまま提出できます。
 easyTest.externalEnabled: "公開サービスと追加 URL へのコード送信を許可する"
@@ -390,7 +392,7 @@ easyTest.connected: "接続済み"
 easyTest.editUrl: "URL を編集"
 easyTest.saveUrl: "保存"
 easyTest.checkUrl: "接続確認"
-easyTest.connectFailed: "接続できませんでした"
+easyTest.connectFailed: "接続できませんでした。サーバーが起動しているか、URL が正しいかを確かめてください。"
 easyTest.unavailable: "利用不可"
 easyTest.order: 「自動」で使う実行先の順番
 easyTest.orderDescription: 実行環境が「自動」のとき、コードを実行する場所（Compiler Explorer、Judge0 など）を、言語ごとの順番で上から選びます。
@@ -414,7 +416,7 @@ easyTest.chooseLanguage: "言語を選択"
 easyTest.addUrl: "自分の実行サーバーを追加"
 easyTest.apiNote: "この言語に対応する処理系をサーバーから自動で選びます。list と run に対応したサーバーの URL を指定してください。"
 easyTest.register: "追加"
-easyTest.invalidUrl: "認証情報、クエリ、# を含まない HTTP / HTTPS のURLを入力してください。"
+easyTest.invalidUrl: "認証情報、クエリ、# を含まない HTTP / HTTPS の URL を入力してください。"
 easyTest.duplicate: "同じ実行先が登録されています。"
 easyTest.external: "外部サービス"
 easyTest.switched: "再試行で実行先が変わったため、提出を中止しました。もう一度実行すると、動いた実行先を先に使います。"

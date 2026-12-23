@@ -50,7 +50,7 @@ export const sourceComments = defineFeature({
 		if (!editor || editor.isReadOnly()) return;
 		const submitButton = () => form.submitButton() as Element | null;
 		if (!target.replacesEditor && !codeToolAnchor(target.codeTools) && !submitButton()) return;
-		form.holdSubmitWhile(paste, () => showActionWarning({place: options.notification, title: translate("submissionHelper.submitChanged"), detail: ""}));
+		form.holdSubmitWhile(paste, () => showActionWarning({place: options.notification, title: translate("submissionHelper.submitChanged"), detail: translate("submissionHelper.submitAgain")}));
 		const store = new SnippetStore(state);
 		let contentRevision = 0;
 		/** 自動で挿入した直後のコード。変えていなければ、言語や問題に合わせて入れ直せる。 */

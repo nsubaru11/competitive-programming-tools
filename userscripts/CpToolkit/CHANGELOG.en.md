@@ -18,6 +18,10 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 2026-12-24
 
 - In Templates, header and footer, the message shown for an invalid “Linked server header name” used an old Local Runner command name. It now says `lr setheader`.
+- When a submission is canceled because the code could not be prepared, the notification now asks you to check the code and submit again.
+- When the linked server refuses a transform, the notification now shows the reason instead of the status number.
+- An invalid linked server URL, a failed connection check and a settings backup that cannot be read now tell you what to check.
+- Connection errors from Judge0 and Compiler Explorer now show the server name.
 
 ### 3.7.1
 

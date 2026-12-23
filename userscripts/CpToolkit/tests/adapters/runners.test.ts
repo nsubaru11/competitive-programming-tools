@@ -630,6 +630,16 @@ describe("URL で追加した実行先", () => {
 		expect(await run({status: {id: 13}, message: encode("internal")})).toMatchObject({status: "IE", error: "internal"});
 	});
 
+	test("通信の失敗と読めない応答は、サーバーの名前を付けて知らせる", async () => {
+		const failure = async (api: "judge0" | "godbolt", status: number, text: string) =>
+			(await createEndpointRunner(new FakeHttpClient(() => ({status, text})), {api, url, compiler: "62"}, java))!
+				.run("code", "", {}).then(() => "", (error: Error) => error.message);
+		expect(await failure("judge0", 429, "")).toBe("Judge0 HTTP 429");
+		expect(await failure("godbolt", 500, "")).toBe("Compiler Explorer HTTP 500");
+		expect(await failure("judge0", 200, "<html>")).toBe("Judge0 returned an invalid response.");
+		expect(await failure("godbolt", 200, "<html>")).toBe("Compiler Explorer returned an invalid response.");
+	});
+
 	test("Compiler Explorer に実行を依頼し、標準出力を読む", async () => {
 		const http = new FakeHttpClient(() => ({status: 200, text: '{"code":0,"didExecute":true,"stdout":[{"text":"ok"}]}'}));
 		const runner = (await createEndpointRunner(http, {api: "godbolt", url, compiler: "g152"}, {id: "1", label: "C++", family: "cpp"}))!;
