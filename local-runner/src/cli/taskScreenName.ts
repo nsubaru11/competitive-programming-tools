@@ -63,7 +63,7 @@ export function taskIndexFromSourceArg(sourceArg: string): string {
 	const separator = stem.lastIndexOf("_");
 	const index = separator >= 0 ? stem.slice(0, separator) : stem;
 	if (!/^[a-z0-9_]+$/i.test(index) || separator === stem.length - 1) {
-		throw new Error(`Could not infer the task from "${sourceArg}". Use <taskScreenName> <sourceFile>.`);
+		throw new Error(`Could not infer the task from "${sourceArg}". Write the task before the source file (e.g. abc448_d ${path.basename(sourceArg)}).`);
 	}
 	return index.toLowerCase();
 }

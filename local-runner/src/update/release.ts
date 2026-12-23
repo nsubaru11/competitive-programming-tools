@@ -67,30 +67,35 @@ export function findPackageAsset(release: Release): ReleaseAsset | null {
 	return release.assets.find(({name}) => name === `local-runner-${release.version}.zip`) ?? null;
 }
 
+/** 応答が届かなかったことを、理由と一緒に例外にする。 */
+function connectionFailed(error: unknown): never {
+	throw new Error(`Could not connect to GitHub. Check the network connection.\n  ${error instanceof Error ? error.message : String(error)}`, {cause: error});
+}
+
+function releasesHint(status: number, repository: string): string {
+	if (status === 403 || status === 429) return "The request limit of GitHub was reached. Try again later.";
+	return status >= 500 ? "GitHub may be down. Try again later." : `Check "update.repository" in the settings (${repository}).`;
+}
+
 /** 配布元から最新の Release を取得する。Local Runner の Release が1つも無ければ null。通信の失敗はエラーにする。 */
 export async function fetchLatestRelease(repository: string, fetchImpl: FetchFunction = fetch): Promise<Release | null> {
 	const url = `https://api.github.com/repos/${repository}/releases?per_page=100`;
 	const response = await fetchImpl(url, {
 		headers: {"Accept": "application/vnd.github+json", "User-Agent": `local-runner/${VERSION}`},
 		signal: AbortSignal.timeout(API_TIMEOUT_MS),
-	});
-	if (!response.ok) {
-		const reason = response.status === 403 || response.status === 429
-			? "The request limit of GitHub was reached. Try again later."
-			: `Check "update.repository" in the settings (${repository}).`;
-		throw new Error(`Could not get the releases (status ${response.status}). ${reason}`);
-	}
+	}).catch(connectionFailed);
+	if (!response.ok) throw new Error(`Could not get the releases (status ${response.status}). ${releasesHint(response.status, repository)}`);
 	return selectLatestRelease(await response.json());
 }
 
 /** 配布物をダウンロードする。progress には、受け取ったバイト数を渡す。 */
 export async function downloadAsset(asset: ReleaseAsset, progress: (received: number) => void, fetchImpl: FetchFunction = fetch): Promise<Buffer> {
-	const response = await fetchImpl(asset.url, {headers: {"User-Agent": `local-runner/${VERSION}`}});
-	if (!response.ok || response.body === null) throw new Error(`Could not download ${asset.name} (status ${response.status}).`);
+	const response = await fetchImpl(asset.url, {headers: {"User-Agent": `local-runner/${VERSION}`}}).catch(connectionFailed);
+	if (!response.ok || response.body === null) throw new Error(`Could not download ${asset.name} (status ${response.status}). Try again later.`);
 	const chunks: Uint8Array[] = [];
 	const reader = response.body.getReader();
 	for (let received = 0; ;) {
-		const {done, value} = await reader.read();
+		const {done, value} = await reader.read().catch(connectionFailed);
 		if (done) break;
 		chunks.push(value);
 		received += value.length;

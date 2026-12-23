@@ -1,4 +1,4 @@
-import type {LocalRunnerRequest} from "@cp-tools/shared";
+import {type LocalRunnerRequest, safeJsonParse} from "@cp-tools/shared";
 import {CLI_CONFIG} from "./config";
 import type {RunnerStatusInfo} from "./types";
 
@@ -32,11 +32,17 @@ export async function getRunnerStatus(timeoutMs: number): Promise<ServerStatus |
 }
 
 /** 要求を送り、2xx 以外なら例外にして JSON を返す。サーバーが理由を返していれば、それを例外のメッセージにする。 */
-export async function requestRunner<T>(request: LocalRunnerRequest, failure: string): Promise<T> {
-	const response = await postToRunner(request);
-	if (!response.ok) {
-		const reason = await response.json().then(body => (body as {stderr?: unknown} | null)?.stderr).catch(() => undefined);
-		throw new Error(typeof reason === "string" && reason !== "" ? reason : `${failure}: ${response.status}`);
+export async function requestRunner<T>(request: LocalRunnerRequest): Promise<T> {
+	let response: Response;
+	let text: string;
+	try {
+		response = await postToRunner(request);
+		text = await response.text();
+	} catch (error) {
+		// 起動は確かめてから送るので、ここで失敗するのは、待つ間にサーバーが止まったとき
+		throw new Error("The connection to Local Runner was lost. Check it with lr status, and run the command again.", {cause: error});
 	}
-	return await response.json() as T;
+	if (response.ok) return JSON.parse(text) as T;
+	const reason = safeJsonParse<{stderr?: unknown} | null>(text, null)?.stderr;
+	throw new Error(typeof reason === "string" && reason !== "" ? reason : `Local Runner returned an error (status ${response.status}).`);
 }

@@ -115,7 +115,7 @@ final class JavaBundleNames {
 			if (constructor && (!tokens.hasNext() || !Set.of("(", "{").contains(text(tokens.next())))) continue;
 			return edit(token, replacement);
 		}
-		throw new IllegalStateException("Could not identify the declaration of " + name + " at offset " + start);
+		throw new SourceTransformException("The source could not be bundled, because the declaration of " + name + " was not found at offset " + start + ".");
 	}
 
 	/**
@@ -304,7 +304,7 @@ final class JavaBundleNames {
 			final String before = i < expected.size() ? expected.get(i) : "(end)";
 			final String after = i < actual.size() ? actual.get(i) : "(end)";
 			if (!before.equals(after))
-				throw new IllegalStateException("Name resolution changed after bundling: " + before + " -> " + after);
+				throw new SourceTransformException("The source could not be bundled, because a name would refer to something else: " + before + " -> " + after);
 		}
 	}
 
@@ -478,7 +478,7 @@ final class JavaBundleNames {
 					final int end = tree.getInitializer() == null ? unit.end(tree) : unit.start(tree.getInitializer());
 					final List<MatchResult> beforeValue = tokens(unit.code, unit.start(tree), end).toList();
 					final MatchResult declared = beforeValue.reversed().stream().filter(token -> text(token).equals(tree.getName().toString()))
-							.findFirst().orElseThrow(() -> new IllegalStateException("Could not identify variable " + tree.getName()));
+							.findFirst().orElseThrow(() -> new SourceTransformException("The source could not be bundled, because the declaration of the variable " + tree.getName() + " was not found."));
 					edits.add(edit(declared, name));
 				}
 				return super.visitVariable(tree, unused);

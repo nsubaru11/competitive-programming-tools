@@ -28,7 +28,7 @@ async function aojDescription(id: string): Promise<string> {
 		const body = from < 0 ? "" : page.slice(from, to < 0 ? undefined : to);
 		if (/<h[1-4][^>]*>/i.test(body)) return body;
 	}
-	throw new Error(`Could not get the AOJ statement of ${id}.`);
+	throw new Error(`No problem statement was found on AOJ for ${id}. Check the problem ID.`);
 }
 
 async function libraryChecker(id: string): Promise<ProblemText> {
@@ -58,13 +58,14 @@ async function read(target: Target): Promise<ProblemText> {
 		return samples.length > 0 ? {...problem, samples} : problem;
 	}
 	if (target.site === "codeforces") {
-		try {
-			const problem = codeforcesPage(await atcoder.httpGetText(target.url));
-			if (problem.paragraphs!.length > 0) return problem;
-		} catch {
-			// Codeforces は自動の取得を断ることが多い
-		}
-		throw new Error("Could not get the Codeforces statement: Codeforces refused the request.");
+		// Codeforces は自動の取得を断ることが多い。断る代わりに、問題文の無い確認のページを返すこともある
+		const page = await atcoder.httpGetText(target.url).catch((error: unknown) => {
+			if (error instanceof atcoder.HttpStatusError && error.status === 403) return "";
+			throw error;
+		});
+		const problem = codeforcesPage(page);
+		if (problem.paragraphs!.length > 0) return problem;
+		throw new Error(`Codeforces did not return the statement of ${target.url}. It often blocks automated requests, so try again later, or write gen.json by hand.`);
 	}
 	const parse = target.site === "atcoder" ? atcoderPage : yukicoderPage;
 	return parse(await atcoder.httpGetText(target.url, target.site === "atcoder" ? atcoder.toCookieHeader() : ""));

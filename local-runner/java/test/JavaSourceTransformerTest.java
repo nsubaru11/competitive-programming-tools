@@ -194,6 +194,7 @@ public final class JavaSourceTransformerTest {
 					""", root, false, "DEBUG", true);
 			check(ambiguous.exitCode() != 0, "ambiguous main unexpectedly succeeded");
 			check(ambiguous.diagnostics().contains("First, Second"), ambiguous.diagnostics());
+			check(!ambiguous.diagnostics().contains("Exception"), "an exception name is shown: " + ambiguous.diagnostics());
 
 			final SourceTransformResult nested = transformer.transform(/* language=JAVA */ """
 					public final class Outer {
@@ -239,6 +240,14 @@ public final class JavaSourceTransformerTest {
 					}
 					""", root.resolve("renamed"), false, "DEBUG", true);
 			check(renamedStatic.exitCode() != 0, "static import of a library member unexpectedly succeeded");
+
+			// 解答が使わないファイルでも、ライブラリの誤りは場所を示して知らせる
+			final Path brokenRoot = Files.createDirectories(root.resolve("broken/lib"));
+			Files.writeString(brokenRoot.resolve("Bad.java"), "package lib;\npublic final class Bad { Missing value; }\n", StandardCharsets.UTF_8);
+			final SourceTransformResult brokenLibrary = new JavaSourceTransformer().transform("public final class A { public static void main(String[] args) {} }", root.resolve("broken"), false, "DEBUG", true);
+			check(brokenLibrary.exitCode() != 0, "broken library unexpectedly succeeded");
+			check(brokenLibrary.diagnostics().startsWith("The Java library has errors."), brokenLibrary.diagnostics());
+			check(brokenLibrary.diagnostics().contains("lib/Bad.java:2: "), brokenLibrary.diagnostics());
 
 			final Path emptyRoot = Files.createDirectories(root.resolve("empty"));
 			final JavaSourceTransformer withoutLibrary = new JavaSourceTransformer();

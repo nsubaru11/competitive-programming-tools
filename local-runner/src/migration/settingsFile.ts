@@ -58,16 +58,22 @@ export function migrateLegacySettingsFile(file: string): boolean {
 	}
 	if (!isPlainObject(parsed) || parsed.settingsVersion === SETTINGS_FORMAT) return false;
 	if (parsed.settingsVersion !== undefined && parsed.settingsVersion !== 1) {
-		throw new SettingsError(`Unsupported settingsVersion in ${file}: ${String(parsed.settingsVersion)}.`);
+		throw new SettingsError(`Unsupported "settingsVersion" in ${file}: ${String(parsed.settingsVersion)}. This version of Local Runner reads ${SETTINGS_FORMAT} or older.`);
 	}
 	if (parsed.settingsVersion === undefined && !hasLegacyItems(parsed)) return false;
 	const temp = `${file}.${randomUUID()}.tmp`;
 	try {
-		writeUserSettings(temp, migrateToVersion2(parsed));
-		loadSettings(temp);
+		try {
+			writeUserSettings(temp, migrateToVersion2(parsed));
+			loadSettings(temp);
+		} catch (error) {
+			if (!(error instanceof SettingsError)) throw error;
+			// 確かめるのは一時ファイルだが、利用者が直すのは元のファイル
+			throw new SettingsError(`Could not convert ${file} from the 1.x format.\n  ${error.message.replaceAll(temp, file)}`);
+		}
 		fs.chmodSync(temp, fs.statSync(file).mode);
 		if (!fs.readFileSync(file).equals(original)) {
-			throw new SettingsError(`Settings changed during migration: ${file}. Retry with the current settings.`);
+			throw new SettingsError(`The settings file was changed while it was being converted: ${file}. Run the command again.`);
 		}
 		try {
 			fs.writeFileSync(`${file}.bak`, original, {flag: "wx", mode: fs.statSync(file).mode});

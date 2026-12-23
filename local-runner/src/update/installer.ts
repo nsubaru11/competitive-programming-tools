@@ -56,6 +56,7 @@ export function installPackage(files: readonly PackageFile[], installRoot: strin
 	const staging = path.join(installRoot, STAGING_DIRECTORY);
 	fs.rmSync(staging, {recursive: true, force: true});
 	const replaced: Array<{target: string; backup: string | null}> = [];
+	let replacing: string | null = null;
 	try {
 		// 先に全部を取り出す。壊れた zip なら、導入先に触れる前にここで止まる。
 		for (const file of files) {
@@ -65,6 +66,7 @@ export function installPackage(files: readonly PackageFile[], installRoot: strin
 		}
 		for (const file of files) {
 			const target = path.join(installRoot, file.relativePath);
+			replacing = target;
 			fs.mkdirSync(path.dirname(target), {recursive: true});
 			let backup: string | null = null;
 			if (fs.existsSync(target)) {
@@ -81,7 +83,8 @@ export function installPackage(files: readonly PackageFile[], installRoot: strin
 			if (backup !== null) fs.renameSync(backup, target);
 		}
 		fs.rmSync(staging, {recursive: true, force: true});
-		throw error;
+		if (replacing === null) throw error;
+		throw new Error(`Could not replace ${replacing}. The previous version was restored. Close the programs that use it, and run lr update again.\n  ${error instanceof Error ? error.message : String(error)}`, {cause: error});
 	}
 	fs.rmSync(staging, {recursive: true, force: true});
 	for (const {target} of replaced) removeStaleFile(target);

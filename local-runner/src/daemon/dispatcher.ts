@@ -56,7 +56,7 @@ export function stopDispatchers(): void {
 export function logCaptureAndBodySizeBalance(): void {
 	if (RUNNER_CONFIG.maxBodySize < RUNNER_CONFIG.outputLimitBytes) {
 		logging.logWarn(
-			`[Config] MAX_BODY_SIZE (${RUNNER_CONFIG.maxBodySize} bytes) is smaller than run.outputLimitMb (${RUNNER_CONFIG.outputLimitBytes} bytes).`,
+			`"run.outputLimitMb" (${SETTINGS.run.outputLimitMb} MB) is larger than the limit of an input (${RUNNER_CONFIG.maxBodySize / (1024 * 1024)} MB). An output over that limit cannot be used as an input.`,
 		);
 	}
 }

@@ -88,7 +88,7 @@ export abstract class TaskCommand implements Command {
 			if (arg === "-f" || arg === "--force") {
 				// test は提出しないので force を受け付けない。
 				if (!this.allowForce) {
-					throw new CliUsageError("-f/--force is only supported with the submit and tomain commands.");
+					throw new CliUsageError(`${arg} cannot be used with ${this.name}, because it does not submit. Use it with submit.`);
 				}
 				force = true;
 				return true;

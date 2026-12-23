@@ -30,7 +30,7 @@ describe("extractCsrfToken", () => {
 	});
 
 	test("トークンの無いページは誤りにする", () => {
-		expect(() => extractCsrfToken("<form></form>")).toThrow("csrf_token not found.");
+		expect(() => extractCsrfToken("<form></form>")).toThrow("no csrf_token");
 	});
 });
 
@@ -71,7 +71,7 @@ describe("extractSamples", () => {
 describe("chooseSubmitLanguageIds", () => {
 	test("JavaScript しか無いフォームでは、Java の ID を返さない", () => {
 		const options = [{value: "6056", label: "JavaScript (Node.js 22.19.0)"}, {value: "6057", label: "JavaScript (Deno 2.4.5)"}];
-		expect(() => chooseSubmitLanguageIds(options, JAVA, "6056")).toThrow("Java language ID was not found");
+		expect(() => chooseSubmitLanguageIds(options, JAVA, "6056")).toThrow("Java is not in the language list");
 	});
 
 	test("固定の ID が Java の選択肢でなければ、フォームの Java を使う", () => {

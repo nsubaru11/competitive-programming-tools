@@ -26,6 +26,7 @@ export class CacheClearCommand implements Command {
 			console.log(removed ? `Deleted the cached samples: ${value}` : `No cached samples found: ${value}`);
 			return 0;
 		}
+		if ((flag === "-t" || flag === "--task") && !value) throw new CliUsageError(`${flag} needs a task name (e.g. ${flag} abc456_a).`);
 		throw new CliUsageError(flag === undefined ? "" : `Unknown argument: ${args.join(" ")}`);
 	}
 }

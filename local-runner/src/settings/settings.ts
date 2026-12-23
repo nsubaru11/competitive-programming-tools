@@ -88,6 +88,11 @@ export function isHeaderName(name: string): boolean {
 	return /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(name);
 }
 
+/** {@link isHeaderName} に合わない名前を、使える形と一緒に示す文。 */
+export function invalidHeaderName(name: string): string {
+	return `Invalid header name: "${name}" (start with a letter or digit, and use only letters, digits, _ and -).`;
+}
+
 /** 設定ファイルを読む。ファイルが無ければ空にし、JSON として読めないか項目が正しくなければ {@link SettingsError} にする。 */
 export function readUserSettings(file: string): UserSettings {
 	let text: string;
@@ -101,7 +106,7 @@ export function readUserSettings(file: string): UserSettings {
 	try {
 		parsed = JSON.parse(text.replace(/^\uFEFF/, ""));
 	} catch (error) {
-		throw new SettingsError(`The settings file is not valid JSON: ${file}\n  ${(error as Error).message}`);
+		throw new SettingsError(`The settings file is not valid JSON: ${file}\n  ${(error as Error).message}${/escape/i.test((error as Error).message) ? '\n  Write \\ in Windows paths as \\\\ or /.' : ""}`);
 	}
 	if (!isPlainObject(parsed)) throw new SettingsError(`The settings file must contain a JSON object: ${file}`);
 	assertValidSettings(parsed, file);

@@ -11,6 +11,7 @@ const script = path.join(dir, "fake.ts");
 fs.writeFileSync(script, /* language=TypeScript format=false */ `
 const encode = (text: string) => Buffer.from(text).toString("base64");
 const decode = (text = "") => Buffer.from(text, "base64").toString();
+if (process.env.FAKE_STARTUP === "exit") process.exit(1);
 if (process.env.FAKE_STARTUP === "garbage") console.log("Error: could not start");
 else console.log("READY");
 const send = (...fields: unknown[]) => console.log(fields.join("\\t"));
@@ -152,6 +153,12 @@ describe("DispatcherProcess", () => {
 		expect(jvm.isRunning).toBe(false);
 		startup = "";
 		expect(await run(jvm)).toMatch(/^\d+$/);
+	});
+
+	test("起動の途中で終わったら、確かめる設定と記録の場所を示す", async () => {
+		const error = await failure(run(create(() => ({FAKE_STARTUP: "exit"}))));
+		expect(error).toHaveProperty("message", expect.stringContaining("exited during startup (code=1"));
+		expect(error).toHaveProperty("message", expect.stringContaining("languages.java.command"));
 	});
 
 	test("コマンドが見つからなくても、要求の失敗として返す", async () => {

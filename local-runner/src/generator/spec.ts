@@ -1,3 +1,5 @@
+import fs from "node:fs";
+
 /**
  * 入力の形式と制約。`gen.json` にこの形で保存し、利用者が手で直せる。
  * 数の範囲や長さは "2 * 10^5" や "N-1" のような式の文字列で持つ。
@@ -99,7 +101,7 @@ export function parseSpec(text: string): Spec {
 	const value = JSON.parse(text) as Partial<Spec> | null;
 	const object = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 	if (!object(value) || !Array.isArray(value.input) || !object(value.variables)) {
-		throw new Error("The generator file needs \"input\" (array) and \"variables\" (object).");
+		throw new Error('"input" (array) and "variables" (object) are required.');
 	}
 	const items = (list: unknown[]): void => {
 		for (const item of list) {
@@ -119,6 +121,15 @@ export function parseSpec(text: string): Spec {
 		if (!RULE_KINDS.includes(rule?.kind)) throw new Error(`Unknown rule: ${JSON.stringify(rule)}`);
 	}
 	return {url: value.url, input: value.input, variables: value.variables, rules: value.rules ?? [], unreflected: value.unreflected ?? []};
+}
+
+/** gen.json を読む。書き間違いは、ファイルの場所と一緒に知らせる。 */
+export function readSpec(file: string): Spec {
+	try {
+		return parseSpec(fs.readFileSync(file, "utf8"));
+	} catch (error) {
+		throw new Error(`Could not read ${file}: ${error instanceof Error ? error.message : String(error)}\n  Fix it, or make it again with lr gen -f.`, {cause: error});
+	}
 }
 
 /** 手で直しやすいように、項目と変数を1行ずつ書く。 */

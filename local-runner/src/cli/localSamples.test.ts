@@ -17,3 +17,13 @@ test("空入力でも、期待出力が空の場合と未指定の場合を区�
 		fs.rmSync(dir, {recursive: true, force: true});
 	}
 });
+
+test("入力の無い出力ファイルが2つ以上あれば、その名前を示す", () => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "output-only-samples-"));
+	try {
+		for (const name of ["1.out", "2.out"]) fs.writeFileSync(path.join(dir, name), "1\n");
+		expect(() => loadLocalSamples("Main.cpp", dir)).toThrow("1.out, 2.out");
+	} finally {
+		fs.rmSync(dir, {recursive: true, force: true});
+	}
+});

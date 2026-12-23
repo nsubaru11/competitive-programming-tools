@@ -1,8 +1,9 @@
 import {spawn} from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import {sleep} from "@cp-tools/shared";
-import {PROJECT_ROOT, SETTINGS, SETTINGS_FILE} from "../config";
+import {LOG_FILE_PATH, PROJECT_ROOT, SETTINGS, SETTINGS_FILE} from "../config";
 import {getRunnerStatus} from "../runnerClient";
 import type {RunnerStatusInfo} from "../types";
 
@@ -27,6 +28,12 @@ function isBunRuntime(): boolean {
 function serverNeedsBun(): boolean {
 	if (process.platform === "win32" && SETTINGS.server.backend === "native") return isBunRuntime();
 	return !fs.existsSync(path.join(BIN_DIR, "local-runner"));
+}
+
+/** 起動できなかった理由が残る場所。{@link startServer} の起動のしかたごとに違う。 */
+function startupLog(): string {
+	if (process.platform !== "win32") return `the log: ${path.join(os.homedir(), ".cache", "competitive-programming", "local-runner", "autostart.log")}`;
+	return SETTINGS.server.backend === "native" ? `the log: ${LOG_FILE_PATH}` : "the Local Runner window that was opened";
 }
 
 /**
@@ -77,7 +84,7 @@ function startServer(): void {
 export async function ensureLocalRunnerReady(startIfStopped = SETTINGS.server.autoStart): Promise<RunnerStatusInfo> {
 	const status = await getRunnerStatus(1500);
 	if (status?.status === "running") return status;
-	if (!status && !startIfStopped) throw new Error("Local Runner is unavailable. Run lr serve to start it.");
+	if (!status && !startIfStopped) throw new Error(`Local Runner is not running${SETTINGS.server.autoStart ? "" : ', and "server.autoStart" is off'}. Start it with lr serve.`);
 
 	try {
 		if (!status) startServer();
@@ -95,8 +102,8 @@ export async function ensureLocalRunnerReady(startIfStopped = SETTINGS.server.au
 		}
 	}
 	throw new Error(
-		`Local Runner did not become ready within ${READY_TIMEOUT_MS}ms.\n` +
-		`  Check the Local Runner log. ${serverNeedsBun() ? "Bun and a JDK are" : "A JDK is"} required.\n` +
+		`Local Runner did not become ready within ${READY_TIMEOUT_MS / 1000}s.\n` +
+		`  See ${startupLog()}. ${serverNeedsBun() ? "Bun and a JDK are" : "A JDK is"} required.\n` +
 		`  Related settings in ${SETTINGS_FILE}: server.backend, server.startTimeoutMs, languages.java.command`,
 	);
 }

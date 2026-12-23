@@ -95,8 +95,11 @@ async function compileDispatcher() {
 	const result = await runCommand(
 		[JAVAC_PATH, "-encoding", "UTF-8", "-g", "-d", config.RUNNER_CONFIG.dispatcherBuildDir, ...sources],
 		{env: JAVA_ENV, timeoutMs: config.RUNNER_CONFIG.compileTimeoutMs, outputLimitBytes: config.RUNNER_CONFIG.outputLimitBytes},
-	);
+	).catch((error: unknown) => {
+		throw new Error(`Could not run ${JAVAC_PATH}. Local Runner needs a JDK, not only a JRE.\n  ${error instanceof Error ? error.message : String(error)}`, {cause: error});
+	});
 	if (result.exitCode !== 0 || result.timedOut || !fs.existsSync(config.DISPATCHER_CLASS_FILE)) {
-		throw new Error(result.stderr || "Failed to compile Dispatcher.java.");
+		const reason = result.timedOut ? `Timed out after ${config.RUNNER_CONFIG.compileTimeoutMs}ms.` : result.stderr;
+		throw new Error(`Could not compile the Java part of Local Runner with Java ${JAVA_VERSION}.\n${reason}`.trimEnd());
 	}
 }

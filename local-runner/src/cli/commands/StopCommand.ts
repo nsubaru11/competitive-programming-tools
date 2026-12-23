@@ -1,5 +1,8 @@
+import {CLI_CONFIG} from "../../config";
 import {postToRunner} from "../../runnerClient";
 import {CliUsageError, type Command} from "./Command";
+
+const STOP_TIMEOUT_MS = 3000;
 
 /** Local Runner サーバーを停止する（mode:shutdown を投げて graceful 終了させる）。 */
 export class StopCommand implements Command {
@@ -12,16 +15,21 @@ export class StopCommand implements Command {
 	async execute(args: readonly string[]): Promise<number> {
 		if (args.length > 0) throw new CliUsageError("stop takes no arguments.");
 		try {
-			const res = await postToRunner({mode: "shutdown"}, 3000);
+			const res = await postToRunner({mode: "shutdown"}, STOP_TIMEOUT_MS);
 			if (res.ok) {
 				console.log("Local Runner stopped.");
 				return 0;
 			}
-			console.error(`Could not stop Local Runner (status=${res.status}).`);
-			return 1;
-		} catch {
-			console.log("Local Runner is not running.");
-			return 0;
+			throw new Error(`The server at ${CLI_CONFIG.defaultLocalRunnerUrl} did not accept the request (status ${res.status}). Another program may be using the port ("server.port").`);
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code === "ECONNREFUSED") {
+				console.log("Local Runner is not running.");
+				return 0;
+			}
+			if (error instanceof Error && error.name === "TimeoutError") {
+				throw new Error(`Local Runner did not respond within ${STOP_TIMEOUT_MS / 1000}s. Run lr stop again, or end its process.`, {cause: error});
+			}
+			throw error;
 		}
 	}
 }

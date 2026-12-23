@@ -1,6 +1,7 @@
 import {type ChildProcessWithoutNullStreams, spawn} from "node:child_process";
 import readline from "node:readline";
 import type {CompilerDiagnostic, LocalRunnerTransformSummary} from "@cp-tools/shared";
+import {LOG_FILE_PATH} from "../config";
 import type {DispatcherRunResult} from "../types";
 import {CanceledError} from "../utils/interruption";
 import * as logging from "../utils/logging";
@@ -31,6 +32,9 @@ export type DispatcherTransformResult = {
 type DispatcherResponse = DispatcherRunResult | DispatcherCompileResult | DispatcherTransformResult;
 type DispatcherKind = DispatcherResponse["kind"];
 type DispatcherResultOf<K extends DispatcherKind> = Extract<DispatcherResponse, {kind: K}>;
+
+/** JVM が起動しなかったときに確かめるもの。 */
+const STARTUP_HINT = `Check "languages.java.command" in the settings and the log: ${LOG_FILE_PATH}`;
 
 const COMMAND_BY_KIND = {run: "RUN", compile: "COMPILE", transform: "TRANSFORM"} as const;
 
@@ -143,7 +147,7 @@ export class DispatcherProcess {
 	}
 
 	/** JVM を止める。処理中の要求は reason で終わる。 */
-	stop(reason = new Error("Dispatcher stopped while a request was running.")): void {
+	stop(reason = new Error("The Java process was stopped while a request was running. Run it again.")): void {
 		const {proc, pending} = this;
 		// 先に切り離し、止めた JVM から遅れて届く行や exit を、次の JVM のものと取り違えないようにする
 		this.proc = null;
@@ -166,7 +170,7 @@ export class DispatcherProcess {
 	private async send<K extends DispatcherKind>(kind: K, {fields, timeoutMs, timedOut, onSend, signal}: RequestOptions<K>): Promise<DispatcherResultOf<K>> {
 		const {proc} = this;
 		if (signal?.aborted) throw new CanceledError();
-		if (proc === null) throw new Error("Dispatcher is not running.");
+		if (proc === null) throw new Error("The Java process is not running. Run it again.");
 		const id = String(++this.nextRequestId);
 		const {promise, resolve, reject} = Promise.withResolvers<DispatcherResponse>();
 		this.pending = {id, kind, resolve, reject};
@@ -211,11 +215,14 @@ export class DispatcherProcess {
 		};
 		proc.on("error", fail);
 		proc.on("exit", (code, signal) => {
-			fail(new Error(`Dispatcher exited ${started ? "during execution" : "before READY"} (code=${code}, signal=${signal}).`));
+			fail(new Error(started
+				? `The Java process exited during execution (code=${code}, signal=${signal}).`
+				: `The Java process exited during startup (code=${code}, signal=${signal}). ${STARTUP_HINT}`));
 		});
 		// 書き込みの失敗は、send が write のコールバックで受け取る
 		proc.stdin.on("error", () => undefined);
-		proc.stderr.on("data", data => process.stderr.write(`[Dispatcher] ${data}`));
+		// 起動に失敗した理由（JDK が古いなど）を、窓の無い起動でも後から読めるように記録する
+		proc.stderr.on("data", data => logging.logInfo(`[Java] ${String(data).trimEnd()}`));
 		readline.createInterface({input: proc.stdout, crlfDelay: Infinity}).on("line", line => {
 			if (this.proc !== proc) return;
 			if (started) {
@@ -227,7 +234,7 @@ export class DispatcherProcess {
 				fail(new Error(`Unexpected dispatcher startup response: ${line}`));
 			}
 		});
-		const timer = setTimeout(() => fail(new Error("Dispatcher startup timed out.")), this.options.startupTimeoutMs);
+		const timer = setTimeout(() => fail(new Error(`The Java process did not start within ${this.options.startupTimeoutMs / 1000}s. ${STARTUP_HINT}`)), this.options.startupTimeoutMs);
 		try {
 			await ready.promise;
 		} finally {

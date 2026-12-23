@@ -117,7 +117,47 @@ describe("submitToAtCoder", () => {
 	}, 10_000);
 });
 
+describe("送信のあとの失敗", () => {
+	test("送信中に通信が切れたら、送り直さず、提出の一覧の確認を促す", async () => {
+		listBodies = [list(row("abc1_a", 100))];
+		postReply = () => { throw new TypeError("The socket connection was closed unexpectedly."); };
+		const error = await atcoder.submitToAtCoder(task, "class Main {}", COOKIE, JAVA).then(() => null, (e: Error) => e);
+		expect(error?.message).toContain("may have been submitted");
+		expect(error?.message).toContain("/contests/abc1/submissions/me");
+		expect(posts).toBe(1);
+	});
+
+	test("送信のあとに一覧を読めなければ、失敗にせず一覧の URL を返す", async () => {
+		listBodies = [list(row("abc1_a", 100))];
+		postReply = () => {
+			listStatus = 500;
+			return {url: "https://atcoder.jp/contests/abc1/submissions/me", body: list(row("abc1_a", 100))};
+		};
+		const result = await atcoder.submitToAtCoder(task, "class Main {}", COOKIE, JAVA);
+		expect(result.trackingUnavailable).toBe(true);
+		expect(result.submissionUrl).toContain("/contests/abc1/submissions/me");
+	});
+});
+
 describe("httpGetText", () => {
+	test("状態コードに合った、次にすることを示す", async () => {
+		const savedFetch = globalThis.fetch;
+		const messageFor = async (status: number, url = task.taskUrl) => {
+			globalThis.fetch = (async () => respond({status, body: ""}, url)) as unknown as typeof fetch;
+			return atcoder.httpGetText(url).then(() => "", (error: Error) => error.message);
+		};
+		try {
+			expect(await messageFor(404)).toContain("lr setsession");
+			expect(await messageFor(404, "https://yukicoder.me/problems/no/1")).not.toContain("lr setsession");
+			expect(await messageFor(503)).toContain("Try again later");
+			expect(await messageFor(429)).toContain("Too many requests");
+			globalThis.fetch = (async () => { throw new TypeError("getaddrinfo ENOTFOUND atcoder.jp"); }) as unknown as typeof fetch;
+			await expect(atcoder.httpGetText(task.taskUrl)).rejects.toThrow("Could not connect to atcoder.jp");
+		} finally {
+			globalThis.fetch = savedFetch;
+		}
+	});
+
 	test("ログイン画面へ転送されたら認証の誤りにし、公開ページのログインのリンクでは誤りにしない", async () => {
 		const savedFetch = globalThis.fetch;
 		globalThis.fetch = (async (input: string | URL | Request) => respond(String(input).includes("tasks")

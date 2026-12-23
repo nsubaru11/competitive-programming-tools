@@ -63,7 +63,7 @@ export class CrossCheck implements Command {
 			return options.parseDisplayFlag(arg, display);
 		});
 		const [actualSourceFile, expectedSourceFile, testDir] = positionals;
-		if (!actualSourceFile || !expectedSourceFile) throw new CliUsageError();
+		if (!actualSourceFile || !expectedSourceFile) throw new CliUsageError("crosscheck needs two source files.");
 		// --gen、--count、--seed のどれかがあれば、入力を作って比べる
 		if (random || gen !== undefined || count !== undefined || seed !== undefined) {
 			if (testDir !== undefined) throw new CliUsageError("testDir cannot be used with generated inputs.");

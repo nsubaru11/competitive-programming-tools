@@ -32,7 +32,8 @@ export function parseSourceArgs(args: readonly string[], maxPositionals: number,
 		}
 		if (!parseOption?.(arg)) throw new CliUsageError(`Unknown option: ${arg}`);
 	}
-	if (positionals.length === 0 || positionals.length > maxPositionals) throw new CliUsageError();
+	if (positionals.length === 0) throw new CliUsageError();
+	if (positionals.length > maxPositionals) throw new CliUsageError(`Too many arguments: ${positionals.slice(maxPositionals).join(" ")}`);
 	return {positionals, lang, header};
 }
 

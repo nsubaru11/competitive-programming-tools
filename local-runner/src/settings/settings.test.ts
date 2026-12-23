@@ -80,6 +80,11 @@ describe("loadSettings", () => {
 		expect(() => loadSettings(file)).toThrow(file);
 	});
 
+	test("Windows のパスの \\ をそのまま書いた JSON には、書き方を示す", () => {
+		writeRaw(String.raw`{"headers": {"java": "C:\Users\me\header.txt"}}`);
+		expect(() => loadSettings(file)).toThrow("Windows paths");
+	});
+
 	test("BOM 付きのファイルも読める", () => {
 		writeRaw(`\uFEFF${JSON.stringify({server: {port: 9000}})}`);
 		expect(loadSettings(file).server.port).toBe(9000);

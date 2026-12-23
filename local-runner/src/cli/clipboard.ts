@@ -40,5 +40,6 @@ export function copyToClipboard(source: string): void {
 		const detail = result.error?.message || result.stderr.trim() || `exit code ${result.status}`;
 		errors.push(`${command}: ${detail}`);
 	}
-	throw new Error(`Could not copy to the clipboard: ${errors.join("; ")}`);
+	const hint = process.platform === "win32" || process.platform === "darwin" ? "" : "Install wl-clipboard (Wayland) or xclip (X11), or ";
+	throw new Error(`Could not copy to the clipboard: ${errors.join("; ")}\n  ${hint || "You can "}write the source to a file with lr tomain.`);
 }

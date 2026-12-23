@@ -23,8 +23,8 @@ export function detectContestId(startDir: string): string {
 		dir = parent;
 	}
 	throw new Error(
-		`Could not find the contest name from the folders (no contest folder above src).\n` +
-		`  Use the full form: lr test <contestId>_<task> <sourceFile>`,
+		`Could not find the contest name from the folder: ${path.resolve(startDir)}\n` +
+		`  Run the command in a contest folder (e.g. ABC448 or ABC448/src/java), or write the task before the source file (e.g. abc448_d D.java).`,
 	);
 }
 

@@ -25,7 +25,7 @@ export function loadLocalSamples(sourceFilePath: string, testDir?: string): Loca
 		const pairs = collectPairs(dir);
 		if (pairs.length > 0) return pairs;
 	}
-	throw new Error(`No local sample (.in/.out) pairs found. Looked in:\n  ${tried.join("\n  ")}`);
+	throw new Error(`No sample files (.in and .out) were found. Looked in:\n  ${tried.join("\n  ")}`);
 }
 
 /** src/java のように言語別フォルダがある場合は src の親を、ほかはソースのフォルダの親をコンテストフォルダとして扱う。 */
@@ -67,12 +67,12 @@ function collectPairs(dir: string): LocalSample[] {
 
 	const read = (name: string) => shared.normalizeNewlines(fs.readFileSync(path.join(dir, name), "utf8"));
 	const pairs: LocalSample[] = [];
-	let outputOnlyCount = 0;
+	const outputOnly: string[] = [];
 	for (const key of keys) {
 		const inName = inputs.get(key);
 		const outName = outputs.get(key);
 		if (!inName && outName && fs.statSync(path.join(dir, outName)).size === 0) continue;
-		if (!inName && outName) outputOnlyCount++;
+		if (!inName && outName) outputOnly.push(outName);
 		const index = pairs.length + 1;
 		pairs.push({
 			read: (withExpected = true) => ({
@@ -83,8 +83,8 @@ function collectPairs(dir: string): LocalSample[] {
 		});
 	}
 
-	if (outputOnlyCount > 1) {
-		throw new Error(`Multiple output-only samples found in ${dir} (ambiguous which input they belong to).`);
+	if (outputOnly.length > 1) {
+		throw new Error(`These output files have no input file with the same name: ${outputOnly.join(", ")}\n  Folder: ${dir}`);
 	}
 
 	return pairs;

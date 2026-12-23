@@ -7,6 +7,9 @@ import {EMBEDDED_FILES, readEmbeddedText} from "./embedded";
 
 // 起動の直後に、常駐 JVM で変換、コンパイル、実行を一通り行って温める。
 
+// ライブラリの誤りは2行目から場所が並ぶので、変換の失敗は数行を示す
+const MAX_DIAGNOSTIC_LINES = 6;
+
 let hasDispatcherWarmedUp = false;
 
 async function buildWarmUpSourceCode() {
@@ -38,7 +41,7 @@ export async function warmUpDispatcher(librarySourceRoot: string): Promise<void>
 	const warmupSourceCode = await buildWarmUpSourceCode();
 	const transformed = await dispatcher.queueDispatcherTransform(warmupSourceCode, librarySourceRoot, false, "", false);
 	if (transformed.exitCode !== 0) {
-		throw new Error(`[WarmUp] transform failed: ${firstLine(transformed.diagnostics) || "unknown error"}`);
+		throw new Error(`[WarmUp] transform failed: ${firstLines(transformed.diagnostics, MAX_DIAGNOSTIC_LINES) || "unknown error"}`);
 	}
 	const warmupEntry = await compiler.getCompiledEntry(transformed.sourceCode);
 	if (warmupEntry.status !== "compiled") {
@@ -59,6 +62,10 @@ export async function warmUpDispatcher(librarySourceRoot: string): Promise<void>
 }
 
 function firstLine(text: string | null | undefined) {
+	return firstLines(text, 1);
+}
+
+function firstLines(text: string | null | undefined, count: number) {
 	if (!text) return "";
-	return String(text).replace(/\r\n?/g, "\n").split("\n")[0].trim();
+	return String(text).replace(/\r\n?/g, "\n").split("\n").slice(0, count).join("\n").trim();
 }

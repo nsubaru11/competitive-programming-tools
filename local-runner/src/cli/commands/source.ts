@@ -38,6 +38,8 @@ export type SourceOptions = {
 
 type ServerResult = shared.LocalRunnerTransformResponse | shared.LocalRunnerPrepareResponse;
 
+const NO_DIAGNOSTICS = "The source could not be compiled, and the compiler gave no message.";
+
 function formatLines(lines: number): string {
 	return lines > 0 ? `+${lines}` : String(lines);
 }
@@ -126,7 +128,7 @@ async function requestSource(
 	const sourceText = shared.normalizeNewlines(fs.readFileSync(resolvedSourcePath, "utf8"));
 	const server = await ensureServer.ensureLocalRunnerReady();
 	const fields = {sourceCode: sourceText, compilerName: language.name, debug, validate, header};
-	const request = () => requestRunner<ServerResult>({mode, ...fields}, "Local Runner transform failed");
+	const request = () => requestRunner<ServerResult>({mode, ...fields});
 
 	const originalFileName = path.basename(resolvedSourcePath);
 	const restoreNames = createNameRestorer(language, originalFileName);
@@ -142,7 +144,7 @@ async function requestSource(
 	if (result.status !== "success") {
 		// Java の診断は元ソースと展開後の Main.java のどちらからも返るので、javac の名前をそのまま示す。
 		const diagnostics = language.isJava ? result.diagnostics : restoreNames(result.diagnostics);
-		throw new Error(diagnostics || "The source could not be prepared.");
+		throw new Error(diagnostics || NO_DIAGNOSTICS);
 	}
 	const source: PreparedSource = {
 		resolvedSourcePath,
@@ -179,8 +181,8 @@ export async function compileSource(sourceFilePath: string, debug: boolean, opti
 }
 
 function programIdOf(response: ServerResult): string {
-	if (response.status !== "success") throw new Error(response.diagnostics || "The source could not be prepared.");
-	if (!("programId" in response) || !response.programId) throw new Error("Local Runner did not return a prepared program ID.");
+	if (response.status !== "success") throw new Error(response.diagnostics || NO_DIAGNOSTICS);
+	if (!("programId" in response) || !response.programId) throw new Error("Local Runner did not return the compiled program. Restart it with lr stop and lr serve.");
 	return response.programId;
 }
 

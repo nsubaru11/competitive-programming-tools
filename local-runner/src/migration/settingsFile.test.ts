@@ -73,7 +73,21 @@ describe("以前の形式の設定ファイル", () => {
 		const invalid = {languages: {pypy: {debugRewrite: "true"}}};
 		writeRaw(invalid);
 		expect(() => migrateLegacySettingsFile(file)).toThrow("debugRewrite");
+		expect(() => migrateLegacySettingsFile(file)).toThrow(file);
 		expect(JSON.parse(fs.readFileSync(file, "utf8"))).toEqual(invalid);
 		expect(fs.existsSync(file + ".bak")).toBe(false);
+	});
+
+	test("変換したあとの検査の誤りも、一時ファイルではなく元のファイルの名前で示す", () => {
+		writeRaw({headerFiles: {java: "old"}, server: {port: "8080"}});
+		let message = "";
+		try {
+			migrateLegacySettingsFile(file);
+		} catch (error) {
+			message = (error as Error).message;
+		}
+		expect(message).toContain("server.port");
+		expect(message).toContain(file);
+		expect(message).not.toContain(".tmp");
 	});
 });

@@ -1,6 +1,13 @@
 import {describe, expect, test} from "bun:test";
 import {CliUsageError} from "./Command";
-import {parseDisplayFlag, parseHeaderFlag, parseIntFlag} from "./options";
+import {parseDisplayFlag, parseHeaderFlag, parseIntFlag, parseSourceArgs} from "./options";
+
+describe("parseSourceArgs", () => {
+	test("引数が多すぎれば、余った引数を示す", () => {
+		expect(() => parseSourceArgs(["abc448_d", "D.java", "extra"], 2)).toThrow("Too many arguments: extra");
+		expect(() => parseSourceArgs([], 2)).toThrow(CliUsageError);
+	});
+});
 
 describe("parseIntFlag", () => {
 	test("数字だけの値を受け付ける", () => {

@@ -165,6 +165,10 @@ describe("fetchLatestRelease", () => {
 		await expect(fetchLatestRelease("someone/tools", limited.fetchImpl)).rejects.toThrow("request limit of GitHub");
 		const missing = fakeFetch({});
 		await expect(fetchLatestRelease("someone/tools", missing.fetchImpl)).rejects.toThrow('Check "update.repository"');
+		const down = fakeFetch({[api]: () => new Response("", {status: 503})});
+		await expect(fetchLatestRelease("someone/tools", down.fetchImpl)).rejects.toThrow("GitHub may be down");
+		const offline: FetchFunction = async () => { throw new TypeError("getaddrinfo ENOTFOUND api.github.com"); };
+		await expect(fetchLatestRelease("someone/tools", offline)).rejects.toThrow("Could not connect to GitHub");
 	});
 
 	test("今より新しい Release だけを返す", async () => {
@@ -261,7 +265,7 @@ describe("installPackage", () => {
 		write("b.txt", "old b");
 		// blocker はファイルなので、その下にフォルダを作れずに失敗する
 		write("blocker", "a file, not a folder");
-		expect(() => installPackage(packageFiles({"a.txt": "new a", "b.txt": "new b", "blocker/c.txt": "new c"}), dir)).toThrow();
+		expect(() => installPackage(packageFiles({"a.txt": "new a", "b.txt": "new b", "blocker/c.txt": "new c"}), dir)).toThrow("The previous version was restored");
 		expect(listFiles()).toEqual(["a.txt", "b.txt", "blocker"]);
 		expect(read("a.txt")).toBe("old a");
 		expect(read("b.txt")).toBe("old b");

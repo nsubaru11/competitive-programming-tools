@@ -5,13 +5,12 @@ import {problemText} from "../../generator/fetch";
 import {generateInput} from "../../generator/generate";
 import {parseInput} from "../../generator/input";
 import type {Sample} from "../../generator/pages";
-import {formatSpec, parseSpec, type Spec} from "../../generator/spec";
+import {formatSpec, readSpec, type Spec} from "../../generator/spec";
 import {type Target, targetOf} from "../../generator/target";
 import * as color from "../../utils/color";
 import {problemFolder} from "../localSamples";
 import {inferTask} from "../localTask";
 import {parseTask} from "../task";
-import {taskIndexFromSourceArg} from "../taskScreenName";
 import {CliUsageError, type Command} from "./Command";
 
 export const SPEC_FILE = "gen.json";
@@ -22,7 +21,7 @@ function targetFor(problem: string | undefined, sourceFile: string): Target {
 		try {
 			return targetOf(inferTask(sourceFile).taskUrl)!;
 		} catch (error) {
-			throw new Error(`Could not tell the problem of ${taskIndexFromSourceArg(sourceFile)}. Pass its URL: lr gen <url> <sourceFile>`, {cause: error});
+			throw new Error(`Could not tell the problem of ${sourceFile}. Pass its URL: lr gen <url> <sourceFile>`, {cause: error});
 		}
 	}
 	if (/^https?:\/\//.test(problem)) {
@@ -58,7 +57,7 @@ function report(spec: Spec, file: string): void {
 
 /** 手で直した gen.json を、フォルダの入力例で確かめる。 */
 function checkExisting(folder: string, file: string): number {
-	const spec = parseSpec(fs.readFileSync(file, "utf8"));
+	const spec = readSpec(file);
 	console.log(`Using ${file} (use -f to make it again)`);
 	for (const name of fs.readdirSync(folder).filter(entry => entry.endsWith(".in")).sort()) {
 		const result = parseInput(spec, fs.readFileSync(path.join(folder, name), "utf8"));
@@ -89,7 +88,8 @@ export class GenCommand implements Command {
 			else if (arg !== "--") positionals.push(arg);
 		}
 		const sourceFile = positionals.at(-1);
-		if (!sourceFile || positionals.length > 2) throw new CliUsageError();
+		if (!sourceFile) throw new CliUsageError();
+		if (positionals.length > 2) throw new CliUsageError(`Too many arguments: ${positionals.slice(2).join(" ")}`);
 		const problem = positionals.length === 2 ? positionals[0] : undefined;
 
 		const folder = problemFolder(sourceFile);

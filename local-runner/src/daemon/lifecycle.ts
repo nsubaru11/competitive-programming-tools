@@ -86,7 +86,7 @@ async function bootstrap() {
 	if (libraryRoots.source === null) {
 		const configured = config.SETTINGS.languages.java.library;
 		logging.logWarn(configured
-			? `Java library not found: ${configured}. Starting without it.`
+			? `Java library not found: ${configured}. Starting without it. To set it again, run lr setlib <path>.`
 			: "Java library is not set. Starting without it. To use one, run lr setlib <path>.");
 	} else {
 		logging.logInfo(`Library source: ${libraryRoots.source}`);
@@ -150,8 +150,11 @@ export async function startServer(): Promise<void> {
 		// 同時に起動しても、先に待ち受けた Local Runner だけが準備を進める。
 		if (!server.listening && (error as NodeJS.ErrnoException).code === "EADDRINUSE"
 			&& await getRunnerStatus(config.SETTINGS.server.startTimeoutMs)) return;
-		const message = error instanceof Error ? error.message : String(error);
-		logging.logError(color.colorizeError(`[Bootstrap] ${message}`));
+		const portInUse = !server.listening && (error as NodeJS.ErrnoException).code === "EADDRINUSE";
+		const message = portInUse
+			? `Port ${config.RUNNER_CONFIG.port} is used by another program. Stop that program, or change "server.port" in ${config.SETTINGS_FILE}.`
+			: error instanceof Error ? error.message : String(error);
+		logging.logError(color.colorizeError(`Could not start Local Runner: ${message}`));
 		process.exit(1);
 	}
 }

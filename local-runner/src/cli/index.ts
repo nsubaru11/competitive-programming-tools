@@ -66,8 +66,7 @@ export async function main(rawArgs = process.argv.slice(2)): Promise<number> {
 			console.error(commandHelp(command));
 			return 1;
 		}
-		const message = error instanceof Error ? error.message : String(error);
-		console.error(colorizeError(message.startsWith("[auth] ") ? message : `Error: ${message}`, "cli"));
+		console.error(colorizeError(`Error: ${error instanceof Error ? error.message : String(error)}`, "cli"));
 		return 1;
 	}
 }

@@ -5,7 +5,7 @@ import path from "node:path";
 import type {LocalRunnerHeaderOption} from "@cp-tools/shared";
 import {generateInput} from "../generator/generate";
 import {shrinkInput} from "../generator/shrink";
-import {parseSpec, type Spec} from "../generator/spec";
+import {readSpec, type Spec} from "../generator/spec";
 import type {SampleResult} from "../types";
 import {SPEC_FILE} from "./commands/GenCommand";
 import * as source from "./commands/source";
@@ -32,7 +32,7 @@ type Generator = {spec?: Spec; make: (seed: number) => Promise<string>};
 async function generatorOf(file: string): Promise<Generator> {
 	if (file.endsWith(".json")) {
 		if (!fs.existsSync(file)) throw new Error(`${file} does not exist. Make it with lr gen.`);
-		const spec = parseSpec(fs.readFileSync(file, "utf8"));
+		const spec = readSpec(file);
 		if (spec.unreflected.length > 0) {
 			throw new Error(`${file} is not ready:\n${spec.unreflected.map(reason => `  - ${reason}`).join("\n")}\n  Fix the file and empty "unreflected".`);
 		}

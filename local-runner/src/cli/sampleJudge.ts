@@ -33,10 +33,7 @@ function judgeByLines(expected: string, actual: string): boolean {
 
 export async function postLocalRunner(program: PreparedProgram, stdinText: string): Promise<shared.LocalRunnerRunResponse> {
 	const sent = program.current;
-	const run = (programId: string) => requestRunner<shared.LocalRunnerRunResponse>(
-		{mode: "run", programId, stdin: stdinText},
-		"Local Runner request failed",
-	);
+	const run = (programId: string) => requestRunner<shared.LocalRunnerRunResponse>({mode: "run", programId, stdin: stdinText});
 	const result = await run(sent.id);
 	if (!shared.isStaleProgramResponse(result)) return result;
 	// daemon の再起動やキャッシュの追い出しでプログラムが消えたときだけ、コンパイルし直して実行する

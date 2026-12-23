@@ -2,6 +2,9 @@ import * as shared from "@cp-tools/shared";
 import type {IndexedBlock, SamplePair, SubmitForm, Task} from "../types";
 import type {SourceLanguage} from "./language";
 
+/** 提出ページから要る部分を読めないときの案内。参加登録していない開催中のコンテストで起きる。 */
+const SUBMIT_PAGE_HINT = "During a contest, register for it first. Otherwise, submit in the browser.";
+
 function decodeHtmlEntities(text: string) {
 	const named: Record<string, string> = {
 		amp: "&",
@@ -39,7 +42,7 @@ export function extractSamples(taskHtml: string): SamplePair[] {
 	const inputByIndex = indexBlocks(inputs, "input");
 	const outputByIndex = indexBlocks(outputs, "output");
 	if (inputByIndex.size === 0 && outputByIndex.size === 0) {
-		throw new Error("No sample pairs were found on the task page.");
+		throw new Error("No samples were found on the task page. If the problem has none (e.g. an interactive problem), use lr run or lr localtest.");
 	}
 	// 番号で入力と出力を組にする。片方しか無い番号があれば、ほかの例と組み違えないように止める。
 	const unpaired = [...new Set([...inputByIndex.keys(), ...outputByIndex.keys()])]
@@ -97,7 +100,7 @@ export function extractTimeLimitMs(taskHtml: string): number | undefined {
 
 export function extractCsrfToken(html: string): string {
 	const m = html.match(/name=["']csrf_token["']\s+value=["']([^"']+)["']/i);
-	if (!m) throw new Error("csrf_token not found.");
+	if (!m) throw new Error(`The submit page has no csrf_token. ${SUBMIT_PAGE_HINT}`);
 	return decodeHtmlEntities(m[1]);
 }
 
@@ -189,14 +192,14 @@ export function chooseSubmitLanguageIds(
 		const fixedIsJava = options.length === 0 || options.some(({value, label}) => value === javaLanguageId && isJavaLabel(label));
 		const candidates = [fixedIsJava ? javaLanguageId : "", chooseJavaLanguageIdFromOptions([...options])];
 		const languageIds = [...new Set(candidates.filter(Boolean))];
-		if (!languageIds.length) throw new Error("Java language ID was not found on submit page.");
+		if (!languageIds.length) throw new Error("Java is not in the language list of the submit page. This task may not accept Java.");
 		return languageIds;
 	}
 	const setting = `"languages.${language.name}.submit"`;
 	if (!language.submit) {
 		throw new Error(`${setting} is not set, so the language on AtCoder cannot be chosen. Write a part of the language name shown on the submit form (e.g. "Rust (rustc").`);
 	}
-	if (options.length === 0) throw new Error("The language list was not found on the submit page.");
+	if (options.length === 0) throw new Error(`The submit page has no language list. ${SUBMIT_PAGE_HINT}`);
 	const {option, similar} = findLanguageOptionByLabel(options, language.submit);
 	if (option === null) {
 		const hint = similar.length > 0
@@ -213,7 +216,7 @@ export function extractSubmitForm(submitPageHtml: string, task: Task): SubmitFor
 		|| submitPageHtml.match(/<form[^>]*id=["']submit-form["'][^>]*>[\s\S]*?<\/form>/i)
 		|| submitPageHtml.match(/<form[^>]*action=["'][^"']*\/submit[^"']*["'][^>]*>[\s\S]*?<\/form>/i);
 	if (!formMatch) {
-		throw new Error("Submit form was not found on submit page.");
+		throw new Error(`The submit page has no submit form. ${SUBMIT_PAGE_HINT}\n  ${task.submitUrl}`);
 	}
 	const formHtml = formMatch[0];
 	const actionMatch = formHtml.match(/\saction=["']([^"']+)["']/i);

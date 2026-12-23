@@ -68,7 +68,9 @@ export function requireLanguage(compilerName: unknown): RunnerLanguage {
 	const language = findLanguage(name);
 	if (language) return language;
 	const reason = skippedLanguages.find(candidate => candidate.name === name)?.reason;
-	throw new BadRequestError(reason ? `The language "${name}" is not available: ${reason}.` : `Unknown language: "${name}".`);
+	throw new BadRequestError(reason
+		? `The language "${name}" is not available: ${reason}.`
+		: `Unknown language: "${name}". Available languages: ${runnerLanguages.map(candidate => candidate.name).join(", ")}.`);
 }
 
 /** 言語の既定のヘッダーを探す名前。言語の名前、種類の順に探す。 */
@@ -236,7 +238,7 @@ export async function runSource(
 		if (response) return {...response, ...lineOffset};
 		preparations.forget(language.name, sourceCode, options);
 	}
-	return missingProgramResponse("(recompiled program)");
+	return missingProgramResponse("it was removed right after it was compiled. Run it again.");
 }
 
 /** コンパイル済みのプログラムを実行する。プログラムが見つからなければ null を返す。signal が中断されたら、実行を止めて CanceledError を投げる。 */

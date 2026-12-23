@@ -46,13 +46,13 @@ final class JavaLibraryIndex {
 			final var output = new StringWriter();
 			// generate() は javac の構文木を変形するので、バイトコード生成と保持する解析木は別の一括タスクにする。
 			if (!compiler.getTask(output, fm, diagnostics, options, null, inputs).call())
-				throw new IOException("library classpath compilation failed:\n" + JavaSourceTransformer.formatDiagnostics(diagnostics, output));
+				throw libraryFailure(root, diagnostics, output);
 			final JavacTask task = (JavacTask) compiler.getTask(output, fm, diagnostics, options, null, inputs);
 			final var parsed = new ArrayList<CompilationUnitTree>();
 			task.parse().forEach(parsed::add);
 			task.analyze();
 			if (diagnostics.getDiagnostics().stream().anyMatch(item -> item.getKind() == Diagnostic.Kind.ERROR))
-				throw new IOException("library dependency analysis failed:\n" + JavaSourceTransformer.formatDiagnostics(diagnostics, output));
+				throw libraryFailure(root, diagnostics, output);
 			final Trees trees = Trees.instance(task);
 			for (final var unit : parsed) registerSource(unit, task, trees);
 			for (final var entry : sources.entrySet()) {
@@ -60,6 +60,20 @@ final class JavaLibraryIndex {
 			}
 			cachePackage("java.lang", task.getElements());
 		}
+	}
+
+	/**
+	 * ライブラリのコンパイルエラーを、ファイルの場所と一緒に示す。解答が使わないファイルの誤りでも、索引を作れない。
+	 */
+	private static SourceTransformException libraryFailure(final Path root, final DiagnosticCollector<JavaFileObject> diagnostics, final StringWriter output) {
+		final var message = new StringBuilder("The Java library has errors. Fix them, and restart Local Runner (lr stop, lr serve).\n");
+		for (final Diagnostic<? extends JavaFileObject> diagnostic : diagnostics.getDiagnostics()) {
+			if (diagnostic.getKind() != Diagnostic.Kind.ERROR) continue;
+			if (diagnostic.getSource() != null)
+				message.append(root.relativize(Path.of(diagnostic.getSource().toUri())).toString().replace(File.separatorChar, '/')).append(':').append(diagnostic.getLineNumber()).append(": ");
+			message.append(diagnostic.getMessage(Locale.ROOT)).append('\n');
+		}
+		return new SourceTransformException(message.append(output).toString().stripTrailing());
 	}
 
 	private void registerSource(final CompilationUnitTree unit, final JavacTask task, final Trees trees) throws IOException {

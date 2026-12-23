@@ -9,13 +9,28 @@ import * as parser from "./parser";
 /** 提出一覧と提出状況の確認は短い間隔で繰り返すので、429 のときは取り直す。 */
 const POLL_ATTEMPTS_ON_429 = 4;
 
-const AUTH_ERROR_MESSAGE = [
-	"[auth] Checking AtCoder session...",
-	"[auth] ERROR: REVEL_SESSION is missing, expired, or has been replaced.",
-	"",
-	"Save a new one with:",
-	"  lr setsession",
-].join("\n");
+const AUTH_ERROR_MESSAGE = "You are not logged in to AtCoder: REVEL_SESSION is missing, expired, or has been replaced.\n  Save a new one with lr setsession.";
+
+/** ページを取得できなかったことを表す。status は HTTP の状態コード。 */
+export class HttpStatusError extends Error {
+	readonly status: number;
+
+	constructor(url: string, status: number) {
+		super(`Could not get ${url} (status ${status}).${statusHint(url, status)}`);
+		this.status = status;
+	}
+}
+
+/** 状態コードから分かる、次にすること。分からなければ空。 */
+function statusHint(url: string, status: number): string {
+	if (status === 429) return " Too many requests were sent. Wait a moment and try again.";
+	if (status >= 500) return " The site may be down. Try again later.";
+	if (status !== 404) return "";
+	// AtCoder は、開催中のコンテストのページを、参加登録したアカウントのセッションが無いと 404 にする
+	return new URL(url).hostname === "atcoder.jp"
+		? "\n  Check the task name. During a contest, register for it and save your session with lr setsession."
+		: " Check the problem name.";
+}
 
 function ensureNotLoginPage(body: string, url: string) {
 	if (parser.isAtCoderLoginPage(body, url)) throw new Error(AUTH_ERROR_MESSAGE);
@@ -39,6 +54,15 @@ function readSessionFromFile() {
 	}
 }
 
+/** 応答が届かなければ、接続先を含む例外にする。 */
+async function send(url: string, init: RequestInit): Promise<Response> {
+	try {
+		return await fetch(url, init);
+	} catch (error) {
+		throw new Error(`Could not connect to ${new URL(url).hostname}. Check the network connection.\n  ${error instanceof Error ? error.message : String(error)}`, {cause: error});
+	}
+}
+
 /** 429 が返ったときは maxAttempts 回まで待って取り直す。既定では取り直さない。 */
 export async function httpGetText(url: string, cookieHeader = "", maxAttempts = 1): Promise<string> {
 	const headers: Record<string, string> = {
@@ -48,14 +72,14 @@ export async function httpGetText(url: string, cookieHeader = "", maxAttempts = 
 	if (cookieHeader) headers.Cookie = cookieHeader;
 
 	for (let attempt = 0; attempt < maxAttempts; attempt++) {
-		const res = await fetch(url, {headers, redirect: "follow"});
+		const res = await send(url, {headers, redirect: "follow"});
 		if (res.ok) {
 			const body = await res.text();
 			ensureNotLoginPage(body, res.url);
 			return body;
 		}
 		if (res.status !== 429 || attempt + 1 === maxAttempts) {
-			throw new Error(`GET failed (${res.status}) for ${url}`);
+			throw new HttpStatusError(url, res.status);
 		}
 		const retryAfterHeader = res.headers.get("retry-after") || "";
 		const retryAfterSec = Number.parseInt(retryAfterHeader, 10);
@@ -64,7 +88,7 @@ export async function httpGetText(url: string, cookieHeader = "", maxAttempts = 
 			: 700 + attempt * 700;
 		await shared.sleep(waitMs);
 	}
-	throw new Error(`GET failed (429) for ${url}`);
+	throw new HttpStatusError(url, 429);
 }
 
 /** その問題の自分の提出のうち、after より新しい最大の ID を返す。after が空なら最新の ID。無ければ空。 */
@@ -100,7 +124,8 @@ function pathOf(url: string): string {
 async function trackNewSubmission(task: Task, cookieHeader: string, html: string, previousSubmissionId: string | null): Promise<SubmitResult> {
 	if (previousSubmissionId !== null) {
 		const id = parser.findNewestSubmissionId(html, task.contestId, task.taskScreenName, previousSubmissionId)
-			|| await waitForNewSubmissionId(task, cookieHeader, previousSubmissionId);
+			// 送信は済んでいるので、一覧を読めなくても失敗にせず、一覧の URL を返す
+			|| await waitForNewSubmissionId(task, cookieHeader, previousSubmissionId).catch(() => "");
 		if (id) return {submissionId: id, submissionUrl: shared.buildAtCoderSubmissionUrl(task.contestId, id)};
 	}
 	return {
@@ -118,13 +143,17 @@ function parseRetryAfterToMs(headerValue: string | null, fallbackMs: number) {
 	return fallbackMs;
 }
 
-async function postSubmitWithRetry(url: string, headers: Record<string, string>, body: string) {
+async function postSubmitWithRetry(task: Task, url: string, headers: Record<string, string>, body: string) {
 	for (let attempt = 0; attempt < CLI_CONFIG.submitPostRetryMax; attempt++) {
 		const res = await fetch(url, {
 			method: "POST",
 			headers,
 			redirect: "follow",
 			body,
+		}).catch((error: unknown) => {
+			// 届いたかどうかは分からないので、送り直す前に確かめてもらう
+			const listUrl = shared.buildAtCoderSubmissionsMeUrl(task.contestId, {task: task.taskScreenName});
+			throw new Error(`The connection was lost while submitting. The code may have been submitted, so check the list before trying again: ${listUrl}\n  ${error instanceof Error ? error.message : String(error)}`, {cause: error});
 		});
 		if (res.status !== 429) {
 			return res;
@@ -136,7 +165,7 @@ async function postSubmitWithRetry(url: string, headers: Record<string, string>,
 			res.headers.get("retry-after"),
 			CLI_CONFIG.submitPostRetryBaseMs * (attempt + 1),
 		);
-		console.log(color.colorizeWarning(`Warning: submit is rate-limited (429). Retrying in ${waitMs}ms...`, "cli"));
+		console.log(color.colorizeWarning(`Warning: AtCoder is limiting requests (status 429). Submitting again in ${(waitMs / 1000).toFixed(1)}s...`, "cli"));
 		await shared.sleep(waitMs);
 	}
 	throw new Error("Unreachable submit retry state.");
@@ -165,12 +194,9 @@ export async function submitToAtCoder(
 	try {
 		previousSubmissionId = await fetchLatestSubmissionId(task, cookieHeader);
 	} catch (error) {
-		if (String(error instanceof Error ? error.message : error).includes("(429)")) {
-			previousSubmissionId = null;
-			console.log(color.colorizeWarning("Warning: submissions/me is rate-limited (429). Continue submit without strict ID diff tracking.", "cli"));
-		} else {
-			throw error;
-		}
+		if (!(error instanceof HttpStatusError) || error.status !== 429) throw error;
+		previousSubmissionId = null;
+		console.log(color.colorizeWarning("Warning: AtCoder is limiting requests (status 429). The code will be submitted, but its result may not be shown here.", "cli"));
 	}
 
 	// 次の言語の候補で送り直すのは、提出ページに戻されて拒否が分かったときだけ。
@@ -195,9 +221,9 @@ export async function submitToAtCoder(
 			Referer: task.submitUrl,
 			Cookie: cookieHeader,
 		};
-		const res = await postSubmitWithRetry(submitForm.actionUrl, submitHeaders, params.toString());
+		const res = await postSubmitWithRetry(task, submitForm.actionUrl, submitHeaders, params.toString());
 		if (!res.ok && res.status < 500) {
-			lastRejectReason = `Submit request failed (${res.status}).`;
+			lastRejectReason = `the request failed (status ${res.status}).`;
 			continue;
 		}
 		const html = res.ok ? await res.text() : "";
@@ -210,13 +236,13 @@ export async function submitToAtCoder(
 			};
 		}
 		if (res.ok && pathOf(res.url).endsWith("/submit")) {
-			lastRejectReason = parser.extractSubmitFailureReason(html) || "AtCoder returned to the submit page.";
+			lastRejectReason = parser.extractSubmitFailureReason(html) || "AtCoder showed the submit page again without a reason.";
 			continue;
 		}
 		return await trackNewSubmission(task, cookieHeader, html, previousSubmissionId);
 	}
 
-	throw new Error(`Submit was rejected by AtCoder: ${lastRejectReason || "unknown error"}`);
+	throw new Error(`AtCoder did not accept the submission: ${lastRejectReason}\n  You can submit in the browser: ${task.submitUrl}`);
 }
 
 export function formatMetricValue(value: string): string {
@@ -234,12 +260,13 @@ const TERMINAL_SUBMISSION_STATUSES = new Set(["AC", "WA", "TLE", "MLE", "RE", "O
  * 確定判定は「サーバーが Interval を返さなくなった」かつ「ステータスが終端（AC/WA/...）」の両方が
  * 揃ったときのみとする。提出直後に Result が空、または WJ のまま Interval がまだ付かない一過性の
  * 状態を「確定」と誤認して早期に打ち切らないための二重条件。
+ * 待つ時間（設定の atcoder.resultWaitMs）のうちに確定しなければ null を返す。
  */
 export async function pollSubmissionFinal(
 	contestId: string,
 	submissionId: string,
 	cookieHeader: string,
-): Promise<SubmissionFinalResult> {
+): Promise<SubmissionFinalResult | null> {
 	const statusUrl = shared.buildAtCoderSubmissionStatusJsonUrl(contestId, [submissionId]);
 	const started = Date.now();
 	let lastStatus = "";
@@ -260,5 +287,5 @@ export async function pollSubmissionFinal(
 		const waitMs = Math.max(snapshot.intervalMs, CLI_CONFIG.submissionPollIntervalMs);
 		await shared.sleep(waitMs);
 	}
-	return {status: lastStatus || "PENDING", execTime: "", memory: ""};
+	return null;
 }

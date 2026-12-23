@@ -102,7 +102,7 @@ final class JavaSourceTransformer {
 		try {
 			final Path root = librarySourceRoot.toAbsolutePath().normalize();
 			if (!Files.isDirectory(root)) {
-				return failure(rawSource, "library folder was not found: " + root);
+				return failure(rawSource, "The library folder was not found: " + root + "\nRestart Local Runner to prepare it again (lr stop, lr serve).");
 			}
 			final JavaLibraryIndex index = libraryIndex(root);
 			final String source = normalize(rawSource);
@@ -122,7 +122,7 @@ final class JavaSourceTransformer {
 					if (validation.hasErrors())
 						return new SourceTransformResult(1, bundled.source(), "In transformed Main.java:\n" + validation.diagnostics(), List.of(), validation.diagnosticItems());
 					if (!findMainClass(validation).tree().getSimpleName().contentEquals("Main"))
-						return failure(source, "The submission entry point is not Main.");
+						return failure(source, "The class to run could not be renamed to Main. Name it Main.");
 					bundled.names().verify(validation);
 					if (nextCompile != null) {
 						nextCompile.remember(parsed);
@@ -133,8 +133,10 @@ final class JavaSourceTransformer {
 				}
 			}
 			return new SourceTransformResult(0, bundled.source(), "", bundled.inlined(), List.of(), bundled.summary());
+		} catch (final SourceTransformException exception) {
+			return failure(rawSource, exception.getMessage());
 		} catch (final Exception exception) {
-			return failure(rawSource, exception.toString());
+			return failure(rawSource, "Unexpected error while transforming the source: " + exception);
 		}
 	}
 
@@ -340,9 +342,10 @@ final class JavaSourceTransformer {
 				candidates.add(new MainClass(type, element));
 		}
 		if (candidates.isEmpty())
-			throw new IllegalStateException("no top-level type declares public static void main(String[])");
+			throw new SourceTransformException("No class to run was found. Declare public static void main(String[]) in a top-level class.");
 		if (candidates.size() == 1) return candidates.getFirst();
-		return candidates.stream().filter(candidate -> candidate.tree().getSimpleName().contentEquals("Main")).findFirst().orElseThrow(() -> new IllegalStateException("main method is ambiguous: " + candidates.stream().map(candidate -> candidate.tree().getSimpleName().toString()).collect(Collectors.joining(", "))));
+		return candidates.stream().filter(candidate -> candidate.tree().getSimpleName().contentEquals("Main")).findFirst().orElseThrow(() -> new SourceTransformException("More than one class has a main method: "
+				+ candidates.stream().map(candidate -> candidate.tree().getSimpleName().toString()).collect(Collectors.joining(", ")) + ". Name the one to run Main."));
 	}
 
 	private boolean isMainMethod(final Tree member, final TreePath classPath, final Trees trees) {
@@ -405,7 +408,7 @@ final class JavaSourceTransformer {
 		int previousStart = source.length() + 1;
 		for (final Edit edit : sorted) {
 			if (edit.start() < 0 || edit.end() < edit.start() || edit.end() > source.length() || edit.end() > previousStart)
-				throw new IllegalStateException("Could not apply source edit at offset " + edit.start());
+				throw new SourceTransformException("The source could not be bundled, because two changes overlap at offset " + edit.start() + ".");
 			// 置き換える範囲の改行を残し、それより後の行番号を変えない（2行に分けた mine. と Helper を Helper にするときなど）
 			final long lost = result.substring(edit.start(), edit.end()).chars().filter(c -> c == '\n').count() - edit.text().chars().filter(c -> c == '\n').count();
 			result = result.substring(0, edit.start()) + edit.text() + "\n".repeat((int) Math.max(0, lost)) + result.substring(edit.end());

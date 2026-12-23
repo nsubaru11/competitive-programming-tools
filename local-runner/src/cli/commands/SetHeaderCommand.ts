@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import {SETTINGS_FILE, updateUserSettings} from "../../config";
-import {deleteSetting, isHeaderName, loadSettings, setSetting} from "../../settings/settings";
+import {deleteSetting, invalidHeaderName, isHeaderName, loadSettings, setSetting} from "../../settings/settings";
 import {type Command, CliUsageError} from "./Command";
 
 /** 提出物の先頭に付けるヘッダーのファイルを、言語ごとに設定する。サーバーは要求ごとに読むので再起動はいらない。 */
@@ -25,7 +25,7 @@ export class SetHeaderCommand implements Command {
 			for (const [language, file] of entries) console.log(`${language}: ${file}`);
 			return 0;
 		}
-		if (!isHeaderName(name)) throw new CliUsageError(`Invalid header name: "${name}"`);
+		if (!isHeaderName(name)) throw new CliUsageError(invalidHeaderName(name));
 		if (target === undefined) {
 			console.log(`${name}: ${headerFiles[name] ?? "not set"}`);
 			return 0;

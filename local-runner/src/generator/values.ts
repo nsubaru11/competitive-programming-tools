@@ -82,7 +82,7 @@ export function valueGenerator(spec: Spec, random: Random, caps: ReadonlyMap<str
 		const variable = spec.variables[name];
 		const min = evaluate(variable?.min ?? "", env);
 		const max = evaluate(variable?.max ?? "", env);
-		if (!Number.isFinite(min) || Number.isNaN(max)) throw new Error(`Cannot decide the range of ${name}: ${variable?.min} .. ${variable?.max}`);
+		if (!Number.isFinite(min) || Number.isNaN(max)) throw new Error(`Cannot decide the range of ${name}: min is ${variable?.min ?? "not set"}, max is ${variable?.max ?? "not set"}. Write numbers or expressions of earlier variables.`);
 		if (min > max) throw new Retry();
 		if (min > Number.MAX_SAFE_INTEGER || max < Number.MIN_SAFE_INTEGER) throw new Error(`Cannot represent the range of ${name} accurately.`);
 		return [min, max];
@@ -107,7 +107,7 @@ export function valueGenerator(spec: Spec, random: Random, caps: ReadonlyMap<str
 		let length = same ? lengths.get(same.left) : undefined;
 		if (length === undefined) {
 			const max = evaluate(variable.length ?? "", env);
-			if (!Number.isFinite(max)) throw new Error(`Cannot decide the length of ${name}: ${variable.length}`);
+			if (!Number.isFinite(max)) throw new Error(`Cannot decide the length of ${name}: length is ${variable.length ?? "not set"}. Write a number or an expression of earlier variables.`);
 			if (variable.minLength === undefined) length = max;
 			else {
 				const min = evaluate(variable.minLength, env);
