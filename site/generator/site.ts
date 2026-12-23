@@ -13,12 +13,8 @@ import {expandPages} from "./pages";
 import {Repository} from "./repository";
 import {notFoundPage, topPage} from "./top-page";
 
-export type SiteOptions = {
-	/** リポジトリのルート。 */
-	readonly root: string;
-	/** 設定（YAML）、トップページの文章（top.md）、アイコン（icon.svg）を置くフォルダ。ルートからのパス。 */
-	readonly data: string;
-};
+/** 設定（YAML）、トップページの文章（top.md）、アイコン（icon.svg）を置くフォルダ。リポジトリのルートからのパス。 */
+const DATA = "site/data";
 
 export type Site = {
 	/** サイトの URL の先頭のパス。 */
@@ -29,11 +25,11 @@ export type Site = {
 	readonly problems: readonly string[];
 };
 
-/** 設定と Markdown から、サイトのすべてのファイルを作る。書き出しは、呼び出し側が行う。 */
-export async function buildSite({root, data}: SiteOptions): Promise<Site> {
-	const {info, sections, groups} = await readConfig(join(root, data));
+/** root のリポジトリにある設定と Markdown から、サイトのすべてのファイルを作る。書き出しは、呼び出し側が行う。 */
+export async function buildSite(root: string): Promise<Site> {
+	const {info, sections, groups} = await readConfig(join(root, DATA));
 	const base = new URL(info.url).pathname;
-	const notesPath = `${data}/top.md`;
+	const notesPath = `${DATA}/top.md`;
 	const items = sections.flatMap(section => section.items);
 	const docs = groups.map(({item: id, lang, pages}) => {
 		const item = items.find(known => known.id === id);
@@ -57,7 +53,7 @@ export async function buildSite({root, data}: SiteOptions): Promise<Site> {
 			info,
 			home: base,
 			style: assets.add("style.css", readFileSync(join(import.meta.dir, "style.css"), "utf8")),
-			icon: assets.add("icon.svg", repository.read(`${data}/icon.svg`)),
+			icon: assets.add("icon.svg", repository.read(`${DATA}/icon.svg`)),
 			footer: info.footer.map(({label, href}) => ({label, href: links.from("").link(href)})),
 		},
 	};

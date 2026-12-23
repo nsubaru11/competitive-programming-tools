@@ -19,7 +19,7 @@ const {values} = parseArgs({
 const files = new Map<string, Content>();
 
 async function build(): Promise<string> {
-	const site = await buildSite({root: resolve(values.root), data: "site/data"});
+	const site = await buildSite(resolve(values.root));
 	for (const [path, content] of site.files) files.set(path, content);
 	for (const problem of site.problems) console.error(`エラー  ${problem}`);
 	return site.base;

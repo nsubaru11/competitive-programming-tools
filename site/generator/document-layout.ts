@@ -23,13 +23,11 @@ ${content}</nav>
 export function pagesSidebar(name: string, navigation: readonly NavigationGroup[], trail: readonly NavigationItem[], messages: Messages): Html | null {
 	if (navigation.flatMap(group => group.items).length < 2) return null;
 	const current = trail.at(-1);
+	const link = (item: NavigationItem): Html => html`<a href="${item.url}"${item === current ? html` aria-current="page"` : null}>${item.title}</a>`;
 	const list = (items: readonly NavigationItem[]): Html => html`<ul>
-${items.map(item => html`<li><a href="${item.url}"${item === current ? html` aria-current="page"` : null}>${item.title}</a>${item.below.length > 0 && trail.includes(item) ? html`
-${list(item.below)}` : null}</li>
-`)}</ul>
+${items.map(item => html`<li>${link(item)}${item.below.length > 0 && trail.includes(item) ? html`\n${list(item.below)}` : null}</li>\n`)}</ul>
 `;
-	return sidebar("pages", messages.pagesOf(name), html`${navigation.map(({title, items}) => html`${title && html`<p>${title}</p>
-`}${list(items)}`)}`);
+	return sidebar("pages", messages.pagesOf(name), html`${navigation.map(({title, items}) => html`${title && html`<p>${title}</p>\n`}${list(items)}`)}`);
 }
 
 /** ページの中の見出しの一覧。短いページなら null。 */

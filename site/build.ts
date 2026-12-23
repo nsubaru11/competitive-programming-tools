@@ -12,7 +12,7 @@ const {values} = parseArgs({options: {root: {type: "string", default: tools}}});
 const output = join(tools, "out/site");
 
 const started = performance.now();
-const {files, problems} = await buildSite({root: resolve(values.root), data: "site/data"});
+const {files, problems} = await buildSite(resolve(values.root));
 await rm(output, {recursive: true, force: true});
 await Promise.all([...files].map(([path, content]) => Bun.write(join(output, path), content)));
 

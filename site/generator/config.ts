@@ -38,13 +38,16 @@ export type Index = {
 	readonly summary: readonly string[];
 };
 
+/** 項目に添える画像。src は、リポジトリのルートからのパス。 */
+export type ItemImage = {readonly src: string; readonly alt: string};
+
 /** トップページに並べる項目（ツール、説明のまとまりなど）。 */
 export type Item = {
 	readonly id: string;
 	readonly name: string;
 	readonly kind: string;
 	readonly summary: string;
-	readonly image: {readonly src: string; readonly alt: string} | null;
+	readonly image: ItemImage | null;
 	/** 先頭のリンクを、目立つボタンにする。 */
 	readonly links: readonly Link[];
 	readonly app: App | null;
@@ -87,25 +90,32 @@ function readInfo(field: Field): SiteInfo {
 	};
 }
 
+function readImage(field: Field): ItemImage {
+	const {src, alt} = field.object(["src", "alt"]);
+	return {src: src.text(), alt: alt.text()};
+}
+
+function readApp(field: Field): App {
+	const {folder, connect} = field.object(["folder"], ["connect"]);
+	return {folder: folder.text(), connect: connect?.texts() ?? []};
+}
+
+function readIndex(field: Field): Index {
+	const {folder, source, guide, summary} = field.object(["folder", "source", "guide", "summary"]);
+	return {folder: folder.text(), source: source.texts(), guide: guide.texts(), summary: summary.texts()};
+}
+
 function readItem(field: Field): Item {
 	const {id, name, kind, summary, links, image, app, index} = field.object(["id", "name", "kind", "summary", "links"], ["image", "app", "index"]);
-	const imageFields = image?.object(["src", "alt"]);
-	const appFields = app?.object(["folder"], ["connect"]);
-	const indexFields = index?.object(["folder", "source", "guide", "summary"]);
 	return {
 		id: id.text(),
 		name: name.text(),
 		kind: kind.text(),
 		summary: summary.text(),
-		image: imageFields ? {src: imageFields.src.text(), alt: imageFields.alt.text()} : null,
+		image: image && readImage(image),
 		links: links.list().map(readLink),
-		app: appFields ? {folder: appFields.folder.text(), connect: appFields.connect?.texts() ?? []} : null,
-		index: indexFields ? {
-			folder: indexFields.folder.text(),
-			source: indexFields.source.texts(),
-			guide: indexFields.guide.texts(),
-			summary: indexFields.summary.texts(),
-		} : null,
+		app: app && readApp(app),
+		index: index && readIndex(index),
 	};
 }
 
