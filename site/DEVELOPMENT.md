@@ -112,7 +112,7 @@ YAML の項目が足りないときと、知らない項目があるときは、
 
 - SHA には、`main` のコミットを書きます。呼ぶ側の Dependabot（`github-actions`）が、`main` の最新のコミットへ上げる PR を作ります。Local Runner のタグが付いたコミットは避けます。次のタグが出るまで上がらなくなるためです。
 - このリポジトリを submodule に持つリポジトリでは、`actions/checkout` に `submodules: true` を指定し、`uses: ./<submodule の場所>/.github/actions/build-site` と書きます。どの版を使うかは、submodule の参照で決まります。
-- ブラウザで動くツールは、呼ぶ側のどのフォルダに置いてもかまいません。`app` の `folder` に、ルートからのパスを書きます。ツールの型検査とテストは、build-site では行いません。submodule で呼ぶ場合は、build-site の後の手順で、同じ Bun と submodule の `node_modules` を使って、`tsc` と `bun test` を実行できます。
+- ブラウザで動くツールは、呼ぶ側のどのフォルダに置いてもかまいません。`app` の `folder` に、ルートからのパスを書きます。ツールの型検査とテストは、build-site では行いません。submodule で呼ぶ場合は、build-site の後の手順で、同じ Bun と submodule の `node_modules` を使って、`tsc` と `bun test` を実行できます。画面のテストに使う happy-dom も、`site/node_modules` に入ります。
 - ツールの `data.ts` を直しながら見るときは、`bun --watch <このリポジトリ>/site/dev.ts --root .` で起動します。一度読み込んだ `data.ts` は、起動し直すまで替わらないためです。
 - `generator/` を変えたら、呼ぶ側のサイトも `bun site/build.ts --root <呼ぶ側のリポジトリ>` で作って確かめます。
 
