@@ -51,6 +51,10 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - uses: ./.github/actions/check-local-runner
+      # 順序だけが原因の失敗で、配布と公開を止めないように、共有する Action には入れない。
+      - name: Run the tests in random order
+        working-directory: local-runner
+        run: bun test src --randomize
 
   userscripts:
     needs: checks
@@ -75,6 +79,12 @@ jobs:
             exit 1
           fi
       - run: bun run test:userscripts
+      - name: Run the tests in random order
+        working-directory: userscripts
+        run: |
+          bun test CpToolkit/tests --randomize
+          cd AtCoderRivalACNotifier
+          bun test tests --randomize
 
   site:
     # サイトは README から作るので、文書だけの変更でも検査する。
@@ -87,6 +97,9 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - uses: ./.github/actions/check-site
+      - name: Run the tests in random order
+        working-directory: site
+        run: bun test tests --randomize
       # 公開と、ほかのリポジトリのサイトに使う Action も確かめる。
       - uses: ./.github/actions/build-site
         with:

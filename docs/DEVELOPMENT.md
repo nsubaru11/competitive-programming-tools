@@ -99,6 +99,8 @@ import は間を空けずに、次の順に並べます。同じ組の中は、�
 
 Local Runner は通常の CI と配布で[同じ検査](../.github/actions/check-local-runner/action.yml)を、サイトは通常の CI と公開で、同じ[型とテストの検査](../.github/actions/check-site/action.yml)と[書き出し](../.github/actions/build-site/action.yml)を使います。書き出しは、[ほかのリポジトリのサイト](../site/DEVELOPMENT.md#ほかのリポジトリのサイト)も使います。UserScript はビルド後の `dist` に未追跡のファイル、変更、削除があると検査に失敗します。
 
+通常の CI は、テストをいつもの順で実行した後に、ランダムな順でもう一度実行します。前のテストが残した状態に頼るテストを見つけるためです。失敗したときは、同じコマンドの `--randomize` を、出力にある `--seed=<数>` に替えて実行すると、同じ順で再現できます。
+
 ## 品質の計測
 
 ```powershell
