@@ -229,7 +229,7 @@ Easy Test+ は最後のエディタの変更から 180ms 後に `precompile` を
 
 ## ビルド
 
-CLI のソースを変更したら `bun run build`（型チェックと CLI の exe 化）を実行します。`bin/lr.cmd` はこの exe があれば使い、無ければ `bun src` で実行します。
+CLI のソースを変更したら `bun run build`（型チェックと CLI の exe 化）を実行します。`bin/lr.cmd` と、Windows の Git Bash で動かした `bin/lr` は、この exe があれば使い、無ければ `bun src` で実行します。
 
 ```powershell
 bun run --cwd local-runner build

@@ -1,7 +1,12 @@
 #!/usr/bin/env sh
-# Linux と WSL の lr。配布物では同じフォルダの実行ファイルを、リポジトリでは Bun でソースを動かす。
+# Linux、WSL、Windows の Git Bash の lr。配布物では同じフォルダの実行ファイルを、リポジトリでは Bun でソースを動かす。
 dir="$(dirname -- "$(readlink -f -- "$0")")"
-if [ -f "$dir/local-runner" ]; then
-	exec "$dir/local-runner" "$@"
+# Git Bash は、同じ名前の lr.cmd ではなくこのファイルを選ぶ。Linux 用の実行ファイルは動かないので、Windows 用を使う。
+case "$(uname -s)" in
+MINGW* | MSYS* | CYGWIN*) binary="$dir/local-runner.exe" ;;
+*) binary="$dir/local-runner" ;;
+esac
+if [ -f "$binary" ]; then
+	exec "$binary" "$@"
 fi
 exec bun "$dir/../src/cli/index.ts" "$@"

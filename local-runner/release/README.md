@@ -6,14 +6,14 @@ Windows（WSL）で動作を確認しています。
 
 ## 中身
 
-| ファイル                                 | 内容                                                                      |
-|------------------------------------------|---------------------------------------------------------------------------|
-| `local-runner/bin/local-runner.exe`      | Windows で使う CLI                                                        |
-| `local-runner/bin/local-runner`          | WSL の中で動くサーバーです。Linux では CLI としても使います。             |
-| `local-runner/bin/lr.cmd`、`lr`          | `lr` コマンドです。`lr.cmd` は Windows、`lr` は Linux と WSL で使います。 |
-| `local-runner/bin/install-path.cmd`      | `bin` を PATH に登録するスクリプト                                        |
-| `local-runner/bin/start-local-runner.sh` | サーバーを起動するスクリプトです。CLI が自動で使います。                  |
-| `local-runner/settings.schema.json`      | 設定ファイルの項目の定義です。エディターが補完に使います。                |
+| ファイル                                 | 内容                                                                              |
+|------------------------------------------|-----------------------------------------------------------------------------------|
+| `local-runner/bin/local-runner.exe`      | Windows で使う CLI                                                                |
+| `local-runner/bin/local-runner`          | WSL の中で動くサーバーです。Linux では CLI としても使います。                     |
+| `local-runner/bin/lr.cmd`、`lr`          | `lr` コマンドです。`lr.cmd` は Windows、`lr` は Linux、WSL、Git Bash で使います。 |
+| `local-runner/bin/install-path.cmd`      | `bin` を PATH に登録するスクリプト                                                |
+| `local-runner/bin/start-local-runner.sh` | サーバーを起動するスクリプトです。CLI が自動で使います。                          |
+| `local-runner/settings.schema.json`      | 設定ファイルの項目の定義です。エディターが補完に使います。                        |
 
 設定ファイル（`local-runner.settings.json`）は、初めて設定したときにこのフォルダに作られます。
 
