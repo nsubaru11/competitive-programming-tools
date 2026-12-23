@@ -1,14 +1,18 @@
-// サイトを作り、リポジトリのルートの out/site に書き出す。
+// サイトを作り、このリポジトリの out/site に書き出す。
 // リンク切れなどがあれば、一覧を表示して終了コード 1 で終わる。
+// bun site/build.ts                               このリポジトリのサイトを作る
+// bun site/build.ts --root <リポジトリの場所>     ほかのリポジトリのサイトを作る
 import {rm} from "node:fs/promises";
-import {join} from "node:path";
+import {join, resolve} from "node:path";
+import {parseArgs} from "node:util";
 import {buildSite} from "./generator/site";
 
-const root = join(import.meta.dir, "..");
-const output = join(root, "out/site");
+const tools = join(import.meta.dir, "..");
+const {values} = parseArgs({options: {root: {type: "string", default: tools}}});
+const output = join(tools, "out/site");
 
 const started = performance.now();
-const {files, problems} = await buildSite({root, data: "site/data"});
+const {files, problems} = await buildSite({root: resolve(values.root), data: "site/data"});
 await rm(output, {recursive: true, force: true});
 await Promise.all([...files].map(([path, content]) => Bun.write(join(output, path), content)));
 

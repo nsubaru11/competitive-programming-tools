@@ -1,5 +1,5 @@
 name: Check Site
-description: Verify the site and write it to out/site before testing or publishing.
+description: Verify the site generator and the browser tools before building the site.
 runs:
   using: composite
   steps:
@@ -8,4 +8,3 @@ runs:
         bun install --frozen-lockfile
         bun run typecheck:site
         bun run test:site
-        bun run build:site

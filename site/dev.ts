@@ -1,13 +1,15 @@
 // サイトを手元で表示する。ページを開くたびに作り直すので、直した内容は再読み込みで確かめられる。
-// bun run --cwd site dev                    このコンピューターからだけ開ける
-// bun run --cwd site dev --host 0.0.0.0     同じネットワークのスマートフォンからも開ける
-import {join} from "node:path";
+// bun site/dev.ts                               このコンピューターからだけ開ける
+// bun site/dev.ts --host 0.0.0.0                同じネットワークのスマートフォンからも開ける
+// bun site/dev.ts --root <リポジトリの場所>     ほかのリポジトリのサイトを表示する
+import {join, resolve} from "node:path";
 import {parseArgs} from "node:util";
 import type {Content} from "./generator/assets";
 import {buildSite} from "./generator/site";
 
 const {values} = parseArgs({
 	options: {
+		root: {type: "string", default: join(import.meta.dir, "..")},
 		host: {type: "string", default: "localhost"},
 		port: {type: "string", default: "4173"},
 	},
@@ -17,7 +19,7 @@ const {values} = parseArgs({
 const files = new Map<string, Content>();
 
 async function build(): Promise<string> {
-	const site = await buildSite({root: join(import.meta.dir, ".."), data: "site/data"});
+	const site = await buildSite({root: resolve(values.root), data: "site/data"});
 	for (const [path, content] of site.files) files.set(path, content);
 	for (const problem of site.problems) console.error(`エラー  ${problem}`);
 	return site.base;
