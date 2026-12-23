@@ -26,6 +26,18 @@ export type App = {
 	readonly connect: readonly string[];
 };
 
+/** 説明ページの表から作る索引。列は、見出しの名前で探す。 */
+export type Index = {
+	/** このフォルダの中の説明ページから集める。このフォルダへのリンクは、索引のページにつなぐ。 */
+	readonly folder: string;
+	/** ソースへのリンクがある列。リンク1つにつき、索引の1項目にする。 */
+	readonly source: readonly string[];
+	/** 説明ページへのリンクがある列。 */
+	readonly guide: readonly string[];
+	/** 項目の説明にする列。 */
+	readonly summary: readonly string[];
+};
+
 /** トップページに並べる項目（ツール、説明のまとまりなど）。 */
 export type Item = {
 	readonly id: string;
@@ -36,6 +48,7 @@ export type Item = {
 	/** 先頭のリンクを、目立つボタンにする。 */
 	readonly links: readonly Link[];
 	readonly app: App | null;
+	readonly index: Index | null;
 };
 
 /** トップページで、見出しを付けて並べる項目のまとまり。 */
@@ -75,9 +88,10 @@ function readInfo(field: Field): SiteInfo {
 }
 
 function readItem(field: Field): Item {
-	const {id, name, kind, summary, links, image, app} = field.object(["id", "name", "kind", "summary", "links"], ["image", "app"]);
+	const {id, name, kind, summary, links, image, app, index} = field.object(["id", "name", "kind", "summary", "links"], ["image", "app", "index"]);
 	const imageFields = image?.object(["src", "alt"]);
 	const appFields = app?.object(["folder", "connect"]);
+	const indexFields = index?.object(["folder", "source", "guide", "summary"]);
 	return {
 		id: id.text(),
 		name: name.text(),
@@ -85,7 +99,13 @@ function readItem(field: Field): Item {
 		summary: summary.text(),
 		image: imageFields ? {src: imageFields.src.text(), alt: imageFields.alt.text()} : null,
 		links: links.list().map(readLink),
-		app: appFields ? {folder: appFields.folder.text(), connect: appFields.connect.list().map(origin => origin.text())} : null,
+		app: appFields ? {folder: appFields.folder.text(), connect: appFields.connect.texts()} : null,
+		index: indexFields ? {
+			folder: indexFields.folder.text(),
+			source: indexFields.source.texts(),
+			guide: indexFields.guide.texts(),
+			summary: indexFields.summary.texts(),
+		} : null,
 	};
 }
 
@@ -97,7 +117,7 @@ function readSection(field: Field): Section {
 function readPages(field: Field): PageEntry | FolderEntry {
 	const {path, source, folder, except} = field.object(["path"], ["source", "folder", "except"]);
 	if (!path.text().endsWith("/")) path.fail("must end with a slash");
-	if (folder && !source) return {folder: folder.text(), path: path.text(), except: except?.list().map(name => name.text()) ?? []};
+	if (folder && !source) return {folder: folder.text(), path: path.text(), except: except?.texts() ?? []};
 	if (source && !folder && !except) return {source: source.text(), path: path.text()};
 	return field.fail("must have either source, or folder with optional except");
 }

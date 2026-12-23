@@ -6,6 +6,7 @@ const MESSAGES = {
 		toc: "目次",
 		pagesOf: (name: string) => `${name} のページ`,
 		otherPages: "そのほか",
+		source: "ソース",
 		notFound: "ページが見つかりません",
 		notFoundDetail: "URL が変わったか、入力が間違っている可能性があります。",
 		backToTop: "トップページへ",

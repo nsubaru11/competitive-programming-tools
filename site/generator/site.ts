@@ -6,6 +6,7 @@ import {findBrokenLinks} from "./check-links";
 import {readConfig} from "./config";
 import type {Context} from "./context";
 import {docsPages, type ItemDocs} from "./docs-page";
+import {indexPage} from "./index-page";
 import {SiteLinks} from "./links";
 import {renderDocument, type MarkdownDocument} from "./markdown";
 import {expandPages} from "./pages";
@@ -44,7 +45,7 @@ export async function buildSite({root, data}: SiteOptions): Promise<Site> {
 	const assets = new Assets(base);
 	const links = new SiteLinks(repository, assets, new Map([
 		[notesPath, base],
-		...items.flatMap(({id, app}) => app ? [[app.folder, `${base}${id}/`] as const] : []),
+		...items.flatMap(({id, app, index}) => [app, index].flatMap(page => page ? [[page.folder, `${base}${id}/`] as const] : [])),
 		...docs.flatMap(({pages}) => pages).map(({source, path}) => [source, base + path] as const),
 	]));
 	const context: Context = {
@@ -73,6 +74,7 @@ export async function buildSite({root, data}: SiteOptions): Promise<Site> {
 		topPage(context, info, sections, notes),
 		notFoundPage(context),
 		...itemDocs.flatMap(group => docsPages(context, group)),
+		...items.flatMap(item => item.index ? [indexPage(context, item, item.index, itemDocs)] : []),
 		...await Promise.all(items.flatMap(item => item.app ? [appPage(context, item, item.app)] : [])),
 	];
 	const documents = itemDocs.flatMap(group => group.documents);

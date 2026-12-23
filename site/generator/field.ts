@@ -19,6 +19,10 @@ export class Field {
 		return this.#value.map((value, i) => new Field(value, `${this.#where}[${i}]`));
 	}
 
+	texts(): readonly string[] {
+		return this.list().map(field => field.text());
+	}
+
 	/** 書き間違いを見逃さないように、足りない項目だけでなく、知らない項目もエラーにする。 */
 	object<K extends string, O extends string = never>(required: readonly K[], optional: readonly O[] = []): Record<K, Field> & Record<O, Field | null> {
 		const value = this.#value;
