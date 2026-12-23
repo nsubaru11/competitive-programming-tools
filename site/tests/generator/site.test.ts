@@ -8,6 +8,7 @@ test("設定と Markdown から、すべてのページを作る", async () => {
 	expect([...files.keys()].filter(path => path.endsWith(".html"))).toEqual(["index.html", "404.html", "hammer/index.html", "hammer/nail/index.html", "clock/index.html"]);
 
 	const top = String(files.get("index.html"));
+	expect(top).not.toContain("<script");
 	expect(top).toContain(`<a class="button primary" href="/tools/hammer/#使い方">使い方</a>`);
 	expect(top).toContain(`<a href="/tools/clock/">Clock</a>`);
 	expect(top).toContain(`<a href="/tools/#補足">補足</a>`);

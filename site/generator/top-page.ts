@@ -1,3 +1,4 @@
+import {loadApp} from "./app";
 import type {Item, Section, SiteInfo} from "./config";
 import type {Context, OutputPage} from "./context";
 import {html, type Html} from "./html";
@@ -19,17 +20,18 @@ ${added && html`<img src="${added.url}" alt="${image.alt}"${added.size && html` 
 `;
 }
 
-/** 項目の一覧と、その下の文章（notes）を並べたトップページ。 */
-export function topPage(context: Context, {heading, description}: SiteInfo, sections: readonly Section[], notes: MarkdownDocument): OutputPage {
+/** 説明、ツール（app）、項目の一覧、文章（notes）を順に並べたトップページ。 */
+export async function topPage(context: Context, {heading, description, app}: SiteInfo, sections: readonly Section[], notes: MarkdownDocument): Promise<OutputPage> {
+	const loaded = app && await loadApp(context, app);
 	return ["index.html", renderPage(context.frame, {
 		language: DEFAULT_LANGUAGE,
 		trail: [],
 		description,
-		program: null,
+		program: loaded?.program ?? null,
 		main: html`<main id="main" class="page top">
 <h1>${heading}</h1>
 <p class="lead">${description}</p>
-${sections.map(({title, items}) => html`<section>
+${loaded?.body ?? null}${sections.map(({title, items}) => html`<section>
 <h2>${title}</h2>
 <div class="cards">
 ${items.map(item => card(context, item))}</div>

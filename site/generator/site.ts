@@ -41,6 +41,7 @@ export async function buildSite(root: string): Promise<Site> {
 	const assets = new Assets(base);
 	const links = new SiteLinks(repository, assets, new Map([
 		[notesPath, base],
+		...info.app ? [[info.app.folder, base] as const] : [],
 		...items.flatMap(({id, app, index}) => [app, index].flatMap(page => page ? [[page.folder, `${base}${id}/`] as const] : [])),
 		...docs.flatMap(({pages}) => pages).map(({source, path}) => [source, base + path] as const),
 	]));
@@ -67,7 +68,7 @@ export async function buildSite(root: string): Promise<Site> {
 	}));
 
 	const pages = [
-		topPage(context, info, sections, notes),
+		await topPage(context, info, sections, notes),
 		notFoundPage(context),
 		...itemDocs.flatMap(group => docsPages(context, group)),
 		...items.flatMap(item => item.index ? [indexPage(context, item, item.index, itemDocs)] : []),

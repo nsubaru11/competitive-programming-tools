@@ -17,7 +17,7 @@ export type Frame = {
 export type Program = {
 	readonly script: string;
 	readonly style: string;
-	/** スクリプトが読む JSON のファイル。URL は、script 要素の data-json 属性で渡す。 */
+	/** スクリプトが読む JSON のファイル。URL は、script 要素の data-json 属性で渡す。大きくてもすぐ使えるように、スクリプトを待たずに読み始める。 */
 	readonly data: string | null;
 	readonly connect: readonly string[];
 };
@@ -60,7 +60,7 @@ export function renderPage({info, home, style, icon, footer}: Frame, {language, 
 ${description === null ? null : html`<meta name="description" content="${description}">\n`}<link rel="icon" href="${icon}">
 <link rel="stylesheet" href="${style}">
 ${program && html`<link rel="stylesheet" href="${program.style}">
-<script type="module" src="${program.script}"${program.data && html` data-json="${program.data}"`}></script>
+${program.data && html`<link rel="preload" href="${program.data}" as="fetch" crossorigin>\n`}<script type="module" src="${program.script}"${program.data && html` data-json="${program.data}"`}></script>
 `}</head>
 <body>
 <a class="skip" href="#main">${messages.skip}</a>

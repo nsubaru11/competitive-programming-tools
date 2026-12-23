@@ -17,9 +17,11 @@ export type SiteInfo = {
 	/** GitHub のリポジトリの URL。 */
 	readonly repository: string;
 	readonly footer: readonly Link[];
+	/** トップページの、説明と項目の一覧の間に置くツール。 */
+	readonly app: App | null;
 };
 
-/** ブラウザで動くツール。folder の page.html、style.css、main.ts からページを作る。data.ts があれば、ツールが読むデータも作る。 */
+/** ブラウザで動くツール。folder の page.html、style.css、main.ts をページに組み込む。data.ts があれば、ツールが読むデータも作る。 */
 export type App = {
 	readonly folder: string;
 	/** 通信を許す、ほかのサイト。 */
@@ -78,7 +80,7 @@ function readLink(field: Field): Link {
 }
 
 function readInfo(field: Field): SiteInfo {
-	const {name, heading, description, url, repository, footer} = field.object(["name", "heading", "description", "url", "repository", "footer"]);
+	const {name, heading, description, url, repository, footer, app} = field.object(["name", "heading", "description", "url", "repository", "footer"], ["app"]);
 	if (!url.text().endsWith("/")) url.fail("must end with a slash");
 	return {
 		name: name.text(),
@@ -87,6 +89,7 @@ function readInfo(field: Field): SiteInfo {
 		url: url.text(),
 		repository: repository.text(),
 		footer: footer.list().map(readLink),
+		app: app && readApp(app),
 	};
 }
 
