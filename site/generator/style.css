@@ -72,6 +72,7 @@ img { max-width: 100%; height: auto; }
 .document p > img { vertical-align: middle; background: #fff; border-radius: 6px; }
 /* 画像の下の説明 */
 .document p > br + sub { display: inline-block; margin-top: 6px; color: var(--sub); font-size: 13.5px; line-height: 1.6; vertical-align: baseline; }
+.document hr { margin: 28px 0; border: 0; border-top: 1px solid var(--rule); }
 .document blockquote { margin: 18px 0; padding: 4px 18px; background: var(--soft); border-left: 4px solid var(--rule); border-radius: 0 8px 8px 0; }
 .document code { padding: .15em .4em; background: var(--soft); border-radius: 5px; font: .9em/1.6 var(--mono); }
 .document pre { margin: 16px 0; padding: 14px 18px; background: var(--soft); border-radius: 8px; overflow-x: auto; line-height: 1.6; }
@@ -86,6 +87,8 @@ img { max-width: 100%; height: auto; }
 /* 列が多い表は、狭い画面で文字を細かく折り返さず、横に送って読む */
 .document table:has(th:nth-child(3)) { min-width: 600px; }
 .document table:has(th:nth-child(5)) { min-width: 860px; }
+/* 名前と説明の後にリンクの列が並ぶ表では、説明の列が細くなりすぎないようにする */
+.document table:has(th:nth-child(6)) td:nth-child(2):has(~ td a) { min-width: 15em; }
 .document details { margin: 16px 0; padding: 4px 18px; border: 1px solid var(--rule); border-radius: 8px; }
 .document summary { padding: 6px 0; cursor: pointer; }
 
@@ -164,6 +167,8 @@ img { max-width: 100%; height: auto; }
 }
 @media (max-width: 719px) {
 	.site-header { padding: 8px 16px; }
+	/* 階層が深いページの道のりは長いので、次の行に置く */
+	.trail:has(li:nth-child(3)) { order: 1; flex-basis: 100%; }
 	.site-footer { padding: 18px 16px 24px; }
 	.document h1 { font-size: 25px; }
 	.document h2 { margin-top: 40px; font-size: 20.5px; }

@@ -4,7 +4,8 @@ const MESSAGES = {
 		skip: "本文へ移動",
 		trail: "現在の位置",
 		toc: "目次",
-		pagesOf: (name: string) => `${name} のページ`,
+		// 英数字で終わる名前の後ろにだけ、空白を入れる
+		pagesOf: (name: string) => /[!-~]$/.test(name) ? `${name} のページ` : `${name}のページ`,
 		otherPages: "そのほか",
 		source: "ソース",
 		notFound: "ページが見つかりません",

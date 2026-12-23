@@ -30,7 +30,7 @@ test("見出しに GitHub と同じ ID を付け、同じ見出しの2つ目か�
 });
 
 test("リンクを直し、それぞれの直前の見出しを返す", () => {
-	const {links, body} = render("[前](a.md)\n\n# 題\n\n## 表示\n\n[設定](b.md#c)\n");
+	const {links, body} = render("[前](a.md)\n\n## 表示\n\n[設定](b.md#c)\n");
 	expect(links).toEqual([["/site/a.md", null], ["/site/b.md#c", "表示"]]);
 	expect(body).toContain(`<a href="/site/b.md#c">設定</a>`);
 });
@@ -45,6 +45,17 @@ test("ほかのサイトの画像は、代わりの文字に置き換える", ()
 	const {body} = render("[![バージョン](https://example.com/badge.svg)](https://example.com/)\n");
 	expect(body).not.toContain("<img");
 	expect(body).toContain(">バージョン</a>");
+});
+
+test("題より前に並べたバッジは載せず、ほかの内容は残す", () => {
+	const badges = "![Java 24](https://example.com/java.svg)\n[![バージョン](https://example.com/version.svg)](a.md)\n\n";
+	const {title, links, body} = render(`${badges}# 題\n\n[設定](b.md)\n`);
+	expect(title).toBe("題");
+	expect(links).toEqual([["/site/b.md", "題"]]);
+	expect(body).toStartWith(`<h1 id="題">題</h1>`);
+	expect(render(`${badges}前書き\n\n# 題\n`).body).toStartWith("<p>前書き</p>");
+	expect(render("![ロゴ](logo.png)\n\n# 題\n").body).toStartWith("<p><img ");
+	expect(render(`<div align="center">\n<h1>題</h1>\n</div>\n`).body).toStartWith(`<div align="center">`);
 });
 
 test("数式を、表の中と見出しの中でも変換する", () => {

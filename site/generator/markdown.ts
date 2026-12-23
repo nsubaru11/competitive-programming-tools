@@ -51,6 +51,13 @@ function readHeadings(source: string): readonly Heading[] {
 	return headings;
 }
 
+/** 題（#）より前にある、ほかのサイトの画像だけの段落を除く。README のバッジは、代わりの文字だけを並べても意味が伝わらないので。 */
+function dropBadges(source: string): string {
+	const title = source.search(/<h[1-6][ >]/);
+	if (!source.startsWith("<h1", title)) return source;
+	return source.slice(0, title).replace(/<p>(?:\s|<\/?a\b[^>]*>|<img src="https?:[^>]*>)+<\/p>\n?/g, "") + source.slice(title);
+}
+
 function placeImage(element: HTMLRewriterTypes.Element, {url, size}: Image): void {
 	element.setAttribute("src", url);
 	element.setAttribute("loading", "lazy");
@@ -66,7 +73,7 @@ function placeImage(element: HTMLRewriterTypes.Element, {url, size}: Image): voi
  */
 export function renderDocument(markdown: string, resolver: LinkResolver): MarkdownDocument {
 	const formulas = takeFormulas(markdown);
-	const source = formulas.restore(Bun.markdown.html(formulas.markdown, {autolinks: true}));
+	const source = dropBadges(formulas.restore(Bun.markdown.html(formulas.markdown, {autolinks: true})));
 	const headings = readHeadings(source);
 	const links: DocumentLink[] = [];
 	let passed = 0;
