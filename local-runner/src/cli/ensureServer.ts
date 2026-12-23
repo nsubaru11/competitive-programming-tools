@@ -1,4 +1,5 @@
 import {spawn} from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
 import {sleep} from "@cp-tools/shared";
 import {PROJECT_ROOT, SETTINGS, SETTINGS_FILE} from "../config";
@@ -7,6 +8,7 @@ import type {RunnerStatusInfo} from "../types";
 
 const READY_TIMEOUT_MS = SETTINGS.server.startTimeoutMs;
 const POLL_INTERVAL_MS = 500;
+const BIN_DIR = path.join(PROJECT_ROOT, "local-runner", "bin");
 
 /** bash 用シングルクオートエスケープ。 */
 function shq(s: string): string {
@@ -19,13 +21,20 @@ function isBunRuntime(): boolean {
 }
 
 /**
+ * サーバーの起動に Bun が要るか。{@link startServer} と start-local-runner.sh が選ぶ動かし方に合わせる。
+ * 配布物の実行ファイルはサーバーを含むので、Bun は要らない。
+ */
+function serverNeedsBun(): boolean {
+	if (process.platform === "win32" && SETTINGS.server.backend === "native") return isBunRuntime();
+	return !fs.existsSync(path.join(BIN_DIR, "local-runner"));
+}
+
+/**
  * Local Runner サーバーを起動する。
  * Windows: 既定は WSL で起動し、設定の server.backend が native のときだけ Windows の JDK を使う。
  * WSL/Linux 内：setsid でバックグラウンド化し、ログは ~/.cache/competitive-programming/local-runner/autostart.log へ。
  */
 function startServer(): void {
-	const binDir = path.join(PROJECT_ROOT, "local-runner", "bin");
-
 	if (process.platform === "win32") {
 		if (SETTINGS.server.backend === "native") {
 			// Java の有無は、サーバーが設定の languages.java.command で確かめる。
@@ -47,7 +56,7 @@ function startServer(): void {
 		const child = spawn(
 			"cmd.exe",
 			["/c", "start", "Local Runner", "cmd", "/k", "wsl.exe", "--", "bash", "./start-local-runner.sh"],
-			{cwd: binDir, stdio: "ignore"},
+			{cwd: BIN_DIR, stdio: "ignore"},
 		);
 		child.unref();
 		return;
@@ -58,7 +67,7 @@ function startServer(): void {
 	const inner =
 		`mkdir -p ${logDir} && ` +
 		`echo "=== autostart $(date) ===" >> ${logDir}/autostart.log && ` +
-		`cd ${shq(binDir)} && chmod +x ./start-local-runner.sh && ` +
+		`cd ${shq(BIN_DIR)} && chmod +x ./start-local-runner.sh && ` +
 		`{ setsid nohup ./start-local-runner.sh < /dev/null >> ${logDir}/autostart.log 2>&1 & }`;
 	const child = spawn("bash", ["-lc", inner], {stdio: "ignore"});
 	child.unref();
@@ -87,7 +96,7 @@ export async function ensureLocalRunnerReady(startIfStopped = SETTINGS.server.au
 	}
 	throw new Error(
 		`Local Runner did not become ready within ${READY_TIMEOUT_MS}ms.\n` +
-		`  Check the Local Runner log. Bun and a JDK are required.\n` +
+		`  Check the Local Runner log. ${serverNeedsBun() ? "Bun and a JDK are" : "A JDK is"} required.\n` +
 		`  Related settings in ${SETTINGS_FILE}: server.backend, server.startTimeoutMs, languages.java.command`,
 	);
 }
