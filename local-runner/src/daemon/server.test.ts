@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, test} from "bun:test";
 import {once} from "node:events";
 import type {AddressInfo} from "node:net";
-import {AppError, type LogRecord} from "@cp-tools/shared";
+import {AppError, isStaleProgramResponse, type LocalRunnerRunResponse, type LogRecord, STALE_PROGRAM} from "@cp-tools/shared";
 import {CanceledError} from "../utils/interruption";
 import type {CommandEngine} from "./commandEngine";
 
@@ -60,6 +60,29 @@ test("想定外の例外は例外ごと error で、誤った要求は info で�
 	expect(records.filter(({level}) => level === "error")).toHaveLength(1);
 	expect(records.find(({error}) => error instanceof AppError)?.level).toBe("info");
 	expect(records.find(({message}) => message.includes("Could not handle a run request"))?.level).toBe("error");
+});
+
+test("失敗の応答は、種類と code で見分けられる", async () => {
+	const programId = `1-${"0".repeat(32)}`;
+	await withServer(async post => {
+		const unknown = await post({mode: "nothing"});
+		expect(unknown.status).toBe(400);
+		expect(await unknown.json()).toEqual({
+			status: "badRequest",
+			stderr: "Unknown mode: nothing",
+			error: {kind: "usage", message: "Unknown mode: nothing", retryable: false},
+		});
+		// 実行の要求は、先に 200 を返すので、本文で見分ける
+		const stale = await (await post({mode: "run", programId})).json() as LocalRunnerRunResponse;
+		expect(stale).toMatchObject({status: "badRequest", error: {code: STALE_PROGRAM}});
+		expect(isStaleProgramResponse(stale)).toBe(true);
+		setCommandEngine({run: () => Promise.reject(new TypeError("broken engine"))} as unknown as CommandEngine);
+		try {
+			expect(await (await post({mode: "run", programId})).json()).toMatchObject({status: "internalError", error: {kind: "internal", message: "broken engine"}});
+		} finally {
+			setCommandEngine(null);
+		}
+	});
 });
 
 describe("実行の要求の切断", () => {

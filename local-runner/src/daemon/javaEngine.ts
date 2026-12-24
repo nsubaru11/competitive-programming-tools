@@ -1,6 +1,5 @@
 import {
 	errorLevel,
-	errorText,
 	type LocalRunnerPrepareResponse,
 	type LocalRunnerRunResponse,
 	type LocalRunnerTransformResponse,
@@ -13,7 +12,7 @@ import {CanceledError, PreparationTimeoutError} from "../utils/interruption";
 import {logger} from "../utils/logging";
 import * as compiler from "./compiler";
 import * as dispatcher from "./dispatcher";
-import {compileErrorResponse, notRunResponse} from "./runResponse";
+import {compileErrorResponse, failedRunResponse, notRunResponse} from "./runResponse";
 
 // Java の変換、コンパイル、実行。常駐 JVM（dispatcher.ts）と javac のキャッシュ（compiler.ts）を使う。
 // Java 以外の言語は commandEngine.ts が受け持つ。
@@ -110,10 +109,8 @@ async function runJavaEntry(entry: CompileEntry, stdin: string, receivedAt: numb
 		return response;
 	} catch (error) {
 		if (error instanceof CanceledError) throw error;
-		// 応答に載せるのは Error の message だけにする。ほかの値は、中身を文字列にして返さない。
-		const message = error instanceof Error ? errorText(error) : "Unknown error.";
 		logger.log(errorLevel(error), "[Run] Could not run the solution", error);
-		const response = notRunResponse("internalError", -1, message);
+		const response = failedRunResponse(error);
 		const totalTime = Date.now() - receivedAt;
 		logger.info(formatter.formatRunSummary(response, waitTime ?? totalTime, totalTime, "daemon", "java"));
 		return response;

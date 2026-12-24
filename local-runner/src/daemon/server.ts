@@ -1,9 +1,8 @@
 import http from "node:http";
 import {
-	errorKind,
+	AppError,
 	errorLevel,
 	errorMessage,
-	errorText,
 	type LocalRunnerCompilerInfo,
 	type LocalRunnerHeaderOption,
 	type LocalRunnerHeaderResponse,
@@ -32,7 +31,7 @@ import {
 import {applySubmissionHeader, prepareWithSubmissionHeader, resolveSubmissionHeader} from "./header";
 import * as javaTools from "./javaTools";
 import {isAllowedOrigin} from "./origin";
-import {missingProgramResponse} from "./runResponse";
+import {failureResponse, missingProgramResponse} from "./runResponse";
 
 // HTTP の受け口。要求を確かめて mode ごとに振り分け、処理は execution.ts に任せる。
 
@@ -85,6 +84,13 @@ function statusResponse(): RunnerStatusInfo {
 		baseDir: config.RUNNER_CONFIG.baseDir,
 		logFile: config.LOG_FILE_PATH,
 	};
+}
+
+/** 失敗を返す。実行の要求では、先に 200 のヘッダーを送っているので、本文だけで伝わるようにする。 */
+function sendFailure(res: http.ServerResponse, error: unknown): void {
+	const failure = failureResponse(error);
+	if (!res.headersSent) res.writeHead(failure.status === "badRequest" ? 400 : 500, {"Content-Type": "application/json"});
+	res.end(JSON.stringify(failure));
 }
 
 /** HTTP のサーバーを作る。requestShutdown は、shutdown の要求を受けたときに呼ぶ。 */
@@ -142,15 +148,12 @@ export function createRunnerServer(requestShutdown: () => void, isReady = () => 
 			request = JSON.parse(Buffer.concat(chunks, size).toString("utf8")) as RunnerRequest;
 		} catch (error) {
 			if (res.destroyed) return;
-			const message = errorMessage(error);
-			res.writeHead(400, {"Content-Type": "application/json"});
-			res.end(JSON.stringify({status: "badRequest", stderr: `Invalid JSON: ${message}`}));
+			sendFailure(res, new AppError("usage", `Invalid JSON: ${errorMessage(error)}`));
 			return;
 		}
 
 		if (!request || typeof request !== "object" || Array.isArray(request)) {
-			res.writeHead(400, {"Content-Type": "application/json"});
-			res.end(JSON.stringify({status: "badRequest", stderr: "Request body must be a JSON object."}));
+			sendFailure(res, new AppError("usage", "Request body must be a JSON object."));
 			return;
 		}
 
@@ -207,8 +210,7 @@ export function createRunnerServer(requestShutdown: () => void, isReady = () => 
 				setTimeout(requestShutdown, 50);
 				return;
 			} else {
-				res.writeHead(400, {"Content-Type": "application/json"});
-				res.end(JSON.stringify({status: "badRequest", stderr: `Unknown mode: ${String(request.mode)}`}));
+				sendFailure(res, new AppError("usage", `Unknown mode: ${String(request.mode)}`));
 				return;
 			}
 
@@ -219,13 +221,8 @@ export function createRunnerServer(requestShutdown: () => void, isReady = () => 
 				logger.info(`[Run] Status=CANCELED Total=${Date.now() - receivedAt}ms`);
 				return;
 			}
-			// 応答に載せるのは Error の message だけにする。ほかの値は、中身を文字列にして返さない。
-			const message = error instanceof Error ? errorText(error) : "Unknown error.";
-			const kind = errorKind(error);
-			const badRequest = kind === "usage" || kind === "input";
 			logger.log(errorLevel(error), `[Server] Could not handle a ${request.mode} request`, error);
-			if (!res.headersSent) res.writeHead(badRequest ? 400 : 500, {"Content-Type": "application/json"});
-			res.end(JSON.stringify({status: badRequest ? "badRequest" : "internalError", stderr: message}));
+			sendFailure(res, error);
 		}
 	});
 }

@@ -1,3 +1,4 @@
+import {isPlainObject} from "./utils";
 import type {LogLevel} from "./logger";
 
 /**
@@ -62,6 +63,33 @@ const LEVELS: Readonly<Record<ErrorKind, LogLevel>> = {
 /** 失敗を記録するときの重大度。利用者が直す失敗は、このツールの異常ではないので info にする。 */
 export function errorLevel(error: unknown): LogLevel {
 	return LEVELS[errorKind(error)];
+}
+
+/** 失敗を JSON で渡すときの形。元の例外とスタックは、相手に見せないので含めない。 */
+export type ErrorInfo = {
+	readonly kind: ErrorKind;
+	readonly message: string;
+	readonly hint?: string;
+	readonly code?: string;
+	readonly retryable: boolean;
+};
+
+export function toErrorInfo(error: unknown): ErrorInfo {
+	// Error でない値は、何が入っているか分からないので、中身を渡さない
+	const message = error instanceof Error ? error.message : "Unknown error.";
+	if (!(error instanceof AppError)) return {kind: errorKind(error), message, retryable: false};
+	const {kind, hint, code, retryable} = error;
+	return {kind, message, ...(hint !== undefined && {hint}), ...(code !== undefined && {code}), retryable};
+}
+
+/** 受け取った {@link ErrorInfo} を例外に戻す。形が違えば null。 */
+export function fromErrorInfo(value: unknown): AppError | null {
+	if (!isPlainObject(value) || typeof value.message !== "string" || !Object.hasOwn(LEVELS, String(value.kind))) return null;
+	return new AppError(value.kind as ErrorKind, value.message, {
+		hint: typeof value.hint === "string" ? value.hint : undefined,
+		code: typeof value.code === "string" ? value.code : undefined,
+		retryable: value.retryable === true,
+	});
 }
 
 /** 元の例外をたどる深さの上限。cause が循環していても止まるようにする。 */

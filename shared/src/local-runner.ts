@@ -1,3 +1,5 @@
+import type {ErrorInfo} from "./errors";
+
 export type LocalRunnerStatus =
 	| "success"
 	| "compileError"
@@ -175,10 +177,20 @@ export type LocalRunnerRunResponse = {
 	peakMemory?: number;
 	/** sourceCode を渡した実行で、実行したソースが元のソースより増えた行数。 */
 	lineOffset?: LocalRunnerLineOffset;
+	/** 解答を実行できなかったとき（status が internalError か badRequest）の理由。 */
+	error?: ErrorInfo;
 };
 
-/** 指定した programId のプログラムがサーバーにないときの stderr の先頭。サーバーの再起動やキャッシュの追い出しで起こる。 */
-export const STALE_PROGRAM_MESSAGE = "Prepared program is unavailable:";
+/** 要求を処理できず、HTTP の状態が 400 か 500 のときの応答。 */
+export type LocalRunnerFailureResponse = {
+	status: "internalError" | "badRequest";
+	/** error の message と hint をつないだ文。 */
+	stderr: string;
+	error: ErrorInfo;
+};
+
+/** 指定した programId のプログラムがサーバーにないときの、error の code。サーバーの再起動やキャッシュの追い出しで起こる。 */
+export const STALE_PROGRAM = "STALE_PROGRAM";
 
 /** 挿入位置から、ヘッダーの全文が独立した行として始まるか。 */
 export function includesSubmissionHeader(code: string, header: string, offset = 0): boolean {
@@ -197,8 +209,8 @@ export function prependSubmissionHeader(sourceCode: string, header: string | nul
 }
 
 /** コンパイル済みのプログラムが消えていて、ソースから作り直す必要がある応答か。 */
-export function isStaleProgramResponse(response: {status: string; stderr?: string}): boolean {
-	return response.status === "badRequest" && response.stderr?.startsWith(STALE_PROGRAM_MESSAGE) === true;
+export function isStaleProgramResponse({error}: Pick<LocalRunnerRunResponse, "error">): boolean {
+	return error?.code === STALE_PROGRAM;
 }
 
 export function isHttpUrl(value: string): boolean {

@@ -1,6 +1,6 @@
 import {describe, expect, test} from "bun:test";
 import fs from "node:fs";
-import {AppError, errorDetails, errorKind, errorLevel, errorMessage, errorText} from "@cp-tools/shared";
+import {AppError, errorDetails, errorKind, errorLevel, errorMessage, errorText, fromErrorInfo, toErrorInfo} from "@cp-tools/shared";
 
 /** 処理が投げた値。何も投げなければ undefined。 */
 function thrownBy(run: () => unknown): unknown {
@@ -31,6 +31,21 @@ describe("AppError", () => {
 
 	test("OS が返した失敗は、不具合ではなく環境の問題とみなす", () => {
 		expect(errorKind(thrownBy(() => fs.readFileSync("/no/such/file")))).toBe("environment");
+	});
+
+	test("JSON で渡しても、種類、次にすること、code が残り、元の例外は渡さない", () => {
+		const error = new AppError("external", "Offline", {hint: "Try again later.", code: "OFFLINE", retryable: true, cause: new Error("secret")});
+		const sent = JSON.stringify(toErrorInfo(error));
+		expect(sent).not.toContain("secret");
+		expect(fromErrorInfo(JSON.parse(sent))).toMatchObject({kind: "external", message: "Offline", hint: "Try again later.", code: "OFFLINE", retryable: true});
+		expect(toErrorInfo(new TypeError("x"))).toEqual({kind: "internal", message: "x", retryable: false});
+		expect(toErrorInfo({token: "secret"})).toEqual({kind: "internal", message: "Unknown error.", retryable: false});
+	});
+
+	test("形の違う値は、例外に戻さない", () => {
+		for (const value of [undefined, null, "x", {}, {kind: "other", message: "x"}, {kind: "toString", message: "x"}, {kind: "input"}]) {
+			expect(fromErrorInfo(value)).toBeNull();
+		}
 	});
 
 	test("継承した型の名前が詳細に残る", () => {

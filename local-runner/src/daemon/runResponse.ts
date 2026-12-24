@@ -1,5 +1,5 @@
 import os from "node:os";
-import {type LocalRunnerRunResponse, STALE_PROGRAM_MESSAGE} from "@cp-tools/shared";
+import {AppError, errorText, type LocalRunnerFailureResponse, type LocalRunnerRunResponse, STALE_PROGRAM, toErrorInfo} from "@cp-tools/shared";
 import * as config from "../config";
 import * as formatter from "../utils/formatter";
 import {logger} from "../utils/logging";
@@ -12,8 +12,24 @@ export function notRunResponse(status: LocalRunnerRunResponse["status"], exitCod
 	return {status, exitCode, stdout: "", stderr, time, stdoutTruncated: false, stderrTruncated: false, memory: 0};
 }
 
+/** 要求を処理できなかったときの応答。stderr は、error を読まない相手のために残す。 */
+export function failureResponse(failure: unknown): LocalRunnerFailureResponse {
+	const error = toErrorInfo(failure);
+	return {
+		status: error.kind === "usage" || error.kind === "input" ? "badRequest" : "internalError",
+		stderr: failure instanceof Error ? errorText(failure) : error.message,
+		error,
+	};
+}
+
+/** 解答を実行できなかったときの応答。 */
+export function failedRunResponse(failure: unknown): LocalRunnerRunResponse {
+	const {status, stderr, error} = failureResponse(failure);
+	return {...notRunResponse(status, -1, stderr), error};
+}
+
 export function missingProgramResponse(programId: string): LocalRunnerRunResponse {
-	return notRunResponse("badRequest", -1, `${STALE_PROGRAM_MESSAGE} ${programId}`);
+	return failedRunResponse(new AppError("usage", `Prepared program is unavailable: ${programId}`, {code: STALE_PROGRAM}));
 }
 
 /** コンパイルエラーを実行の応答にして、記録する。Wait と Total は、コンパイルを待った時間になる。 */

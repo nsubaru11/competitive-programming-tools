@@ -1,4 +1,4 @@
-import {AppError, type LocalRunnerRequest, safeJsonParse} from "@cp-tools/shared";
+import {AppError, fromErrorInfo, type LocalRunnerRequest, safeJsonParse} from "@cp-tools/shared";
 import {CLI_CONFIG} from "./config";
 import type {RunnerStatusInfo} from "./types";
 
@@ -47,6 +47,7 @@ export async function requestRunner<T>(request: LocalRunnerRequest): Promise<T> 
 		});
 	}
 	if (response.ok) return JSON.parse(text) as T;
-	const reason = safeJsonParse<{stderr?: unknown} | null>(text, null)?.stderr;
-	throw new AppError(response.status === 400 ? "input" : "internal", typeof reason === "string" && reason !== "" ? reason : `Local Runner returned an error (status ${response.status}).`);
+	const failure = safeJsonParse<{error?: unknown; stderr?: unknown} | null>(text, null);
+	const reason = typeof failure?.stderr === "string" && failure.stderr !== "" ? failure.stderr : `Local Runner returned an error (status ${response.status}).`;
+	throw fromErrorInfo(failure?.error) ?? new AppError(response.status < 500 ? "input" : "internal", reason);
 }
