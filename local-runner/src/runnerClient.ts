@@ -1,4 +1,4 @@
-import {type LocalRunnerRequest, safeJsonParse} from "@cp-tools/shared";
+import {AppError, type LocalRunnerRequest, safeJsonParse} from "@cp-tools/shared";
 import {CLI_CONFIG} from "./config";
 import type {RunnerStatusInfo} from "./types";
 
@@ -40,9 +40,13 @@ export async function requestRunner<T>(request: LocalRunnerRequest): Promise<T> 
 		text = await response.text();
 	} catch (error) {
 		// 起動は確かめてから送るので、ここで失敗するのは、待つ間にサーバーが止まったとき
-		throw new Error("The connection to Local Runner was lost. Check it with lr status, and run the command again.", {cause: error});
+		throw new AppError("environment", "The connection to Local Runner was lost.", {
+			hint: "Check it with lr status, and run the command again.",
+			retryable: true,
+			cause: error,
+		});
 	}
 	if (response.ok) return JSON.parse(text) as T;
 	const reason = safeJsonParse<{stderr?: unknown} | null>(text, null)?.stderr;
-	throw new Error(typeof reason === "string" && reason !== "" ? reason : `Local Runner returned an error (status ${response.status}).`);
+	throw new AppError(response.status === 400 ? "input" : "internal", typeof reason === "string" && reason !== "" ? reason : `Local Runner returned an error (status ${response.status}).`);
 }

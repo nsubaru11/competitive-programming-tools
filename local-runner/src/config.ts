@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
+import {AppError} from "@cp-tools/shared";
 import {migrateLegacySettingsFile, SETTINGS_FORMAT} from "./migration/settingsFile";
 import {resolveSettingPath} from "./settings/settingPath";
 import {
@@ -83,7 +84,7 @@ export const TARGET_JAVA_VERSION = String(SETTINGS.languages.java.release);
  * 再起動なしで反映できるよう、ファイルを読み直す。
  */
 export function resolveSubmissionHeaderFile(name: string): string | null {
-	if (!isHeaderName(name)) throw new Error(invalidHeaderName(name));
+	if (!isHeaderName(name)) throw new AppError("usage", invalidHeaderName(name));
 	const headers = loadSettings(SETTINGS_FILE).headers;
 	return Object.hasOwn(headers, name) ? resolveConfiguredPath(headers[name]) : null;
 }

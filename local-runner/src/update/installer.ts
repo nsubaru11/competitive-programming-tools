@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import {AppError, errorMessage} from "@cp-tools/shared";
 import type {ZipEntry} from "./zip";
 
 // 配布物の zip の中身を、導入先のフォルダへ入れ替える。
@@ -27,15 +28,15 @@ export function toPackageFiles(entries: readonly ZipEntry[]): PackageFile[] {
 		if (entry.isDirectory) segments.pop();
 		const unsafe = entry.name.includes("\\") || entry.name.includes(":")
 			|| segments.some(segment => segment === "" || segment === "." || segment === "..");
-		if (unsafe) throw new Error(`The package contains an unsafe path: ${entry.name}`);
+		if (unsafe) throw new AppError("external", `The package contains an unsafe path: ${entry.name}`);
 		const [top, ...rest] = segments;
-		if (topFolder !== null && top !== topFolder) throw new Error(`The package must have one top folder, but it has ${topFolder} and ${top}.`);
+		if (topFolder !== null && top !== topFolder) throw new AppError("external", `The package must have one top folder, but it has ${topFolder} and ${top}.`);
 		topFolder = top ?? null;
 		if (entry.isDirectory) continue;
-		if (rest.length === 0) throw new Error(`The package has a file outside its top folder: ${entry.name}`);
+		if (rest.length === 0) throw new AppError("external", `The package has a file outside its top folder: ${entry.name}`);
 		files.push({relativePath: rest.join("/"), mode: entry.mode, read: () => entry.read()});
 	}
-	if (files.length === 0) throw new Error("The package is empty.");
+	if (files.length === 0) throw new AppError("external", "The package is empty.");
 	return files;
 }
 
@@ -84,7 +85,10 @@ export function installPackage(files: readonly PackageFile[], installRoot: strin
 		}
 		fs.rmSync(staging, {recursive: true, force: true});
 		if (replacing === null) throw error;
-		throw new Error(`Could not replace ${replacing}. The previous version was restored. Close the programs that use it, and run lr update again.\n  ${error instanceof Error ? error.message : String(error)}`, {cause: error});
+		throw new AppError("environment", `Could not replace ${replacing}: ${errorMessage(error)}\n  The previous version was restored.`, {
+			hint: "Close the programs that use it, and run lr update again.",
+			cause: error,
+		});
 	}
 	fs.rmSync(staging, {recursive: true, force: true});
 	for (const {target} of replaced) removeStaleFile(target);

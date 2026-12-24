@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {Logger} from "@cp-tools/shared";
+import {errorText, Logger} from "@cp-tools/shared";
 import {stripAnsi} from "../utils/color";
 import {checkForUpdate, latestVersion} from "./check";
 import {installPackage, type PackageFile, toPackageFiles} from "./installer";
@@ -164,11 +164,11 @@ describe("fetchLatestRelease", () => {
 
 	test("取得できなければ、理由を付けてエラーにする", async () => {
 		const limited = fakeFetch({[api]: () => new Response("", {status: 403})});
-		await expect(fetchLatestRelease("someone/tools", limited.fetchImpl)).rejects.toThrow("request limit of GitHub");
+		expect(await fetchLatestRelease("someone/tools", limited.fetchImpl).catch(errorText)).toContain("request limit of GitHub");
 		const missing = fakeFetch({});
-		await expect(fetchLatestRelease("someone/tools", missing.fetchImpl)).rejects.toThrow('Check "update.repository"');
+		expect(await fetchLatestRelease("someone/tools", missing.fetchImpl).catch(errorText)).toContain('Check "update.repository"');
 		const down = fakeFetch({[api]: () => new Response("", {status: 503})});
-		await expect(fetchLatestRelease("someone/tools", down.fetchImpl)).rejects.toThrow("GitHub may be down");
+		expect(await fetchLatestRelease("someone/tools", down.fetchImpl).catch(errorText)).toContain("GitHub may be down");
 		const offline: FetchFunction = async () => { throw new TypeError("getaddrinfo ENOTFOUND api.github.com"); };
 		await expect(fetchLatestRelease("someone/tools", offline)).rejects.toThrow("Could not connect to GitHub");
 	});

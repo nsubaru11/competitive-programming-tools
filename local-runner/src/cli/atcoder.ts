@@ -5,36 +5,47 @@ import type {SubmissionFinalResult, SubmitResult, Task} from "../types";
 import * as color from "../utils/color";
 import type {SourceLanguage} from "./language";
 import {logger} from "./logger";
+import {printWarning} from "./messages";
 import * as parser from "./parser";
 
 /** 提出一覧と提出状況の確認は短い間隔で繰り返すので、429 のときは取り直す。 */
 const POLL_ATTEMPTS_ON_429 = 4;
 
-const AUTH_ERROR_MESSAGE = "You are not logged in to AtCoder: REVEL_SESSION is missing, expired, or has been replaced.\n  Save a new one with lr setsession.";
+/** 送信中に通信が切れ、提出されたかどうかが分からない失敗の code。提出していない失敗と、終了コードを分ける。 */
+export const SUBMISSION_UNCERTAIN = "SUBMISSION_UNCERTAIN";
 
 /** ページを取得できなかったことを表す。status は HTTP の状態コード。 */
-export class HttpStatusError extends Error {
+export class HttpStatusError extends shared.AppError {
 	readonly status: number;
 
 	constructor(url: string, status: number) {
-		super(`Could not get ${url} (status ${status}).${statusHint(url, status)}`);
+		super(status === 404 ? "input" : "external", `Could not get ${url} (status ${status}).`, {
+			hint: statusHint(url, status),
+			retryable: status === 429 || status >= 500,
+		});
 		this.status = status;
 	}
 }
 
-/** 状態コードから分かる、次にすること。分からなければ空。 */
-function statusHint(url: string, status: number): string {
-	if (status === 429) return " Too many requests were sent. Wait a moment and try again.";
-	if (status >= 500) return " The site may be down. Try again later.";
-	if (status !== 404) return "";
+/** 状態コードから分かる、次にすること。 */
+function statusHint(url: string, status: number): string | undefined {
+	if (status === 429) return "Too many requests were sent. Wait a moment and try again.";
+	if (status >= 500) return "The site may be down. Try again later.";
+	if (status !== 404) return undefined;
 	// AtCoder は、開催中のコンテストのページを、参加登録したアカウントのセッションが無いと 404 にする
 	return new URL(url).hostname === "atcoder.jp"
-		? "\n  Check the task name. During a contest, register for it and save your session with lr setsession."
-		: " Check the problem name.";
+		? "Check the task name. During a contest, register for it and save your session with lr setsession."
+		: "Check the problem name.";
+}
+
+function notLoggedIn(): shared.AppError {
+	return new shared.AppError("input", "You are not logged in to AtCoder: REVEL_SESSION is missing, expired, or has been replaced.", {
+		hint: "Save a new one with lr setsession.",
+	});
 }
 
 function ensureNotLoginPage(body: string, url: string) {
-	if (parser.isAtCoderLoginPage(body, url)) throw new Error(AUTH_ERROR_MESSAGE);
+	if (parser.isAtCoderLoginPage(body, url)) throw notLoggedIn();
 }
 
 export function toCookieHeader(): string {
@@ -62,7 +73,11 @@ async function send(url: string, init: RequestInit): Promise<Response> {
 		logger.debug(`GET ${url} -> ${response.status}`);
 		return response;
 	} catch (error) {
-		throw new Error(`Could not connect to ${new URL(url).hostname}. Check the network connection.\n  ${error instanceof Error ? error.message : String(error)}`, {cause: error});
+		throw new shared.AppError("external", `Could not connect to ${new URL(url).hostname}: ${shared.errorMessage(error)}`, {
+			hint: "Check the network connection.",
+			retryable: true,
+			cause: error,
+		});
 	}
 }
 
@@ -159,7 +174,11 @@ async function postSubmitWithRetry(task: Task, url: string, headers: Record<stri
 		}).catch((error: unknown) => {
 			// 届いたかどうかは分からないので、送り直す前に確かめてもらう
 			const listUrl = shared.buildAtCoderSubmissionsMeUrl(task.contestId, {task: task.taskScreenName});
-			throw new Error(`The connection was lost while submitting. The code may have been submitted, so check the list before trying again: ${listUrl}\n  ${error instanceof Error ? error.message : String(error)}`, {cause: error});
+			throw new shared.AppError("external", `The connection was lost while submitting, so the code may have been submitted: ${shared.errorMessage(error)}`, {
+				hint: `Check the list before trying again: ${listUrl}`,
+				code: SUBMISSION_UNCERTAIN,
+				cause: error,
+			});
 		});
 		logger.debug(`POST ${url} -> ${res.status}`);
 		if (res.status !== 429) {
@@ -172,7 +191,7 @@ async function postSubmitWithRetry(task: Task, url: string, headers: Record<stri
 			res.headers.get("retry-after"),
 			CLI_CONFIG.submitPostRetryBaseMs * (attempt + 1),
 		);
-		console.log(color.colorizeWarning(`Warning: AtCoder is limiting requests (status 429). Submitting again in ${(waitMs / 1000).toFixed(1)}s...`, "cli"));
+		printWarning(`AtCoder is limiting requests (status 429). Submitting again in ${(waitMs / 1000).toFixed(1)}s...`);
 		await shared.sleep(waitMs);
 	}
 	throw new Error("Unreachable submit retry state.");
@@ -186,7 +205,7 @@ export async function submitToAtCoder(
 	language: SourceLanguage,
 ): Promise<SubmitResult> {
 	if (!cookieHeader) {
-		throw new Error(AUTH_ERROR_MESSAGE);
+		throw notLoggedIn();
 	}
 	const submitPage = await httpGetText(task.submitUrl, cookieHeader);
 	const csrfToken = parser.extractCsrfToken(submitPage);
@@ -203,7 +222,7 @@ export async function submitToAtCoder(
 	} catch (error) {
 		if (!(error instanceof HttpStatusError) || error.status !== 429) throw error;
 		previousSubmissionId = null;
-		console.log(color.colorizeWarning("Warning: AtCoder is limiting requests (status 429). The code will be submitted, but its result may not be shown here.", "cli"));
+		printWarning("AtCoder is limiting requests (status 429). The code will be submitted, but its result may not be shown here.");
 	}
 
 	// 次の言語の候補で送り直すのは、提出ページに戻されて拒否が分かったときだけ。
@@ -249,7 +268,7 @@ export async function submitToAtCoder(
 		return await trackNewSubmission(task, cookieHeader, html, previousSubmissionId);
 	}
 
-	throw new Error(`AtCoder did not accept the submission: ${lastRejectReason}\n  You can submit in the browser: ${task.submitUrl}`);
+	throw new shared.AppError("external", `AtCoder did not accept the submission: ${lastRejectReason}`, {hint: `You can submit in the browser: ${task.submitUrl}`});
 }
 
 export function formatMetricValue(value: string): string {

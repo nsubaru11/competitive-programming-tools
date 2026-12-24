@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import {AppError} from "@cp-tools/shared";
 import {CliUsageError, type Command} from "./Command";
 import * as options from "./options";
 import * as source from "./source";
@@ -28,7 +29,7 @@ export class TomainCommand implements Command {
 			: path.join(path.dirname(resolvedSourcePath), language.runtimeFileName);
 
 		if (fs.existsSync(outPath) && !force) {
-			throw new Error(`Output already exists: ${outPath} (use -f/--force to overwrite)`);
+			throw new AppError("input", `Output already exists: ${outPath}`, {hint: "Use -f/--force to overwrite it."});
 		}
 
 		fs.mkdirSync(path.dirname(outPath), {recursive: true});

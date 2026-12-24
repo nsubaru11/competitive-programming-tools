@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import {AppError} from "@cp-tools/shared";
 import {md5} from "../utils/hash";
 import {runCompiler} from "./processRunner";
 
@@ -66,7 +67,7 @@ async function build(headerArguments: readonly string[], unitDir: string, search
 		searchPath,
 	);
 	const headerFile = /^# \d+ "([^"]*\/bits\/stdc\+\+\.h)"/m.exec(preprocessed.stdout)?.[1];
-	if (!headerFile) throw new Error(`Could not locate <${HEADER_NAME}>. ${preprocessed.stderr.trim()}`);
+	if (!headerFile) throw new AppError("environment", `Could not locate <${HEADER_NAME}>. ${preprocessed.stderr.trim()}`);
 
 	const workDir = `${unitDir}.tmp-${process.pid}`;
 	fs.rmSync(workDir, {recursive: true, force: true});
@@ -78,7 +79,7 @@ async function build(headerArguments: readonly string[], unitDir: string, search
 			searchPath,
 		);
 		const unitFile = compiled.exitCode === 0 ? findFile(workDir, ".gcm") : null;
-		if (unitFile === null) throw new Error(`Could not build the header unit. ${compiled.stderr.trim()}`);
+		if (unitFile === null) throw new AppError("environment", `Could not build the header unit. ${compiled.stderr.trim()}`);
 		// 対応表には移動後の場所を書く。
 		const finalUnitFile = path.join(unitDir, path.relative(workDir, unitFile));
 		fs.writeFileSync(path.join(workDir, "mapper.txt"), `${headerFile} ${finalUnitFile}\n`, "utf8");
@@ -96,7 +97,7 @@ async function build(headerArguments: readonly string[], unitDir: string, search
 export function ensureHeaderUnit(compileTemplate: readonly string[], cacheDir: string, searchPath?: string): Promise<string[]> {
 	const headerArguments = headerUnitArguments(compileTemplate);
 	if (!headerArguments.some(argument => argument === "-fmodules" || argument === "-fmodules-ts")) {
-		return Promise.reject(new Error('"setup": "builtin:gcc-header-unit" needs -fmodules in "compile".'));
+		return Promise.reject(new AppError("input", '"setup": "builtin:gcc-header-unit" needs -fmodules in "compile".'));
 	}
 	const unitDir = path.join(cacheDir, headerUnitKey(headerArguments, searchPath));
 	const mapperArguments = [`-fmodule-mapper=${path.join(unitDir, "mapper.txt")}`];

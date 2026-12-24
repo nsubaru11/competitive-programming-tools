@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import {AppError} from "@cp-tools/shared";
 import {SETTINGS_FILE, updateUserSettings} from "../../config";
 import {deleteSetting, invalidHeaderName, isHeaderName, loadSettings, setSetting} from "../../settings/settings";
 import {type Command, CliUsageError} from "./Command";
@@ -36,7 +37,7 @@ export class SetHeaderCommand implements Command {
 		} else {
 			if (target.startsWith("-")) throw new CliUsageError(`Unknown option: ${target}`);
 			const file = path.resolve(target);
-			if (!fs.statSync(file, {throwIfNoEntry: false})?.isFile()) throw new Error(`Header file not found: ${file}`);
+			if (!fs.statSync(file, {throwIfNoEntry: false})?.isFile()) throw new AppError("input", `Header file not found: ${file}`);
 			updateUserSettings(user => setSetting(user, ["headers", name], file));
 			console.log(`${name}: ${file}`);
 		}

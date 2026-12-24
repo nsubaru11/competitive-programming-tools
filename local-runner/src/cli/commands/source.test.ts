@@ -2,7 +2,7 @@ import {describe, expect, test} from "bun:test";
 
 // 利用者の設定を読まないよう、テスト用の設定ファイルを使う。
 await import("../../testSettings");
-const {describeLineOffset, describeTransform, preparedProgram} = await import("./source");
+const {describeLineOffset, describeTransform, preparedProgram, transformWarnings} = await import("./source");
 
 describe("describeTransform", () => {
 	const base = {status: "success", diagnostics: "", diagnosticItems: []} as const;
@@ -32,8 +32,10 @@ describe("describeTransform", () => {
 
 	test("変えていない項目は出さず、AtCoder の上限を超えたら知らせる", () => {
 		const big = "x".repeat(513 * 1024);
-		const lines = describeTransform({...base, sourceCode: big, inlinedClasses: [], summary: {entryName: "Main", debugFlag: null}}, "Main.java", big);
-		expect(lines).toEqual(["Source: Main.java 1 line -> 1 line, 513.0 KiB (over the AtCoder limit of 512.0 KiB)"]);
+		const result = {...base, sourceCode: big, inlinedClasses: [], summary: {entryName: "Main", debugFlag: null}};
+		expect(describeTransform(result, "Main.java", big)).toEqual(["Source: Main.java 1 line -> 1 line, 513.0 KiB"]);
+		expect(transformWarnings({...result, warnings: ["w"]})).toEqual(["w", "The source is 513.0 KiB, over the AtCoder limit of 512.0 KiB."]);
+		expect(transformWarnings({...result, sourceCode: "x"})).toEqual([]);
 	});
 
 	test("コンパイルの失敗では、行数と大きさを出さない", () => {

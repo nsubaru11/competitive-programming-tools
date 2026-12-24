@@ -64,7 +64,8 @@ export class Logger {
 		this.log("fatal", message, error);
 	}
 
-	private log(level: LogLevel, message: string, error: unknown): void {
+	/** 重大度を失敗の種類から決めるときに使う。決まっているなら、重大度の名前のメソッドを使う。 */
+	log(level: LogLevel, message: string, error?: unknown): void {
 		const record: LogRecord = {level, time: new Date(), message, error};
 		for (const handler of this.handlers) {
 			if (isLevelAtLeast(level, handler.minLevel)) handler.write(record);

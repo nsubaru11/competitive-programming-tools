@@ -3,9 +3,9 @@ import path from "node:path";
 import * as shared from "@cp-tools/shared";
 import {SETTINGS} from "../../config";
 import {requestRunner} from "../../runnerClient";
-import * as color from "../../utils/color";
 import * as ensureServer from "../ensureServer";
 import {languageForFile, resolveSourceFile, type SourceLanguage} from "../language";
+import {printWarning} from "../messages";
 
 /** コンパイル済みのプログラム。サーバーから消えていたら、refresh で作り直す。 */
 export type PreparedProgram = {
@@ -96,10 +96,16 @@ export function describeTransform(result: ServerResult, originalFileName: string
 	}
 	if (result.status === "success") {
 		const bytes = Buffer.byteLength(result.sourceCode, "utf8");
-		const over = bytes > ATCODER_SOURCE_LIMIT_BYTES ? ` (over the AtCoder limit of ${formatKiB(ATCODER_SOURCE_LIMIT_BYTES)})` : "";
-		lines.push(`Source: ${originalFileName} ${formatLineCount(originalSource)} -> ${formatLineCount(result.sourceCode)}, ${formatKiB(bytes)}${over}`);
+		lines.push(`Source: ${originalFileName} ${formatLineCount(originalSource)} -> ${formatLineCount(result.sourceCode)}, ${formatKiB(bytes)}`);
 	}
 	return lines;
+}
+
+/** 変換の結果について、処理は続けるが知らせること。サーバーからの警告（ヘッダーのファイルが無いなど）と、提出できない大きさ。 */
+export function transformWarnings({status, sourceCode, warnings = []}: ServerResult): string[] {
+	const bytes = Buffer.byteLength(sourceCode, "utf8");
+	if (status !== "success" || bytes <= ATCODER_SOURCE_LIMIT_BYTES) return warnings;
+	return [...warnings, `The source is ${formatKiB(bytes)}, over the AtCoder limit of ${formatKiB(ATCODER_SOURCE_LIMIT_BYTES)}.`];
 }
 
 function createNameRestorer(language: SourceLanguage, originalFileName: string): (text: string) => string {
@@ -133,18 +139,15 @@ async function requestSource(
 	const originalFileName = path.basename(resolvedSourcePath);
 	const restoreNames = createNameRestorer(language, originalFileName);
 	const result = await request();
-	// ヘッダーのファイルが無いなど、続けたが知らせることは警告の色で出す
-	for (const warning of result.warnings ?? []) console.log(color.colorizeWarning(`Warning: ${warning}`, "cli"));
-	for (const line of describeTransform(result, originalFileName, sourceText)) {
-		console.log(line.includes("over the AtCoder limit") ? color.colorizeWarning(line, "cli") : line);
-	}
+	for (const warning of transformWarnings(result)) printWarning(warning);
+	for (const line of describeTransform(result, originalFileName, sourceText)) console.log(line);
 	// 実行するもの（prepare）だけ、エラーの行番号が元のソースからずれる行数を示す
 	const offset = mode === "prepare" ? describeLineOffset(result.lineOffset, language.isJava) : null;
 	if (offset) console.log(offset);
 	if (result.status !== "success") {
 		// Java の診断は元ソースと展開後の Main.java のどちらからも返るので、javac の名前をそのまま示す。
 		const diagnostics = language.isJava ? result.diagnostics : restoreNames(result.diagnostics);
-		throw new Error(diagnostics || NO_DIAGNOSTICS);
+		throw new shared.AppError("input", diagnostics || NO_DIAGNOSTICS);
 	}
 	const source: PreparedSource = {
 		resolvedSourcePath,
@@ -181,8 +184,10 @@ export async function compileSource(sourceFilePath: string, debug: boolean, opti
 }
 
 function programIdOf(response: ServerResult): string {
-	if (response.status !== "success") throw new Error(response.diagnostics || NO_DIAGNOSTICS);
-	if (!("programId" in response) || !response.programId) throw new Error("Local Runner did not return the compiled program. Restart it with lr stop and lr serve.");
+	if (response.status !== "success") throw new shared.AppError("input", response.diagnostics || NO_DIAGNOSTICS);
+	if (!("programId" in response) || !response.programId) {
+		throw new shared.AppError("environment", "Local Runner did not return the compiled program.", {hint: "Restart it with lr stop and lr serve."});
+	}
 	return response.programId;
 }
 
@@ -201,7 +206,7 @@ export function preparedProgram(first: ServerResult, request: () => Promise<Serv
 			if (stale !== current) return Promise.resolve(current.id);
 			pending ??= request().then(next => {
 				if (next.status === "success" && next.sourceCode !== first.sourceCode) {
-					throw new Error("The source changed while running the samples (a header or library file was edited). Run the command again.");
+					throw new shared.AppError("input", "The source changed while running the samples (a header or library file was edited).", {hint: "Run the command again."});
 				}
 				current = {id: programIdOf(next)};
 				return current.id;

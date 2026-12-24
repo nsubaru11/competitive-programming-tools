@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import {AppError} from "@cp-tools/shared";
 import {analyze} from "../../generator/analyze";
 import {problemText} from "../../generator/fetch";
 import {generateInput} from "../../generator/generate";
@@ -21,12 +22,12 @@ function targetFor(problem: string | undefined, sourceFile: string): Target {
 		try {
 			return targetOf(inferTask(sourceFile).taskUrl)!;
 		} catch (error) {
-			throw new Error(`Could not tell the problem of ${sourceFile}. Pass its URL: lr gen <url> <sourceFile>`, {cause: error});
+			throw new AppError("input", `Could not tell the problem of ${sourceFile}.`, {hint: "Pass its URL: lr gen <url> <sourceFile>", cause: error});
 		}
 	}
 	if (/^https?:\/\//.test(problem)) {
 		const target = targetOf(problem);
-		if (!target) throw new Error(`Unsupported problem URL: ${problem}\n  Supported: AtCoder, yukicoder, Codeforces, AOJ, Library Checker.`);
+		if (!target) throw new AppError("input", `Unsupported problem URL: ${problem}`, {hint: "Supported: AtCoder, yukicoder, Codeforces, AOJ, Library Checker."});
 		return target;
 	}
 	return targetOf(parseTask(problem).taskUrl)!;
@@ -95,7 +96,7 @@ export class GenCommand implements Command {
 		const folder = problemFolder(sourceFile);
 		const file = path.join(folder, SPEC_FILE);
 		if (!force && problem === undefined && fs.existsSync(file)) return checkExisting(folder, file);
-		if (!force && fs.existsSync(file)) throw new Error(`${file} already exists. Use -f to replace it.`);
+		if (!force && fs.existsSync(file)) throw new AppError("input", `${file} already exists.`, {hint: "Use -f to replace it."});
 
 		const target = targetFor(problem, sourceFile);
 

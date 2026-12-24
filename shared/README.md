@@ -23,7 +23,7 @@
 | `version.ts`         | バージョンの解析と比較（`parseVersion`、`compareVersionNumbers`）        |
 | `async.ts`           | `sleep`                                                                  |
 | `logger.ts`          | 記録の重大度と、出力先への振り分け（`Logger`）                           |
-| `errors.ts`          | 例外の文と、調査用の詳細（`errorMessage`、`errorDetails`）               |
+| `errors.ts`          | 失敗の種類（`AppError`）と、利用者に見せる文、調査用の詳細               |
 | `types.ts`           | `AtCoderTaskId` など                                                     |
 
 ## 利用例

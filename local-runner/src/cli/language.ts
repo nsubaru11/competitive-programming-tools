@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import {AppError} from "@cp-tools/shared";
 import type {CommandLanguageSettings, Settings} from "../settings/settings";
 
 /** CLI が、ソースの言語について知っていること。 */
@@ -23,7 +24,7 @@ export function languageNames(settings: Settings): string[] {
 /** 設定の languages から、名前で言語を引く。 */
 export function findLanguage(settings: Settings, name: string): SourceLanguage {
 	if (!languageNames(settings).includes(name)) {
-		throw new Error(`Unknown language: "${name}". Available languages: ${languageNames(settings).join(", ")}.`);
+		throw new AppError("input", `Unknown language: "${name}". Available languages: ${languageNames(settings).join(", ")}.`);
 	}
 	if (name === "java") {
 		return {name, family: settings.languages.java.family, isJava: true, runtimeFileName: "Main.java"};
@@ -38,7 +39,7 @@ export function languageForFile(settings: Settings, sourceFile: string, lang?: s
 	const extension = path.extname(sourceFile).toLowerCase();
 	const name = Object.hasOwn(settings.extensions, extension) ? settings.extensions[extension] : undefined;
 	if (name === undefined) {
-		throw new Error(`No language is set for "${extension || path.basename(sourceFile)}" files. Add it to "extensions" in the settings or use --lang=<name>.`);
+		throw new AppError("input", `No language is set for "${extension || path.basename(sourceFile)}" files.`, {hint: 'Add it to "extensions" in the settings, or use --lang=<name>.'});
 	}
 	return findLanguage(settings, name);
 }
@@ -62,9 +63,9 @@ function isFile(file: string): boolean {
 	return fs.statSync(file, {throwIfNoEntry: false})?.isFile() === true;
 }
 
-function ambiguous(files: readonly string[]): Error {
+function ambiguous(files: readonly string[]): AppError {
 	const names = files.map(file => path.basename(file)).join(", ");
-	return new Error(`More than one source file matches: ${names}. Give the file name with its extension, or use --lang=<name>.`);
+	return new AppError("input", `More than one source file matches: ${names}.`, {hint: "Give the file name with its extension, or use --lang=<name>."});
 }
 
 /** 指定されたソースのパスを決める。拡張子が省かれていれば、設定の拡張子を順に試す。大文字と小文字は区別しない。 */
@@ -84,6 +85,6 @@ export function resolveSourceFile(settings: Settings, sourceArg: string, cwd: st
 		.flatMap(wanted => names.filter(name => name.toLowerCase() === wanted))
 		.map(name => path.join(dir, name));
 	if (found.length > 1) throw ambiguous(found);
-	if (found.length === 0) throw new Error(`Source file not found from current directory: ${sourceArg}`);
+	if (found.length === 0) throw new AppError("input", `Source file not found from current directory: ${sourceArg}`);
 	return found[0];
 }

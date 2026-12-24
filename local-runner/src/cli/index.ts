@@ -1,15 +1,14 @@
 import {pathToFileURL} from "node:url";
-import {errorMessage} from "@cp-tools/shared";
 import {migrateFromEarlierVersions} from "../migration";
 import {removeStaleFile} from "../update/installer";
-import {colorizeError} from "../utils/color";
 import {VERSION} from "../version";
 import {type Command, CliUsageError} from "./commands/Command";
 import * as registry from "./commands/registry";
 import {COMPLETE_REQUEST, printCompletions} from "./completionRequest";
 import {extractGlobalFlags, hasHelpFlag, joinOptionValues} from "./globalOptions";
 import {CLI_NAME, commandHelp, globalHelp, unknownCommand} from "./help";
-import {enableVerbose, logger} from "./logger";
+import {enableVerbose} from "./logger";
+import {printError, printWarning} from "./messages";
 
 /** ヘルプ、バージョン、無いコマンドの指定はここで処理して終了コードを返す。実行するコマンドがあれば、それを返す。 */
 function resolveCommand(name: string | undefined, rest: readonly string[]): Command | number {
@@ -58,7 +57,7 @@ export async function main(rawArgs = process.argv.slice(2)): Promise<number> {
 
 	// daemon はサーバーが行って記録に残すので、ここでは行わない。
 	if (command.name !== "daemon") {
-		migrateFromEarlierVersions({warn: message => console.error(`Warning: ${message}`), info: message => console.error(message)});
+		migrateFromEarlierVersions({warn: printWarning, info: message => console.error(message)});
 	}
 
 	try {
@@ -69,8 +68,7 @@ export async function main(rawArgs = process.argv.slice(2)): Promise<number> {
 			console.error(commandHelp(command));
 			return 1;
 		}
-		console.error(colorizeError(`Error: ${errorMessage(error)}`, "cli"));
-		logger.debug("Details of the error", error);
+		printError(error);
 		return 1;
 	}
 }

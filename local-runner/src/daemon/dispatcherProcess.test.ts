@@ -158,7 +158,7 @@ describe("DispatcherProcess", () => {
 	test("起動の途中で終わったら、確かめる設定と記録の場所を示す", async () => {
 		const error = await failure(run(create(() => ({FAKE_STARTUP: "exit"}))));
 		expect(error).toHaveProperty("message", expect.stringContaining("exited during startup (code=1"));
-		expect(error).toHaveProperty("message", expect.stringContaining("languages.java.command"));
+		expect(error).toHaveProperty("hint", expect.stringContaining("languages.java.command"));
 	});
 
 	test("コマンドが見つからなくても、要求の失敗として返す", async () => {

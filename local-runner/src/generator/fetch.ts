@@ -1,5 +1,6 @@
 /** 問題のページを取得する。 */
 
+import {AppError} from "@cp-tools/shared";
 import * as atcoder from "../cli/atcoder";
 import {aojPage, atcoderPage, codeforcesPage, libraryCheckerPage, type ProblemText, type Sample, yukicoderPage} from "./pages";
 import type {Target} from "./target";
@@ -28,14 +29,14 @@ async function aojDescription(id: string): Promise<string> {
 		const body = from < 0 ? "" : page.slice(from, to < 0 ? undefined : to);
 		if (/<h[1-4][^>]*>/i.test(body)) return body;
 	}
-	throw new Error(`No problem statement was found on AOJ for ${id}. Check the problem ID.`);
+	throw new AppError("input", `No problem statement was found on AOJ for ${id}.`, {hint: "Check the problem ID."});
 }
 
 async function libraryChecker(id: string): Promise<ProblemText> {
 	const tree = JSON.parse(await atcoder.httpGetText(`https://api.github.com/repos/${LC_REPOSITORY}/git/trees/master?recursive=1`)) as {tree: Array<{path: string}>};
 	const paths = tree.tree.map(entry => entry.path);
 	const info = paths.find(path => path.endsWith(`/${id}/info.toml`));
-	if (!info) throw new Error(`Library Checker has no problem named ${id}.`);
+	if (!info) throw new AppError("input", `Library Checker has no problem named ${id}.`);
 	const folder = info.slice(0, -"info.toml".length);
 	const raw = (name: string) => atcoder.httpGetText(`https://raw.githubusercontent.com/${LC_REPOSITORY}/master/${folder}${name}`);
 	const problem = libraryCheckerPage(await raw("task.md"), await raw("info.toml"));
@@ -65,7 +66,9 @@ async function read(target: Target): Promise<ProblemText> {
 		});
 		const problem = codeforcesPage(page);
 		if (problem.paragraphs!.length > 0) return problem;
-		throw new Error(`Codeforces did not return the statement of ${target.url}. It often blocks automated requests, so try again later, or write gen.json by hand.`);
+		throw new AppError("external", `Codeforces did not return the statement of ${target.url}.`, {
+			hint: "It often blocks automated requests, so try again later, or write gen.json by hand.",
+		});
 	}
 	const parse = target.site === "atcoder" ? atcoderPage : yukicoderPage;
 	return parse(await atcoder.httpGetText(target.url, target.site === "atcoder" ? atcoder.toCookieHeader() : ""));

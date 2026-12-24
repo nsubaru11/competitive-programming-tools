@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import {AppError, errorMessage} from "@cp-tools/shared";
 import {RUNNER_CONFIG} from "../config";
 import {logger, trimForLog} from "../utils/logging";
 import * as compiler from "./compiler";
@@ -17,8 +18,7 @@ async function buildWarmUpSourceCode() {
 	try {
 		sourceCode = await readEmbeddedText(EMBEDDED_FILES.warmUpSource) ?? fs.readFileSync(RUNNER_CONFIG.warmUpSourceFile, "utf8");
 	} catch (error) {
-		const message = error instanceof Error ? error.message : String(error);
-		throw new Error(`failed to load ${RUNNER_CONFIG.warmUpSourceFile}: ${message}`, {cause: error});
+		throw new AppError("environment", `failed to load ${RUNNER_CONFIG.warmUpSourceFile}: ${errorMessage(error)}`, {cause: error});
 	}
 
 	const classDeclarationPattern = new RegExp(
@@ -41,20 +41,20 @@ export async function warmUpDispatcher(librarySourceRoot: string): Promise<void>
 	const warmupSourceCode = await buildWarmUpSourceCode();
 	const transformed = await dispatcher.queueDispatcherTransform(warmupSourceCode, librarySourceRoot, false, "", false);
 	if (transformed.exitCode !== 0) {
-		throw new Error(`[WarmUp] transform failed: ${firstLines(transformed.diagnostics, MAX_DIAGNOSTIC_LINES) || "unknown error"}`);
+		throw new AppError("environment", `[WarmUp] transform failed: ${firstLines(transformed.diagnostics, MAX_DIAGNOSTIC_LINES) || "unknown error"}`);
 	}
 	const warmupEntry = await compiler.getCompiledEntry(transformed.sourceCode);
 	if (warmupEntry.status !== "compiled") {
-		throw new Error(`[WarmUp] compile failed: ${firstLine(warmupEntry.error) || "unknown error"}`);
+		throw new AppError("environment", `[WarmUp] compile failed: ${firstLine(warmupEntry.error) || "unknown error"}`);
 	}
 	for (let i = 1; i <= RUNNER_CONFIG.warmUpRepeatCount; i++) {
 		const result = await dispatcher.queueDispatcherRun(warmupEntry, RUNNER_CONFIG.warmUpStdin, {timeoutMs: RUNNER_CONFIG.warmUpRunTimeoutMs});
 		if (result.timedOut) {
-			throw new Error(`[WarmUp] run ${i}/${RUNNER_CONFIG.warmUpRepeatCount} timeout ${RUNNER_CONFIG.warmUpRunTimeoutMs}ms`);
+			throw new AppError("environment", `[WarmUp] run ${i}/${RUNNER_CONFIG.warmUpRepeatCount} timeout ${RUNNER_CONFIG.warmUpRunTimeoutMs}ms`);
 		}
 		if (result.exitCode !== 0) {
 			const err = firstLine(result.stderr);
-			throw new Error(`[WarmUp] run ${i}/${RUNNER_CONFIG.warmUpRepeatCount} runtime error${err ? `: ${trimForLog(err)}` : ""}`);
+			throw new AppError("environment", `[WarmUp] run ${i}/${RUNNER_CONFIG.warmUpRepeatCount} runtime error${err ? `: ${trimForLog(err)}` : ""}`);
 		}
 		logger.debug(`[WarmUp] run ${i}/${RUNNER_CONFIG.warmUpRepeatCount} done ${result.time}ms`);
 	}

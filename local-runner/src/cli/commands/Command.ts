@@ -1,3 +1,5 @@
+import {AppError} from "@cp-tools/shared";
+
 /**
  * CLI コマンドの共通インターフェース。
  *
@@ -12,10 +14,9 @@
  * index.ts がこれを捕捉し、（メッセージがあれば表示した上で）usage を出して終了コード 1 を返す。
  * メッセージ無し＝「引数不足なので usage だけ出す」ケースに使う。
  */
-export class CliUsageError extends Error {
+export class CliUsageError extends AppError {
 	constructor(message = "") {
-		super(message);
-		this.name = "CliUsageError";
+		super("usage", message);
 	}
 }
 

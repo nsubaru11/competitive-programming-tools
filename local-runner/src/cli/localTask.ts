@@ -1,4 +1,5 @@
 import path from "node:path";
+import {AppError} from "@cp-tools/shared";
 import type {Task} from "../types";
 import {createTask} from "./task";
 import {resolveContestId, resolveTaskScreenName, taskIndexFromSourceArg} from "./taskScreenName";
@@ -22,10 +23,9 @@ export function detectContestId(startDir: string): string {
 		if (parent === dir) break;
 		dir = parent;
 	}
-	throw new Error(
-		`Could not find the contest name from the folder: ${path.resolve(startDir)}\n` +
-		`  Run the command in a contest folder (e.g. ABC448 or ABC448/src/java), or write the task before the source file (e.g. abc448_d D.java).`,
-	);
+	throw new AppError("input", `Could not find the contest name from the folder: ${path.resolve(startDir)}`, {
+		hint: "Run the command in a contest folder (e.g. ABC448 or ABC448/src/java), or write the task before the source file (e.g. abc448_d D.java).",
+	});
 }
 
 /** 旧コンテスト・同時開催・別名コンテストの問題IDを復元する。 */

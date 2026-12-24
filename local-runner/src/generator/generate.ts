@@ -1,5 +1,6 @@
 /** 形式と制約から、小さい入力を作る。同じシードからは同じ入力になる。 */
 
+import {AppError} from "@cp-tools/shared";
 import {evaluate} from "./expression";
 import {type Env, type Node, parseInput, serialize} from "./input";
 import {unsupportedRules} from "./ruleSupport";
@@ -64,7 +65,7 @@ function once(spec: Spec, random: Random, caps: ReadonlyMap<string, number>, ite
 	const edges = (rule: GraphRule, count: number): [number, number][] => {
 		const first = evaluate(spec.variables[rule.u]?.min ?? "1", env);
 		const vertices = evaluate(spec.variables[rule.u]?.max ?? "", env) - first + 1;
-		if (!Number.isFinite(vertices) || vertices < 1) throw new Error(`Cannot decide the number of vertices from the range of ${rule.u}.`);
+		if (!Number.isFinite(vertices) || vertices < 1) throw new AppError("input", `Cannot decide the number of vertices from the range of ${rule.u}.`);
 		const result: [number, number][] = [];
 		if (rule.tree || rule.connected) {
 			if (count < vertices - 1) throw new Retry();
@@ -140,7 +141,7 @@ function once(spec: Spec, random: Random, caps: ReadonlyMap<string, number>, ite
 
 export function generateInput(spec: Spec, seed: number): string {
 	const reasonNotReady = spec.unreflected[0] ?? unsupportedRules(spec)[0];
-	if (reasonNotReady) throw new Error(reasonNotReady);
+	if (reasonNotReady) throw new AppError("input", reasonNotReady);
 	const caps = sizeCaps(spec);
 	let reason = "";
 	for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
@@ -156,5 +157,5 @@ export function generateInput(spec: Spec, seed: number): string {
 		if (!("error" in checked)) return text;
 		reason = checked.error;
 	}
-	throw new Error(`Could not generate an input that satisfies the constraints${reason ? ` (last reason: ${reason})` : ""}.`);
+	throw new AppError("input", `Could not generate an input that satisfies the constraints${reason ? ` (last reason: ${reason})` : ""}.`);
 }

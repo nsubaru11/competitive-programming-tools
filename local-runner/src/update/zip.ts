@@ -1,4 +1,5 @@
 import zlib from "node:zlib";
+import {AppError} from "@cp-tools/shared";
 
 // zip の読み取り。外部のコマンド（unzip、tar、PowerShell）に頼らず、どの OS でも同じように展開するために持つ。
 // 配布物に要る範囲だけを扱う：無圧縮と deflate、4GB 未満、暗号化なし。
@@ -29,34 +30,34 @@ function findEndRecord(archive: Buffer): number {
 	for (let offset = archive.length - END_RECORD_SIZE; offset >= lowest; offset--) {
 		if (archive.readUInt32LE(offset) === END_OF_CENTRAL_DIRECTORY) return offset;
 	}
-	throw new Error("This is not a zip file (the end record was not found).");
+	throw new AppError("external", "This is not a zip file (the end record was not found).");
 }
 
 function readEntry(archive: Buffer, name: string, method: number, crc: number, compressedSize: number, size: number, localOffset: number): Buffer {
-	if (archive.readUInt32LE(localOffset) !== LOCAL_FILE_HEADER) throw new Error(`The zip file is broken (no local header for ${name}).`);
+	if (archive.readUInt32LE(localOffset) !== LOCAL_FILE_HEADER) throw new AppError("external", `The zip file is broken (no local header for ${name}).`);
 	const dataStart = localOffset + 30 + archive.readUInt16LE(localOffset + 26) + archive.readUInt16LE(localOffset + 28);
 	const compressed = archive.subarray(dataStart, dataStart + compressedSize);
-	if (compressed.length !== compressedSize) throw new Error(`The zip file is cut off (${name}).`);
+	if (compressed.length !== compressedSize) throw new AppError("external", `The zip file is cut off (${name}).`);
 	let data: Buffer;
 	if (method === METHOD_STORED) data = compressed;
 	else if (method === METHOD_DEFLATED) data = zlib.inflateRawSync(compressed);
-	else throw new Error(`Unsupported compression method ${method} (${name}).`);
-	if (data.length !== size || zlib.crc32(data) !== crc) throw new Error(`The zip file is broken (${name} does not match its checksum).`);
+	else throw new AppError("external", `Unsupported compression method ${method} (${name}).`);
+	if (data.length !== size || zlib.crc32(data) !== crc) throw new AppError("external", `The zip file is broken (${name} does not match its checksum).`);
 	return data;
 }
 
 /** zip の中身の一覧を返す。中身は read() を呼ぶまで取り出さない。 */
 export function readZip(archive: Buffer): ZipEntry[] {
-	if (archive.length < END_RECORD_SIZE) throw new Error("This is not a zip file (it is too short).");
+	if (archive.length < END_RECORD_SIZE) throw new AppError("external", "This is not a zip file (it is too short).");
 	const end = findEndRecord(archive);
 	const count = archive.readUInt16LE(end + 10);
 	let offset = archive.readUInt32LE(end + 16);
-	if (count === 0xffff || offset === 0xffffffff) throw new Error("Zip64 files are not supported.");
+	if (count === 0xffff || offset === 0xffffffff) throw new AppError("external", "Zip64 files are not supported.");
 
 	const entries: ZipEntry[] = [];
 	for (let index = 0; index < count; index++) {
 		if (offset + 46 > archive.length || archive.readUInt32LE(offset) !== CENTRAL_FILE_HEADER) {
-			throw new Error("The zip file is broken (the file list is damaged).");
+			throw new AppError("external", "The zip file is broken (the file list is damaged).");
 		}
 		const host = archive.readUInt16LE(offset + 4) >>> 8;
 		const flags = archive.readUInt16LE(offset + 8);
@@ -70,8 +71,8 @@ export function readZip(archive: Buffer): ZipEntry[] {
 		const externalAttributes = archive.readUInt32LE(offset + 38);
 		const localOffset = archive.readUInt32LE(offset + 42);
 		const name = archive.toString("utf8", offset + 46, offset + 46 + nameLength);
-		if (flags & FLAG_ENCRYPTED) throw new Error(`Encrypted zip files are not supported (${name}).`);
-		if (compressedSize === 0xffffffff || size === 0xffffffff || localOffset === 0xffffffff) throw new Error("Zip64 files are not supported.");
+		if (flags & FLAG_ENCRYPTED) throw new AppError("external", `Encrypted zip files are not supported (${name}).`);
+		if (compressedSize === 0xffffffff || size === 0xffffffff || localOffset === 0xffffffff) throw new AppError("external", "Zip64 files are not supported.");
 		entries.push({
 			name,
 			isDirectory: name.endsWith("/"),

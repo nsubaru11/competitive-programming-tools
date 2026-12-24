@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import {sleep} from "@cp-tools/shared";
+import {AppError, sleep} from "@cp-tools/shared";
 import {PROJECT_ROOT, SETTINGS} from "../../config";
 import {getRunnerStatus, postToRunner} from "../../runnerClient";
 import {findNewerRelease, installRelease} from "../../update/update";
@@ -20,14 +20,20 @@ function megabytes(bytes: number): string {
 	return `${(bytes / MEBIBYTE).toFixed(1)} MB`;
 }
 
+function stopFailed(cause?: unknown): AppError {
+	return new AppError("environment", "The Local Runner server did not stop.", {hint: "Stop it with lr stop, and run lr update again.", cause});
+}
+
 /** サーバーが動いていれば止め、終わるまで待つ。実行ファイルを入れ替える前に呼ぶ。 */
 async function stopServer(): Promise<void> {
 	if (!await getRunnerStatus(1000)) return;
 	console.log("Stopping the Local Runner server...");
-	await postToRunner({mode: "shutdown"}, 3000);
+	await postToRunner({mode: "shutdown"}, 3000).catch((error: unknown) => {
+		throw stopFailed(error);
+	});
 	const deadline = Date.now() + SERVER_STOP_WAIT_MS;
 	while (await getRunnerStatus(1000)) {
-		if (Date.now() > deadline) throw new Error("The Local Runner server did not stop. Stop it with lr stop and run lr update again.");
+		if (Date.now() > deadline) throw stopFailed();
 		await sleep(200);
 	}
 }
@@ -57,7 +63,7 @@ export class UpdateCommand implements Command {
 			return 0;
 		}
 		if (isSourceCheckout()) {
-			throw new Error("This Local Runner runs from the source of the repository, so lr update does not replace it. Update the repository instead (git pull).");
+			throw new AppError("environment", "This Local Runner runs from the source of the repository, so lr update does not replace it.", {hint: "Update the repository instead (git pull)."});
 		}
 
 		const showProgress = process.stdout.isTTY === true;

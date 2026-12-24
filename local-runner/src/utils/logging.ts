@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import {errorDetails, errorMessage, isLevelAtLeast, type LogHandler, Logger, type LogRecord} from "@cp-tools/shared";
+import {errorDetails, errorText, isLevelAtLeast, type LogHandler, Logger, type LogRecord} from "@cp-tools/shared";
 import {LOG_FILE_PATH, RUNNER_CONFIG, SETTINGS} from "../config";
 import {colorizeError, colorizeWarning, stripAnsi} from "./color";
 
@@ -7,7 +7,7 @@ import {colorizeError, colorizeWarning, stripAnsi} from "./color";
 
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
-/** 画面。例外は文だけを出し、スタックはファイルに任せる。 */
+/** 画面。例外は文と次にすることだけを出し、スタックはファイルに任せる。 */
 const screenHandler: LogHandler = {
 	minLevel: SETTINGS.server.logLevel,
 	write(record) {
@@ -41,7 +41,7 @@ function formatJstTimestamp(time: Date): string {
 }
 
 function formatLogLine({level, time, message, error}: LogRecord): string {
-	const reason = error === undefined ? "" : `: ${errorMessage(error)}`;
+	const reason = error === undefined ? "" : `: ${errorText(error)}`;
 	return `[${formatJstTimestamp(time)}] [${level.toUpperCase()}] ${message}${reason}`;
 }
 

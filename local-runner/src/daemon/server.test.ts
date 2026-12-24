@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, test} from "bun:test";
 import {once} from "node:events";
 import type {AddressInfo} from "node:net";
-import type {LogRecord} from "@cp-tools/shared";
+import {AppError, type LogRecord} from "@cp-tools/shared";
 import {CanceledError} from "../utils/interruption";
 import type {CommandEngine} from "./commandEngine";
 
@@ -58,7 +58,8 @@ test("想定外の例外は例外ごと error で、誤った要求は info で�
 	}
 	expect(records.find(({level}) => level === "error")?.error).toBe(failure);
 	expect(records.filter(({level}) => level === "error")).toHaveLength(1);
-	expect(records.find(({message}) => message.includes("Rejected"))?.level).toBe("info");
+	expect(records.find(({error}) => error instanceof AppError)?.level).toBe("info");
+	expect(records.find(({message}) => message.includes("Could not handle a run request"))?.level).toBe("error");
 });
 
 describe("実行の要求の切断", () => {

@@ -35,21 +35,21 @@ export function extractSamples(taskHtml: string): SamplePair[] {
 		const blocks = heading.input ? inputs : outputs;
 		const idx = heading.number ?? blocks.length + 1;
 		const pre = /<pre\b[^>]*>([\s\S]*?)<\/pre>/i.exec(section.slice(title[0].length));
-		if (!pre) throw new Error(`Sample ${idx} is missing its ${heading.input ? "input" : "output"} block.`);
+		if (!pre) throw new shared.AppError("external", `Sample ${idx} is missing its ${heading.input ? "input" : "output"} block.`);
 		// HTML は <pre> の直後の改行を表示しない。
 		blocks.push({idx, text: decodeHtmlEntities(pre[1].replace(/^\r?\n/, ""))});
 	}
 	const inputByIndex = indexBlocks(inputs, "input");
 	const outputByIndex = indexBlocks(outputs, "output");
 	if (inputByIndex.size === 0 && outputByIndex.size === 0) {
-		throw new Error("No samples were found on the task page. If the problem has none (e.g. an interactive problem), use lr run or lr localtest.");
+		throw new shared.AppError("input", "No samples were found on the task page.", {hint: "If the problem has none (e.g. an interactive problem), use lr run or lr localtest."});
 	}
 	// 番号で入力と出力を組にする。片方しか無い番号があれば、ほかの例と組み違えないように止める。
 	const unpaired = [...new Set([...inputByIndex.keys(), ...outputByIndex.keys()])]
 		.filter(idx => !inputByIndex.has(idx) || !outputByIndex.has(idx))
 		.sort((a, b) => a - b);
 	if (unpaired.length > 0) {
-		throw new Error(`Sample ${unpaired.join(", ")} has only an input or only an output on the task page.`);
+		throw new shared.AppError("external", `Sample ${unpaired.join(", ")} has only an input or only an output on the task page.`);
 	}
 	const pairs: SamplePair[] = [...inputByIndex.keys()].sort((a, b) => a - b).map((idx, i) => ({
 		index: i + 1,
@@ -66,7 +66,7 @@ function indexBlocks(blocks: IndexedBlock[], kind: "input" | "output"): Map<numb
 		const text = shared.normalizeNewlines(block.text);
 		const existing = result.get(block.idx);
 		if (existing === undefined) result.set(block.idx, text);
-		else if (existing !== text) throw new Error(`Sample ${block.idx} has different ${kind}s on the task page.`);
+		else if (existing !== text) throw new shared.AppError("external", `Sample ${block.idx} has different ${kind}s on the task page.`);
 	}
 	return result;
 }
@@ -100,7 +100,7 @@ export function extractTimeLimitMs(taskHtml: string): number | undefined {
 
 export function extractCsrfToken(html: string): string {
 	const m = html.match(/name=["']csrf_token["']\s+value=["']([^"']+)["']/i);
-	if (!m) throw new Error(`The submit page has no csrf_token. ${SUBMIT_PAGE_HINT}`);
+	if (!m) throw new shared.AppError("external", "The submit page has no csrf_token.", {hint: SUBMIT_PAGE_HINT});
 	return decodeHtmlEntities(m[1]);
 }
 
@@ -192,20 +192,22 @@ export function chooseSubmitLanguageIds(
 		const fixedIsJava = options.length === 0 || options.some(({value, label}) => value === javaLanguageId && isJavaLabel(label));
 		const candidates = [fixedIsJava ? javaLanguageId : "", chooseJavaLanguageIdFromOptions([...options])];
 		const languageIds = [...new Set(candidates.filter(Boolean))];
-		if (!languageIds.length) throw new Error("Java is not in the language list of the submit page. This task may not accept Java.");
+		if (!languageIds.length) throw new shared.AppError("input", "Java is not in the language list of the submit page.", {hint: "This task may not accept Java."});
 		return languageIds;
 	}
 	const setting = `"languages.${language.name}.submit"`;
 	if (!language.submit) {
-		throw new Error(`${setting} is not set, so the language on AtCoder cannot be chosen. Write a part of the language name shown on the submit form (e.g. "Rust (rustc").`);
+		throw new shared.AppError("input", `${setting} is not set, so the language on AtCoder cannot be chosen.`, {
+			hint: 'Write a part of the language name shown on the submit form (e.g. "Rust (rustc").',
+		});
 	}
-	if (options.length === 0) throw new Error(`The submit page has no language list. ${SUBMIT_PAGE_HINT}`);
+	if (options.length === 0) throw new shared.AppError("external", "The submit page has no language list.", {hint: SUBMIT_PAGE_HINT});
 	const {option, similar} = findLanguageOptionByLabel(options, language.submit);
 	if (option === null) {
 		const hint = similar.length > 0
-			? `\n  Languages on the submit form:\n${similar.map(label => `    ${label}`).join("\n")}`
-			: "\n  Open the submit form and copy a part of the language name shown there.";
-		throw new Error(`No language on the submit form contains "${language.submit}" (${setting}).${hint}`);
+			? `Languages on the submit form:\n${similar.map(label => `    ${label}`).join("\n")}`
+			: "Open the submit form and copy a part of the language name shown there.";
+		throw new shared.AppError("input", `No language on the submit form contains "${language.submit}" (${setting}).`, {hint});
 	}
 	return [option.value];
 }
@@ -216,7 +218,7 @@ export function extractSubmitForm(submitPageHtml: string, task: Task): SubmitFor
 		|| submitPageHtml.match(/<form[^>]*id=["']submit-form["'][^>]*>[\s\S]*?<\/form>/i)
 		|| submitPageHtml.match(/<form[^>]*action=["'][^"']*\/submit[^"']*["'][^>]*>[\s\S]*?<\/form>/i);
 	if (!formMatch) {
-		throw new Error(`The submit page has no submit form. ${SUBMIT_PAGE_HINT}\n  ${task.submitUrl}`);
+		throw new shared.AppError("external", "The submit page has no submit form.", {hint: `${SUBMIT_PAGE_HINT}\n  ${task.submitUrl}`});
 	}
 	const formHtml = formMatch[0];
 	const actionMatch = formHtml.match(/\saction=["']([^"']+)["']/i);

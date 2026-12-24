@@ -51,7 +51,7 @@ export class RunCommand implements Command {
 		const [sourceFilePath, inputFile] = positionals;
 		if (!sourceFilePath) throw new CliUsageError();
 		// コンパイルを待たせてから止めないよう、先に確かめる
-		if (inputFile && (fs.statSync(inputFile, {throwIfNoEntry: false})?.isDirectory() ?? true)) throw new Error(`Input file not found: ${path.resolve(inputFile)}`);
+		if (inputFile && (fs.statSync(inputFile, {throwIfNoEntry: false})?.isDirectory() ?? true)) throw new shared.AppError("input", `Input file not found: ${path.resolve(inputFile)}`);
 
 		const {program, restoreNames} = await source.compileSource(sourceFilePath, debug, {lang, header});
 		const stdin = inputFile

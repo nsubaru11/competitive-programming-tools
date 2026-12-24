@@ -1,4 +1,5 @@
 import {spawnSync} from "node:child_process";
+import {AppError} from "@cp-tools/shared";
 
 type ClipboardCommand = {
 	command: string;
@@ -40,6 +41,6 @@ export function copyToClipboard(source: string): void {
 		const detail = result.error?.message || result.stderr.trim() || `exit code ${result.status}`;
 		errors.push(`${command}: ${detail}`);
 	}
-	const hint = process.platform === "win32" || process.platform === "darwin" ? "" : "Install wl-clipboard (Wayland) or xclip (X11), or ";
-	throw new Error(`Could not copy to the clipboard: ${errors.join("; ")}\n  ${hint || "You can "}write the source to a file with lr tomain.`);
+	const preparation = process.platform === "win32" || process.platform === "darwin" ? "You can " : "Install wl-clipboard (Wayland) or xclip (X11), or ";
+	throw new AppError("environment", `Could not copy to the clipboard: ${errors.join("; ")}`, {hint: `${preparation}write the source to a file with lr tomain.`});
 }

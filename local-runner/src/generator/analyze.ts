@@ -1,5 +1,6 @@
 /** 取り出した問題文から、形式と制約を作る。読めなかったことは unreflected に残す。 */
 
+import {errorMessage} from "@cp-tools/shared";
 import {assumeTree, fillCellLengths, fillCountMinimums, fillProductRanges, fillSumRanges, missingRanges, placeRelations, reflectBipartite} from "./complete";
 import {applyChain} from "./constraints";
 import {readEnglish} from "./english";
@@ -145,6 +146,6 @@ function check(spec: Spec, problem: ProblemText): void {
 	try {
 		for (let seed = 1; seed <= TRIAL_SEEDS; seed++) generateInput(spec, seed);
 	} catch (error) {
-		spec.unreflected.push(error instanceof Error ? error.message : String(error));
+		spec.unreflected.push(errorMessage(error));
 	}
 }

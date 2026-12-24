@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import {isPlainObject, type LogLevel} from "@cp-tools/shared";
+import {AppError, isPlainObject, type LogLevel} from "@cp-tools/shared";
 import schema from "../../settings.schema.json";
 import {md5} from "../utils/hash";
 import defaults from "./defaults.json";
@@ -82,7 +82,10 @@ export type UserSettings = Record<string, unknown>;
 export const DEFAULT_SETTINGS = defaults as Settings;
 
 /** 設定ファイルを読めない、または内容が正しくないことを表す。メッセージはそのまま利用者に見せる。 */
-export class SettingsError extends Error {
+export class SettingsError extends AppError {
+	constructor(message: string, cause?: unknown) {
+		super("input", message, {cause});
+	}
 }
 
 /** ヘッダーの名前は HTTP でも受け取るので、形式を限定する。 */
@@ -102,13 +105,13 @@ export function readUserSettings(file: string): UserSettings {
 		text = fs.readFileSync(file, "utf8");
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
-		throw new SettingsError(`Could not read the settings file ${file}: ${(error as Error).message}`);
+		throw new SettingsError(`Could not read the settings file ${file}: ${(error as Error).message}`, error);
 	}
 	let parsed: unknown;
 	try {
 		parsed = JSON.parse(text.replace(/^\uFEFF/, ""));
 	} catch (error) {
-		throw new SettingsError(`The settings file is not valid JSON: ${file}\n  ${(error as Error).message}${/escape/i.test((error as Error).message) ? '\n  Write \\ in Windows paths as \\\\ or /.' : ""}`);
+		throw new SettingsError(`The settings file is not valid JSON: ${file}\n  ${(error as Error).message}${/escape/i.test((error as Error).message) ? '\n  Write \\ in Windows paths as \\\\ or /.' : ""}`, error);
 	}
 	if (!isPlainObject(parsed)) throw new SettingsError(`The settings file must contain a JSON object: ${file}`);
 	assertValidSettings(parsed, file);

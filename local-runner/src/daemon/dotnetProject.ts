@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import {AppError} from "@cp-tools/shared";
 import {runCompiler} from "./processRunner";
 
 // restore の入力は一定。解答とコンパイルの中間・最終出力は build の引数でプログラムごとに渡す。
@@ -45,7 +46,7 @@ export class DotnetProjects {
 		const file = path.join(dir, "Main.csproj");
 		fs.writeFileSync(file, project);
 		const result = await runCompiler([command, "restore", file, "--nologo", "-v", "q"], {cwd: dir, timeoutMs, outputLimitBytes});
-		if (result.timedOut || result.exitCode !== 0) throw new Error(result.stderr || result.stdout || "dotnet restore failed.");
+		if (result.timedOut || result.exitCode !== 0) throw new AppError("environment", result.stderr || result.stdout || "dotnet restore failed.");
 		return file;
 	}
 }

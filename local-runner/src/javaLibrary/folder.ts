@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import {AppError} from "@cp-tools/shared";
 
 // Java のライブラリのフォルダの検査と写し。設定には依存しない。
 
@@ -39,8 +40,8 @@ export function findLibrarySource(root: string): string | null {
  */
 export function resolveLibrarySource(input: string): string {
 	const root = path.resolve(input);
-	if (!isDirectory(root)) throw new Error(`The folder was not found: ${root}`);
-	if (!containsJavaSource(root)) throw new Error(`No .java files were found in: ${root}`);
+	if (!isDirectory(root)) throw new AppError("input", `The folder was not found: ${root}`);
+	if (!containsJavaSource(root)) throw new AppError("input", `No .java files were found in: ${root}`);
 	return root;
 }
 

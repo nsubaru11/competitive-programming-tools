@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import {compareVersionNumbers, isPlainObject, parseVersion} from "@cp-tools/shared";
+import {AppError, compareVersionNumbers, errorMessage, isPlainObject, parseVersion} from "@cp-tools/shared";
 import {VERSION} from "../version";
 
 // 配布元（GitHub の Release）から、新しいバージョンを探す。
@@ -69,7 +69,11 @@ export function findPackageAsset(release: Release): ReleaseAsset | null {
 
 /** 応答が届かなかったことを、理由と一緒に例外にする。 */
 function connectionFailed(error: unknown): never {
-	throw new Error(`Could not connect to GitHub. Check the network connection.\n  ${error instanceof Error ? error.message : String(error)}`, {cause: error});
+	throw new AppError("external", `Could not connect to GitHub: ${errorMessage(error)}`, {
+		hint: "Check the network connection.",
+		retryable: true,
+		cause: error,
+	});
 }
 
 function releasesHint(status: number, repository: string): string {
@@ -84,14 +88,20 @@ export async function fetchLatestRelease(repository: string, fetchImpl: FetchFun
 		headers: {"Accept": "application/vnd.github+json", "User-Agent": `local-runner/${VERSION}`},
 		signal: AbortSignal.timeout(API_TIMEOUT_MS),
 	}).catch(connectionFailed);
-	if (!response.ok) throw new Error(`Could not get the releases (status ${response.status}). ${releasesHint(response.status, repository)}`);
+	if (!response.ok) {
+		throw new AppError(response.status === 404 ? "input" : "external", `Could not get the releases (status ${response.status}).`, {
+			hint: releasesHint(response.status, repository),
+		});
+	}
 	return selectLatestRelease(await response.json());
 }
 
 /** 配布物をダウンロードする。progress には、受け取ったバイト数を渡す。 */
 export async function downloadAsset(asset: ReleaseAsset, progress: (received: number) => void, fetchImpl: FetchFunction = fetch): Promise<Buffer> {
 	const response = await fetchImpl(asset.url, {headers: {"User-Agent": `local-runner/${VERSION}`}}).catch(connectionFailed);
-	if (!response.ok || response.body === null) throw new Error(`Could not download ${asset.name} (status ${response.status}). Try again later.`);
+	if (!response.ok || response.body === null) {
+		throw new AppError("external", `Could not download ${asset.name} (status ${response.status}).`, {hint: "Try again later.", retryable: true});
+	}
 	const chunks: Uint8Array[] = [];
 	const reader = response.body.getReader();
 	for (let received = 0; ;) {

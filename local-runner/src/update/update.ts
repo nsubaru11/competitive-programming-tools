@@ -1,3 +1,4 @@
+import {AppError} from "@cp-tools/shared";
 import {installPackage, toPackageFiles} from "./installer";
 import {compareVersions, downloadAsset, type FetchFunction, fetchLatestRelease, findPackageAsset, matchesSha256, type Release} from "./release";
 import {readZip} from "./zip";
@@ -26,11 +27,11 @@ export async function findNewerRelease(repository: string, currentVersion: strin
  */
 export async function installRelease(release: Release, options: UpdateOptions): Promise<void> {
 	const asset = findPackageAsset(release);
-	if (asset === null) throw new Error(`The release ${release.tag} has no package (local-runner-${release.version}.zip).`);
-	if (asset.sha256 === null) throw new Error(`The release ${release.tag} does not show the checksum of its package, so it cannot be verified.`);
+	if (asset === null) throw new AppError("external", `The release ${release.tag} has no package (local-runner-${release.version}.zip).`);
+	if (asset.sha256 === null) throw new AppError("external", `The release ${release.tag} does not show the checksum of its package, so it cannot be verified.`);
 	const archive = await downloadAsset(asset, received => options.progress(received, asset.size), options.fetchImpl);
 	if (!matchesSha256(archive, asset.sha256)) {
-		throw new Error(`The downloaded ${asset.name} does not match its checksum. Nothing was changed. Try again.`);
+		throw new AppError("external", `The downloaded ${asset.name} does not match its checksum. Nothing was changed.`, {hint: "Try again.", retryable: true});
 	}
 	const files = toPackageFiles(readZip(archive));
 	await options.beforeInstall(files.length);

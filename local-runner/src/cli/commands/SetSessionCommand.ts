@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import {AppError} from "@cp-tools/shared";
 import {resolveConfiguredPath, SETTINGS} from "../../config";
 import {type Command, CliUsageError} from "./Command";
 
@@ -75,12 +76,10 @@ export class SetSessionCommand implements Command {
 		}
 		const session = normalizeSession(input);
 		if (session === "") {
-			console.error("Error: The value is empty. Nothing was saved.");
-			return 1;
+			throw new AppError("input", "The value is empty. Nothing was saved.");
 		}
 		if (/\s/.test(session)) {
-			console.error("Error: The value contains spaces. Copy only the value of the REVEL_SESSION cookie.");
-			return 1;
+			throw new AppError("input", "The value contains spaces.", {hint: "Copy only the value of the REVEL_SESSION cookie."});
 		}
 		fs.mkdirSync(path.dirname(sessionFile), {recursive: true});
 		// ログイン情報なので、ほかの利用者から読めないようにする（Windows では効かない）。

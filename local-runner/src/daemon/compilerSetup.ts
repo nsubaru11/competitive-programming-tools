@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import {AppError} from "@cp-tools/shared";
 import type {CommandLanguage, EngineOptions} from "./commandEngine";
 import {DotnetProjects, dotnetProjectVersion} from "./dotnetProject";
 import {ensureHeaderUnit} from "./headerUnit";
@@ -27,7 +28,7 @@ export class CompilerSetup {
 				fs.mkdirSync(rootDir, {recursive: true});
 				const args = language.warmup.map(arg => arg.replaceAll("{command}", language.command));
 				const result = await runCompiler(args, {cwd: rootDir, timeoutMs: compileTimeoutMs, outputLimitBytes}, language.compileSearchPath);
-				if (result.exitCode !== 0 || result.timedOut) throw new Error(result.stderr || result.stdout || "warmup failed");
+				if (result.exitCode !== 0 || result.timedOut) throw new AppError("environment", result.stderr || result.stdout || "warmup failed");
 			}
 			if (language.setup === "builtin:gcc-header-unit") {
 				for (const template of templates) await this.headerUnit(language, template);

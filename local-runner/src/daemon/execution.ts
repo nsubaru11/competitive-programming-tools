@@ -1,4 +1,6 @@
 import {
+	AppError,
+	errorLevel,
 	firstDeclarationLine,
 	locateDebugFlag,
 	prependSubmissionHeader,
@@ -30,10 +32,6 @@ const RUN_PREPARE_OPTIONS = {validate: false, header: null} as const;
 let runnerLanguages: readonly RunnerLanguage[] = [];
 let skippedLanguages: ReadonlyArray<{readonly name: string; readonly reason: string}> = [];
 let commandEngine: CommandEngine | null = null;
-
-/** 要求の内容が正しくないことを表す。400 として返す。 */
-export class BadRequestError extends Error {
-}
 
 /** 起動時に決めた、使える言語と使えない言語を受け取る。 */
 export function setLanguages(
@@ -68,7 +66,7 @@ export function requireLanguage(compilerName: unknown): RunnerLanguage {
 	const language = findLanguage(name);
 	if (language) return language;
 	const reason = skippedLanguages.find(candidate => candidate.name === name)?.reason;
-	throw new BadRequestError(reason
+	throw new AppError("usage", reason
 		? `The language "${name}" is not available: ${reason}.`
 		: `Unknown language: "${name}". Available languages: ${runnerLanguages.map(candidate => candidate.name).join(", ")}.`);
 }
@@ -194,7 +192,7 @@ export function transformSource(
 export function schedulePrecompile(language: RunnerLanguage, sourceCode: string, debug: boolean): void {
 	preparations.schedule(language.name, sourceCode, {...RUN_PREPARE_OPTIONS, debug}, error => {
 		if (error instanceof CanceledError || error instanceof PreparationTimeoutError) return;
-		logger.error(`[Precompile] Could not compile ahead (${language.name})`, error);
+		logger.log(errorLevel(error), `[Precompile] Could not compile ahead (${language.name})`, error);
 	});
 }
 

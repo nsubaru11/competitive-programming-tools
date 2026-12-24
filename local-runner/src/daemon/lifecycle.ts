@@ -1,4 +1,5 @@
 import {once} from "node:events";
+import {AppError} from "@cp-tools/shared";
 import * as config from "../config";
 import {prepareLibrarySourceRoot, resolveLibrarySourceRoot} from "../javaLibrary/prepare";
 import {migrateFromEarlierVersions} from "../migration";
@@ -76,7 +77,9 @@ async function prepareJava(): Promise<void> {
 async function bootstrap() {
 	migrateFromEarlierVersions(logger);
 	if (javaTools.JAVA_VERSION === "Unknown") {
-		throw new Error(`Java was not found: ${javaTools.JAVA_PATH}. Install a JDK, or write its java command in "languages.java.command" of ${config.SETTINGS_FILE}.`);
+		throw new AppError("environment", `Java was not found: ${javaTools.JAVA_PATH}`, {
+			hint: `Install a JDK, or write its java command in "languages.java.command" of ${config.SETTINGS_FILE}.`,
+		});
 	}
 	filesystem.ensureDirectory(config.RUNNER_CONFIG.baseDir);
 	filesystem.ensureDirectory(config.RUNNER_CONFIG.compileRootDir);
@@ -159,7 +162,10 @@ export async function startServer(): Promise<void> {
 			&& await getRunnerStatus(config.SETTINGS.server.startTimeoutMs)) return;
 		const portInUse = !server.listening && (error as NodeJS.ErrnoException).code === "EADDRINUSE";
 		logger.fatal("Could not start Local Runner", portInUse
-			? new Error(`Port ${config.RUNNER_CONFIG.port} is used by another program. Stop that program, or change "server.port" in ${config.SETTINGS_FILE}.`, {cause: error})
+			? new AppError("environment", `Port ${config.RUNNER_CONFIG.port} is used by another program.`, {
+				hint: `Stop that program, or change "server.port" in ${config.SETTINGS_FILE}.`,
+				cause: error,
+			})
 			: error);
 		process.exit(1);
 	}

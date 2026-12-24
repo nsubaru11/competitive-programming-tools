@@ -1,5 +1,5 @@
 import {describe, expect, test} from "bun:test";
-import {errorDetails, errorMessage, type LogLevel, Logger, type LogRecord} from "@cp-tools/shared";
+import {type LogLevel, Logger, type LogRecord} from "@cp-tools/shared";
 
 function collect(minLevel: LogLevel): {minLevel: LogLevel; records: LogRecord[]; write(record: LogRecord): void} {
 	const records: LogRecord[] = [];
@@ -35,26 +35,5 @@ describe("Logger", () => {
 		logger.addHandler(handler);
 		logger.info("kept");
 		expect(handler.records.map(({message}) => message)).toEqual(["kept"]);
-	});
-});
-
-describe("例外の文と詳細", () => {
-	test("Error は文を、ほかの値は文字列にしたものを返す", () => {
-		expect(errorMessage(new TypeError("bad"))).toBe("bad");
-		expect(errorMessage("text")).toBe("text");
-		expect(errorMessage(undefined)).toBe("undefined");
-	});
-
-	test("詳細には、スタックと元の例外が入る", () => {
-		const details = errorDetails(new Error("outer", {cause: new TypeError("inner")}));
-		expect(details).toContain("outer");
-		expect(details).toContain("logger.test.ts");
-		expect(details).toMatch(/^Caused by: .*inner/m);
-	});
-
-	test("cause が循環していても止まる", () => {
-		const error = new Error("loop");
-		error.cause = error;
-		expect(errorDetails(error).split("Caused by:")).toHaveLength(5);
 	});
 });

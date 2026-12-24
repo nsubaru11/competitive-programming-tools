@@ -25,7 +25,7 @@ export function loadLocalSamples(sourceFilePath: string, testDir?: string): Loca
 		const pairs = collectPairs(dir);
 		if (pairs.length > 0) return pairs;
 	}
-	throw new Error(`No sample files (.in and .out) were found. Looked in:\n  ${tried.join("\n  ")}`);
+	throw new shared.AppError("input", `No sample files (.in and .out) were found. Looked in:\n  ${tried.join("\n  ")}`);
 }
 
 /** src/java のように言語別フォルダがある場合は src の親を、ほかはソースのフォルダの親をコンテストフォルダとして扱う。 */
@@ -84,7 +84,7 @@ function collectPairs(dir: string): LocalSample[] {
 	}
 
 	if (outputOnly.length > 1) {
-		throw new Error(`These output files have no input file with the same name: ${outputOnly.join(", ")}\n  Folder: ${dir}`);
+		throw new shared.AppError("input", `These output files have no input file with the same name: ${outputOnly.join(", ")}\n  Folder: ${dir}`);
 	}
 
 	return pairs;

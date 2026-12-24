@@ -1,4 +1,5 @@
 import {afterAll, beforeEach, describe, expect, test} from "bun:test";
+import {errorText} from "@cp-tools/shared";
 import type {Task} from "../types";
 
 // 利用者の設定を読まないよう、テスト用の設定ファイルを使う。
@@ -121,9 +122,10 @@ describe("送信のあとの失敗", () => {
 	test("送信中に通信が切れたら、送り直さず、提出の一覧の確認を促す", async () => {
 		listBodies = [list(row("abc1_a", 100))];
 		postReply = () => { throw new TypeError("The socket connection was closed unexpectedly."); };
-		const error = await atcoder.submitToAtCoder(task, "class Main {}", COOKIE, JAVA).then(() => null, (e: Error) => e);
-		expect(error?.message).toContain("may have been submitted");
-		expect(error?.message).toContain("/contests/abc1/submissions/me");
+		const error = await atcoder.submitToAtCoder(task, "class Main {}", COOKIE, JAVA).then(() => null, (e: unknown) => e);
+		expect(error).toMatchObject({kind: "external", code: atcoder.SUBMISSION_UNCERTAIN, retryable: false});
+		expect(errorText(error)).toContain("may have been submitted");
+		expect(errorText(error)).toContain("/contests/abc1/submissions/me");
 		expect(posts).toBe(1);
 	});
 
@@ -144,7 +146,7 @@ describe("httpGetText", () => {
 		const savedFetch = globalThis.fetch;
 		const messageFor = async (status: number, url = task.taskUrl) => {
 			globalThis.fetch = (async () => respond({status, body: ""}, url)) as unknown as typeof fetch;
-			return atcoder.httpGetText(url).then(() => "", (error: Error) => error.message);
+			return atcoder.httpGetText(url).catch(errorText);
 		};
 		try {
 			expect(await messageFor(404)).toContain("lr setsession");

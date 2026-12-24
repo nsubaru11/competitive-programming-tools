@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import {
+	AppError,
+	errorText,
 	type LocalRunnerHeaderOption,
 	type LocalRunnerPrepareResponse,
 	type LocalRunnerTransformResponse,
@@ -22,10 +24,12 @@ function resolveSubmissionHeaderEntry(header: LocalRunnerHeaderOption, languageK
 	const names = typeof header === "string" ? [header] : languageKeys;
 	const found = names.map(name => ({name, file: config.resolveSubmissionHeaderFile(name)})).find(({file}) => file !== null);
 	if (found === undefined || found.file === null) {
-		if (typeof header === "string") throw new Error(`Header is not set: ${header}. Set it with lr setheader ${header} <file>.`);
+		if (typeof header === "string") {
+			throw new AppError("input", `Header is not set: ${header}.`, {hint: `Set it with lr setheader ${header} <file>.`});
+		}
 		return null;
 	}
-	if (!fs.existsSync(found.file)) throw new Error(`Header file not found: ${found.file}`);
+	if (!fs.existsSync(found.file)) throw new AppError("input", `Header file not found: ${found.file}`);
 	return {name: found.name, text: normalizeNewlines(fs.readFileSync(found.file, "utf8")).trimEnd()};
 }
 
@@ -35,7 +39,8 @@ function readSubmissionHeader(header: LocalRunnerHeaderOption, languageKeys: rea
 		const entry = resolveSubmissionHeaderEntry(header, languageKeys);
 		return entry !== null && entry.text.trim() ? entry : {text: null, name: ""};
 	} catch (error) {
-		return {error: error instanceof Error ? error.message : String(error)};
+		// 警告は1つの文にまとめるので、次にすることも同じ行に続ける
+		return {error: errorText(error).replace(/\n\s*/g, " ")};
 	}
 }
 

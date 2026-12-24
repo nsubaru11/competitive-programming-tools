@@ -2,7 +2,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import type {LocalRunnerHeaderOption} from "@cp-tools/shared";
+import {AppError, type LocalRunnerHeaderOption} from "@cp-tools/shared";
 import {generateInput} from "../generator/generate";
 import {shrinkInput} from "../generator/shrink";
 import {readSpec, type Spec} from "../generator/spec";
@@ -31,10 +31,10 @@ type Generator = {spec?: Spec; make: (seed: number) => Promise<string>};
 
 async function generatorOf(file: string): Promise<Generator> {
 	if (file.endsWith(".json")) {
-		if (!fs.existsSync(file)) throw new Error(`${file} does not exist. Make it with lr gen.`);
+		if (!fs.existsSync(file)) throw new AppError("input", `${file} does not exist.`, {hint: "Make it with lr gen."});
 		const spec = readSpec(file);
 		if (spec.unreflected.length > 0) {
-			throw new Error(`${file} is not ready:\n${spec.unreflected.map(reason => `  - ${reason}`).join("\n")}\n  Fix the file and empty "unreflected".`);
+			throw new AppError("input", `${file} is not ready:\n${spec.unreflected.map(reason => `  - ${reason}`).join("\n")}`, {hint: 'Fix the file and empty "unreflected".'});
 		}
 		return {spec, make: async seed => generateInput(spec, seed)};
 	}
@@ -42,7 +42,7 @@ async function generatorOf(file: string): Promise<Generator> {
 	return {
 		make: async seed => {
 			const result = await sampleJudge.evaluateRun(program, seed, `${seed}\n`);
-			if (result.status !== "OK") throw new Error(`The generator failed for seed ${seed}: ${result.status}\n${restoreNames(result.stderr)}`);
+			if (result.status !== "OK") throw new AppError("input", `The generator failed for seed ${seed}: ${result.status}\n${restoreNames(result.stderr)}`);
 			return result.actualOutput;
 		},
 	};

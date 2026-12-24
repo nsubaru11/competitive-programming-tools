@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import {AppError, errorMessage} from "@cp-tools/shared";
 
 /**
  * 入力の形式と制約。`gen.json` にこの形で保存し、利用者が手で直せる。
@@ -101,24 +102,24 @@ export function parseSpec(text: string): Spec {
 	const value = JSON.parse(text) as Partial<Spec> | null;
 	const object = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 	if (!object(value) || !Array.isArray(value.input) || !object(value.variables)) {
-		throw new Error('"input" (array) and "variables" (object) are required.');
+		throw new AppError("input", '"input" (array) and "variables" (object) are required.');
 	}
 	const items = (list: unknown[]): void => {
 		for (const item of list) {
-			if (!object(item) || !ITEM_KEYS.some(key => key in item)) throw new Error(`Unknown input item: ${JSON.stringify(item)}`);
+			if (!object(item) || !ITEM_KEYS.some(key => key in item)) throw new AppError("input", `Unknown input item: ${JSON.stringify(item)}`);
 			if ("cases" in item) {
-				if (!Array.isArray(item.body)) throw new Error(`"cases" needs "body": ${JSON.stringify(item)}`);
+				if (!Array.isArray(item.body)) throw new AppError("input", `"cases" needs "body": ${JSON.stringify(item)}`);
 				items(item.body);
 			}
 			if ("queries" in item) {
-				if (!Array.isArray(item.types) || !item.types.every(Array.isArray)) throw new Error(`"queries" needs "types": ${JSON.stringify(item)}`);
+				if (!Array.isArray(item.types) || !item.types.every(Array.isArray)) throw new AppError("input", `"queries" needs "types": ${JSON.stringify(item)}`);
 				item.types.forEach(items);
 			}
 		}
 	};
 	items(value.input);
 	for (const rule of value.rules ?? []) {
-		if (!RULE_KINDS.includes(rule?.kind)) throw new Error(`Unknown rule: ${JSON.stringify(rule)}`);
+		if (!RULE_KINDS.includes(rule?.kind)) throw new AppError("input", `Unknown rule: ${JSON.stringify(rule)}`);
 	}
 	return {url: value.url, input: value.input, variables: value.variables, rules: value.rules ?? [], unreflected: value.unreflected ?? []};
 }
@@ -128,7 +129,7 @@ export function readSpec(file: string): Spec {
 	try {
 		return parseSpec(fs.readFileSync(file, "utf8"));
 	} catch (error) {
-		throw new Error(`Could not read ${file}: ${error instanceof Error ? error.message : String(error)}\n  Fix it, or make it again with lr gen -f.`, {cause: error});
+		throw new AppError("input", `Could not read ${file}: ${errorMessage(error)}`, {hint: "Fix it, or make it again with lr gen -f.", cause: error});
 	}
 }
 

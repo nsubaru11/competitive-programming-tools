@@ -1,11 +1,18 @@
 import http from "node:http";
-import type {LocalRunnerCompilerInfo, LocalRunnerHeaderOption, LocalRunnerHeaderResponse} from "@cp-tools/shared";
+import {
+	errorKind,
+	errorLevel,
+	errorMessage,
+	errorText,
+	type LocalRunnerCompilerInfo,
+	type LocalRunnerHeaderOption,
+	type LocalRunnerHeaderResponse,
+} from "@cp-tools/shared";
 import * as config from "../config";
 import {loadedLibrarySource} from "../javaLibrary/prepare";
 import {serverSettingsDigest} from "../settings/settings";
 import type {RunnerStatusInfo} from "../types";
 import {latestVersion} from "../update/check";
-import * as color from "../utils/color";
 import {CanceledError} from "../utils/interruption";
 import {logger} from "../utils/logging";
 import {VERSION} from "../version";
@@ -13,7 +20,6 @@ import * as compiler from "./compiler";
 import * as dispatcher from "./dispatcher";
 import {
 	availableLanguages,
-	BadRequestError,
 	describeSkippedLanguages,
 	headerKeys,
 	prepareSource,
@@ -136,7 +142,7 @@ export function createRunnerServer(requestShutdown: () => void, isReady = () => 
 			request = JSON.parse(Buffer.concat(chunks, size).toString("utf8")) as RunnerRequest;
 		} catch (error) {
 			if (res.destroyed) return;
-			const message = error instanceof Error ? error.message : String(error);
+			const message = errorMessage(error);
 			res.writeHead(400, {"Content-Type": "application/json"});
 			res.end(JSON.stringify({status: "badRequest", stderr: `Invalid JSON: ${message}`}));
 			return;
@@ -214,15 +220,11 @@ export function createRunnerServer(requestShutdown: () => void, isReady = () => 
 				return;
 			}
 			// 応答に載せるのは Error の message だけにする。ほかの値は、中身を文字列にして返さない。
-			const message = error instanceof Error ? error.message : "Unknown error.";
-			const badRequest = error instanceof BadRequestError;
-			if (badRequest) logger.info(`[Server] Rejected a ${request.mode} request`, error);
-			else logger.error(`[Server] Could not handle a ${request.mode} request`, error);
-			if (res.headersSent) {
-				res.end(JSON.stringify({status: "internalError", stderr: message}));
-				return;
-			}
-			res.writeHead(badRequest ? 400 : 500, {"Content-Type": "application/json"});
+			const message = error instanceof Error ? errorText(error) : "Unknown error.";
+			const kind = errorKind(error);
+			const badRequest = kind === "usage" || kind === "input";
+			logger.log(errorLevel(error), `[Server] Could not handle a ${request.mode} request`, error);
+			if (!res.headersSent) res.writeHead(badRequest ? 400 : 500, {"Content-Type": "application/json"});
 			res.end(JSON.stringify({status: badRequest ? "badRequest" : "internalError", stderr: message}));
 		}
 	});

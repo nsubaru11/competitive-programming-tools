@@ -2,7 +2,7 @@ import {spawn} from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {sleep} from "@cp-tools/shared";
+import {AppError, errorMessage, sleep} from "@cp-tools/shared";
 import {LOG_FILE_PATH, PROJECT_ROOT, SETTINGS, SETTINGS_FILE} from "../config";
 import {getRunnerStatus} from "../runnerClient";
 import type {RunnerStatusInfo} from "../types";
@@ -84,12 +84,12 @@ function startServer(): void {
 export async function ensureLocalRunnerReady(startIfStopped = SETTINGS.server.autoStart): Promise<RunnerStatusInfo> {
 	const status = await getRunnerStatus(1500);
 	if (status?.status === "running") return status;
-	if (!status && !startIfStopped) throw new Error(`Local Runner is not running${SETTINGS.server.autoStart ? "" : ', and "server.autoStart" is off'}. Start it with lr serve.`);
+	if (!status && !startIfStopped) throw new AppError("environment", `Local Runner is not running${SETTINGS.server.autoStart ? "" : ', and "server.autoStart" is off'}.`, {hint: "Start it with lr serve."});
 
 	try {
 		if (!status) startServer();
-	} catch (e) {
-		throw new Error(`Could not start Local Runner: ${e instanceof Error ? e.message : String(e)}`, {cause: e});
+	} catch (error) {
+		throw new AppError("environment", `Could not start Local Runner: ${errorMessage(error)}`, {cause: error});
 	}
 
 	const deadline = Date.now() + READY_TIMEOUT_MS;
@@ -101,9 +101,8 @@ export async function ensureLocalRunnerReady(startIfStopped = SETTINGS.server.au
 			return ready;
 		}
 	}
-	throw new Error(
-		`Local Runner did not become ready within ${READY_TIMEOUT_MS / 1000}s.\n` +
-		`  See ${startupLog()}. ${serverNeedsBun() ? "Bun and a JDK are" : "A JDK is"} required.\n` +
-		`  Related settings in ${SETTINGS_FILE}: server.backend, server.startTimeoutMs, languages.java.command`,
-	);
+	throw new AppError("environment", `Local Runner did not become ready within ${READY_TIMEOUT_MS / 1000}s.`, {
+		hint: `See ${startupLog()}. ${serverNeedsBun() ? "Bun and a JDK are" : "A JDK is"} required.\n` +
+			`  Related settings in ${SETTINGS_FILE}: server.backend, server.startTimeoutMs, languages.java.command`,
+	});
 }
