@@ -85,6 +85,8 @@ jobs:
           bun test CpToolkit/tests --randomize
           cd AtCoderRivalACNotifier
           bun test tests --randomize
+          cd ../AtCoderEditorFont
+          bun test tests --randomize
 
   site:
     # サイトは README から作るので、文書だけの変更でも検査する。

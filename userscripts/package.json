@@ -10,8 +10,8 @@
 	},
 	"scripts": {
 		"data:types": "bun scripts/gen-data-types.ts",
-		"typecheck": "bun run data:types && tsc --noEmit && tsc -b CpToolkit AtCoderRivalACNotifier",
-		"test": "bun run data:types && bun test CpToolkit/tests && cd AtCoderRivalACNotifier && bun test tests",
+		"typecheck": "bun run data:types && tsc --noEmit && tsc -b CpToolkit AtCoderRivalACNotifier AtCoderEditorFont",
+		"test": "bun run data:types && bun test CpToolkit/tests && cd AtCoderRivalACNotifier && bun test tests && cd ../AtCoderEditorFont && bun test tests",
 		"build": "bun build.ts",
 		"watch": "bun build.ts --watch",
 		"dev": "bun build.ts --dev --watch",

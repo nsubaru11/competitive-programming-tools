@@ -9,6 +9,10 @@
   lang: ja
   pages:
     - {source: userscripts/AtCoderRivalACNotifier/README.md, path: atcoder-rival-ac-notifier/}
+- item: atcoder-editor-font
+  lang: ja
+  pages:
+    - {source: userscripts/AtCoderEditorFont/README.md, path: atcoder-editor-font/}
 - item: local-runner
   lang: ja
   pages:

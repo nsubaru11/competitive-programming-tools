@@ -2,7 +2,7 @@
 
 UserScript の開発環境です。TypeScript で開発し、Bun で1ファイルの `.user.js` にまとめて、[Tampermonkey](https://www.tampermonkey.net/) 向けに配布します。
 
-使うだけなら、[CP Toolkit](./CpToolkit/README.md) と [AtCoder Rival AC Notifier](./AtCoderRivalACNotifier/README.md) の説明を参照してください。
+使うだけなら、[CP Toolkit](./CpToolkit/README.md)、[AtCoder Rival AC Notifier](./AtCoderRivalACNotifier/README.md)、[AtCoder Editor Font](./AtCoderEditorFont/README.md) の説明を参照してください。
 
 ## 開発の流れ
 
@@ -64,14 +64,14 @@ bun run --cwd userscripts dev
 
 - `tsconfig.json`：`build.ts` と `scripts/` を型チェックします。
 - `CpToolkit/src/*/tsconfig.json`：CP Toolkit を層ごとに型チェックします。
-- `AtCoderRivalACNotifier/tsconfig.json`：AtCoder Rival AC Notifier のソースとテストを型チェックします。
+- `AtCoderRivalACNotifier/tsconfig.json`、`AtCoderEditorFont/tsconfig.json`：それぞれのソースとテストを型チェックします。
 - `CpToolkit/types/`：型の無いライブラリと、CSS の読み込みの型定義です。
 
 ## shared との関係
 
 CP Toolkit は `@cp-tools/shared` の Local Runner API、ジャッジ、提出一覧のクエリ、Java の変換を使います。Local Runner の CLI と共通なのは、Local Runner API の型と、AtCoder の URL の生成などの補助関数です。
 
-AtCoder Rival AC Notifier は、問題の色の決め方（`@cp-tools/shared/task-level`）だけを使います。
+AtCoder Rival AC Notifier は、問題の色の決め方（`@cp-tools/shared/task-level`）だけを使います。AtCoder Editor Font は、shared を使いません。
 
 ## 更新を終了したスクリプト
 

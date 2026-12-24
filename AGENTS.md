@@ -2,7 +2,7 @@
 
 ## リポジトリの概要
 
-- 解答を手元で実行・判定・提出する Local Runner と、ジャッジサイトの機能を補う UserScript（CP Toolkit、AtCoder Rival AC Notifier）と、案内サイトのソースを管理する。
+- 解答を手元で実行・判定・提出する Local Runner と、ジャッジサイトの機能を補う UserScript（CP Toolkit、AtCoder Rival AC Notifier、AtCoder Editor Font）と、案内サイトのソースを管理する。
 - Bun のワークスペースは `shared/`（共通コード）、`local-runner/`（CLI とサーバー）、`userscripts/`（UserScript）、`site/`（案内サイトと、ブラウザで動くツール）に分かれる。
 - 開発の入口は [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。CP Toolkit は [userscripts/CpToolkit/DEVELOPMENT.md](userscripts/CpToolkit/DEVELOPMENT.md)、AtCoder Rival AC Notifier は [userscripts/AtCoderRivalACNotifier/DEVELOPMENT.md](userscripts/AtCoderRivalACNotifier/DEVELOPMENT.md)、Local Runner は [local-runner/docs/DEVELOPMENT.md](local-runner/docs/DEVELOPMENT.md)、サイトは [site/DEVELOPMENT.md](site/DEVELOPMENT.md) を読む。
 - このリポジトリ単独でビルドとテストができる。
@@ -61,6 +61,6 @@ UserScript の実装・設定・文言など、開発版に反映される変更
 - 公開リポジトリなので、コミットの前に、差分にセッション、パスワード、トークン、メールアドレスがないか確かめる。
 - コミットメッセージは日本語で `feat:`・`fix:`・`perf:`・`refactor:`・`docs:`・`chore:` を付ける。CP Toolkit や Local Runner のバージョンを上げたときは、「1.2.0 にする」のように書く。
 - push は頼まれたときだけ行う。force push はせず、push 済みの履歴は書き換えない。
-- `main` は公開中の状態だけを置き、直接コミットしない。作業は `cp-toolkit/<バージョン>`、`atcoder-rival-ac-notifier/<バージョン>`、`local-runner/<バージョン>`、`site/<内容>` のブランチで行う。バージョンを上げない文書や CI の修正は、`docs/<内容>` や `chore/<内容>` のブランチで行う。
+- `main` は公開中の状態だけを置き、直接コミットしない。作業は `cp-toolkit/<バージョン>`、`atcoder-rival-ac-notifier/<バージョン>`、`atcoder-editor-font/<バージョン>`、`local-runner/<バージョン>`、`site/<内容>` のブランチで行う。バージョンを上げない文書や CI の修正は、`docs/<内容>` や `chore/<内容>` のブランチで行う。
 - 公開は、`main` をブランチの先端まで fast-forward して push する。squash と rebase はしない。
 - PR を `main` にマージした後は、`git fetch origin` で最新の状態を取得し、作業ブランチをリモートとローカルから削除する。バージョンごとのブランチも対象にする。各ブランチの先端が `origin/main` に含まれていない場合や、別の作業で使用中の場合は残す。

@@ -94,6 +94,10 @@ tools で作者が決めた事項と、調べて分かった事実の記録。�
 
 - 決定（2026-12-22）：お気に入りの人の AC を通知する機能は、CP Toolkit に入れず、独立した UserScript（AtCoder Rival AC Notifier）にする。
 - 理由：CP Toolkit は便利ツールに徹し、装備を最低限にとどめる。
+- 追加（2026-12-25）：AtCoder のエディタの書体を選ぶ機能も、独立した UserScript（AtCoder Editor Font）にし、CP Toolkit の書体は変えない。
+    - 書体ファイルを埋め込むと配布物が大きくなり、外から読むと通信が増える。どちらも、その書体を好む人だけのために、全員の負担になる。
+    - AtCoder のエディタの書体を選べる拡張機能と UserScript は、Greasy Fork、GitHub、Chrome ウェブストアを調べて見つからなかった。
+    - 設定の保存とリセットは AtCoder のものを使い、書体の名前も AtCoder のエディタの設定（`ace-options`）に入れる。書体のファイルは配らず、端末に入っている書体を使う。
 - 再検討の条件：なし。
 
 ## 設計
