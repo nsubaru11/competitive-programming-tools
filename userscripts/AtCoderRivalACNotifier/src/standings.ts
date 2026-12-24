@@ -63,6 +63,20 @@ export type StandingsSlice = {
 	readonly fixed: boolean;
 };
 
+/** 順位表を読めない理由。利用者が次にすることの違うものを分ける。 */
+export type UnreadableReason = "signedOut" | "disconnected" | "busy" | "unexpected";
+
+/** 順位表を読めなかった。 */
+export class StandingsError extends Error {
+	readonly reason: UnreadableReason;
+
+	constructor(message: string, reason: UnreadableReason) {
+		super(message);
+		this.name = "StandingsError";
+		this.reason = reason;
+	}
+}
+
 type RawRow = {
 	readonly UserScreenName: string;
 	readonly Rating: number;
@@ -133,30 +147,46 @@ export function sliceStandings(raw: RawStandings, {names, peers: selection}: Sta
 	};
 }
 
+type Reply = {readonly slice: StandingsSlice} | {readonly reason: UnreadableReason; readonly error: string};
+
 /**
- * サイトの順位表を読む。読めなければ例外を投げる。
+ * 順位表を取得し、通知に使う部分だけを返す。
+ * sliceStandings と同じく、関数の文字列を別スレッドで動かすので、この関数の外にある値を使わない。
+ */
+export async function fetchSlice(url: string, query: StandingsQuery, slice: typeof sliceStandings): Promise<Reply> {
+	let response: Response;
+	let body: string;
+	try {
+		response = await fetch(url, {credentials: "include"});
+		body = await response.text();
+	} catch (error) {
+		return {reason: "disconnected", error: String(error)};
+	}
+	const {ok, status} = response;
+	// ログインが切れていると、ログインのページに転送される
+	if (response.url.startsWith("https://atcoder.jp/login")) return {reason: "signedOut", error: "Redirected to the login page"};
+	if (!ok) return {reason: status === 429 || status >= 500 ? "busy" : "unexpected", error: `HTTP ${status}`};
+	try {
+		return {slice: slice(JSON.parse(body), query)};
+	} catch (error) {
+		return {reason: "unexpected", error: String(error)};
+	}
+}
+
+/**
+ * サイトの順位表を読む。読めなければ StandingsError を投げる。
  * 参加者の多いコンテストでは 10 MB を超え、解析に 0.1 秒ほどかかるので、入力が引っかからないよう別スレッドで読む。
  */
 export async function readStandings(contestId: string, board: Board, query: StandingsQuery): Promise<StandingsSlice> {
 	const url = `https://atcoder.jp/contests/${contestId}/standings/${board === "virtual" ? "virtual/" : ""}json`;
-	// ログインが切れていると、ログインのページの HTML が返り、JSON として読めずに失敗する
-	const source = /* language=JavaScript format=false */ `
-(async () => {
-	try {
-		const response = await fetch(${JSON.stringify(url)}, {credentials: "include"});
-		if (!response.ok) throw new Error("HTTP " + response.status);
-		postMessage({slice: (${sliceStandings.toString()})(await response.json(), ${JSON.stringify(query)})});
-	} catch (error) {
-		postMessage({error: String(error)});
-	}
-})();`;
+	const source = `(${fetchSlice.toString()})(${JSON.stringify(url)}, ${JSON.stringify(query)}, ${sliceStandings.toString()}).then(reply => postMessage(reply));`;
 	const {promise, resolve, reject} = Promise.withResolvers<StandingsSlice>();
-	const fail = (message: string): void => reject(new Error(`Failed to read ${url}: ${message}`));
+	const fail = (reason: UnreadableReason, message: string): void => reject(new StandingsError(`Failed to read ${url}: ${message}`, reason));
 	const worker = startWorker(source, data => {
-		const reply = data as {readonly slice: StandingsSlice} | {readonly error: string};
+		const reply = data as Reply;
 		if ("slice" in reply) resolve(reply.slice);
-		else fail(reply.error);
-	}, fail);
+		else fail(reply.reason, reply.error);
+	}, message => fail("unexpected", message));
 	try {
 		return await promise;
 	} finally {

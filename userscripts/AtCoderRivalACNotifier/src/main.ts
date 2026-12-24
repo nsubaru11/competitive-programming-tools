@@ -1,6 +1,6 @@
 import {desktopMessage, pageMessages, type Solve, STAGE_NAMES, STAGES} from "./rivals";
 import {contestIdOf, contestPeriod, currentUser, findVirtualStart, readFavorites, readOwnRating, serverNow, taskIdOf, tasksUrlOf, updateOwnRating} from "./site";
-import {readStandings} from "./standings";
+import {readStandings, type UnreadableReason} from "./standings";
 import {changeSettings, DEFAULT_PEER_GAP, loadSettings, parseRating, type Settings} from "./storage";
 import {openSettingsDialog, showMeter, showNotice, showSolves} from "./ui";
 import {findSession, isSupported, ResultCounter, RivalWatcher, type Session} from "./watcher";
@@ -10,6 +10,14 @@ import {startTicker} from "./worker";
 const NOTIFICATION_TIMEOUT_MS = 10_000;
 
 const SCENES = [["live", "コンテスト中"], ["virtual", "バーチャル参加中"]] as const;
+
+/** 順位表を読めない理由ごとの案内。 */
+const UNREADABLE_DETAILS: Readonly<Record<UnreadableReason, string>> = {
+	signedOut: "AtCoder からログアウトしています。ログインし直してください。",
+	disconnected: "AtCoder に接続できません。ネットワークを確認してください。",
+	busy: "AtCoder が混み合っているか、障害が起きています。",
+	unexpected: "原因が分かりません。スクリプトを更新しても続くときは、GitHub の Issue で知らせてください。",
+};
 
 /** 設定を変えたときに呼ぶ。1秒ごとに設定を読み直さないページで使う。 */
 let onSettingsChange = (): void => undefined;
@@ -107,9 +115,9 @@ async function watchSession(session: Session, taskId: string | null): Promise<vo
 				? {detail: `±${gap} の範囲の参加者が10人未満です。範囲を広げてみてください。`, action: {label: "設定を開く", onClick: openSettings}}
 				: {detail: "レートの付かないコンテストのバーチャル参加では、参加者の当時のレートが分かりません。"}),
 		}),
-		onUnreadable: () => showNotice({
+		onUnreadable: reason => showNotice({
 			title: "順位表を読めません",
-			detail: "AtCoder にログインしているか確認してください。読めるようになると、通知を再開します。",
+			detail: `${UNREADABLE_DETAILS[reason]}読めるようになると、通知を再開します。`,
 		}),
 	});
 	const updateMeter = (now: number): void => {

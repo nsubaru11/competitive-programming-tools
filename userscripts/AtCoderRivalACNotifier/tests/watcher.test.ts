@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, spyOn, test} from "bun:test";
 import {solveKey} from "../src/rivals";
-import type {Board, Participant, PeerRange, PeerSelection, StandingsQuery, StandingsSlice} from "../src/standings";
+import {type Board, type Participant, type PeerRange, type PeerSelection, StandingsError, type StandingsQuery, type StandingsSlice, type UnreadableReason} from "../src/standings";
 import type {Settings} from "../src/storage";
 import {type Attention, findSession, holdLease, ResultCounter, RivalWatcher, type Session} from "../src/watcher";
 import {MINUTE_MS, participant, TASKS} from "./fixtures";
@@ -17,6 +17,7 @@ const INTERVAL_MS = 90_000;
 /** コンテストの開始から、最初と2回目に順位表を読むまでの時間。 */
 const FIRST_READ_MS = 5000;
 const SECOND_READ_MS = 62_500;
+const BUSY = new StandingsError("HTTP 503", "busy");
 
 type Boards = Partial<Record<Board, readonly Participant[]>> & {peers?: readonly Participant[]};
 
@@ -24,7 +25,7 @@ type Boards = Partial<Record<Board, readonly Participant[]>> & {peers?: readonly
 function createScene(session: Session, boards: Boards, initial: Partial<Settings> = {}) {
 	const read = async (_contestId: string, board: Board, query: StandingsQuery): Promise<StandingsSlice> => {
 		scene.reads.push({board, ...query});
-		if (scene.failing) throw new Error("HTTP 503");
+		if (scene.failure) throw scene.failure;
 		const people = (scene.boards[board] ?? []).filter(({name}) => query.names.includes(name));
 		const {peers: selection} = query;
 		const peers = (scene.boards.peers ?? []).filter(({name}) => selection?.by !== "name" || selection.names.includes(name));
@@ -36,7 +37,8 @@ function createScene(session: Session, boards: Boards, initial: Partial<Settings
 		favorites: ["alice", "bob"] as readonly string[],
 		/** 自分のいまのレート。 */
 		ownRating: null as number | null,
-		failing: false,
+		/** 順位表を読もうとしたときに投げる例外。 */
+		failure: null as Error | null,
 		/** レートの付くコンテスト。 */
 		rated: true,
 		/** レートが確定した。 */
@@ -46,8 +48,8 @@ function createScene(session: Session, boards: Boards, initial: Partial<Settings
 		reads: [] as Array<{board: Board; names: readonly string[]; peers: PeerSelection | null}>,
 		announced: [] as string[][],
 		unavailable: [] as Array<PeerRange & {reason: string}>,
-		/** 順位表を読めないことを知らせた回数。 */
-		unreadable: 0,
+		/** 知らせた、順位表を読めない理由。 */
+		unreadable: [] as UnreadableReason[],
 		openTab(tab: string) {
 			const watcher = new RivalWatcher({
 				session,
@@ -58,7 +60,7 @@ function createScene(session: Session, boards: Boards, initial: Partial<Settings
 				ownRating: () => scene.ownRating,
 				onSolved: solves => void scene.announced.push(solves.map(solveKey)),
 				onPeerUnavailable: (range, reason) => void scene.unavailable.push({...range, reason}),
-				onUnreadable: () => void scene.unreadable++,
+				onUnreadable: reason => void scene.unreadable.push(reason),
 			});
 			/** 開始から elapsedMs の時刻に1回動かし、読み取りが終わるのを待つ。 */
 			const tick = async (elapsedMs: number, attention = FOCUSED): Promise<boolean> => {
@@ -115,7 +117,7 @@ describe("コンテスト中", () => {
 	test("開始の直後に読めなくても、2回目の時刻に読む", async () => {
 		const scene = createScene(LIVE, {});
 		const tick = scene.openTab("tab");
-		scene.failing = true;
+		scene.failure = BUSY;
 		await tick(FIRST_READ_MS);
 		await tick(SECOND_READ_MS - 1000);
 		expect(scene.reads).toHaveLength(1);
@@ -185,7 +187,7 @@ describe("コンテスト中", () => {
 
 	test("読めなければ間隔を延ばし、すぐには画面に知らせない", async () => {
 		const scene = createScene(LIVE, {official: [participant("alice", [1])]});
-		scene.failing = true;
+		scene.failure = BUSY;
 		const tick = scene.openTab("tab");
 		await tick(INTERVAL_MS);
 		await tick(2 * INTERVAL_MS);
@@ -195,33 +197,34 @@ describe("コンテスト中", () => {
 		await tick(INTERVAL_MS + 160_000 + 319_000);
 		expect(scene.reads).toHaveLength(2);
 		expect(warn).toHaveBeenCalledTimes(2);
-		expect(scene.unreadable).toBe(0);
+		expect(scene.unreadable).toEqual([]);
 	});
 
-	test("3回続けて読めなければ、ページを移っても数え続け、画面に出ているタブで1回だけ知らせる", async () => {
+	test("3回続けて読めなければ、ページを移っても数え続け、画面に出ているタブで、最後の理由を1回だけ知らせる", async () => {
 		const scene = createScene(LIVE, {});
-		scene.failing = true;
+		scene.failure = new StandingsError("Failed to fetch", "disconnected");
 		await scene.openTab("first")(10 * MINUTE_MS);
 		await scene.openTab("second")(20 * MINUTE_MS);
 		const tick = scene.openTab("third");
+		scene.failure = BUSY;
 		await tick(30 * MINUTE_MS, HIDDEN);
 		await tick(30 * MINUTE_MS + 1000, HIDDEN);
 		expect(scene.reads).toHaveLength(3);
-		expect(scene.unreadable).toBe(0);
+		expect(scene.unreadable).toEqual([]);
 		await tick(30 * MINUTE_MS + 2000);
 		await tick(41 * MINUTE_MS);
 		await tick(41 * MINUTE_MS + 1000);
 		expect(scene.reads).toHaveLength(4);
-		expect(scene.unreadable).toBe(1);
+		expect(scene.unreadable).toEqual(["busy"]);
 
 		// 一度読めたら、数え直す
-		scene.failing = false;
+		scene.failure = null;
 		await tick(52 * MINUTE_MS);
-		scene.failing = true;
+		scene.failure = new Error("想定していない例外");
 		for (const minutes of [60, 70, 80]) {
 			await tick(minutes * MINUTE_MS);
 			await tick(minutes * MINUTE_MS + 1000);
-			expect(scene.unreadable).toBe(minutes === 80 ? 2 : 1);
+			expect(scene.unreadable).toEqual(minutes === 80 ? ["busy", "unexpected"] : ["busy"]);
 		}
 	});
 
@@ -608,7 +611,7 @@ describe("終わったコンテスト", () => {
 
 	test("読めなければ出さず、同じページでは読み直さない", async () => {
 		const scene = createScene(LIVE, {peers}, {peerRating: 1200});
-		scene.failing = true;
+		scene.failure = BUSY;
 		const counter = scene.openResult();
 		expect(await counter.update(NOW)).toBe(true);
 		expect(solvedIn(counter)).toBeNull();

@@ -1,5 +1,5 @@
-import {describe, expect, test} from "bun:test";
-import {sliceStandings} from "../src/standings";
+import {afterEach, describe, expect, spyOn, test} from "bun:test";
+import {fetchSlice, sliceStandings} from "../src/standings";
 import {MINUTE_MS, rawRow, rawStandings, TASKS} from "./fixtures";
 
 describe("sliceStandings", () => {
@@ -85,5 +85,53 @@ describe("sliceStandings", () => {
 		const query = {names: ["alice"], peers: {by: "formerRating", range: {rating: 1200, gap: 100}}} as const;
 		const isolated = new Function(`return ${sliceStandings.toString()}`)() as typeof sliceStandings;
 		expect(isolated(raw, query)).toEqual(sliceStandings(raw, query));
+	});
+});
+
+describe("fetchSlice", () => {
+	const url = "https://atcoder.jp/contests/abc350/standings/json";
+	const query = {names: ["alice"], peers: null};
+	const fetchMock = spyOn(globalThis, "fetch");
+	// 別スレッドと同じく、関数の文字列だけで動かす
+	const isolated = new Function(`return ${fetchSlice.toString()}`)() as typeof fetchSlice;
+
+	afterEach(() => {
+		fetchMock.mockReset();
+	});
+
+	/** 応答を差し替えて読む。 */
+	const read = (response: Response) => {
+		fetchMock.mockResolvedValueOnce(response);
+		return isolated(url, query, sliceStandings);
+	};
+
+	test("ログインした状態で取得し、通知に使う部分を返す", async () => {
+		const raw = rawStandings([rawRow("alice", [3])]);
+		expect(await read(Response.json(raw))).toEqual({slice: sliceStandings(raw, query)});
+		expect(fetchMock.mock.calls).toEqual([[url, {credentials: "include"}]]);
+	});
+
+	test("接続できないときと、応答の途中で切れたときは、接続の失敗とみなす", async () => {
+		fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+		expect(await isolated(url, query, sliceStandings)).toEqual({reason: "disconnected", error: "TypeError: Failed to fetch"});
+		const interrupted = Object.assign(new Response(), {text: () => Promise.reject(new TypeError("network error"))});
+		expect(await read(interrupted)).toMatchObject({reason: "disconnected"});
+	});
+
+	test("ログインのページに転送されたら、ログアウトしたとみなす", async () => {
+		const page = new Response("<!DOCTYPE html>");
+		Object.defineProperty(page, "url", {value: `https://atcoder.jp/login?continue=${encodeURIComponent(url)}`});
+		expect(await read(page)).toMatchObject({reason: "signedOut"});
+	});
+
+	test("回数の制限とサーバーのエラーは、混雑か障害とみなす", async () => {
+		for (const status of [429, 500, 503]) {
+			expect(await read(new Response("", {status}))).toEqual({reason: "busy", error: `HTTP ${status}`});
+		}
+	});
+
+	test("ほかの失敗は、想定外とする", async () => {
+		const responses = [new Response("", {status: 404}), new Response("<!DOCTYPE html>"), Response.json({})];
+		for (const response of responses) expect(await read(response)).toMatchObject({reason: "unexpected"});
 	});
 });

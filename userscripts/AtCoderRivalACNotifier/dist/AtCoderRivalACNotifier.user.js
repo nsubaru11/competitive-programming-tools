@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        AtCoder Rival AC Notifier
 // @namespace   https://github.com/nsubaru11
-// @version     1.2.0
+// @version     1.2.1
 // @description AtCoder のお気に入りの人が問題を AC すると通知します。コンテスト中とバーチャル参加に対応し、自分とレートの近い人のうち何人が AC したかも分かります。
 // @author      nsubaru
 // @license     0BSD
@@ -329,6 +329,16 @@
 	}
 
 	// AtCoderRivalACNotifier/src/standings.ts
+	class StandingsError extends Error {
+		reason;
+
+		constructor(message, reason) {
+			super(message);
+			this.name = "StandingsError";
+			this.reason = reason;
+		}
+	}
+
 	function sliceStandings(raw, {names, peers: selection}) {
 		const AC_STATUS = 1;
 		const NANOSECONDS_PER_MS = 1e6;
@@ -370,28 +380,39 @@
 		};
 	}
 
+	async function fetchSlice(url, query, slice) {
+		let response;
+		let body;
+		try {
+			response = await fetch(url, {credentials: "include"});
+			body = await response.text();
+		} catch (error) {
+			return {reason: "disconnected", error: String(error)};
+		}
+		const {ok, status} = response;
+		if (response.url.startsWith("https://atcoder.jp/login"))
+			return {reason: "signedOut", error: "Redirected to the login page"};
+		if (!ok) return {reason: status === 429 || status >= 500 ? "busy" : "unexpected", error: `HTTP ${status}`};
+		try {
+			return {slice: slice(JSON.parse(body), query)};
+		} catch (error) {
+			return {reason: "unexpected", error: String(error)};
+		}
+	}
+
 	async function readStandings(contestId, board, query) {
 		const url = `https://atcoder.jp/contests/${contestId}/standings/${board === "virtual" ? "virtual/" : ""}json`;
-		const source = `
-(async () => {
-	try {
-		const response = await fetch(${JSON.stringify(url)}, {credentials: "include"});
-		if (!response.ok) throw new Error("HTTP " + response.status);
-		postMessage({slice: (${sliceStandings.toString()})(await response.json(), ${JSON.stringify(query)})});
-	} catch (error) {
-		postMessage({error: String(error)});
-	}
-})();`;
+		const source = `(${fetchSlice.toString()})(${JSON.stringify(url)}, ${JSON.stringify(query)}, ${sliceStandings.toString()}).then(reply => postMessage(reply));`;
 		const {promise, resolve, reject} = Promise.withResolvers();
-		const fail = (message) => reject(new Error(`Failed to read ${url}: ${message}`));
+		const fail = (reason, message) => reject(new StandingsError(`Failed to read ${url}: ${message}`, reason));
 		const worker = startWorker(
 			source,
 			(data) => {
 				const reply = data;
 				if ("slice" in reply) resolve(reply.slice);
-				else fail(reply.error);
+				else fail(reply.reason, reply.error);
 			},
-			fail,
+			(message) => fail("unexpected", message),
 		);
 		try {
 			return await promise;
@@ -1127,10 +1148,10 @@ input[aria-invalid="true"] {
 			const enabled = settings.favorites[session.kind] || settings.peer[session.kind];
 			if (!enabled || !holdLease(session.id, tab, now, attention)) return true;
 			if (attention.visible || settings.desktop) this.announce(now, settings);
-			const {nextReadAt, failures, failureShown, finished} = this.state();
+			const {nextReadAt, failures, failureReason = "unexpected", failureShown, finished} = this.state();
 			if (attention.visible && failures >= UNREADABLE_FAILURES && !failureShown) {
 				this.save(now, {failureShown: true});
-				onUnreadable();
+				onUnreadable(failureReason);
 			}
 			if (finished || (session.kind === "virtual" && now >= session.endMs)) return false;
 			if (!this.reading && now >= Math.max(this.firstReadAt, nextReadAt)) this.update(now, settings);
@@ -1224,7 +1245,12 @@ input[aria-invalid="true"] {
 				console.warn("[AtCoder Rival AC Notifier]", error);
 				if (opening) return;
 				const failures = this.state().failures + 1;
-				this.save(now, {failures, nextReadAt: now + Math.min(MIN_INTERVAL_MS * 2 ** failures, MAX_BACKOFF_MS)});
+				const failureReason = error instanceof StandingsError ? error.reason : "unexpected";
+				this.save(now, {
+					failures,
+					failureReason,
+					nextReadAt: now + Math.min(MIN_INTERVAL_MS * 2 ** failures, MAX_BACKOFF_MS),
+				});
 			} finally {
 				this.reading = false;
 			}
@@ -1335,6 +1361,12 @@ input[aria-invalid="true"] {
 		["live", "コンテスト中"],
 		["virtual", "バーチャル参加中"],
 	];
+	var UNREADABLE_DETAILS = {
+		signedOut: "AtCoder からログアウトしています。ログインし直してください。",
+		disconnected: "AtCoder に接続できません。ネットワークを確認してください。",
+		busy: "AtCoder が混み合っているか、障害が起きています。",
+		unexpected: "原因が分かりません。スクリプトを更新しても続くときは、GitHub の Issue で知らせてください。",
+	};
 	var onSettingsChange = () => {
 		return;
 	};
@@ -1443,10 +1475,10 @@ input[aria-invalid="true"] {
 								detail: "レートの付かないコンテストのバーチャル参加では、参加者の当時のレートが分かりません。",
 							}),
 				}),
-			onUnreadable: () =>
+			onUnreadable: (reason) =>
 				showNotice({
 					title: "順位表を読めません",
-					detail: "AtCoder にログインしているか確認してください。読めるようになると、通知を再開します。",
+					detail: `${UNREADABLE_DETAILS[reason]}読めるようになると、通知を再開します。`,
 				}),
 		});
 		const updateMeter = (now) => {

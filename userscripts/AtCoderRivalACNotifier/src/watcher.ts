@@ -1,6 +1,6 @@
 import {countSolved, createPeerGroup, latestStages, type PeerGroup, peerSolves, preferOfficial, type Solve, solveKey, solvesOf, solvesUntil} from "./rivals";
 import type {ContestPeriod} from "./site";
-import type {Participant, PeerRange, PeerSelection, readStandings, StandingsSlice, Task} from "./standings";
+import {type Participant, type PeerRange, type PeerSelection, type readStandings, StandingsError, type StandingsSlice, type Task, type UnreadableReason} from "./standings";
 import {Records, type Settings} from "./storage";
 
 /** 通知を出す1回の参加。本番の時間中か、自分のバーチャル参加中。 */
@@ -37,6 +37,8 @@ type SessionState = {
 	readonly timeline: Timeline | null;
 	/** 続けて読めなかった回数。 */
 	readonly failures: number;
+	/** 最後に読めなかった理由。 */
+	readonly failureReason?: UnreadableReason;
 	/** 読めないことを知らせた。読めるようになったら戻す。 */
 	readonly failureShown: boolean;
 	/** コンテストの終了の後の、最後の読み取りが済んだ。 */
@@ -81,8 +83,8 @@ export type WatcherOptions = {
 	readonly onSolved: (solves: readonly Solve[]) => void;
 	/** レートの相手を作れなかったことを知らせる。few は参加者が少ない、unrated はレートの付かないコンテスト。 */
 	readonly onPeerUnavailable: (range: PeerRange, reason: "few" | "unrated") => void;
-	/** 順位表を読めない状態が続いていることを知らせる。 */
-	readonly onUnreadable: () => void;
+	/** 順位表を読めない状態が続いていることを、最後の理由と一緒に知らせる。 */
+	readonly onUnreadable: (reason: UnreadableReason) => void;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -210,10 +212,10 @@ export class RivalWatcher {
 		if (!enabled || !holdLease(session.id, tab, now, attention)) return true;
 		// 隠れたタブの通知は読まれないまま消えるので、デスクトップ通知を出さないなら、タブに戻るまで待つ
 		if (attention.visible || settings.desktop) this.announce(now, settings);
-		const {nextReadAt, failures, failureShown, finished} = this.state();
+		const {nextReadAt, failures, failureReason = "unexpected", failureShown, finished} = this.state();
 		if (attention.visible && failures >= UNREADABLE_FAILURES && !failureShown) {
 			this.save(now, {failureShown: true});
-			onUnreadable();
+			onUnreadable(failureReason);
 		}
 		// バーチャル参加の間の AC は、終了の時刻までにすべて知らせ終わる
 		if (finished || (session.kind === "virtual" && now >= session.endMs)) return false;
@@ -310,7 +312,8 @@ export class RivalWatcher {
 			// 開始の直後は混み合うので、失敗に数えず、2回目の時刻に読む
 			if (opening) return;
 			const failures = this.state().failures + 1;
-			this.save(now, {failures, nextReadAt: now + Math.min(MIN_INTERVAL_MS * 2 ** failures, MAX_BACKOFF_MS)});
+			const failureReason = error instanceof StandingsError ? error.reason : "unexpected";
+			this.save(now, {failures, failureReason, nextReadAt: now + Math.min(MIN_INTERVAL_MS * 2 ** failures, MAX_BACKOFF_MS)});
 		} finally {
 			this.reading = false;
 		}

@@ -102,12 +102,13 @@ describe("配布物", () => {
 		listen.mockClear();
 	});
 
-	/** 指定が無ければ、自分にはレートが無いことにする。 */
+	/** 数は、失敗の HTTP の状態として返す。指定が無ければ、自分にはレートが無いことにする。 */
 	function serve(responses: Readonly<Record<string, unknown>>): void {
 		const respond = async (input: unknown): Promise<Response> => {
 			const path = String(input).replace(/^https:\/\/atcoder\.jp\/(contests\/abc350\/)?/, "");
 			requests.push(path);
 			const body = {[HISTORY]: [], ...responses}[path];
+			if (typeof body === "number") return new Response("", {status: body});
 			return typeof body === "string" ? new Response(body) : Response.json(body);
 		};
 		fetchMock.mockImplementation(respond as typeof fetch);
@@ -124,6 +125,20 @@ describe("配布物", () => {
 		expect(requests).toEqual([HISTORY, "standings/json"]);
 		expect(toastTitles()).toEqual(["alice"]);
 		expect(notifications).toMatchObject([{title: "A alice 3:00", text: "Problem A"}]);
+	});
+
+	test("順位表を読めない状態が続くと、理由に合った案内を出す", async () => {
+		localStorage.setItem("fav", JSON.stringify(["alice"]));
+		serve({"standings/json": 503});
+		const warn = spyOn(console, "warn");
+		warn.mockReset();
+		now = START + 10 * MINUTE_MS;
+		await run();
+		for (const minutes of [10, 20, 30, 31]) await tick(START + minutes * MINUTE_MS);
+		expect(warn).toHaveBeenCalledTimes(3);
+		warn.mockRestore();
+		const [toast] = document.querySelector("body > div")!.shadowRoot!.querySelectorAll(".entry");
+		expect(toast?.textContent).toBe("i順位表を読めませんAtCoder が混み合っているか、障害が起きています。読めるようになると、通知を再開します。");
 	});
 
 	test("バーチャルの登録のボタンを押すと、次に開いたページから自分の経過時間に合わせて知らせる", async () => {

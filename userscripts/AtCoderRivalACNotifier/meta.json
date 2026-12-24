@@ -1,6 +1,6 @@
 {
 	"name": "AtCoder Rival AC Notifier",
-	"version": "1.2.0",
+	"version": "1.2.1",
 	"description": "AtCoder のお気に入りの人が問題を AC すると通知します。コンテスト中とバーチャル参加に対応し、自分とレートの近い人のうち何人が AC したかも分かります。",
 	"author": "nsubaru",
 	"match": [
