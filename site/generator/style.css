@@ -1,4 +1,10 @@
 /* どのページにも共通の配色と枠、説明ページ、トップページの見た目。ブラウザで動くツールの見た目は、それぞれのフォルダに置く */
+
+/*
+ * コードの書体。英数字だけのファイルなので、日本語は --mono に続けて書いた、端末の書体で出す。
+ * JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono), SIL Open Font License 1.1 (https://openfontlicense.org)
+ */
+@font-face { font-family: "JetBrains Mono"; src: url("./jetbrains-mono-latin-400-normal.woff2") format("woff2"); font-display: swap; }
 :root {
 	color-scheme: light dark;
 	--page: #f5f6f8;
@@ -9,7 +15,7 @@
 	--sub: #5a6472;
 	--link: #1f4fe0;
 	--error: #b3261e;
-	--mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+	--mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
 	:root {
@@ -74,10 +80,10 @@ img { max-width: 100%; height: auto; }
 .document p > br + sub { display: inline-block; margin-top: 6px; color: var(--sub); font-size: 13.5px; line-height: 1.6; vertical-align: baseline; }
 .document hr { margin: 28px 0; border: 0; border-top: 1px solid var(--rule); }
 .document blockquote { margin: 18px 0; padding: 4px 18px; background: var(--soft); border-left: 4px solid var(--rule); border-radius: 0 8px 8px 0; }
-.document code { padding: .15em .4em; background: var(--soft); border-radius: 5px; font: .9em/1.6 var(--mono); }
+.document code { padding: .15em .4em; background: var(--soft); border-radius: 5px; font: .9em/1.6 var(--mono); font-variant-ligatures: none; }
 .document pre { margin: 16px 0; padding: 14px 18px; background: var(--soft); border-radius: 8px; overflow-x: auto; line-height: 1.6; }
 .document pre code { padding: 0; background: none; border-radius: 0; font-size: 14px; overflow-wrap: normal; }
-.document kbd { padding: .1em .45em; background: var(--surface); border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 5px; font: .85em/1.6 var(--mono); }
+.document kbd { padding: .1em .45em; background: var(--surface); border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 5px; font: .85em/1.6 var(--mono); font-variant-ligatures: none; }
 /* 端末に数式用の書体が無ければ、最後の math（ブラウザの既定）で出す。日本語と並べると小さく見えるので、少し大きくする */
 .document math { font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", "Noto Sans Math", math; font-size: 1.08em; }
 .document .table { margin: 18px 0; overflow-x: auto; }

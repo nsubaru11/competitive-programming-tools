@@ -1,5 +1,5 @@
 import {readFileSync} from "node:fs";
-import {basename, extname} from "node:path";
+import {basename, dirname, extname, join} from "node:path";
 
 export type Content = string | Uint8Array<ArrayBuffer>;
 
@@ -7,7 +7,7 @@ export type Content = string | Uint8Array<ArrayBuffer>;
 export type Image = {readonly url: string; readonly size: {readonly width: number; readonly height: number} | null};
 
 /**
- * JavaScript、CSS、画像を配る場所。
+ * JavaScript、CSS、書体、画像を配る場所。
  * 内容のハッシュを名前に付ける。GitHub Pages は10分間キャッシュするので、名前が同じだと、公開した直後に新旧のファイルが混ざる。
  */
 export class Assets {
@@ -29,6 +29,13 @@ export class Assets {
 		const path = `assets/${basename(name, extension)}-${hash}${extension}`;
 		this.#files.set(path, content);
 		return this.#base + path;
+	}
+
+	/** CSS と、その中の `url("./…")` が指すファイルを足す。 */
+	addStyle(path: string): string {
+		const css = readFileSync(path, "utf8").replace(/url\("(\.\/[^"]+)"\)/g, (_, file: string) =>
+			`url("${this.add(basename(file), new Uint8Array(readFileSync(join(dirname(path), file))))}")`);
+		return this.add(basename(path), css);
 	}
 
 	addImage(path: string): Image {

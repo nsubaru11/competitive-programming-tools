@@ -1,4 +1,3 @@
-import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import {appPage} from "./app-page";
 import {Assets, type Content} from "./assets";
@@ -53,7 +52,7 @@ export async function buildSite(root: string): Promise<Site> {
 		frame: {
 			info,
 			home: base,
-			style: assets.add("style.css", readFileSync(join(import.meta.dir, "style.css"), "utf8")),
+			style: assets.addStyle(join(import.meta.dir, "style.css")),
 			icon: assets.add("icon.svg", repository.read(`${DATA}/icon.svg`)),
 			footer: info.footer.map(({label, href}) => ({label, href: links.from("").link(href)})),
 		},
