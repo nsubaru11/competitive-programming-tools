@@ -13,7 +13,10 @@ export type SubmissionPage = {
 	readonly isLast: boolean;
 };
 
-/** 成績と提出の取得元。 */
+/** 取得元に接続できないときに、AppError に付ける code。応答があった失敗とは、利用者が確かめることが違う。 */
+export const DISCONNECTED = "DISCONNECTED";
+
+/** 成績と提出の取得元。もう一度試すと直ることがある失敗は、retryable の AppError にする。 */
 export interface ProblemsApi {
 	/** 成績に載っているコンテスト。 */
 	attended(user: string, signal: AbortSignal): Promise<readonly Contest[]>;

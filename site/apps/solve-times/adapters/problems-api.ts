@@ -1,6 +1,6 @@
-import {sleep} from "@cp-tools/shared";
+import {AppError, errorMessage, safeJsonParse, sleep} from "@cp-tools/shared";
 import type {Submission} from "../domain/record";
-import type {ProblemsApi} from "../load-user";
+import {DISCONNECTED, type ProblemsApi} from "../load-user";
 
 const BASE = "https://kenkoooo.com/atcoder";
 
@@ -20,10 +20,18 @@ type HistoryEntry = {
 };
 
 async function readArray<T>(path: string, signal: AbortSignal): Promise<readonly T[]> {
-	const response = await fetch(`${BASE}/${path}`, {signal});
-	if (!response.ok) throw new Error(`AtCoder Problems responded with ${response.status}`);
-	const body: unknown = await response.json();
-	if (!Array.isArray(body)) throw new Error("AtCoder Problems returned an unexpected response");
+	let response: Response;
+	let text: string;
+	try {
+		response = await fetch(`${BASE}/${path}`, {signal});
+		text = await response.text();
+	} catch (error) {
+		throw new AppError("external", `Could not connect to AtCoder Problems: ${errorMessage(error)}`, {code: DISCONNECTED, retryable: true, cause: error});
+	}
+	const {ok, status} = response;
+	if (!ok) throw new AppError("external", `AtCoder Problems responded with ${status}`, {retryable: status === 429 || status >= 500});
+	const body = safeJsonParse<unknown>(text, null);
+	if (!Array.isArray(body)) throw new AppError("external", "AtCoder Problems returned an unexpected response");
 	return body as T[];
 }
 

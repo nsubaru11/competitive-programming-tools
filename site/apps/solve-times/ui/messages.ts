@@ -1,6 +1,8 @@
+import {AppError, errorMessage} from "@cp-tools/shared";
 import {KINDS} from "../domain/contest";
 import type {UserRecords} from "../domain/record";
 import {selectRecords} from "../domain/series";
+import {DISCONNECTED} from "../load-user";
 import {contestName, dateOf, monthOf} from "./format";
 
 /** 終わってからこの時間（秒）が過ぎるまでは、提出が AtCoder Problems にまだ反映されていないことがある。 */
@@ -43,8 +45,15 @@ export function resultText(data: UserRecords): string {
 	return summaryOf(data) + (waiting.length > 0 ? ` ${waiting.map(contestName).join("、")} の提出は、まだ反映されていない可能性があります。` : "");
 }
 
+/** 読めなかった原因と、利用者が次にすること。 */
+function explain(error: unknown): {readonly cause: string; readonly next: string} {
+	if (!(error instanceof AppError && error.retryable)) return {cause: "記録を読めませんでした。", next: "ページを再読み込みしても続くときは、GitHub の Issue で知らせてください。"};
+	if (error.code === DISCONNECTED) return {cause: "AtCoder Problems に接続できませんでした。", next: "ネットワークを確かめて、もう一度お試しください。"};
+	return {cause: "AtCoder Problems が混み合っているか、障害が起きています。", next: "時間を置いて、もう一度お試しください。"};
+}
+
 /** 読めなかったとき。hasRecords は、前に保存した記録を表示しているか。 */
 export function failureText(error: unknown, hasRecords: boolean): string {
-	const detail = error instanceof Error ? error.message : String(error);
-	return `AtCoder Problems から読めませんでした。${hasRecords ? "保存してある記録を表示しています。" : ""}時間を置いて、もう一度お試しください。（${detail}）`;
+	const {cause, next} = explain(error);
+	return `${cause}${hasRecords ? "保存してある記録を表示しています。" : ""}${next}（${errorMessage(error)}）`;
 }

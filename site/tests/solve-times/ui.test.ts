@@ -1,7 +1,9 @@
 import {expect, test} from "bun:test";
+import {AppError} from "@cp-tools/shared";
 import {KINDS} from "../../apps/solve-times/domain/contest";
 import type {ContestRecord, UserRecords} from "../../apps/solve-times/domain/record";
 import {isUserId} from "../../apps/solve-times/domain/user-id";
+import {DISCONNECTED} from "../../apps/solve-times/load-user";
 import {dateOf, letterName, monthLabel, monthOf} from "../../apps/solve-times/ui/format";
 import {checkText, failureText, readingText, resultText} from "../../apps/solve-times/ui/messages";
 import {timeScale} from "../../apps/solve-times/ui/scale";
@@ -58,10 +60,18 @@ test("記録が無いときは、理由に合わせて案内する", () => {
 	expect(resultText(user(record("abc300", at("2023-04-29T21:00"), false)))).toContain("ID を変えた直後は");
 });
 
-test("読めなかったときは、保存した記録があるときだけ、それを表示していることを伝える", () => {
-	const error = new Error("Failed to fetch");
-	expect(failureText(error, true)).toBe("AtCoder Problems から読めませんでした。保存してある記録を表示しています。時間を置いて、もう一度お試しください。（Failed to fetch）");
-	expect(failureText(error, false)).not.toContain("保存してある記録");
+test("読めなかったときは、原因ごとに次にすることを伝える", () => {
+	const disconnected = new AppError("external", "Failed to fetch", {code: DISCONNECTED, retryable: true});
+	expect(failureText(disconnected, false)).toBe("AtCoder Problems に接続できませんでした。ネットワークを確かめて、もう一度お試しください。（Failed to fetch）");
+	const busy = new AppError("external", "HTTP 503", {retryable: true});
+	expect(failureText(busy, false)).toBe("AtCoder Problems が混み合っているか、障害が起きています。時間を置いて、もう一度お試しください。（HTTP 503）");
+	for (const error of [new AppError("external", "HTTP 404"), new TypeError("HTTP 404")]) {
+		expect(failureText(error, false)).toBe("記録を読めませんでした。ページを再読み込みしても続くときは、GitHub の Issue で知らせてください。（HTTP 404）");
+	}
+});
+
+test("読めなかったときに保存した記録があれば、それを表示していることも伝える", () => {
+	expect(failureText(new Error("HTTP 404"), true)).toStartWith("記録を読めませんでした。保存してある記録を表示しています。ページを");
 });
 
 test("AtCoder の ID に使えない文字を見分ける", () => {

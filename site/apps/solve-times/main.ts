@@ -47,6 +47,8 @@ async function search(user: string): Promise<void> {
 		form.suggest(store.users());
 	} catch (error) {
 		if (signal.aborted) return;
+		// 画面には文だけを出すので、原因を調べられるように、スタックを console に残す
+		console.error(error);
 		show(shown, true);
 		status.show(failureText(error, shown !== null), true);
 	}

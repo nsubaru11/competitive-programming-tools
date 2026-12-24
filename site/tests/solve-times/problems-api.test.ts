@@ -1,5 +1,6 @@
 import {afterEach, expect, mock, spyOn, test} from "bun:test";
 import {createProblemsApi} from "../../apps/solve-times/adapters/problems-api";
+import {DISCONNECTED} from "../../apps/solve-times/load-user";
 
 const {signal} = new AbortController();
 
@@ -62,9 +63,19 @@ test("やめた取得の要求は送らず、次の取得はそのまま続け�
 	expect(requests.map(({url}) => url)).toEqual(["https://kenkoooo.com/atcoder/proxy/users/another/history/json"]);
 });
 
-test("応答が正しくなければ、エラーにする", async () => {
-	stubFetch(() => new Response("", {status: 500}));
-	await expect(createProblemsApi(0).attended("someone", signal)).rejects.toThrow("AtCoder Problems responded with 500");
-	stubFetch(() => Response.json({message: "error"}));
-	await expect(createProblemsApi(0).attended("someone", signal)).rejects.toThrow("unexpected response");
+test("読めなかった理由と、もう一度試すと直ることがあるかを伝える", async () => {
+	const failure = async (respond: () => Response): Promise<unknown> => {
+		stubFetch(respond);
+		return createProblemsApi(0).attended("someone", signal).catch((error: unknown) => error);
+	};
+	expect(await failure(() => {
+		throw new TypeError("Failed to fetch");
+	})).toMatchObject({kind: "external", code: DISCONNECTED, retryable: true, message: "Could not connect to AtCoder Problems: Failed to fetch"});
+	for (const status of [429, 500, 503]) {
+		expect(await failure(() => new Response("", {status}))).toMatchObject({kind: "external", code: undefined, retryable: true, message: `AtCoder Problems responded with ${status}`});
+	}
+	expect(await failure(() => new Response("", {status: 404}))).toMatchObject({kind: "external", retryable: false});
+	for (const body of ['{"message":"error"}', "<html></html>"]) {
+		expect(await failure(() => new Response(body))).toMatchObject({kind: "external", retryable: false, message: "AtCoder Problems returned an unexpected response"});
+	}
 });
