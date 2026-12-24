@@ -8,24 +8,6 @@ import {CliUsageError, type Command} from "./Command";
 import * as options from "./options";
 import * as source from "./source";
 
-/** Local Runner の実行ステータスを短いラベルに変換する。 */
-function runStatusLabel(status: string): string {
-	switch (status) {
-		case "success":
-			return "OK";
-		case "runtimeError":
-			return "RE";
-		case "compileError":
-			return "CE";
-		case "timeLimitExceeded":
-			return "TLE";
-		case "internalError":
-			return "IE";
-		default:
-			return status;
-	}
-}
-
 /** ソースを1回だけ実行して出力を表示する（期待出力なし・DEBUG は既定で有効・入力ファイル省略可）。 */
 export class RunCommand implements Command {
 	readonly name = "run";
@@ -59,11 +41,12 @@ export class RunCommand implements Command {
 			: "";
 		const result = await sampleJudge.postLocalRunner(program, stdin);
 
-		// ステータスは「OK / RE / CE / TLE / IE」に集約。OK=緑、エラー=色付き。遅い実行は time が黄色。
-		const label = runStatusLabel(result.status);
+		// OK は緑、ほかは色付き。遅い実行は time が黄色。
+		const label = shared.toEasyTestStatus(result.status, result.exitCode, result.stdoutTruncated);
 		const coloredLabel = label === "OK" && color.supportsCliColor() ? `${color.ANSI.GREEN}OK${color.ANSI.RESET}` : color.colorizeStatus(label);
 		const memory = (result.peakMemory ?? 0) > 0 ? `  mem=${result.peakMemory}KB` : "";
-		console.log(`[run] ${coloredLabel}  time=${formatter.formatExecTime(result.time || 0, formatter.thresholdsFromTimeLimit(timeLimitMs))}${memory}`);
+		const truncated = formatter.truncatedStreams(result);
+		console.log(`[run] ${coloredLabel}  time=${formatter.formatExecTime(result.time || 0, formatter.thresholdsFromTimeLimit(timeLimitMs))}${memory}${truncated ? `  trunc=${truncated}` : ""}`);
 
 		// 標準出力は既定色（白）。
 		const stdout = (result.stdout || "").replace(/\s+$/, "");

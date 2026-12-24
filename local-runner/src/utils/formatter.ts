@@ -29,6 +29,11 @@ export function formatCompileSummary(
 	return `[Compile] Lang=${language} Status=${status}${timeMs === undefined ? "" : ` Time=${timeMs}ms`} Id=${shortId}`;
 }
 
+/** 上限で切り詰めた出力の名前（stdout、stderr）。切り詰めていなければ空。 */
+export function truncatedStreams({stdoutTruncated, stderrTruncated}: {stdoutTruncated?: boolean; stderrTruncated?: boolean}): string {
+	return [stdoutTruncated ? "stdout" : "", stderrTruncated ? "stderr" : ""].filter(Boolean).join(",");
+}
+
 /**
  * 実行の記録を1行にする。言語によらず、時間は次の意味にそろえる。
  * - Wait: サーバーが実行の要求を受け取ってから、実行が始まるまで（コンパイル待ちと、実行の順番待ちを含む）
@@ -61,12 +66,8 @@ export function formatRunSummary(result: {
 		parts.push(`Alloc=${result.memory}KB`);
 	}
 	if ((result.peakMemory || 0) > 0) parts.push(`Memory=${result.peakMemory}KB`);
-	if (result.stdoutTruncated || result.stderrTruncated) {
-		const flags = [];
-		if (result.stdoutTruncated) flags.push("stdout");
-		if (result.stderrTruncated) flags.push("stderr");
-		parts.push(`Truncated=${flags.join(",")}`);
-	}
+	const truncated = truncatedStreams(result);
+	if (truncated) parts.push(`Truncated=${truncated}`);
 	let summary = parts.join(" ");
 
 	if (result.stderr && result.status !== "success") {

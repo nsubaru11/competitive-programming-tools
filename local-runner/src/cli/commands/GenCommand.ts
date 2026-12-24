@@ -27,7 +27,7 @@ function targetFor(problem: string | undefined, sourceFile: string): Target {
 	}
 	if (/^https?:\/\//.test(problem)) {
 		const target = targetOf(problem);
-		if (!target) throw new AppError("input", `Unsupported problem URL: ${problem}`, {hint: "Supported: AtCoder, yukicoder, Codeforces, AOJ, Library Checker."});
+		if (!target) throw new AppError("input", `Unsupported problem URL: ${problem}`, {hint: "Supported: AtCoder, yukicoder, AOJ, Library Checker."});
 		return target;
 	}
 	return targetOf(parseTask(problem).taskUrl)!;
@@ -77,7 +77,7 @@ export class GenCommand implements Command {
 	readonly summary = "read the constraints of a problem to generate random inputs";
 	readonly usage = [
 		["gen [options] <sourceFile>", "AtCoder: the problem is taken from the folder and the file name"],
-		["gen [options] <url|task> <sourceFile>", "AtCoder, yukicoder, Codeforces, AOJ and Library Checker"],
+		["gen [options] <url|task> <sourceFile>", "AtCoder, yukicoder, AOJ and Library Checker"],
 	] as const;
 
 	async execute(args: readonly string[]): Promise<number> {
