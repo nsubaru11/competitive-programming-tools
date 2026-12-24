@@ -43,6 +43,7 @@ public final class ProgramRunnerTest {
 					}
 					""");
 			check(failed.exitCode() == 1, "exception in an unjoined thread was lost");
+			testStackTraces(root);
 
 			final ExecutionResult allocated = run(root, "allocated", /* language=JAVA */ """
 					public class Main {
@@ -112,6 +113,63 @@ public final class ProgramRunnerTest {
 					Files.deleteIfExists(path);
 			}
 		}
+	}
+
+	/**
+	 * 解答のファイルにある型の行と、原因の例外を示す。JDK の中の行と、深い再帰の繰り返しは省く。
+	 */
+	private static void testStackTraces(final Path root) throws IOException {
+		checkError(run(root, "helper", /* language=JAVA */ """
+				public class Main {
+					public static void main(String[] args) { Parser.parse("x"); }
+				}
+				class Parser {
+					static int parse(String text) { return Integer.parseInt(text); }
+				}
+				"""), """
+				java.lang.NumberFormatException: For input string: "x"
+					at Parser.parse(Main.java:5)
+					at Main.main(Main.java:2)
+				""");
+		checkError(run(root, "initializer", /* language=JAVA */ """
+				public class Main {
+					static final int VALUE = 1 / Integer.signum(0);
+					public static void main(String[] args) {}
+				}
+				"""), """
+				java.lang.ExceptionInInitializerError
+				Caused by: java.lang.ArithmeticException: / by zero
+					at Main.<clinit>(Main.java:2)
+				""");
+		checkError(run(root, "circular", /* language=JAVA */ """
+				public class Main {
+					public static void main(String[] args) throws Throwable {
+						Exception first = new Exception("first"), second = new Exception("second", first);
+						throw first.initCause(second);
+					}
+				}
+				"""), """
+				java.lang.Exception: first
+					at Main.main(Main.java:3)
+				Caused by: java.lang.Exception: second
+					at Main.main(Main.java:3)
+				""");
+		final ExecutionResult deep = run(root, "deep", /* language=JAVA */ """
+				public class Main {
+					public static void main(String[] args) { descend(500); }
+					static void descend(int depth) {
+						if (depth == 0) throw new IllegalStateException("bottom");
+						descend(depth - 1);
+					}
+				}
+				""");
+		check(text(deep.stderr()).startsWith("java.lang.IllegalStateException: bottom\n\tat Main.descend(Main.java:4)\n\tat Main.descend(Main.java:5)\n"), text(deep.stderr()));
+		check(text(deep.stderr()).lines().count() < 50, "a deep recursion filled the output with the same line: " + text(deep.stderr()).lines().count());
+	}
+
+	private static void checkError(final ExecutionResult result, final String expected) {
+		check(result.exitCode() == 1, "the exception was lost");
+		check(text(result.stderr()).equals(expected), "unexpected stack trace:\n" + text(result.stderr()));
 	}
 
 	private static void testVerifiedCompile(final Path root) throws IOException {

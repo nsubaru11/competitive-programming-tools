@@ -44,6 +44,10 @@ final class ProgramRunner {
 	 * 共通プールの処理が終わるのを待つ上限（ナノ秒）。ワーカーがアイドルへ戻るまでの僅かな間を吸収する。
 	 */
 	private static final long QUIESCENCE_WAIT_NANOS = 100L * NANOS_PER_MILLI;
+	/**
+	 * 例外1つにつき示す行の上限。深い再帰では同じ行が並ぶので、例外の種類が流れて見えなくならないようにする。
+	 */
+	private static final int MAX_STACK_FRAMES = 30;
 
 	private static ThreadMXBean resolveThreadMx() {
 		final java.lang.management.ThreadMXBean bean = ManagementFactory.getThreadMXBean();
@@ -156,21 +160,27 @@ final class ProgramRunner {
 	}
 
 	/**
-	 * 例外から実行対象クラスおよびその内部クラスに関連するスタックトレースのみを抽出する。
+	 * 例外とその原因から、解答のファイルにある行だけを抽出する。解答はほかの型も同じファイルに書くので、クラスの名前では選ばない。
 	 *
 	 * @param throwable     例外
 	 * @param mainClassName 実行対象クラス名
 	 * @return 抽出済みスタックトレース
 	 */
-	private static String filterMainStackTrace(final Throwable throwable, final String mainClassName) {
-		final Throwable cause = throwable instanceof InvocationTargetException targetException ? targetException.getTargetException() : throwable;
-
+	private static String describeError(final Throwable throwable, final String mainClassName) {
+		final String sourceFile = mainClassName + ".java";
+		final Set<Throwable> shown = Collections.newSetFromMap(new IdentityHashMap<>());
 		final StringBuilder sb = new StringBuilder();
-		sb.append(cause.toString()).append("\n");
-		for (final StackTraceElement element : cause.getStackTrace()) {
-			final String className = element.getClassName();
-			if (className.equals(mainClassName) || className.startsWith(mainClassName + "$"))
-				sb.append("\tat ").append(element).append("\n");
+		Throwable current = throwable instanceof InvocationTargetException targetException ? targetException.getTargetException() : throwable;
+		// 原因は循環させられるので、一度示した例外で打ち切る
+		while (current != null && shown.add(current)) {
+			if (shown.size() > 1) sb.append("Caused by: ");
+			sb.append(current).append('\n');
+			final var frames = Arrays.stream(current.getStackTrace()).filter(frame -> sourceFile.equals(frame.getFileName())).toList();
+			for (final StackTraceElement frame : frames.subList(0, Math.min(frames.size(), MAX_STACK_FRAMES)))
+				sb.append("\tat ").append(frame).append('\n');
+			if (frames.size() > MAX_STACK_FRAMES)
+				sb.append("\t... ").append(frames.size() - MAX_STACK_FRAMES).append(" more\n");
+			current = current.getCause();
 		}
 		return sb.toString();
 	}
@@ -235,7 +245,7 @@ final class ProgramRunner {
 		final Throwable error = uncaughtError.get();
 		if (error != null) {
 			exitCode = 1;
-			redirectedErr.print(filterMainStackTrace(error, mainClassName));
+			redirectedErr.print(describeError(error, mainClassName));
 		}
 		redirectedOut.flush();
 		redirectedErr.flush();
