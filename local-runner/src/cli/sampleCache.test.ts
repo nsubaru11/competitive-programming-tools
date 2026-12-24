@@ -14,7 +14,7 @@ const {getSampleCacheDir, readCachedSamples, writeCachedSamples} = await import(
 
 const task = {taskScreenName: "abc1_a"} as Task;
 
-function writeRaw(samples: unknown, version = 3): void {
+function writeRaw(samples: unknown, version = 4): void {
 	fs.mkdirSync(getSampleCacheDir(), {recursive: true});
 	fs.writeFileSync(path.join(getSampleCacheDir(), "abc1_a.json"), JSON.stringify({version, taskScreenName: "abc1_a", fetchedAt: 0, samples}));
 }
@@ -32,14 +32,16 @@ afterAll(() => {
 });
 
 describe("readCachedSamples", () => {
-	test("見出しをまたいで取得した可能性がある旧形式のサンプルは取り直す", () => {
-		writeRaw([{index: 1, input: "42", expectedOutput: "42"}], 2);
+	test("許容誤差を読んでいない旧形式のサンプルは取り直す", () => {
+		writeRaw([{index: 1, input: "42", expectedOutput: "42"}], 3);
 		expect(readCachedSamples(task)).toBeNull();
 	});
-	test("保存したサンプルを読む", () => {
+	test("保存したサンプルと、実行時間制限、許容誤差を読む", () => {
 		const samples = [{index: 1, input: "1\n", expectedOutput: "2\n"}];
-		writeCachedSamples(task, samples, 2000);
-		expect(readCachedSamples(task)).toEqual({samples, timeLimitMs: 2000});
+		for (const data of [{samples, timeLimitMs: 2000, allowableError: 1e-9}, {samples}]) {
+			writeCachedSamples(task, data);
+			expect(readCachedSamples(task)).toEqual(data);
+		}
 	});
 
 	test("空の配列や期待出力の無いサンプルは、壊れたキャッシュとして取り直す", () => {

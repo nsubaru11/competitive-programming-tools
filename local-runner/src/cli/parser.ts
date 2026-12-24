@@ -98,6 +98,17 @@ export function extractTimeLimitMs(taskHtml: string): number | undefined {
 	return Math.round(ms);
 }
 
+/**
+ * 問題文が認める、正しい値との誤差。「絶対誤差または相対誤差が 10^{-6} 以下」のような文から読む。
+ * 誤差を認めていて値を読めなければ、よく使われる 1e-6 にする。認めると書いていなければ undefined。
+ */
+export function extractAllowableError(taskHtml: string): number | undefined {
+	const text = decodeHtmlEntities(taskHtml);
+	const exponent = /(?:誤差|\berror\b)[^。]{0,100}?\b10\s*\^?\s*\{?\s*[-−]\s*(\d+)/i.exec(text)?.[1];
+	if (exponent !== undefined) return Number(`1e-${exponent}`);
+	return /(?:絶対|相対)誤差|\b(?:absolute|relative)\s+error\b/i.test(text) ? 1e-6 : undefined;
+}
+
 export function extractCsrfToken(html: string): string {
 	const m = html.match(/name=["']csrf_token["']\s+value=["']([^"']+)["']/i);
 	if (!m) throw new shared.AppError("external", "The submit page has no csrf_token.", {hint: SUBMIT_PAGE_HINT});

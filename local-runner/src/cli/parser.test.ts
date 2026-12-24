@@ -1,5 +1,5 @@
 import {describe, expect, test} from "bun:test";
-import {chooseSubmitLanguageIds, extractCsrfToken, extractSamples, findNewestSubmissionId, isAtCoderLoginPage} from "./parser";
+import {chooseSubmitLanguageIds, extractAllowableError, extractCsrfToken, extractSamples, findNewestSubmissionId, isAtCoderLoginPage} from "./parser";
 
 const JAVA = {name: "java", family: "java", isJava: true, runtimeFileName: "Main.java"};
 
@@ -65,6 +65,21 @@ describe("extractSamples", () => {
 		const html = sampleSection("入力例", 1, "1") + sampleSection("出力例", 1, "2")
 			+ "<h3>Sample Input 1</h3><pre>9</pre>";
 		expect(() => extractSamples(html)).toThrow("Sample 1 has different inputs");
+	});
+});
+
+describe("extractAllowableError", () => {
+	test("問題文が認める誤差を、日本語か英語の文から読む", () => {
+		for (const [statement, allowableError] of [
+			["<p>正しい値との絶対誤差または相対誤差が <var>10^{-9}</var> 以下であれば正解とみなされる。</p>", 1e-9],
+			["<p>なお、想定解答との絶対誤差または相対誤差が、\n10<sup>-9</sup> 以下であれば、正解として扱われる。</p>", 1e-9],
+			["<p>correct when its absolute or relative error from the judge's output is at most <var>10^{-3}</var>.</p>", 1e-3],
+		] as const) expect(extractAllowableError(statement)).toBe(allowableError);
+	});
+
+	test("値を読めなければ 1e-6 にし、誤差を認めると書いていなければ undefined を返す", () => {
+		expect(extractAllowableError("<p>絶対誤差または相対誤差が 0.01 以下であれば正解とみなされる。</p>")).toBe(1e-6);
+		expect(extractAllowableError("<p>小数第 <var>3</var> 位まで出力せよ。<var>p</var> は <var>10^{-3}</var> 以上である。</p>")).toBeUndefined();
 	});
 });
 

@@ -28,8 +28,8 @@ const NUMBER_PATTERN = /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/;
 /** 差があふれたときに数を縮める倍率（2^-512）。 */
 const SCALE = 2 ** -512;
 
-/** 両方が数の表記で、少なくとも一方が小数の表記なら、許容誤差で比べる。どちらも整数なら文字列で比べる。 */
-function withinAllowableError(x: string, y: string, allowableError: number): boolean {
+/** 両方が数の表記で、少なくとも一方が小数の表記なら、許容誤差で比べる。どちらも整数なら文字列で比べる。相対誤差は y を基準にする。 */
+export function withinAllowableError(x: string, y: string, allowableError: number): boolean {
 	if (!NUMBER_PATTERN.test(x) || !NUMBER_PATTERN.test(y) || !(x.includes(".") || y.includes("."))) return false;
 	const a = Number(x);
 	const b = Number(y);

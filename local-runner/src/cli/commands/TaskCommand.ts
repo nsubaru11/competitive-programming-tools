@@ -12,17 +12,20 @@ import * as options from "./options";
 import * as source from "./source";
 
 /**
- * サンプルケースと実行時間制限を取得する。キャッシュにあればそれを使い、無ければ問題ページを
+ * サンプルケースと、実行時間制限、問題文が認める誤差を取得する。キャッシュにあればそれを使い、無ければ問題ページを
  * フェッチして抽出・保存する。サンプルは不変なので test → submit の二重取得を避けられる。
  */
 async function getSamplesWithCache(task: Task, cookieHeader: string): Promise<sampleCache.CachedTaskData> {
 	const cached = sampleCache.readCachedSamples(task);
 	if (cached) return cached;
 	const taskHtml = await atcoder.httpGetText(task.taskUrl, cookieHeader);
-	const samples = parser.extractSamples(taskHtml);
-	const timeLimitMs = parser.extractTimeLimitMs(taskHtml);
-	sampleCache.writeCachedSamples(task, samples, timeLimitMs);
-	return {samples, timeLimitMs};
+	const data = {
+		samples: parser.extractSamples(taskHtml),
+		timeLimitMs: parser.extractTimeLimitMs(taskHtml),
+		allowableError: parser.extractAllowableError(taskHtml),
+	};
+	sampleCache.writeCachedSamples(task, data);
+	return data;
 }
 
 /** サンプル実行を終えた時点で onSamplesComplete に渡すコンテキスト。 */
@@ -55,13 +58,15 @@ export abstract class TaskCommand implements Command {
 		const {transformed, language, program, restoreNames} = await source.compileSource(sourceFilePath, debug, {header, lang});
 
 		const cookieHeader = atcoder.toCookieHeader();
-		const {samples, timeLimitMs} = await getSamplesWithCache(task, cookieHeader);
+		const {samples, timeLimitMs, allowableError} = await getSamplesWithCache(task, cookieHeader);
 		// 問題の実行時間制限が分かれば、exec 表示の警告しきい値（80%で黄、100%で赤）に使う。
 		if (timeLimitMs) {
 			display.timeLimitMs = timeLimitMs;
 			console.log(`Time limit: ${timeLimitMs}ms`);
 		}
-		const allPassed = await sampleJudge.runAndReportSamples(program, samples, restoreNames, display);
+		if (allowableError !== undefined) console.log(`Allowable error: ${allowableError.toExponential()}`);
+		// 桁数まで決められた問題で、誤った解答を提出しないよう、問題文が誤差を認めるときだけ誤差を許す
+		const allPassed = await sampleJudge.runAndReportSamples(program, samples, restoreNames, display, allowableError ?? 0);
 		// サンプルが無いときや、期待出力の無いサンプルがあるときは、全件 AC とはみなさない。
 		const allAccepted = allPassed && samples.length > 0 && samples.every(({expectedOutput}) => typeof expectedOutput === "string");
 

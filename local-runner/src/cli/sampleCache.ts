@@ -16,21 +16,21 @@ import {logger} from "./logger";
  *   CLI 側データなので、`stop` でサーバーを止めても削除しない。明示的な `cache clear` で消す。
  */
 
-const CACHE_FORMAT_VERSION = 3;
+const CACHE_FORMAT_VERSION = 4;
 
-type SampleCacheFile = {
+/** 問題ページから読み取った、判定に使うもの。 */
+export type CachedTaskData = {
+	samples: SamplePair[];
+	/** 実行時間制限（ms）。ページから読めなければ undefined。 */
+	timeLimitMs?: number;
+	/** 問題文が認める誤差。認めると書いていなければ undefined。 */
+	allowableError?: number;
+};
+
+type SampleCacheFile = CachedTaskData & {
 	version: number;
 	taskScreenName: string;
 	fetchedAt: number;
-	samples: SamplePair[];
-	/** 問題の実行時間制限（ms）。ページから抽出できなかった場合は undefined。 */
-	timeLimitMs?: number;
-};
-
-/** キャッシュから読み出した、または取得直後のタスク付随データ。 */
-export type CachedTaskData = {
-	samples: SamplePair[];
-	timeLimitMs?: number;
 };
 
 function isCacheEnabled(): boolean {
@@ -65,7 +65,11 @@ function isValidSamples(samples: unknown): samples is SamplePair[] {
 		&& typeof sample.input === "string" && typeof sample.expectedOutput === "string");
 }
 
-/** キャッシュからサンプルと実行時間制限を読む。無効・不在・壊れている場合は null。 */
+function positiveNumber(value: unknown): number | undefined {
+	return typeof value === "number" && value > 0 ? value : undefined;
+}
+
+/** キャッシュから、問題ページで読み取ったものを読む。無効・不在・壊れている場合は null。 */
 export function readCachedSamples(task: Task): CachedTaskData | null {
 	if (!isCacheEnabled()) return null;
 	const file = cacheFilePath(task.taskScreenName);
@@ -77,17 +81,18 @@ export function readCachedSamples(task: Task): CachedTaskData | null {
 		if (!isValidSamples(parsed.samples)) return null;
 		return {
 			samples: parsed.samples,
-			timeLimitMs: typeof parsed.timeLimitMs === "number" && parsed.timeLimitMs > 0 ? parsed.timeLimitMs : undefined,
+			timeLimitMs: positiveNumber(parsed.timeLimitMs),
+			allowableError: positiveNumber(parsed.allowableError),
 		};
 	} catch {
 		return null;
 	}
 }
 
-/** サンプルと実行時間制限をキャッシュへ保存する。失敗しても致命的ではないので握り潰す。 */
-export function writeCachedSamples(task: Task, samples: SamplePair[], timeLimitMs?: number): void {
+/** 問題ページで読み取ったものをキャッシュへ保存する。失敗しても致命的ではないので握り潰す。 */
+export function writeCachedSamples(task: Task, data: CachedTaskData): void {
 	if (!isCacheEnabled()) return;
-	if (!samples.length) return; // 空サンプルはキャッシュしない（取得失敗時の取りこぼし防止）
+	if (!data.samples.length) return; // 空サンプルはキャッシュしない（取得失敗時の取りこぼし防止）
 	const dir = getSampleCacheDir();
 	const file = cacheFilePath(task.taskScreenName);
 	if (!dir || !file) return;
@@ -95,8 +100,7 @@ export function writeCachedSamples(task: Task, samples: SamplePair[], timeLimitM
 		version: CACHE_FORMAT_VERSION,
 		taskScreenName: task.taskScreenName,
 		fetchedAt: Date.now(),
-		samples,
-		timeLimitMs,
+		...data,
 	};
 	try {
 		fs.mkdirSync(dir, {recursive: true});

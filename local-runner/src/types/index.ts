@@ -49,6 +49,8 @@ export type SampleResult = {
 	stderr: string;
 	actualOutput: string;
 	expectedOutput: string;
+	/** 判定で認めた、小数の誤差。差分の表示にも使う。 */
+	allowableError: number;
 };
 
 /** mode:"status" のレスポンス。サーバーの稼働状況を CLI の status コマンドへ返す。 */

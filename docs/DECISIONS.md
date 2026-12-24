@@ -311,6 +311,12 @@ tools で作者が決めた事項と、調べて分かった事実の記録。�
 - 詳細：[Local Runner の開発文書](../local-runner/docs/DEVELOPMENT.md)の「失敗の種類」と「記録」、[CP Toolkit の開発文書](../userscripts/CpToolkit/DEVELOPMENT.md)の「失敗と記録」。
 - 再検討の条件：なし。
 
+### D-18 Local Runner の判定で認める小数の誤差
+
+- 決定（2026-12-24）：`lr test` と `lr submit` は、問題文が認める誤差だけを認める。値を読み取れなければ `1e-6` とする。誤差について書かれていなければ、桁数の違いも WA にする。問題文を読まない `lr localtest` と `lr crosscheck` は、Easy Test+ の既定と同じ `1e-6` まで認める。
+- 理由：`lr submit` は、サンプルがすべて AC なら、確認せずに提出する。小数第3位まで出力する ABC274 A のように、桁数の決まった問題で、誤った解答を提出しないため。
+- 再検討の条件：問題文の書き方が変わり、誤差の値を読めなくなったとき。
+
 ## ツールのバージョン
 
 ### B-01 Bun のバージョンは `package.json` の `packageManager` で固定する

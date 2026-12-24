@@ -43,7 +43,7 @@ local-runner/
 └── java/              # Dispatcher など常駐 JVM のクラス、PROTOCOL.md、WarmUp.java
 ```
 
-`@cp-tools/shared` の URL 生成、Local Runner の要求と応答の型、結果の表記（`toEasyTestStatus`）を使っています。CLI のサンプルの判定は行ごとの比較（`cli/sampleJudge.ts`）で、CP Toolkit の Easy Test+ の判定（`evaluateEasyTestOutput`）とは別です。
+`@cp-tools/shared` の URL 生成、Local Runner の要求と応答の型、結果の表記（`toEasyTestStatus`）を使っています。CLI のサンプルの判定は、空白の数も比べる行ごとの比較（`cli/outputComparison.ts`）で、CP Toolkit の Easy Test+ の判定（`evaluateEasyTestOutput`）とは別です。小数の誤差を認める規則（`withinAllowableError`）だけを共有します。
 
 CLI の AtCoder タスク ID の復元は `cli/taskScreenName.ts` が行い、旧コンテスト・共有問題・教材などの例外は `data/` の JSON に置きます。[AtCoder の URL 復元](./ATCODER_TASK_URLS.md)に照合範囲と更新手順をまとめています。
 

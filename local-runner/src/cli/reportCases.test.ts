@@ -6,7 +6,7 @@ import {reportCases} from "./reportCases";
 function report(index: number, status = "AC") {
 	const result: SampleResult = {
 		index, status, execTime: 10, memoryKb: 0, peakMemoryKb: 0, runnerStatus: "success", exitCode: 0,
-		stdoutTruncated: false, stderrTruncated: false, stderr: "", actualOutput: "", expectedOutput: "",
+		stdoutTruncated: false, stderrTruncated: false, stderr: "", actualOutput: "", expectedOutput: "", allowableError: 0,
 	};
 	return {result, restoreNames: (text: string) => text};
 }
