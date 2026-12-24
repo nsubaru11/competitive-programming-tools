@@ -140,9 +140,21 @@ export class LocalRunnerClient {
 		return this.post({mode: "run", sourceCode, ...(compilerName !== undefined && {compilerName}), stdin: input, debug: true}, 90_000, onStop);
 	}
 
-	private async requireSubmissionApi(): Promise<void> {
+	/** 接続先の URL。未設定なら、通信せずに失敗させる。 */
+	private requireUrl(): string {
 		const url = this.endpoint();
 		if (url === null) throw new LocalRunnerError("environment", "The linked server URL is not set.", {code: "UNREACHABLE"});
+		return url;
+	}
+
+	/** 接続先から受け取って覚えたことを捨て、次に使うときに取り直す。 */
+	private forget(url: string): void {
+		if (this.compilers?.url === url) this.compilers = null;
+		if (this.version?.url === url) this.version = null;
+	}
+
+	private async requireSubmissionApi(): Promise<void> {
+		const url = this.requireUrl();
 		if (this.version?.url !== url || Date.now() >= this.version.expires) {
 			const value = this.post<unknown>({mode: "status"}, METADATA_TIMEOUT_MS).then(info => {
 				if (!object(info) || info.status !== "running" || typeof info.version !== "string" || !/^\d+\.\d+\.\d+$/.test(info.version)) {
@@ -170,8 +182,7 @@ export class LocalRunnerClient {
 
 	/** 実行はサンプルの数だけ順番に待つことがあるので、既定では時間を制限しない。 */
 	private async post<T>(request: LocalRunnerRequest, timeoutMs?: number, onStop?: RunOptions["onStop"]): Promise<T> {
-		const url = this.endpoint();
-		if (url === null) throw new LocalRunnerError("environment", "The linked server URL is not set.", {code: "UNREACHABLE"});
+		const url = this.requireUrl();
 		const code = request.mode === "transform" || request.mode === "header" ? "CONNECTION_LOST" : "UNREACHABLE";
 		let response;
 		try {
@@ -185,13 +196,11 @@ export class LocalRunnerClient {
 			});
 		} catch (error) {
 			if (error instanceof RequestStoppedError) throw error;
-			if (this.compilers?.url === url) this.compilers = null;
-			if (this.version?.url === url) this.version = null;
+			this.forget(url);
 			throw new LocalRunnerError("environment", errorMessage(error), {code, cause: error});
 		}
 		if (response.status < 200 || response.status >= 300) {
-			if (this.compilers?.url === url) this.compilers = null;
-			if (this.version?.url === url) this.version = null;
+			this.forget(url);
 			throw response.status === 0 ? new LocalRunnerError("environment", "The server did not respond.", {code}) : refusal(response);
 		}
 		try {

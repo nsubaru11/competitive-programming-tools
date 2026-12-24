@@ -3,6 +3,7 @@ import * as shared from "@cp-tools/shared";
 import {CLI_CONFIG, resolveConfiguredPath, SETTINGS} from "../config";
 import type {SubmissionFinalResult, SubmitResult, Task} from "../types";
 import * as color from "../utils/color";
+import {connectionFailure} from "../utils/connectionFailure";
 import type {SourceLanguage} from "./language";
 import {logger} from "./logger";
 import {printWarning} from "./messages";
@@ -73,11 +74,7 @@ async function send(url: string, init: RequestInit): Promise<Response> {
 		logger.debug(`GET ${url} -> ${response.status}`);
 		return response;
 	} catch (error) {
-		throw new shared.AppError("external", `Could not connect to ${new URL(url).hostname}: ${shared.errorMessage(error)}`, {
-			hint: "Check the network connection.",
-			retryable: true,
-			cause: error,
-		});
+		throw connectionFailure(new URL(url).hostname, error);
 	}
 }
 

@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
-import {AppError, compareVersionNumbers, errorMessage, isPlainObject, parseVersion} from "@cp-tools/shared";
+import {AppError, compareVersionNumbers, isPlainObject, parseVersion} from "@cp-tools/shared";
+import {connectionFailure} from "../utils/connectionFailure";
 import {VERSION} from "../version";
 
 // 配布元（GitHub の Release）から、新しいバージョンを探す。
@@ -69,11 +70,7 @@ export function findPackageAsset(release: Release): ReleaseAsset | null {
 
 /** 応答が届かなかったことを、理由と一緒に例外にする。 */
 function connectionFailed(error: unknown): never {
-	throw new AppError("external", `Could not connect to GitHub: ${errorMessage(error)}`, {
-		hint: "Check the network connection.",
-		retryable: true,
-		cause: error,
-	});
+	throw connectionFailure("GitHub", error);
 }
 
 function releasesHint(status: number, repository: string): string {

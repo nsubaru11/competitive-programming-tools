@@ -8486,10 +8486,20 @@ ${page_button_places_default}`;
 			);
 		}
 
-		async requireSubmissionApi() {
+		requireUrl() {
 			const url = this.endpoint();
 			if (url === null)
 				throw new LocalRunnerError("environment", "The linked server URL is not set.", {code: "UNREACHABLE"});
+			return url;
+		}
+
+		forget(url) {
+			if (this.compilers?.url === url) this.compilers = null;
+			if (this.version?.url === url) this.version = null;
+		}
+
+		async requireSubmissionApi() {
+			const url = this.requireUrl();
 			if (this.version?.url !== url || Date.now() >= this.version.expires) {
 				const value = this.post({mode: "status"}, METADATA_TIMEOUT_MS).then((info) => {
 					if (
@@ -8530,9 +8540,7 @@ ${page_button_places_default}`;
 		}
 
 		async post(request, timeoutMs, onStop) {
-			const url = this.endpoint();
-			if (url === null)
-				throw new LocalRunnerError("environment", "The linked server URL is not set.", {code: "UNREACHABLE"});
+			const url = this.requireUrl();
 			const code = request.mode === "transform" || request.mode === "header" ? "CONNECTION_LOST" : "UNREACHABLE";
 			let response;
 			try {
@@ -8546,13 +8554,11 @@ ${page_button_places_default}`;
 				});
 			} catch (error) {
 				if (error instanceof RequestStoppedError) throw error;
-				if (this.compilers?.url === url) this.compilers = null;
-				if (this.version?.url === url) this.version = null;
+				this.forget(url);
 				throw new LocalRunnerError("environment", errorMessage(error), {code, cause: error});
 			}
 			if (response.status < 200 || response.status >= 300) {
-				if (this.compilers?.url === url) this.compilers = null;
-				if (this.version?.url === url) this.version = null;
+				this.forget(url);
 				throw response.status === 0
 					? new LocalRunnerError("environment", "The server did not respond.", {code})
 					: refusal(response);

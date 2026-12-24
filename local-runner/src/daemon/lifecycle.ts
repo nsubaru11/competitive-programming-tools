@@ -157,10 +157,9 @@ export async function startServer(): Promise<void> {
 		await once(server, "close");
 	} catch (error) {
 		if (stopping) return;
-		// 同時に起動しても、先に待ち受けた Local Runner だけが準備を進める。
-		if (!server.listening && (error as NodeJS.ErrnoException).code === "EADDRINUSE"
-			&& await getRunnerStatus(config.SETTINGS.server.startTimeoutMs)) return;
 		const portInUse = !server.listening && (error as NodeJS.ErrnoException).code === "EADDRINUSE";
+		// 同時に起動しても、先に待ち受けた Local Runner だけが準備を進める。
+		if (portInUse && await getRunnerStatus(config.SETTINGS.server.startTimeoutMs)) return;
 		logger.fatal("Could not start Local Runner", portInUse
 			? new AppError("environment", `Port ${config.RUNNER_CONFIG.port} is used by another program.`, {
 				hint: `Stop that program, or change "server.port" in ${config.SETTINGS_FILE}.`,
