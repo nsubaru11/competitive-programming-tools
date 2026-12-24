@@ -177,6 +177,7 @@ describe("サイトごとの変数", () => {
 
 	test("問題名は、サイトが付ける記号を除く", () => {
 		expect(problemTitle("atcoder", "A - Welcome to AtCoder")).toBe("Welcome to AtCoder");
+		expect(problemTitle("atcoder", "001 - A - B")).toBe("A - B");
 		expect(problemTitle("codeforces", "A. Watermelon")).toBe("Watermelon");
 		expect(problemTitle("codeforces", "B2 - Name")).toBe("Name");
 		expect(problemTitle("yukicoder", " 練習  問題 ")).toBe("練習 問題");

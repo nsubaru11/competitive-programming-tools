@@ -19,7 +19,7 @@ export function problemIds(judgeId: string, pathname: string): {readonly task: s
 
 /** 見出しや選択肢の先頭に付く記号（AtCoder の「A - 」、Codeforces の「A. 」）を除く。 */
 const TITLE_PREFIXES: Readonly<Record<string, RegExp>> = {
-	atcoder: /^(?:[A-Z]{1,2}\d*|Ex)\s+-\s+/,
+	atcoder: /^\S+\s+-\s+/,
 	codeforces: /^[A-Z]\d*(?:\.| -)\s+/,
 };
 

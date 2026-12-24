@@ -61,10 +61,17 @@ describe("latestContests", () => {
 		expect(document.querySelector(".cp-latest")).toBeNull();
 	});
 
-	test("取得できなければ知らせる", async () => {
-		const site = new FakeHttpClient(() => ({status: 503, text: ""}));
+	test("取得できなければ知らせ、次に開いたときに取り直す", async () => {
+		let status = 503;
+		const site = new FakeHttpClient(() => ({status, text: homePage}));
 		await run(latestContests, {site, state: new MemoryStore()});
 		await openMenu();
 		expect(menuItems()).toEqual(["取得できませんでした"]);
+
+		status = 200;
+		await openMenu();
+		expect(menuItems()).toHaveLength(3);
+		await openMenu();
+		expect(site.requests).toHaveLength(2);
 	});
 });

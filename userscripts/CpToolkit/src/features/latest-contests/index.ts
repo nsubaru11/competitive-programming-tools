@@ -69,7 +69,10 @@ export const latestContests = defineFeature({
 		target.append(item);
 
 		// 表示のたびに通信しないよう、メニューを開くまで取得しない
+		let requested = false;
 		const resolve = async (): Promise<void> => {
+			requested = true;
+			menu.replaceChildren(createMessage(translate("latestContests.loading")));
 			const contests = await loadLatestContests(cacheMinutes, {
 				site,
 				state,
@@ -80,10 +83,17 @@ export const latestContests = defineFeature({
 				logger.debug("Could not load the latest contests", error);
 				return [];
 			});
-			if (contests.length > 0) menu.replaceChildren(...contests.map(createContestItem));
-			else menu.replaceChildren(createMessage(translate("latestContests.failed")));
+			if (contests.length > 0) {
+				menu.replaceChildren(...contests.map(createContestItem));
+				return;
+			}
+			menu.replaceChildren(createMessage(translate("latestContests.failed")));
+			// 次に開いたときに取り直す
+			requested = false;
 		};
-		item.addEventListener("mouseenter", () => void resolve(), {once: true});
+		item.addEventListener("mouseenter", () => {
+			if (!requested) void resolve();
+		});
 
 		return () => {
 			item.remove();

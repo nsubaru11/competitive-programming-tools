@@ -18059,7 +18059,10 @@ ${efficient_layout_default}`);
 			const menu = h("ul", {className: "cp-latest-menu"}, createMessage(translate("latestContests.loading")));
 			const item = h("li", {className: "cp-latest"}, toggle, menu);
 			target.append(item);
+			let requested = false;
 			const resolve = async () => {
+				requested = true;
+				menu.replaceChildren(createMessage(translate("latestContests.loading")));
 				const contests = await loadLatestContests(cacheMinutes, {
 					site,
 					state,
@@ -18070,10 +18073,16 @@ ${efficient_layout_default}`);
 					logger.debug("Could not load the latest contests", error);
 					return [];
 				});
-				if (contests.length > 0) menu.replaceChildren(...contests.map(createContestItem));
-				else menu.replaceChildren(createMessage(translate("latestContests.failed")));
+				if (contests.length > 0) {
+					menu.replaceChildren(...contests.map(createContestItem));
+					return;
+				}
+				menu.replaceChildren(createMessage(translate("latestContests.failed")));
+				requested = false;
 			};
-			item.addEventListener("mouseenter", () => void resolve(), {once: true});
+			item.addEventListener("mouseenter", () => {
+				if (!requested) resolve();
+			});
 			return () => {
 				item.remove();
 				style.remove();
@@ -19419,7 +19428,7 @@ dialog {
 	}
 
 	var TITLE_PREFIXES = {
-		atcoder: /^(?:[A-Z]{1,2}\d*|Ex)\s+-\s+/,
+		atcoder: /^\S+\s+-\s+/,
 		codeforces: /^[A-Z]\d*(?:\.| -)\s+/,
 	};
 

@@ -22,6 +22,8 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 - When the linked server cannot transform the code or provide a header, the notification now shows the reason instead of the status number. Reasons such as a lost connection or an outdated server are shown in your display language.
 - An invalid linked server URL, a failed connection check and a settings backup that cannot be read now tell you what to check.
 - Connection errors from Judge0 and Compiler Explorer now show the server name.
+- Fixed “Next contests” staying on “Could not load the list” until the page was reloaded. Opening the menu again now retries.
+- Fixed `{title}` in Templates, header and footer keeping numeric problem labels on AtCoder, such as `001 - `.
 
 ### 3.7.1
 
