@@ -179,4 +179,25 @@ describe("ソース名からの問題指定", () => {
 			fs.rmSync(root, {recursive: true, force: true});
 		}
 	});
+
+	test("別のコンテストにあるファイルは、そのファイルのフォルダから問題を決める", () => {
+		// user1 は、コンテストの名前と同じ形の、ホームのフォルダ
+		const home = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "infer-task-")), "user1");
+		const originalCwd = process.cwd();
+		const inferFrom = (folder: string, sourceArg: string) => {
+			process.chdir(path.join(home, folder));
+			return inferTask(sourceArg).taskScreenName;
+		};
+		try {
+			fs.mkdirSync(path.join(home, "abc351", "src", "java"), {recursive: true});
+			expect(inferFrom("abc351/src/java", "../../../abc350/src/java/A.java")).toBe("abc350_a");
+			expect(inferFrom("abc351/src/java", "../cpp/A.cpp")).toBe("abc351_a");
+			expect(inferFrom("", "tessoku-book/src/java/A01.java")).toBe("tessoku_book_a");
+			// コンテストの外のファイルは、今のフォルダのコンテストの解答とみなす
+			expect(inferFrom("abc351/src/java", "../../../scratch/A.java")).toBe("abc351_a");
+		} finally {
+			process.chdir(originalCwd);
+			fs.rmSync(path.dirname(home), {recursive: true, force: true});
+		}
+	});
 });
