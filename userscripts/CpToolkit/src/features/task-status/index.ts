@@ -80,7 +80,7 @@ export const taskStatus = defineFeature({
 		acceptedColor: option.color("#c3e6cb", "taskStatus.acceptedColor"),
 		rejectedColor: option.color("#f5c6cb", "taskStatus.rejectedColor"),
 	},
-	start({options, isOnRoute, page, site}) {
+	start({options, isOnRoute, logger, page, site}) {
 		const contestId = contestIdOf(location.pathname);
 		if (!contestId || !page.isLoggedIn()) return;
 		const period = page.contestPeriod();
@@ -94,7 +94,10 @@ export const taskStatus = defineFeature({
 		// 提出一覧などの表にも問題へのリンクがあるので、表を塗るのは問題一覧のページだけにする
 		let statuses: Promise<TaskStatuses> | null = null;
 		const paintResults = (links: string): void => {
-			statuses ??= loadStatuses(site, contestId).catch(() => new Map());
+			statuses ??= loadStatuses(site, contestId).catch((error: unknown) => {
+				logger.debug("Could not load the results of the tasks", error);
+				return new Map();
+			});
 			void statuses.then(loaded => paint(loaded, links));
 		};
 

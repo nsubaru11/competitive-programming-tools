@@ -1,7 +1,8 @@
 import {includesSubmissionHeader, normalizeNewlines} from "@cp-tools/shared";
 import type {JudgeLanguage} from "@domain/execution/result";
 import {type CommentSyntax, headerOffset, insertHeader} from "@domain/source/comment";
-import {LocalRunnerError, type LocalRunnerClient} from "@application/execution/local-runner";
+import type {LocalRunnerClient} from "@application/execution/local-runner";
+import {isUnreachable} from "@application/execution/local-runner-error";
 
 /** Local Runner のヘッダーと後ろの空行。起動していないか、付けるヘッダーが無ければ空。name が空なら言語のヘッダーを使う。 */
 export async function loadRunnerHeader(localRunner: LocalRunnerClient, language: JudgeLanguage | null, name = ""): Promise<string> {
@@ -12,7 +13,7 @@ export async function loadRunnerHeader(localRunner: LocalRunnerClient, language:
 		const header = (await localRunner.header(compiler, name.trim() || true))?.trimEnd();
 		return header ? `${normalizeNewlines(header)}\n\n` : "";
 	} catch (error) {
-		if (error instanceof LocalRunnerError && error.status === 0) return "";
+		if (isUnreachable(error)) return "";
 		throw error;
 	}
 }

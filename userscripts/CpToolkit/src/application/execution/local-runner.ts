@@ -1,4 +1,7 @@
 import {
+	AppError,
+	errorMessage,
+	fromErrorInfo,
 	type LocalRunnerCompilerInfo,
 	type CompilerDiagnostic,
 	type LocalRunnerHeaderOption,
@@ -8,8 +11,10 @@ import {
 	safeJsonParse,
 } from "@cp-tools/shared";
 import type {JudgeLanguage, RunOptions} from "@domain/execution/result";
-import {type HttpClient, RequestStoppedError} from "@application/ports/services";
+import {httpFailure} from "@application/ports/request-failure";
+import {type HttpClient, type HttpResponse, RequestStoppedError} from "@application/ports/services";
 import {orderLocalCompilers} from "./local-languages";
+import {LocalRunnerError} from "./local-runner-error";
 
 const METADATA_TIMEOUT_MS = 3_000;
 const VERSION_CACHE_MS = 10_000;
@@ -33,16 +38,14 @@ function diagnostic(value: unknown): value is CompilerDiagnostic {
 		&& typeof value.code === "string" && typeof value.message === "string" && (value.importName === undefined || typeof value.importName === "string");
 }
 
-export class LocalRunnerError extends Error {
-	readonly status: number;
-
-	readonly notify: boolean;
-
-	constructor(message: string, status: number, notify = true) {
-		super(message);
-		this.status = status;
-		this.notify = notify;
-	}
+/** 失敗の状態を返した応答から、理由を読む。 */
+function refusal({status, text}: HttpResponse): LocalRunnerError {
+	const body = safeJsonParse<{stderr?: unknown; error?: unknown} | null>(text, null);
+	const cause = httpFailure(`The server returned ${status}.`, status);
+	// error は任意の項目なので、無ければ stderr を理由にする
+	const {kind, message, hint} = fromErrorInfo(body?.error)
+		?? new AppError("external", typeof body?.stderr === "string" && body.stderr ? body.stderr : cause.message);
+	return new LocalRunnerError(kind, message, {hint, cause});
 }
 
 /** Local Runner との通信。URL は設定から毎回取得し、未設定なら通信しない。 */
@@ -75,7 +78,7 @@ export class LocalRunnerClient {
 		const url = this.endpoint();
 		if (this.compilers?.url === url && (!refresh || !this.compilers.settled)) return this.compilers.list;
 		const list = this.post<unknown>({mode: "list"}, METADATA_TIMEOUT_MS).then(value => {
-			if (!Array.isArray(value) || !value.every(compiler)) throw new LocalRunnerError("Invalid compiler list from the server.", 200);
+			if (!Array.isArray(value) || !value.every(compiler)) throw new LocalRunnerError("external", "Invalid compiler list from the server.", {code: "INVALID_RESPONSE"});
 			return value;
 		});
 		if (url !== null) {
@@ -107,7 +110,7 @@ export class LocalRunnerClient {
 		const response = await this.post<unknown>(request, TRANSFORM_TIMEOUT_MS);
 		if (!object(response) || (response.status !== "success" && response.status !== "compileError") || typeof response.sourceCode !== "string"
 			|| typeof response.diagnostics !== "string" || !Array.isArray(response.diagnosticItems) || !response.diagnosticItems.every(diagnostic)
-			|| !strings(response.inlinedClasses)) throw new LocalRunnerError("Invalid transform response from the server.", 200);
+			|| !strings(response.inlinedClasses)) throw new LocalRunnerError("external", "Invalid transform response from the server.", {code: "INVALID_RESPONSE"});
 		return {status: response.status, sourceCode: response.sourceCode, diagnostics: response.diagnostics, diagnosticItems: response.diagnosticItems, inlinedClasses: response.inlinedClasses};
 	}
 
@@ -116,7 +119,7 @@ export class LocalRunnerClient {
 		await this.requireSubmissionApi();
 		const response = await this.post<unknown>({mode: "header", ...(compilerName !== undefined && {compilerName}), header}, METADATA_TIMEOUT_MS);
 		if (!object(response) || response.status !== "success" || (response.header !== null && typeof response.header !== "string")) {
-			throw new LocalRunnerError("Invalid header response from the server.", 200);
+			throw new LocalRunnerError("external", "Invalid header response from the server.", {code: "INVALID_RESPONSE"});
 		}
 		return response.header;
 	}
@@ -139,11 +142,11 @@ export class LocalRunnerClient {
 
 	private async requireSubmissionApi(): Promise<void> {
 		const url = this.endpoint();
-		if (url === null) throw new LocalRunnerError("The linked server URL is not set.", 0);
+		if (url === null) throw new LocalRunnerError("environment", "The linked server URL is not set.", {code: "UNREACHABLE"});
 		if (this.version?.url !== url || Date.now() >= this.version.expires) {
 			const value = this.post<unknown>({mode: "status"}, METADATA_TIMEOUT_MS).then(info => {
 				if (!object(info) || info.status !== "running" || typeof info.version !== "string" || !/^\d+\.\d+\.\d+$/.test(info.version)) {
-					throw new LocalRunnerError("Invalid version response from the server.", 200);
+					throw new LocalRunnerError("external", "Invalid version response from the server.", {code: "INVALID_RESPONSE"});
 				}
 				return info.version;
 			});
@@ -152,12 +155,15 @@ export class LocalRunnerClient {
 			void value.catch(() => { if (this.version === cached) this.version = null; });
 		}
 		const version = await this.version.value;
-		if (url !== this.endpoint()) throw new LocalRunnerError("The server URL changed.", -1);
+		if (url !== this.endpoint()) throw new LocalRunnerError("environment", "The server URL changed.", {code: "URL_CHANGED"});
 		if (Number(version.split(".")[0]) < 2) {
 			const key = url + "/" + version;
 			const notify = this.warnedVersion !== key;
 			this.warnedVersion = key;
-			throw new LocalRunnerError(`The linked server is version ${version}. Update it to 2.0.0 or later to prepare submissions and attach headers.`, 400, notify);
+			throw new LocalRunnerError("environment", `The linked server is version ${version}. Update it to 2.0.0 or later to prepare submissions and attach headers.`, {
+				code: "UNSUPPORTED_VERSION",
+				notify,
+			});
 		}
 		this.warnedVersion = "";
 	}
@@ -165,8 +171,8 @@ export class LocalRunnerClient {
 	/** 実行はサンプルの数だけ順番に待つことがあるので、既定では時間を制限しない。 */
 	private async post<T>(request: LocalRunnerRequest, timeoutMs?: number, onStop?: RunOptions["onStop"]): Promise<T> {
 		const url = this.endpoint();
-		if (url === null) throw new LocalRunnerError("The linked server URL is not set.", 0);
-		const lostConnection = request.mode === "transform" || request.mode === "header" ? -1 : 0;
+		if (url === null) throw new LocalRunnerError("environment", "The linked server URL is not set.", {code: "UNREACHABLE"});
+		const code = request.mode === "transform" || request.mode === "header" ? "CONNECTION_LOST" : "UNREACHABLE";
 		let response;
 		try {
 			response = await this.http.send({
@@ -181,20 +187,17 @@ export class LocalRunnerClient {
 			if (error instanceof RequestStoppedError) throw error;
 			if (this.compilers?.url === url) this.compilers = null;
 			if (this.version?.url === url) this.version = null;
-			throw new LocalRunnerError(error instanceof Error ? error.message : String(error), lostConnection);
+			throw new LocalRunnerError("environment", errorMessage(error), {code, cause: error});
 		}
 		if (response.status < 200 || response.status >= 300) {
 			if (this.compilers?.url === url) this.compilers = null;
 			if (this.version?.url === url) this.version = null;
-			// 誤りの理由は応答の stderr にある（名前を指定したヘッダーが無いなど）。通知は1行目だけを出すので、理由を先に書く
-			const reason = safeJsonParse<{stderr?: unknown} | null>(response.text, null)?.stderr;
-			const detail = typeof reason === "string" && reason ? `${reason}\n` : "";
-			throw new LocalRunnerError(`${detail}The server returned ${response.status}.`, response.status || lostConnection);
+			throw response.status === 0 ? new LocalRunnerError("environment", "The server did not respond.", {code}) : refusal(response);
 		}
 		try {
 			return JSON.parse(response.text) as T;
 		} catch {
-			throw new LocalRunnerError("Invalid JSON from the server.", response.status);
+			throw new LocalRunnerError("external", "Invalid JSON from the server.", {code: "INVALID_RESPONSE"});
 		}
 	}
 }

@@ -6,7 +6,7 @@ import {option, sharedAcrossSites} from "@domain/settings/option";
 import {featureToastPlaceOption} from "@domain/settings/toast-place";
 import {type CommentStyle, fillVariables, isWholeCode, toComment} from "@domain/source/comment";
 import {type AffixKind, effectiveAffix, isAutoInsert, selectedSnippet, type Snippets} from "@domain/source/snippets";
-import {LocalRunnerError} from "@application/execution/local-runner";
+import {LocalRunnerError, localRunnerErrorText} from "@application/execution/local-runner-error";
 import {defineFeature} from "@application/feature/definition";
 import {EDITOR_SETUP_DELAY_MS} from "@application/ports/code-editor";
 import type {PasteContext, PasteStep} from "@application/source/paste-pipeline";
@@ -105,8 +105,8 @@ export const sourceComments = defineFeature({
 					runner = await loadRunnerHeader(localRunner, form.language(editor), options.runnerHeaderName);
 				}
 			} catch (error) {
-				if (error instanceof LocalRunnerError && error.notify !== false && context.isCurrent()) showActionWarning({
-					place: options.notification, title: translate("sourceComments.runnerHeaderFailed"), detail: error.message,
+				if (error instanceof LocalRunnerError && error.notify && context.isCurrent()) showActionWarning({
+					place: options.notification, title: translate("sourceComments.runnerHeaderFailed"), detail: localRunnerErrorText(error, translate),
 				});
 				throw error;
 			}

@@ -1,3 +1,4 @@
+import {Logger} from "@cp-tools/shared";
 import {updateCatalog} from "@catalog/tables";
 import {matchPage} from "@domain/page/route";
 import {readToastSettings, TOAST_SETTINGS_ID} from "@domain/settings/toast-place";
@@ -5,7 +6,7 @@ import {FeatureRuntime} from "@application/feature/runtime";
 import {importLegacySettings} from "@application/settings/legacy-import";
 import {SettingsService} from "@application/settings/settings-service";
 import {UpdateChecker, type DevelopmentBuild} from "@application/update/update-checker";
-import {ConsoleLogger} from "@adapters/console-logger";
+import {consoleHandler} from "@adapters/console-logger";
 import {DocumentLifecycle} from "@adapters/page/document-lifecycle";
 import {LocalStorageLegacyInbox} from "@adapters/page/local-storage-legacy-inbox";
 import {GmKeyValueStore} from "@adapters/userscript/gm-key-value-store";
@@ -28,6 +29,8 @@ export function bootstrap(): void {
 	// 移行前のスクリプトは、この印を見て二重に動かないようにする
 	document.documentElement.dataset.cpToolkit = host.version;
 
+	// 利用者の console には、異常だけを出す
+	const logger = new Logger([consoleHandler(host.name, CP_TOOLKIT_DEVELOPMENT_BUILD ? "debug" : "warn")]);
 	const lifecycle = new DocumentLifecycle();
 	const store = new GmKeyValueStore();
 	const updates = new UpdateChecker({
@@ -43,7 +46,7 @@ export function bootstrap(): void {
 	const page = matchPage(judges, location.href);
 	const siteSettings = settings.forSite(page?.judge.id ?? null);
 	let panel: SettingsPanel | null = null;
-	const services = createServices(page, siteSettings, target => panel?.open(target));
+	const services = createServices(page, siteSettings, logger, target => panel?.open(target));
 	configureToasts({
 		region: host.name,
 		menuSelector: page?.judge.menuSelector ?? "",
@@ -57,7 +60,7 @@ export function bootstrap(): void {
 		lifecycle,
 		settings: siteSettings,
 		services,
-		logger: new ConsoleLogger(host.name),
+		logger,
 	});
 	runtime.start();
 

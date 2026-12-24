@@ -1,4 +1,6 @@
 import {afterEach, describe, expect, mock, spyOn, test} from "bun:test";
+import {errorText} from "@cp-tools/shared";
+import {cannotRetry} from "@application/ports/request-failure";
 import {PageCodeEditorLocator} from "@adapters/page/code-editors";
 import {DocumentLifecycle} from "@adapters/page/document-lifecycle";
 import {watchDomChanges} from "@adapters/page/dom-changes";
@@ -13,6 +15,28 @@ describe("SameOriginHttpClient", () => {
 	test("別のサイトへは送らない", async () => {
 		const client = new SameOriginHttpClient();
 		await expect(client.send({url: "https://evil.example/data"})).rejects.toThrow("Cross-origin");
+	});
+
+	/** 通信を代役に替えて送り、投げられた例外を返す。 */
+	async function failureOf(send: (init: RequestInit) => Promise<Response>, timeoutMs?: number): Promise<unknown> {
+		const fetching = spyOn(globalThis, "fetch").mockImplementation(((_url: string, init: RequestInit) => send(init)) as typeof fetch);
+		try {
+			return await new SameOriginHttpClient().send({url: "/custom_test/json", timeoutMs}).catch((error: unknown) => error);
+		} finally {
+			fetching.mockRestore();
+		}
+	}
+
+	test("時間切れと、つながらない失敗を区別して、送り先を示す", async () => {
+		const timedOut = await failureOf(({signal}) => new Promise((_resolve, reject) => {
+			signal!.addEventListener("abort", () => reject(signal!.reason));
+		}), 1);
+		expect(errorText(timedOut)).toBe("Request timed out: /custom_test/json");
+		expect(cannotRetry(timedOut)).toBe(true);
+
+		const offline = await failureOf(() => Promise.reject(new TypeError("Failed to fetch")), 1000);
+		expect(errorText(offline)).toBe("Request failed: /custom_test/json (Failed to fetch)");
+		expect(cannotRetry(offline)).toBe(false);
 	});
 });
 

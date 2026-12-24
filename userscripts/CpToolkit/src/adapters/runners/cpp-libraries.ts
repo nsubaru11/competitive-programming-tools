@@ -1,5 +1,6 @@
 import {runnerCatalog} from "@catalog/tables";
 import {aclPaths} from "@domain/execution/cpp-libraries";
+import {httpFailure} from "@application/ports/request-failure";
 import type {HttpClient} from "@application/ports/services";
 
 /** テストのたびに取り直さないように、取得したヘッダーを通信の窓口ごとに覚える。 */
@@ -11,7 +12,7 @@ function header(http: HttpClient, path: string): Promise<string> {
 	let request = cache.get(path);
 	if (!request) {
 		request = http.send({url: runnerCatalog.wandbox.aclBaseUrl + path, timeoutMs: 15_000}).then(response => {
-			if (response.status >= 300) throw new Error(`HTTP ${response.status}: ${path}`);
+			if (response.status >= 300) throw httpFailure(`HTTP ${response.status}: ${path}`, response.status);
 			return response.text;
 		});
 		cache.set(path, request);

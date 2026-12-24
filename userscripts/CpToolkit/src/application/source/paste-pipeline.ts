@@ -1,4 +1,4 @@
-import {normalizeNewlines} from "@cp-tools/shared";
+import {errorLevel, Logger, normalizeNewlines} from "@cp-tools/shared";
 import type {SubmissionTarget} from "@domain/page/route";
 import type {CodeEditor, CodeEditorLocator, EditorLookup} from "@application/ports/code-editor";
 
@@ -25,11 +25,13 @@ export class PastePipeline {
 	private readonly steps: PasteStep[] = [];
 	private watching = false;
 	private readonly editors: CodeEditorLocator;
+	private readonly logger: Logger;
 	private generation = 0;
 	private pending: Promise<boolean> | null = null;
 
-	constructor(editors: CodeEditorLocator) {
+	constructor(editors: CodeEditorLocator, logger = new Logger()) {
 		this.editors = editors;
+		this.logger = logger;
 	}
 
 	get busy(): boolean {
@@ -79,7 +81,10 @@ export class PastePipeline {
 			for (const action of committed) action();
 			return true;
 		};
-		const pending = run().catch(() => false).finally(() => {
+		const pending = run().catch((error: unknown) => {
+			this.logger.log(errorLevel(error), "Could not process the code in the editor", error);
+			return false;
+		}).finally(() => {
 			if (generation === this.generation) this.pending = null;
 		});
 		this.pending = pending;

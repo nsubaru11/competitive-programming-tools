@@ -29,7 +29,7 @@ export const editorialDropdown = defineFeature({
 	routes: ["atcoder:contest"],
 	phase: "ready",
 	options: {},
-	start({site, translate}) {
+	start({logger, site, translate}) {
 		const contestId = contestIdOf(location.pathname);
 		const editorialPath = `/contests/${contestId}/editorial`;
 		// 問題メニューには全問題のリンクが並ぶので、タブ直下のリンクだけを見る。
@@ -60,7 +60,8 @@ export const editorialDropdown = defineFeature({
 			if (requested) return;
 			requested = true;
 			status.textContent = translate("editorialDropdown.loading");
-			void load().catch(() => {
+			void load().catch((error: unknown) => {
+				logger.debug("Could not load the editorials", error);
 				status.textContent = translate("editorialDropdown.loadFailed");
 				// 次に開いたときに取り直す
 				requested = false;

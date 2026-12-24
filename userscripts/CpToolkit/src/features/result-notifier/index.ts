@@ -20,7 +20,7 @@ export const resultNotifier = defineFeature({
 	phase: "ready",
 	options: announceOptions,
 	live: true,
-	start({options, notifier, resultSource, state, ticker}) {
+	start({options, logger, notifier, resultSource, state, ticker}) {
 		const source = resultSource();
 		if (!source) return () => undefined;
 		const pending = new PendingSubmissions(state, source.site);
@@ -65,7 +65,10 @@ export const resultNotifier = defineFeature({
 				if (controller.signal.aborted) return true;
 				report(submissions, outcome);
 				return outcome.ok;
-			}).catch(() => false).then(succeeded => {
+			}).catch((error: unknown) => {
+				logger.debug("Could not check the results", error);
+				return false;
+			}).then(succeeded => {
 				checking = false;
 				failures = succeeded ? 0 : failures + 1;
 				if (succeeded || controller.signal.aborted) return;

@@ -1,9 +1,10 @@
 import {describe, expect, test} from "bun:test";
+import {AppError} from "@cp-tools/shared";
 import {LocalRunnerClient} from "@application/execution/local-runner";
 import type {CodeEditor} from "@application/ports/code-editor";
 import {PastePipeline} from "@application/source/paste-pipeline";
 import {transformSubmission} from "@application/source/submission-transform";
-import {FakeHttpClient} from "../support/fakes";
+import {FakeHttpClient, RecordingLogger} from "../support/fakes";
 
 describe("PastePipeline", () => {
 	const target = {editor: "ace", editorElements: ["#editor"], submitButtons: []} as const;
@@ -59,6 +60,24 @@ describe("PastePipeline", () => {
 		expect(editor.getValue()).toBe("edited");
 	});
 
+	test("加工に失敗したらコードを変えず、想定していない例外を記録する", async () => {
+		const {editor, paste} = createEditor("code");
+		const logger = new RecordingLogger();
+		const pipeline = new PastePipeline({locate: async () => editor}, logger);
+		let failure: Error = new AppError("input", "compile error");
+		pipeline.add(target, {}, {order: 10, transform: () => { throw failure; }});
+		await flush();
+
+		paste();
+		await flush();
+		expect(logger.errors).toEqual([]);
+		failure = new TypeError("bug");
+		paste();
+		await flush();
+		expect(logger.errors).toEqual(["Could not process the code in the editor"]);
+		expect(editor.getValue()).toBe("code");
+	});
+
 	test("コードを変えた処理にだけ反映後の通知を送る", async () => {
 		const {editor, paste} = createEditor("code");
 		const pipeline = new PastePipeline({locate: async () => editor});
@@ -91,6 +110,14 @@ describe("PastePipeline", () => {
 		expect(originals).toEqual(["code"]);
 		expect(editor.getValue()).toBe("code!");
 	});
+});
+
+test("変換の途中の想定していない例外は、調べられるよう元の例外のまま伝える", async () => {
+	const bug = new TypeError("bug");
+	const localRunner = {isAvailable: () => true, compilerFor: () => Promise.reject(bug)} as unknown as LocalRunnerClient;
+	const result = await transformSubmission("code", {id: "1", label: "Python", family: "python3"}, localRunner, {renameMain: true, debugFlag: "DEBUG", libraryPackage: ""});
+	expect(result).toMatchObject({sourceCode: "code", failure: {diagnostics: "bug"}});
+	expect(result.failure?.error).toBe(bug);
 });
 
 describe("transformSubmission の Local Runner がないときの変換", () => {

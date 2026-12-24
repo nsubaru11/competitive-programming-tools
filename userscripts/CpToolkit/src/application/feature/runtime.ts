@@ -1,6 +1,6 @@
+import type {Logger} from "@cp-tools/shared";
 import type {PageMatch} from "@domain/page/route";
 import type {Disposer, Feature, FeatureServices} from "@application/feature/definition";
-import type {Logger} from "@application/ports/logger";
 import type {PageLifecycle} from "@application/ports/page-lifecycle";
 import type {FeatureSettingsStore} from "@application/settings/settings-service";
 

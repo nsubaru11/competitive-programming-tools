@@ -328,7 +328,10 @@ class EasyTest {
 
 	private async readSamples(): Promise<readonly SampleCase[]> {
 		const task = this.site.taskUri();
-		const samples = await this.site.samples().catch(() => []);
+		const samples = await this.site.samples().catch((error: unknown) => {
+			this.context.logger.debug("Could not read the samples", error);
+			return [];
+		});
 		if (task === this.site.taskUri()) this.sampleCount = {task, count: samples.length};
 		return samples;
 	}

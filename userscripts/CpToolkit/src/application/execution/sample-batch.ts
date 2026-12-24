@@ -1,9 +1,12 @@
+import {AppError, errorText} from "@cp-tools/shared";
 import type {RunOptions, RunResult} from "@domain/execution/result";
+import {cannotRetry} from "@application/ports/request-failure";
 import type {CodeRunner} from "./runner-catalog";
 
-/** 同じ実行先に送り直しても負荷が増えるだけの通信エラー。 */
-export function cannotRetry(error?: string): boolean {
-	return /(?:HTTP|returned) 429|timed out|TimeoutError/i.test(error ?? "");
+/** 実行先が投げた失敗を、内部エラーの結果にする。想定していない例外は、調べられるよう型の名前も残す。 */
+export function failedRun(input: string, error: unknown): RunResult {
+	const text = error instanceof AppError ? errorText(error) : String(error);
+	return {status: "IE", input, error: text, ...(cannotRetry(error) && {cannotRetry: true})};
 }
 
 /** 1ページの単独実行と全サンプル実行が共有する。通信中の枠は中止しても応答が届くまで保持する。 */
@@ -76,9 +79,9 @@ export class SampleBatch {
 			try {
 				result = await runner.run(code, input, options);
 			} catch (error) {
-				result = {status: "IE", input, error: String(error)};
+				result = failedRun(input, error);
 			}
-			if ((result.status === "CE" && !runner.guessesCompileError) || (result.status === "IE" && (shareInternalError || cannotRetry(result.error)))) {
+			if ((result.status === "CE" && !runner.guessesCompileError) || (result.status === "IE" && (shareInternalError || result.cannotRetry))) {
 				this.failures.set(runner.id, result);
 			}
 			return result;

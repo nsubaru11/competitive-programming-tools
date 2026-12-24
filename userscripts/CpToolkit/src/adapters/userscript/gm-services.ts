@@ -1,3 +1,5 @@
+import {AppError} from "@cp-tools/shared";
+import {timeoutFailure} from "@application/ports/request-failure";
 import {
 	type Clipboard,
 	type HttpClient,
@@ -44,8 +46,8 @@ export class GmHttpClient implements HttpClient {
 				...(timeoutMs !== undefined && {timeout: timeoutMs}),
 				onload: ({status, responseText}) => resolve({status, text: responseText}),
 				// 理由には、@connect に無い、接続を拒まれた、などが入る
-				onerror: ({error}) => reject(new Error(`Request failed: ${url}${error ? ` (${error})` : ""}`)),
-				ontimeout: () => reject(new Error(`Request timed out: ${url}`)),
+				onerror: ({error}) => reject(new AppError("external", `Request failed: ${url}${error ? ` (${error})` : ""}`)),
+				ontimeout: () => reject(timeoutFailure(`Request timed out: ${url}`)),
 			});
 			unsubscribe = onStop?.(() => {
 				reject(new RequestStoppedError());

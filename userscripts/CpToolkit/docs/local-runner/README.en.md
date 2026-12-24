@@ -33,6 +33,7 @@ Easy Test+ works with Local Runner 1.x. Transforming submissions and fetching he
 ## API required from the server
 
 - Requests are `POST`ed to the URL in the detailed settings with a JSON body. Respond with JSON and an HTTP status in the 200s.
+- For a request that cannot be processed, respond with an HTTP status in the 400s or 500s and the reason in `stderr`. With an optional `error` that has `kind` (one of `usage`, `input`, `environment`, `external` and `internal`), `message` (what happened) and `hint` (optional; what to do next), `message` and `hint` are shown instead of `stderr`.
 - The `mode` of the request selects the operation. For Easy Test+ alone, `list`, `precompile` and `run` are enough.
 
 | `mode`       | Used by                       | Request fields                                                                  | Response                                                                                                                                                                                                                                  |

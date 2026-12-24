@@ -178,6 +178,24 @@ describe("submissionHelper", () => {
 		() => "http://localhost:8080",
 	);
 
+	test("Local Runner を使えない理由を、画面の言語で知らせる", async () => {
+		const {editor, paste} = createEditor(source);
+		const old = new FakeHttpClient(({body}) => ({
+			status: 200,
+			text: JSON.stringify(JSON.parse(String(body)).mode === "list"
+				? [{language: "Java", label: "Java", compilerName: "java", family: "java"}]
+				: {status: "running", version: "1.1.0"}),
+		}));
+		const localRunner = new LocalRunnerClient(old, () => "http://localhost:8080");
+		await submissionHelper.run({foldOnPaste: false}, createFakeServices({judge, localRunner, ...editorServices(editor)}));
+		await wait();
+		paste();
+		await wait();
+
+		expect(shadowRoots().map(root => root.textContent).join("")).toContain("連携サーバーのバージョンが古いため");
+		expect(editor.getValue()).toBe(source);
+	});
+
 	test("Local Runner で変換できず import が見つからなければ、その名前を知らせてコードを変えない", async () => {
 		const code = "import lib.ds.UnionFind;\npublic class Solution {\n\tpublic static void main(String[] args) {}\n}\n";
 		const {editor, paste} = createEditor(code);

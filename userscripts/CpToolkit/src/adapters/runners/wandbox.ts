@@ -1,3 +1,4 @@
+import {AppError} from "@cp-tools/shared";
 import {languageCatalog, runnerCatalog} from "@catalog/tables";
 import {usesBoost} from "@domain/execution/cpp-libraries";
 import {resolveFamily} from "@domain/execution/language";
@@ -6,6 +7,7 @@ import {withoutPublicTypes} from "@domain/source/java-public";
 import {type Guard, isArrayOf, isNumber, isObjectOf, isString} from "@domain/validation/guards";
 import type {CodeRunner, RunnerProvider} from "@application/execution/runner-catalog";
 import {type KeyValueStore, readStored} from "@application/ports/key-value-store";
+import {httpFailure} from "@application/ports/request-failure";
 import type {HttpClient} from "@application/ports/services";
 import {collectAclFiles} from "./cpp-libraries";
 
@@ -105,10 +107,10 @@ class WandboxRunner implements CodeRunner {
 			}),
 		});
 		const execTime = Date.now() - startedAt;
-		if (response.status < 200 || response.status >= 300) throw new Error(`Wandbox HTTP ${response.status}`);
+		if (response.status < 200 || response.status >= 300) throw httpFailure(`Wandbox HTTP ${response.status}`, response.status);
 		const body = JSON.parse(response.text) as WandboxResponse;
 		if (typeof body?.status !== "number" && typeof body?.status !== "string" && !body?.signal && !body?.compiler_error) {
-			throw new Error("Invalid Wandbox response");
+			throw new AppError("external", "Invalid Wandbox response");
 		}
 		const output = body.program_output ?? "";
 		const error = body.program_error ?? "";
@@ -152,9 +154,9 @@ export class WandboxRunnerProvider implements RunnerProvider {
 		const cached = readStored(this.state, CACHE_KEY, isCompilerCache, null);
 		if (cached && Date.now() - cached.fetchedAt < runnerCatalog.wandbox.cacheHours * HOUR_MS) return cached.compilers;
 		const response = await this.http.send({url: runnerCatalog.wandbox.listUrl, timeoutMs: 5000});
-		if (response.status !== 200) throw new Error(`Wandbox HTTP ${response.status}`);
+		if (response.status !== 200) throw httpFailure(`Wandbox HTTP ${response.status}`, response.status);
 		const data = {compilers: JSON.parse(response.text) as unknown, fetchedAt: Date.now()};
-		if (!isCompilerCache(data)) throw new Error("Invalid Wandbox compiler list");
+		if (!isCompilerCache(data)) throw new AppError("external", "Invalid Wandbox compiler list");
 		this.state.set(CACHE_KEY, data);
 		return data.compilers;
 	}

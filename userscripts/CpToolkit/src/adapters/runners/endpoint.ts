@@ -1,4 +1,4 @@
-import {safeJsonParse, sleep} from "@cp-tools/shared";
+import {AppError, safeJsonParse, sleep} from "@cp-tools/shared";
 import {type PublicServer, runnerCatalog} from "@catalog/tables";
 import {usesAcl, usesBoost} from "@domain/execution/cpp-libraries";
 import type {JudgeLanguage, RunOptions, RunResult} from "@domain/execution/result";
@@ -6,6 +6,7 @@ import {type Endpoint, type RunnerKey, SERVER_NAMES, targetKey} from "@domain/ex
 import {LocalRunnerClient} from "@application/execution/local-runner";
 import type {CodeRunner, RunnerProvider} from "@application/execution/runner-catalog";
 import {endpointVersion, publicServerAt} from "@application/execution/runner-versions";
+import {httpFailure, timeoutFailure} from "@application/ports/request-failure";
 import type {HttpClient} from "@application/ports/services";
 import {collectAclFiles} from "./cpp-libraries";
 import {LocalRunnerProvider} from "./simple-runners";
@@ -26,9 +27,9 @@ async function request(http: HttpClient, server: string, url: string, data?: obj
 		headers: {Accept: "application/json", "Content-Type": "application/json"},
 		...(data && {body: JSON.stringify(data)}),
 	});
-	if (response.status < 200 || response.status >= 300) throw new Error(`${server} HTTP ${response.status}`);
+	if (response.status < 200 || response.status >= 300) throw httpFailure(`${server} HTTP ${response.status}`, response.status);
 	const result = safeJsonParse<unknown>(response.text, null);
-	if (!result || typeof result !== "object" || Array.isArray(result)) throw new Error(`${server} returned an invalid response.`);
+	if (!result || typeof result !== "object" || Array.isArray(result)) throw new AppError("external", `${server} returned an invalid response.`);
 	return result as Record<string, unknown>;
 }
 
@@ -53,18 +54,18 @@ async function judge0(http: HttpClient, target: ServerTarget, language: JudgeLan
 		language_id: Number(target.compiler), source_code: toBase64(source), stdin: toBase64(input),
 		...(options !== undefined && {compiler_options: options}),
 	});
-	if (typeof token !== "string" || !/^[\w-]+$/.test(token)) throw new Error("Judge0 returned an invalid response.");
+	if (typeof token !== "string" || !/^[\w-]+$/.test(token)) throw new AppError("external", "Judge0 returned an invalid response.");
 	const deadline = Date.now() + 60_000;
 	for (let attempt = 0; Date.now() < deadline; attempt++) {
 		await sleep(attempt === 0 ? 200 : Math.min(300 + 150 * attempt, 1500));
 		if (runOptions.cancelled?.()) return {status: "CANCEL", input};
 		const result = await request(http, SERVER_NAMES.judge0, base + "/" + token + "?base64_encoded=true");
 		const status = result.status;
-		if (!status || typeof status !== "object" || !("id" in status) || typeof status.id !== "number") throw new Error("Judge0 returned an invalid response.");
+		if (!status || typeof status !== "object" || !("id" in status) || typeof status.id !== "number") throw new AppError("external", "Judge0 returned an invalid response.");
 		const id = status.id;
 		if (id === 1 || id === 2) continue;
 		if (id === 3 && ((result.exit_code != null && String(result.exit_code) !== "0") || result.exit_signal)) {
-			throw new Error("Judge0 reported success, but the program exited with an error.");
+			throw new AppError("external", "Judge0 reported success, but the program exited with an error.");
 		}
 		return {
 			input, status: id === 3 ? "OK" : id === 5 ? "TLE" : id === 6 ? "CE" : id >= 7 && id <= 12 ? "RE" : "IE",
@@ -76,7 +77,7 @@ async function judge0(http: HttpClient, target: ServerTarget, language: JudgeLan
 			...(typeof result.exit_code === "number" && {exitCode: result.exit_code}),
 		};
 	}
-	throw new Error("Judge0 timed out. The server may be busy.");
+	throw timeoutFailure("Judge0 timed out. The server may be busy.");
 }
 
 /** Compiler Explorer のコンパイラの診断には色の制御文字が入り、欄では文字化けに見える。 */
@@ -106,7 +107,7 @@ async function godbolt(http: HttpClient, target: ServerTarget, language: JudgeLa
 		},
 	});
 	const {code, didExecute, timedOut, truncated, execTime, buildResult} = result;
-	if (typeof code !== "number" || typeof didExecute !== "boolean") throw new Error("Compiler Explorer returned an invalid response.");
+	if (typeof code !== "number" || typeof didExecute !== "boolean") throw new AppError("external", "Compiler Explorer returned an invalid response.");
 	// コンパイルの診断は、応答によって buildResult の側にある
 	const build = !didExecute && buildResult && typeof buildResult === "object" && "stderr" in buildResult ? lines(buildResult.stderr) : "";
 	return {

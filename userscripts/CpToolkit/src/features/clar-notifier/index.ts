@@ -28,7 +28,7 @@ export const clarNotifier = defineFeature({
 		notification: featureToastPlaceOption,
 	},
 	live: true,
-	start({options, notifier, page, site, state, ticker, translate}) {
+	start({options, logger, notifier, page, site, state, ticker, translate}) {
 		const contestId = contestIdOf(location.pathname);
 		const period = page.contestPeriod();
 		const hasBadge = document.querySelector("#clar-badge") !== null;
@@ -57,7 +57,7 @@ export const clarNotifier = defineFeature({
 		const stop = ticker.start(TICK_INTERVAL_MS, () => {
 			const now = page.serverNow();
 			if (now >= period.endMs) stop();
-			else if (now >= beginAt && counter.claimPoll(now, POLL_INTERVAL_MS)) void check().catch(() => undefined);
+			else if (now >= beginAt && counter.claimPoll(now, POLL_INTERVAL_MS)) void check().catch((error: unknown) => logger.debug("Could not check the clarifications", error));
 		});
 		return stop;
 	},

@@ -65,7 +65,7 @@ export const editorialList = defineFeature({
 			}
 			queue.delete(link);
 			observer.unobserve(link);
-			void loadEditorial(link, context).catch((error: unknown) => console.warn(error));
+			void loadEditorial(link, context).catch((error: unknown) => context.logger.warn("Could not load an editorial", error));
 		};
 		const observer = new IntersectionObserver(entries => {
 			for (const {target, isIntersecting} of entries) {

@@ -1,3 +1,4 @@
+import {AppError, Logger} from "@cp-tools/shared";
 import type {RunnerKind} from "@catalog/tables";
 import {usesAcl} from "@domain/execution/cpp-libraries";
 import {labelDistance} from "@domain/execution/language";
@@ -10,7 +11,7 @@ import {
 } from "@domain/execution/result";
 import {aclSupport, type Builtin, type Endpoint, type RunnerTarget, targetKey} from "@domain/execution/runner-order";
 import {RunnerFailures} from "./runner-failures";
-import {cannotRetry, RunnerQueue, SampleBatch} from "./sample-batch";
+import {failedRun, RunnerQueue, SampleBatch} from "./sample-batch";
 
 const NO_COMPILER = "The server has no compiler for this language.";
 
@@ -80,6 +81,7 @@ export class RunnerCatalogService {
 	private readonly defaults: (family: string | null) => readonly RunnerTarget[];
 	/** 内部エラーになった実行先。自動選択では後ろに回す。 */
 	private readonly failures: RunnerFailures;
+	private readonly logger: Logger;
 
 	constructor(
 		providers: () => readonly RunnerProvider[],
@@ -88,6 +90,7 @@ export class RunnerCatalogService {
 		createEndpoint?: EndpointFactory,
 		defaults: (family: string | null) => readonly RunnerTarget[] = () => order,
 		failures = new RunnerFailures(),
+		logger = new Logger(),
 	) {
 		this.providers = providers;
 		this.order = order;
@@ -95,6 +98,7 @@ export class RunnerCatalogService {
 		this.createEndpoint = createEndpoint;
 		this.defaults = defaults;
 		this.failures = failures;
+		this.logger = logger;
 	}
 
 	/** 言語ごとの設定が無いときの優先順。 */
@@ -129,17 +133,20 @@ export class RunnerCatalogService {
 		const keys = priority.map(targetKey);
 		const order: RunnerKind[] = [...new Set([...keys, ...this.order])];
 		const providers = this.providers();
-		const collect = async (loading: readonly Promise<readonly CodeRunner[]>[]): Promise<CodeRunner[]> =>
-			(await Promise.allSettled(loading)).flatMap(result => result.status === "fulfilled" ? result.value : []);
-		const candidates = await collect(providers.filter(provider => !provider.deferred && !provider.background)
-			.map(provider => provider.runnersFor(language)));
+		// 一覧を取得できなかった実行先は、候補に出さない
+		const skip = (error: unknown): readonly CodeRunner[] => {
+			this.logger.debug("Could not list the runners of a server", error);
+			return [];
+		};
+		const candidates = (await Promise.all(providers.filter(provider => !provider.deferred && !provider.background)
+			.map(provider => provider.runnersFor(language).catch(skip)))).flat();
 		const rank = (kind: RunnerKind) => keys.includes(kind) ? keys.indexOf(kind) : Infinity;
 		const pending: Promise<void>[] = [];
 		const schedule = (kind: RunnerKind, label: string, load: () => Promise<readonly CodeRunner[]>, force: boolean, supports = (_source: string) => true) => {
 			if (!force && candidates.some(item => rank(item.kind) < rank(kind))) {
 				if (!keys.includes(kind) && kind !== "local") return;
 				const ranked = async () => rankRunners(await load(), language, order);
-				const backgroundList = kind === "local" ? ranked().catch(() => []) : undefined;
+				const backgroundList = kind === "local" ? ranked().catch(skip) : undefined;
 				let loading: Promise<readonly CodeRunner[]> | undefined = backgroundList;
 				const resolve = async () => (await (loading ??= ranked().catch(error => {
 					loading = undefined;
@@ -148,13 +155,13 @@ export class RunnerCatalogService {
 				candidates.push({
 					kind, id: kind, label, supports, resolve, ...(backgroundList && {backgroundList}), run: async (source, input, options) => {
 						const runner = await resolve();
-						if (!runner) throw new Error(NO_COMPILER);
+						if (!runner) throw new AppError("environment", NO_COMPILER);
 						return runner.run(source, input, options);
 					}
 				});
 				return;
 			}
-			pending.push(load().then(items => { candidates.push(...items); }));
+			pending.push(load().catch(skip).then(items => { candidates.push(...items); }));
 		};
 		for (const provider of providers) {
 			if (provider.background && provider.address !== null) {
@@ -171,13 +178,13 @@ export class RunnerCatalogService {
 				return runner ? [runner] : [];
 			}, includeDeferred || manual === kind || target.api !== "local");
 		}
-		await Promise.allSettled(pending);
+		await Promise.all(pending);
 		for (const provider of providers) {
 			if (!provider.deferred || (!includeDeferred && !keys.includes(provider.deferred))) continue;
 			schedule(provider.deferred, language.label + " [Wandbox]", () => provider.runnersFor(language), includeDeferred,
 				source => provider.compatible?.(language, source) !== false);
 		}
-		await Promise.allSettled(pending);
+		await Promise.all(pending);
 		return rankRunners(candidates, language, order);
 	}
 
@@ -206,12 +213,12 @@ export class RunnerCatalogService {
 				const loading = runner.resolve?.();
 				const actual = loading ? await batch.waitForRunner(loading) : runner;
 				if (batch.isStopped) return {status: "CANCEL", input: testCase.input};
-				if (!actual) throw new Error(NO_COMPILER);
+				if (!actual) throw new AppError("environment", NO_COMPILER);
 				if (options.cancelled?.()) return {status: "CANCEL", input: testCase.input};
 				label = actual.label;
 				result = await batch.run(this.queue, actual, sourceCode, testCase.input, options, !single);
 			} catch (error) {
-				result = {status: "IE", input: testCase.input, error: String(error)};
+				result = failedRun(testCase.input, error);
 			}
 			const missingAcl = result.status === "CE" && aclSupport(runner.kind, runner.label) === "unsupported"
 				&& usesAcl(sourceCode);
@@ -224,7 +231,7 @@ export class RunnerCatalogService {
 			}
 			this.failures.add(failureKey(runner));
 			errors.push(`${runner.label}: ${result.error ?? "IE"}`);
-			if (single && cannotRetry(result.error)) break;
+			if (single && result.cannotRetry) break;
 		}
 		return !single && errors.length > 0 ? {...result, error: errors.join("\n")} : result;
 	}

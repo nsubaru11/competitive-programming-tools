@@ -1,10 +1,11 @@
-import {buildQueryString, type LocalRunnerRunResponse, sleep, toEasyTestStatus} from "@cp-tools/shared";
+import {AppError, buildQueryString, type LocalRunnerRunResponse, sleep, toEasyTestStatus} from "@cp-tools/shared";
 import {runnerCatalog} from "@catalog/tables";
 import {usesAcl, usesBoost} from "@domain/execution/cpp-libraries";
 import type {JudgeLanguage, RunOptions, RunResult} from "@domain/execution/result";
 import {orderLocalCompilers} from "@application/execution/local-languages";
 import type {LocalRunnerClient} from "@application/execution/local-runner";
 import type {CodeRunner, RunnerProvider} from "@application/execution/runner-catalog";
+import {httpFailure, timeoutFailure} from "@application/ports/request-failure";
 import {type HttpClient, RequestStoppedError} from "@application/ports/services";
 
 const PAIZA_STATUS_INTERVAL_MS = 1000;
@@ -52,15 +53,15 @@ class PaizaRunner implements CodeRunner {
 			longpoll: "true",
 			longpoll_timeout: "10",
 		}, "POST");
-		if (typeof id !== "string" || !id) throw new Error("Invalid PaizaIO run ID");
+		if (typeof id !== "string" || !id) throw new AppError("external", "Invalid PaizaIO run ID");
 		for (let check = 0; status === "running"; check++) {
-			if (check === PAIZA_MAX_STATUS_CHECKS) throw new Error("PaizaIO timed out.");
+			if (check === PAIZA_MAX_STATUS_CHECKS) throw timeoutFailure("PaizaIO timed out.");
 			await sleep(PAIZA_STATUS_INTERVAL_MS);
 			if (options.cancelled?.()) return {status: "CANCEL", input};
 			({status} = await this.request<PaizaStatus>("get_status", {id}));
 		}
 		if (options.cancelled?.()) return {status: "CANCEL", input};
-		if (status !== "completed") throw new Error("Invalid PaizaIO status");
+		if (status !== "completed") throw new AppError("external", "Invalid PaizaIO status");
 		const details = await this.request<PaizaDetails>("get_details", {id});
 		const measured = {
 			input,
@@ -77,10 +78,10 @@ class PaizaRunner implements CodeRunner {
 			};
 		}
 		const result = details.result;
-		if (result !== "success" && result !== "timeout" && result !== "failure") throw new Error("Invalid PaizaIO result");
+		if (result !== "success" && result !== "timeout" && result !== "failure") throw new AppError("external", "Invalid PaizaIO result");
 		if (result === "success" && (String(details.exit_code) !== "0" || typeof details.stdout !== "string"
 			|| (details.build_result != null && details.build_result !== "success"))) {
-			throw new Error("Inconsistent PaizaIO success response");
+			throw new AppError("external", "Inconsistent PaizaIO success response");
 		}
 		return {
 			...measured,
@@ -97,7 +98,7 @@ class PaizaRunner implements CodeRunner {
 		const response = await this.http.send(method === "POST"
 			? {url: base, method, timeoutMs: 20_000, headers: {"Content-Type": "application/x-www-form-urlencoded"}, body: data}
 			: {url: base + "?" + data, method, timeoutMs: 10_000});
-		if (response.status !== 200) throw new Error(`PaizaIO HTTP ${response.status}`);
+		if (response.status !== 200) throw httpFailure(`PaizaIO HTTP ${response.status}`, response.status);
 		return JSON.parse(response.text) as T;
 	}
 }

@@ -1,4 +1,6 @@
 import {afterEach, describe, expect, test} from "bun:test";
+import {errorText} from "@cp-tools/shared";
+import {cannotRetry} from "@application/ports/request-failure";
 import {RequestStoppedError} from "@application/ports/services";
 import {GmHttpClient} from "@adapters/userscript/gm-services";
 
@@ -44,6 +46,15 @@ describe("GmHttpClient", () => {
 		expect(await sending).toBeInstanceOf(RequestStoppedError);
 		expect(request.aborted()).toBe(1);
 		expect(stop.listeners.size).toBe(0);
+	});
+
+	test("時間切れは、送り直さない失敗として区別できる", async () => {
+		const request = installRequest();
+		const sending = new GmHttpClient().send({url: "http://localhost:8080"}).catch((error: unknown) => error);
+		request.sent.at(-1)!.ontimeout!.call(undefined as never);
+		const error = await sending;
+		expect(errorText(error)).toBe("Request timed out: http://localhost:8080");
+		expect(cannotRetry(error)).toBe(true);
 	});
 
 	test("応答が届いたら、あとの中止では通信を切らない", async () => {

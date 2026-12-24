@@ -33,6 +33,7 @@ Easy Test+ の実行は Local Runner 1.x でも使えます。提出補助の変
 ## サーバーに必要な API
 
 - 詳細設定の URL へ、JSON の本文で `POST` します。応答も JSON で、HTTP のステータスは200番台で返します。
+- 処理できない要求には、HTTP のステータスを400番台か500番台にし、理由を `stderr` に入れて返します。任意の `error` に `kind`（`usage`、`input`、`environment`、`external`、`internal` のいずれか）、`message`（起きたこと）、`hint`（任意。次にすること）を入れると、`stderr` の代わりに `message` と `hint` を表示します。
 - 要求の `mode` で処理を分けます。Easy Test+ だけを使うなら `list`、`precompile`、`run` の3つで足ります。
 
 | `mode`       | 使う機能                         | 要求の項目                                                                      | 応答                                                                                                                                                                                               |

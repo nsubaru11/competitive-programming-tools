@@ -1,3 +1,4 @@
+import type {Logger} from "@cp-tools/shared";
 import {judges, type RouteId} from "@catalog/judges";
 import {createTranslator, type Translate} from "@catalog/messages";
 import {contestCatalog, defaultRunnerOrder, runnerCatalog} from "@catalog/tables";
@@ -46,6 +47,7 @@ function createTranslate(): Translate {
 export function createServices(
 	page: PageMatch | null,
 	settings: FeatureSettingsStore,
+	logger: Logger,
 	openSettings: FeatureServices["openSettings"],
 ): FeatureServices {
 	const state = new GmKeyValueStore();
@@ -94,7 +96,10 @@ export function createServices(
 		return response.status === 200 ? parseCodeforcesContestPage(response.text) : null;
 	};
 	const getContestTasks = (): Promise<readonly ContestTask[] | null> => {
-		contestTasks ??= loadTasks().catch(() => null);
+		contestTasks ??= loadTasks().catch((error: unknown) => {
+			logger.debug("Could not load the tasks of the contest", error);
+			return null;
+		});
 		// 取得に失敗するか、開始の前で一覧が空だったら、次に使うときに取り直す
 		void contestTasks.then(tasks => {
 			if (!tasks?.length) contestTasks = null;
@@ -134,6 +139,7 @@ export function createServices(
 		locale: detectLocale,
 		isOnRoute: (route: RouteId) => page?.routeIds.has(route) ?? false,
 		judge: page?.judge ?? null,
+		logger,
 		state,
 		clipboard: new GmClipboard(),
 		notifier: new GmNotifier(),
@@ -143,18 +149,21 @@ export function createServices(
 		scripts,
 		page: bridge,
 		editors,
-		paste: new PastePipeline(editors),
+		paste: new PastePipeline(editors, logger),
 		localRunner,
 		runners: new RunnerCatalogService(getProviders, runnerCatalog.order, runnerCatalog.maxRetry,
 			(target, language) => createEndpointRunner(http, target, language),
-			family => defaultRunnerOrder(family, page?.judge.id), new RunnerFailures(state)),
+			family => defaultRunnerOrder(family, page?.judge.id), new RunnerFailures(state), logger),
 		storedOptions: featureId => settings.storedOptions(featureId),
 		judgeSite: getJudgeSite,
 		submissionForm: getSubmissionForm,
 		resultSource,
 		siteNotice: () => createSiteNoticeSource(page?.judge.id, site),
 		shortcuts: new ShortcutActions(),
-		samples: () => readPageSamples(page?.judge.id, getJudgeSite).catch(() => []),
+		samples: () => readPageSamples(page?.judge.id, getJudgeSite).catch((error: unknown) => {
+			logger.debug("Could not read the samples", error);
+			return [];
+		}),
 		watchSampleBlocks: listener => watchSampleBlocks(page?.judge.id, listener),
 		watchLanguagePicker: listener => watchLanguagePicker(page?.judge.id, bridge, listener),
 		contestTasks: getContestTasks,

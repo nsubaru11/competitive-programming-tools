@@ -1,6 +1,7 @@
 import {
 	type CompilerDiagnostic,
 	DEBUG_FLAG_FAMILIES,
+	errorText,
 	importsPackage,
 	type JavaTransformIssue,
 	rewriteDebugFlag,
@@ -8,7 +9,8 @@ import {
 	unresolvedImports,
 } from "@cp-tools/shared";
 import type {JudgeLanguage} from "@domain/execution/result";
-import {LocalRunnerError, type LocalRunnerClient} from "@application/execution/local-runner";
+import type {LocalRunnerClient} from "@application/execution/local-runner";
+import {isUnreachable} from "@application/execution/local-runner-error";
 
 /** Local Runner がないときの、ブラウザ内の簡易変換の設定。 */
 export type FallbackOptions = {
@@ -69,7 +71,8 @@ type SubmissionFailure = {
 	readonly diagnosticSource?: string;
 	readonly diagnostics: string;
 	readonly items: readonly CompilerDiagnostic[];
-	readonly notify?: boolean;
+	/** 変換の途中で投げられた例外。サーバーが診断を返したときは無い。 */
+	readonly error?: unknown;
 };
 
 export type SubmissionTransformResult = {
@@ -100,11 +103,10 @@ export async function transformSubmission(
 				};
 			}
 		} catch (error) {
-			if (!(error instanceof LocalRunnerError && error.status === 0)) {
+			if (!isUnreachable(error)) {
 				return {
 					sourceCode: code, via: "localRunner", failure: {
-						diagnostics: error instanceof Error ? error.message : String(error), items: [],
-						notify: !(error instanceof LocalRunnerError) || error.notify,
+						diagnostics: errorText(error), items: [], error,
 					}
 				};
 			}

@@ -1,5 +1,6 @@
 import type {RunOptions, RunResult} from "@domain/execution/result";
 import type {CodeRunner} from "@application/execution/runner-catalog";
+import {timeoutFailure} from "@application/ports/request-failure";
 import {SerialQueue} from "./serial-queue";
 
 /** 提出のコードを打ち切るまでの時間。読み込みとパッケージの取得は含めない。 */
@@ -114,7 +115,7 @@ export class WorkerThread {
 		let unsubscribe: (() => void) | undefined;
 		return new Promise<WorkerResponse>((resolve, reject) => {
 			unsubscribe = options?.onStop?.(() => reject(new Error("Cancelled")));
-			timer = setTimeout(() => reject(new Error("Worker setup timed out")), this.options.setupLimitMs ?? 30_000);
+			timer = setTimeout(() => reject(timeoutFailure("Worker setup timed out")), this.options.setupLimitMs ?? 30_000);
 			let started = false;
 			worker.onerror = ({message}) => reject(new Error(message ?? "Worker failed"));
 			worker.onmessage = ({data}) => {

@@ -1,3 +1,4 @@
+import type {Logger} from "@cp-tools/shared";
 import type {RouteId} from "@catalog/judges";
 import type {Locale, MessageKey, Translate} from "@catalog/messages";
 import type {TestCase} from "@domain/execution/result";
@@ -37,6 +38,8 @@ export type FeatureServices = {
 	readonly isOnRoute: (route: RouteId) => boolean;
 	/** 表示中のサイト。対象サイト以外では null。 */
 	readonly judge: JudgeDefinition | null;
+	/** 原因を調べるための記録。利用者への案内には使わない。 */
+	readonly logger: Logger;
 	/** 機能が記憶する値。設定画面には表示しない。 */
 	readonly state: KeyValueStore;
 	readonly clipboard: Clipboard;

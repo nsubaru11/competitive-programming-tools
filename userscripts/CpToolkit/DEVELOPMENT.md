@@ -197,6 +197,15 @@ Library Checker の判定の API は表示中のサイトとは別のホスト�
 
 ページで読み込むライブラリ（KaTeX、Prettify）と、別スレッド（Web Worker）で読み込む Pyodide、TypeScript、ruby.wasm は `data/libraries.yaml` と `data/runners.yaml` に置き、npm のバージョン番号か GitHub のコミットの SHA で固定して、integrity で検証します。読み込んだ先でさらに別のファイルを検証なしで読むもの（Prettify の `run_prettify.js` など）は使いません。Pyodide は AtCoder と同じ Python のバージョンの系列から選びます。
 
+### 失敗と記録
+
+失敗の種類と文の書き方は、[Local Runner の開発文書](../../local-runner/docs/DEVELOPMENT.md#失敗の種類)と共通です。
+
+- 通信の失敗は `application/ports/request-failure.ts` の関数で作ります。回数の制限と時間切れには `code` が付き、同じ実行先に送り直しません。
+- 連携サーバーの失敗は `LocalRunnerError` にします。`code` ごとに `data/i18n` の文を通知に出します。サーバーが返した理由には `code` を付けず、そのままの文を出します。
+- 記録は `FeatureServices` の `logger` に渡します。公開版は `warn` 以上だけを、開発版はすべてを console に出します。
+- 処理を続けられる失敗は、黙って捨てずに `debug` で理由を残します。
+
 ### 更新の確認
 
 新しいバージョンがあるかは、導入されたスクリプト自身のヘッダーの `@updateURL` を取得して確かめます（`application/update/update-checker.ts`）。URL をコードに持たないので、GitHub から入れても Greasy Fork から入れても、入れた場所を見に行きます。Greasy Fork は配布のときにこの項目を自分の URL へ書き換えます。

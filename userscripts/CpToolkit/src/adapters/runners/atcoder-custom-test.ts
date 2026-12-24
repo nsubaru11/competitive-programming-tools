@@ -1,7 +1,8 @@
-import {buildQueryString, sleep} from "@cp-tools/shared";
+import {AppError, buildQueryString, sleep} from "@cp-tools/shared";
 import type {JudgeLanguage, RunOptions, RunResult} from "@domain/execution/result";
 import type {CodeRunner, RunnerProvider} from "@application/execution/runner-catalog";
 import type {JudgeSite} from "@application/ports/judge-site";
+import {httpFailure} from "@application/ports/request-failure";
 import type {HttpClient} from "@application/ports/services";
 import {pageGlobals} from "@adapters/page/globals";
 import {CrossTabQueue} from "./serial-queue";
@@ -80,12 +81,12 @@ class CustomTestQueue {
 				headers: {"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"},
 				body,
 			});
-			if (status !== 200) throw new Error(`AtCoder HTTP ${status}`);
+			if (status !== 200) throw httpFailure(`AtCoder HTTP ${status}`, status);
 			if (!text) return true;
 			rejection = text;
 			await this.waitUntilFinished();
 		}
-		throw new Error(rejection);
+		throw new AppError("external", rejection);
 	}
 
 	private async waitUntilFinished(): Promise<void> {
@@ -98,7 +99,7 @@ class CustomTestQueue {
 
 	private async fetchStatus(): Promise<CustomTestResponse> {
 		const response = await this.site.send({timeoutMs: 30_000, url: `${this.baseUrl}/json?reload=true`});
-		if (response.status !== 200) throw new Error(`AtCoder HTTP ${response.status}`);
+		if (response.status !== 200) throw httpFailure(`AtCoder HTTP ${response.status}`, response.status);
 		return JSON.parse(response.text) as CustomTestResponse;
 	}
 }

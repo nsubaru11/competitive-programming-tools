@@ -274,6 +274,995 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 */
 
 (() => {
+	// ../shared/src/async.ts
+	function sleep(ms) {
+		return new Promise((resolve) => setTimeout(resolve, ms));
+	}
+
+	// ../shared/src/atcoder-samples.ts
+	var SAMPLE_HEADINGS = [
+		{input: true, pattern: /^(?:入力例|Sample Input|Input Example)\s*#?\s*(\d*)$/i},
+		{
+			input: false,
+			pattern: /^(?:出力例|Sample Output|Output Example|Output for (?:the )?Sample Input)\s*#?\s*(\d*)$/i,
+		},
+		{input: false, pattern: /^入力例\s*#?\s*(\d*)\s*に対する出力例$/},
+	];
+
+	function atCoderSampleHeading(text) {
+		const heading = text.normalize("NFKC").trim();
+		for (const {input, pattern} of SAMPLE_HEADINGS) {
+			const match = pattern.exec(heading);
+			if (match) return {input, number: match[1] ? Number(match[1]) : undefined};
+		}
+		return null;
+	}
+
+	// ../shared/src/query.ts
+	function buildQueryString(data) {
+		const params = new URLSearchParams();
+		for (const [key, value] of Object.entries(data)) {
+			if (value == null) continue;
+			params.set(key, String(value));
+		}
+		return params.toString();
+	}
+
+	// ../shared/src/atcoder-url.ts
+	var ATCODER_TASK_URL_PATTERN = /^https:\/\/atcoder\.jp\/contests\/([^/?#]+)\/tasks\/([^/?#]+)/;
+
+	function parseAtCoderTaskUrl(url) {
+		const match = url.match(ATCODER_TASK_URL_PATTERN);
+		if (!match) return null;
+		return {
+			contestId: match[1],
+			taskId: match[2],
+		};
+	}
+
+	function buildAtCoderClarificationsUrl(contestId) {
+		return `https://atcoder.jp/contests/${contestId}/clarifications`;
+	}
+
+	function buildAtCoderClarificationCountUrl(contestId, sinceMs) {
+		const since = `${new Date(sinceMs).toISOString().slice(0, 19).replace("T", " ")}+0000`;
+		return `${buildAtCoderClarificationsUrl(contestId)}/count?t=${encodeURIComponent(since)}`;
+	}
+
+	function buildAtCoderSubmissionsQuery(filter) {
+		const params = {};
+		if (filter.language !== undefined) params["f.LanguageName"] = filter.language;
+		if (filter.status !== undefined) params["f.Status"] = filter.status;
+		if (filter.orderBy !== undefined) params["orderBy"] = filter.orderBy;
+		if (filter.task) params["f.Task"] = filter.task;
+		return buildQueryString(params);
+	}
+
+	function buildAtCoderSubmissionUrl(contestId, submissionId) {
+		return `https://atcoder.jp/contests/${contestId}/submissions/${submissionId}`;
+	}
+
+	function buildAtCoderSubmissionStatusJsonUrl(contestId, submissionIds) {
+		const base = `https://atcoder.jp/contests/${contestId}/submissions/me/status/json`;
+		const params = new URLSearchParams();
+		params.set("reload", "true");
+		for (const sid of submissionIds) {
+			params.append("sids[]", String(sid));
+		}
+		return `${base}?${params.toString()}`;
+	}
+
+	// ../shared/src/utils.ts
+	function normalizeNewlines(text) {
+		return text.replace(
+			/\r\n?/g,
+			`
+`,
+		);
+	}
+
+	var IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+	function isIdentifier(name) {
+		return IDENTIFIER.test(name);
+	}
+
+	function isPlainObject(value) {
+		return typeof value === "object" && value !== null && !Array.isArray(value);
+	}
+
+	// ../shared/src/debug-flag.ts
+	function lineEnd(source, from) {
+		const match = /[\r\n]/g;
+		match.lastIndex = from;
+		return match.exec(source)?.index ?? source.length;
+	}
+
+	function afterNewline(source, index) {
+		return (
+			index +
+			(source.startsWith(
+				`\r
+`,
+				index,
+			)
+				? 2
+				: 1)
+		);
+	}
+
+	var lineComment =
+		(marker, continued = false) =>
+		(source, at) => {
+			if (!source.startsWith(marker, at)) return null;
+			let end = lineEnd(source, at);
+			while (continued && end < source.length && source[end - 1] === "\\")
+				end = lineEnd(source, afterNewline(source, end));
+			return {end, literal: false};
+		};
+	var blockComment = (open, close) => (source, at) => {
+		if (!source.startsWith(open, at)) return null;
+		const end = source.indexOf(close, at + open.length);
+		return {end: end < 0 ? source.length : end + close.length, literal: false};
+	};
+	var nestedBlockComment = (open, close) => (source, at) => {
+		if (!source.startsWith(open, at)) return null;
+		for (let i = at, depth = 0; i < source.length;) {
+			if (source.startsWith(open, i)) {
+				depth++;
+				i += open.length;
+			} else if (source.startsWith(close, i)) {
+				i += close.length;
+				if (--depth === 0) return {end: i, literal: false};
+			} else i++;
+		}
+		return {end: source.length, literal: false};
+	};
+	var quoted =
+		(quote, {escapes = true, multiline = false} = {}) =>
+		(source, at) => {
+			if (!source.startsWith(quote, at)) return null;
+			for (let i = at + quote.length; i < source.length; i++) {
+				if (escapes && source[i] === "\\") i++;
+				else if (
+					!multiline &&
+					(source[i] ===
+						`
+` ||
+						source[i] === "\r")
+				)
+					return {end: i, literal: true};
+				else if (source.startsWith(quote, i)) return {end: i + quote.length, literal: true};
+			}
+			return {end: source.length, literal: true};
+		};
+	var rawQuoted = (open, closeOf) => (source, at) => {
+		const match = open.exec(source.slice(at, at + 40));
+		if (!match || match.index !== 0) return null;
+		const close = closeOf(match);
+		const end = source.indexOf(close, at + match[0].length);
+		return {end: end < 0 ? source.length : end + close.length, literal: true};
+	};
+	var numberLiteral = (source, at) => {
+		if (!/[0-9]/.test(source[at] ?? "") || /[\w$]/.test(source[at - 1] ?? "")) return null;
+		let end = at + 1;
+		while (end < source.length && /[\w']/.test(source[end])) end++;
+		return {end, literal: false};
+	};
+	var rustChar = (source, at) => {
+		const match = /^'(?:\\(?:u\{[0-9a-fA-F]+\}|x[0-9a-fA-F]{2}|.)|[^'\\\r\n])'/u.exec(source.slice(at, at + 12));
+		return match ? {end: at + match[0].length, literal: true} : null;
+	};
+
+	function pythonStringEnd(source, start) {
+		const quote = source[start];
+		const delimiter = source.startsWith(quote.repeat(3), start) ? quote.repeat(3) : quote;
+		const formatted = /^(?:f|fr|rf)$/i.test(
+			source.slice(Math.max(0, start - 2), start).match(/[a-z]+$/i)?.[0] ?? "",
+		);
+		for (let i = start + delimiter.length, braces = 0; i < source.length; i++) {
+			const ch = source[i];
+			if (ch === "\\") {
+				i += source.startsWith(
+					`\r
+`,
+					i + 1,
+				)
+					? 2
+					: 1;
+			} else if (braces > 0) {
+				if (ch === "'" || ch === '"') i = pythonStringEnd(source, i) - 1;
+				else if (ch === "#") i = lineEnd(source, i) - 1;
+				else if (ch === "{") braces++;
+				else if (ch === "}") braces--;
+			} else if (source.startsWith(delimiter, i)) {
+				return i + delimiter.length;
+			} else if (formatted && ch === "{") {
+				if (source[i + 1] === "{") i++;
+				else braces = 1;
+			}
+		}
+		return source.length;
+	}
+
+	var pythonString = (source, at) => {
+		return source[at] === "'" || source[at] === '"' ? {end: pythonStringEnd(source, at), literal: true} : null;
+	};
+	var C_FAMILY_DECLARATION = (flag) =>
+		new RegExp(
+			String.raw`^([ \t]*(?:(?:static|const|constexpr|constinit|inline|volatile|extern)[ \t]+)*(?:bool|_Bool|auto)[ \t]+${flag}[ \t]*=[ \t]*)(true|false)[ \t]*;`,
+		);
+	var C_SCANNERS = [numberLiteral, lineComment("//", true), blockComment("/*", "*/"), quoted('"'), quoted("'")];
+	var DEBUG_FLAG_SYNTAXES = {
+		python3: {
+			scanners: [lineComment("#"), pythonString],
+			declaration: (flag) =>
+				new RegExp(String.raw`^(${flag}[ \t]*(?::[ \t]*bool[ \t]*)?=[ \t]*)(True|False)[ \t]*;?[ \t]*$`),
+			literals: ["False", "True"],
+			scope: "indent",
+		},
+		c: {
+			scanners: C_SCANNERS,
+			declaration: C_FAMILY_DECLARATION,
+			literals: ["false", "true"],
+			scope: "braces",
+			preprocessor: true,
+		},
+		cpp: {
+			scanners: [rawQuoted(/R"([^\s\\()]{0,16})\(/, (match) => `)${match[1]}"`), ...C_SCANNERS],
+			declaration: C_FAMILY_DECLARATION,
+			literals: ["false", "true"],
+			scope: "braces",
+			preprocessor: true,
+		},
+		go: {
+			scanners: [
+				lineComment("//"),
+				blockComment("/*", "*/"),
+				quoted('"'),
+				quoted("'"),
+				quoted("`", {escapes: false, multiline: true}),
+			],
+			declaration: (flag) =>
+				new RegExp(
+					String.raw`^([ \t]*(?:const|var)[ \t]+${flag}(?:[ \t]+bool)?[ \t]*=[ \t]*)(true|false)[ \t]*;?[ \t]*(?:$|//)`,
+				),
+			literals: ["false", "true"],
+			scope: "braces",
+		},
+		rust: {
+			scanners: [
+				lineComment("//"),
+				nestedBlockComment("/*", "*/"),
+				rawQuoted(/b?r(#*)"/, (match) => `"${match[1]}`),
+				quoted('"', {multiline: true}),
+				rustChar,
+			],
+			declaration: (flag) =>
+				new RegExp(
+					String.raw`^([ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?(?:const|static)[ \t]+${flag}[ \t]*:[ \t]*bool[ \t]*=[ \t]*)(true|false)[ \t]*;`,
+				),
+			literals: ["false", "true"],
+			scope: "braces",
+		},
+	};
+	var DEBUG_FLAG_FAMILIES = Object.keys(DEBUG_FLAG_SYNTAXES);
+
+	function masked(source, scanners) {
+		const parts = [];
+		for (let i = 0; i < source.length;) {
+			let token = null;
+			for (const scanner of scanners) {
+				token = scanner(source, i);
+				if (token) break;
+			}
+			if (!token || token.end <= i) {
+				parts.push(source[i++]);
+				continue;
+			}
+			const text = source.slice(i, token.end);
+			if (token.literal) {
+				let mask = text.replace(/[^\r\n]/g, " ");
+				mask = "@" + mask.slice(1);
+				parts.push(mask);
+			} else {
+				parts.push(/^[0-9]/.test(text) ? text : text.replace(/[^\r\n]/g, " "));
+			}
+			i = token.end;
+		}
+		return parts.join("");
+	}
+
+	function findDebugFlag(source, flag, syntax) {
+		const code = masked(source, syntax.scanners);
+		const pattern = syntax.declaration(flag);
+		let found = null;
+		for (let lineStart = 0, depth = 0, continued = false; lineStart < code.length;) {
+			const end = lineEnd(code, lineStart);
+			const line = code.slice(lineStart, end);
+			const preprocessor = syntax.preprocessor === true && line.trimStart().startsWith("#");
+			if (!continued && !preprocessor && depth === 0) {
+				const declaration = pattern.exec(line);
+				if (declaration) {
+					if (found) return "multiple";
+					const start = lineStart + declaration[1].length;
+					found = {start, end: start + declaration[2].length};
+				}
+			}
+			if (!preprocessor && (syntax.scope === "indent" || !continued)) {
+				for (const ch of line) {
+					if ("([{".includes(ch)) depth++;
+					else if (")]}".includes(ch)) depth--;
+				}
+			}
+			continued = line.endsWith("\\");
+			lineStart = end < code.length ? afterNewline(code, end) : end + 1;
+		}
+		return found;
+	}
+
+	function rewriteDebugFlag(source, flag, debug, family) {
+		const syntax = DEBUG_FLAG_SYNTAXES[family];
+		if (!syntax || !isIdentifier(flag)) return source;
+		const found = findDebugFlag(source, flag, syntax);
+		if (found === "multiple") return null;
+		if (!found) return source;
+		return source.slice(0, found.start) + syntax.literals[debug ? 1 : 0] + source.slice(found.end);
+	}
+
+	// ../shared/src/easy-test-judge.ts
+	var NUMBER_PATTERN = /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/;
+	var SCALE = 2 ** -512;
+
+	function withinAllowableError(x, y, allowableError) {
+		if (!NUMBER_PATTERN.test(x) || !NUMBER_PATTERN.test(y) || !(x.includes(".") || y.includes("."))) return false;
+		const a = Number(x);
+		const b = Number(y);
+		if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(allowableError)) return false;
+		const difference = Math.abs(a - b);
+		if (Number.isFinite(difference)) return difference <= Math.max(allowableError, Math.abs(b) * allowableError);
+		const a2 = a * SCALE;
+		const b2 = b * SCALE;
+		return Math.abs(a2 - b2) <= Math.max(allowableError * SCALE, Math.abs(b2) * allowableError);
+	}
+
+	function evaluateEasyTestOutput(runResult, expectedOutput, options = {trim: true, split: true}) {
+		const status = runResult.status;
+		if (status !== "OK" || typeof expectedOutput !== "string") {
+			return {status, output: runResult.output || "", expectedOutput};
+		}
+		let output = runResult.output || "";
+		let expected = expectedOutput;
+		if (options.trim) {
+			expected = expected.trim();
+			output = output.trim();
+		}
+		let equals = (x, y) => x === y;
+		const allowableError = options.allowableError;
+		if (allowableError) {
+			equals = (x, y) => x === y || withinAllowableError(x, y, allowableError);
+		}
+		if (options.split) {
+			const superEquals = equals;
+			equals = (x, y) => {
+				const xs = x.split(/\s+/);
+				const ys = y.split(/\s+/);
+				if (xs.length !== ys.length) return false;
+				for (let i = 0; i < xs.length; i++) {
+					if (!superEquals(xs[i], ys[i])) return false;
+				}
+				return true;
+			};
+		}
+		const judgedStatus = equals(output, expected) ? "AC" : "WA";
+		return {status: judgedStatus, output, expectedOutput: expected};
+	}
+
+	// ../shared/src/errors.ts
+	class AppError extends Error {
+		kind;
+		hint;
+		code;
+		retryable;
+
+		constructor(kind, message, {hint, code, retryable = false, cause} = {}) {
+			super(message, cause === undefined ? undefined : {cause});
+			this.name = new.target.name;
+			this.kind = kind;
+			this.hint = hint;
+			this.code = code;
+			this.retryable = retryable;
+		}
+	}
+
+	function isSystemError(error) {
+		return error instanceof Error && typeof error.syscall === "string";
+	}
+
+	function errorKind(error) {
+		if (error instanceof AppError) return error.kind;
+		return isSystemError(error) ? "environment" : "internal";
+	}
+
+	var LEVELS = {
+		usage: "info",
+		input: "info",
+		environment: "warn",
+		external: "warn",
+		internal: "error",
+	};
+
+	function errorLevel(error) {
+		return LEVELS[errorKind(error)];
+	}
+
+	function fromErrorInfo(value) {
+		if (!isPlainObject(value) || typeof value.message !== "string" || !Object.hasOwn(LEVELS, String(value.kind)))
+			return null;
+		return new AppError(value.kind, value.message, {
+			hint: typeof value.hint === "string" ? value.hint : undefined,
+			code: typeof value.code === "string" ? value.code : undefined,
+			retryable: value.retryable === true,
+		});
+	}
+
+	function errorMessage(error) {
+		return error instanceof Error ? error.message : String(error);
+	}
+
+	function errorText(error) {
+		const message = errorMessage(error);
+		return error instanceof AppError && error.hint
+			? `${message}
+  ${error.hint}`
+			: message;
+	}
+
+	// ../shared/src/java-lex.ts
+	var JAVA_LEXEME =
+		/\s+|\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"""(?:\\[\s\S]|(?!""")[^\\])*?(?:"""|$)|"(?:\\[\s\S]|[^"\\\n])*(?:"|$)|'(?:\\[\s\S]|[^'\\\n])*(?:'|$)|[\p{ID_Start}\p{Sc}\p{Pc}$][\p{ID_Continue}\p{Sc}\p{Pc}$]*|\.\.\.|::|[^\s]/gu;
+	var PAIRS = {")": "(", "]": "[", "}": "{"};
+	var JAVA_IDENTIFIER = /^[\p{ID_Start}\p{Sc}\p{Pc}$][\p{ID_Continue}\p{Sc}\p{Pc}$]*$/u;
+
+	function scanJava(source, decoded = false) {
+		const tokens = [];
+		const stack = [];
+		let complete = decoded || !/\\u+[\da-fA-F]{4}/.test(source);
+		for (const m of source.matchAll(JAVA_LEXEME)) {
+			const text = m[0];
+			if (text.startsWith("/*") && !text.endsWith("*/")) complete = false;
+			if (/^\s/u.test(text) || text.startsWith("//") || text.startsWith("/*")) continue;
+			const token = {text, start: m.index, end: m.index + text.length, pair: -1};
+			if (text.startsWith('"') || text.startsWith("'")) {
+				const delimiter = text.startsWith('"""') ? '"""' : text[0];
+				if (text.length < 2 * delimiter.length || !text.endsWith(delimiter)) complete = false;
+			} else if (text === "(" || text === "[" || text === "{") {
+				stack.push(tokens.length);
+			} else if (Object.hasOwn(PAIRS, text)) {
+				const open = stack.pop();
+				if (open === undefined || tokens[open].text !== PAIRS[text]) complete = false;
+				else {
+					token.pair = open;
+					tokens[open].pair = tokens.length;
+				}
+			}
+			tokens.push(token);
+		}
+		return {tokens, complete: complete && stack.length === 0};
+	}
+
+	function isJavaQualifiedName(name) {
+		return name.split(".").every((part) => JAVA_IDENTIFIER.test(part));
+	}
+
+	function qualifiedName(tokens, start) {
+		let index = start;
+		if (!JAVA_IDENTIFIER.test(tokens[index]?.text ?? "")) return null;
+		let name = tokens[index++].text;
+		while (tokens[index]?.text === ".") {
+			const part = tokens[index + 1]?.text ?? "";
+			if (part !== "*" && !JAVA_IDENTIFIER.test(part)) return null;
+			name += "." + part;
+			index += 2;
+			if (part === "*") break;
+		}
+		return tokens[index]?.text === ";" ? {name, end: index} : null;
+	}
+
+	var UNICODE_ESCAPE = /^\\u+([\da-fA-F]{4})/;
+
+	function decodeUnicodeEscapes(source) {
+		const chars = [];
+		const offsets = [];
+		for (let i = 0, backslashes = 0; i < source.length;) {
+			const escape =
+				source[i] === "\\" && backslashes % 2 === 0 ? UNICODE_ESCAPE.exec(source.slice(i, i + 32)) : null;
+			if (escape) {
+				chars.push(String.fromCharCode(Number.parseInt(escape[1], 16)));
+				offsets.push(i);
+				i += escape[0].length;
+				backslashes = 0;
+				continue;
+			}
+			backslashes = source[i] === "\\" ? backslashes + 1 : 0;
+			chars.push(source[i]);
+			offsets.push(i);
+			i++;
+		}
+		offsets.push(source.length);
+		return {text: chars.join(""), offsets};
+	}
+
+	// ../shared/src/java-imports.ts
+	function importRanges(source) {
+		const {tokens} = scanJava(source);
+		const result = [];
+		for (let i = 0; i < tokens.length; i++) {
+			const token = tokens[i];
+			if (token.text === "{") break;
+			if (token.pair > i) {
+				i = token.pair;
+				continue;
+			}
+			if (token.text !== "import") continue;
+			const declaration = qualifiedName(tokens, i + (tokens[i + 1]?.text === "static" ? 2 : 1));
+			if (declaration) {
+				result.push({name: declaration.name, start: token.start, end: tokens[declaration.end].end});
+				i = declaration.end;
+			}
+		}
+		return result;
+	}
+
+	function importsPackage(code, packageName) {
+		return importRanges(normalizeNewlines(code)).some(({name}) => name.startsWith(packageName + "."));
+	}
+
+	function diagnosticOffset(lineStarts, source, diagnostic) {
+		const start = lineStarts[diagnostic.line - 1];
+		if (start === undefined || diagnostic.column <= 0) return -1;
+		for (
+			let offset = start, column = 1;
+			offset < source.length &&
+			source[offset] !==
+				`
+`;
+			offset++
+		) {
+			if (column === diagnostic.column) return offset;
+			column += source[offset] === "\t" ? 8 - ((column - 1) % 8) : 1;
+			if (column > diagnostic.column) return -1;
+		}
+		return -1;
+	}
+
+	function unresolvedImports(code, diagnostics) {
+		const source = normalizeNewlines(code);
+		const imports = importRanges(source);
+		const found = new Set();
+		const starts = [0];
+		for (let i = 0; i < source.length; i++)
+			if (
+				source[i] ===
+				`
+`
+			)
+				starts.push(i + 1);
+		for (const item of diagnostics) {
+			if (item.kind !== "ERROR" || !/^compiler\.err\.(?:doesnt\.exist$|cant\.resolve(?:\.|$))/.test(item.code))
+				continue;
+			if (item.importName) {
+				found.add(item.importName);
+				continue;
+			}
+			const offset = diagnosticOffset(starts, source, item);
+			const range = imports.find(({start, end}) => start <= offset && offset < end);
+			if (range) found.add(range.name);
+		}
+		const inSourceOrder = imports.map(({name}) => name).filter((name) => found.has(name));
+		return [...new Set([...inSourceOrder, ...found])];
+	}
+
+	// ../shared/src/java-transform.ts
+	var TYPE_KEYWORDS = new Set(["class", "interface", "record", "enum"]);
+	var NOT_TYPE_WORDS = new Set([
+		...TYPE_KEYWORDS,
+		"new",
+		"return",
+		"throw",
+		"case",
+		"instanceof",
+		"extends",
+		"implements",
+		"import",
+		"package",
+	]);
+	var MODIFIERS = new Set([
+		"public",
+		"protected",
+		"private",
+		"static",
+		"final",
+		"abstract",
+		"native",
+		"synchronized",
+		"strictfp",
+	]);
+
+	function declaresStringParameter(tokens, index) {
+		let previous = index - 1;
+		while (previous >= 0 && tokens[previous].text === ",") {
+			previous -= 2;
+		}
+		if (tokens[previous]?.text !== "<") return false;
+		const before = tokens[previous - 1]?.text;
+		return (
+			TYPE_KEYWORDS.has(tokens[previous - 2]?.text) || MODIFIERS.has(before) || ["{", ";", "}"].includes(before)
+		);
+	}
+
+	function withoutAnnotations(tokens, start, end) {
+		const words = [];
+		for (let i = start; i < end; i++) {
+			if (tokens[i].text !== "@") {
+				words.push(tokens[i].text);
+				continue;
+			}
+			i++;
+			while (tokens[i + 1]?.text === ".") i += 2;
+			if (tokens[i + 1]?.text === "(") i = tokens[i + 1].pair;
+		}
+		return words;
+	}
+
+	function topLevelTypes(tokens) {
+		const types = [];
+		for (let i = 0; i < tokens.length; i++) {
+			const token = tokens[i];
+			if (token.pair > i) {
+				i = token.pair;
+				continue;
+			}
+			if (
+				!TYPE_KEYWORDS.has(token.text) ||
+				tokens[i - 1]?.text === "." ||
+				!JAVA_IDENTIFIER.test(tokens[i + 1]?.text ?? "")
+			)
+				continue;
+			const nameIndex = i + 1;
+			let open = nameIndex + 1;
+			while (open < tokens.length && tokens[open].text !== "{") {
+				open = Math.max(open, tokens[open].pair) + 1;
+			}
+			if (open === tokens.length) break;
+			types.push({nameIndex, open, close: tokens[open].pair, kind: token.text});
+			i = tokens[open].pair;
+		}
+		return types;
+	}
+
+	function isMainParameter(tokens, start, end, stringShadowed) {
+		const words = withoutAnnotations(tokens, start, end).filter((word) => word !== "final");
+		if (words.slice(0, 4).join("") === "java.lang.") words.splice(0, 4);
+		else if (stringShadowed) return false;
+		if (words.shift() !== "String") return false;
+		if (words[0] === "...") return words.length === 2 && JAVA_IDENTIFIER.test(words[1]);
+		if (words.length !== 3) return false;
+		return (
+			(words[0] === "[" && words[1] === "]" && JAVA_IDENTIFIER.test(words[2])) ||
+			(JAVA_IDENTIFIER.test(words[0]) && words[1] === "[" && words[2] === "]")
+		);
+	}
+
+	function declaresMain(tokens, type, stringShadowed) {
+		for (let memberStart = type.open + 1, i = memberStart; i < type.close; i++) {
+			const token = tokens[i];
+			if (token.text === "void" && tokens[i + 1]?.text === "main" && tokens[i + 2]?.text === "(") {
+				const modifiers = withoutAnnotations(tokens, memberStart, i);
+				if (
+					modifiers.includes("static") &&
+					(modifiers.includes("public") || (type.kind === "interface" && !modifiers.includes("private"))) &&
+					isMainParameter(tokens, i + 3, tokens[i + 2].pair, stringShadowed)
+				)
+					return true;
+			}
+			if (token.pair > i) i = token.pair;
+			if (token.text === "{" || token.text === ";") memberStart = i + 1;
+		}
+		return false;
+	}
+
+	function addRenameEdits(tokens, type, packageName, edits) {
+		const name = tokens[type.nameIndex].text;
+		if (name === "Main") return null;
+		const declaredAsValue = tokens.some((token, i) => {
+			if (token.text !== name || i === type.nameIndex) return false;
+			const before = tokens[i - 1]?.text ?? "";
+			const afterType =
+				before === "]" || before === ">" || (JAVA_IDENTIFIER.test(before) && !NOT_TYPE_WORDS.has(before));
+			return afterType && ["=", ";", ",", ")", ":"].includes(tokens[i + 1]?.text ?? "");
+		});
+		const members = memberLevel(tokens, type);
+		for (let i = 0; i < tokens.length; i++) {
+			const token = tokens[i];
+			const prev = tokens[i - 1]?.text;
+			if (token.text === "Main" && (prev !== "." || (insideImport(tokens, i) && tokens[i + 1]?.text === ";")))
+				return "nameCollision";
+			if (token.text !== name) continue;
+			if (tokens[i + 1]?.text === "(" && i !== type.nameIndex && prev !== "new") {
+				if (prev === ".") {
+					if (tokens[qualifiedStart(tokens, i) - 1]?.text !== "new") continue;
+				} else if (!members.has(i)) continue;
+				else if (prev === ">") return "ambiguousReference";
+				else if (
+					prev !== undefined &&
+					!MODIFIERS.has(prev) &&
+					!["{", "}", ";", ")"].includes(prev) &&
+					!afterAnnotationName(tokens, i)
+				)
+					continue;
+			}
+			if (prev === ".") {
+				const owner = tokens[i - 2]?.text;
+				const ownMember = owner === "this" || (owner === name && tokens[i - 3]?.text !== ".");
+				if (ownMember) edits.push({start: token.start, end: token.end, text: "Main"});
+				else if ((packageName && qualifiedPrefix(tokens, i) === packageName) || declaredAsValue)
+					return "ambiguousReference";
+				continue;
+			}
+			edits.push({start: token.start, end: token.end, text: "Main"});
+		}
+		return null;
+	}
+
+	function qualifiedStart(tokens, index) {
+		let start = index;
+		while (tokens[start - 1]?.text === "." && JAVA_IDENTIFIER.test(tokens[start - 2]?.text ?? "")) start -= 2;
+		return start;
+	}
+
+	function afterAnnotationName(tokens, index) {
+		const start = qualifiedStart(tokens, index - 1);
+		return JAVA_IDENTIFIER.test(tokens[index - 1]?.text ?? "") && tokens[start - 1]?.text === "@";
+	}
+
+	function memberLevel(tokens, type) {
+		const indexes = new Set();
+		for (let i = type.open + 1; i < type.close; i++) {
+			indexes.add(i);
+			if (tokens[i].pair > i) i = tokens[i].pair;
+		}
+		return indexes;
+	}
+
+	function insideImport(tokens, index) {
+		for (let i = index - 1; i >= 0 && ![";", "{", "}"].includes(tokens[i].text); i--) {
+			if (tokens[i].text === "import") return true;
+		}
+		return false;
+	}
+
+	function qualifiedPrefix(tokens, index) {
+		const parts = [];
+		for (let i = index - 1; i >= 1 && tokens[i].text === "." && JAVA_IDENTIFIER.test(tokens[i - 1].text); i -= 2)
+			parts.unshift(tokens[i - 1].text);
+		return parts.join(".");
+	}
+
+	function addDebugEdit(tokens, type, flag, edits) {
+		for (let i = type.open + 1; i < type.close; i++) {
+			if (tokens[i].pair > i) {
+				i = tokens[i].pair;
+				continue;
+			}
+			if (
+				tokens[i].text !== "boolean" ||
+				!JAVA_IDENTIFIER.test(tokens[i + 1]?.text ?? "") ||
+				tokens[i + 2]?.text === "("
+			)
+				continue;
+			for (let j = i + 1; j < type.close; j++) {
+				const token = tokens[j];
+				if (token.text === ";" || token.text === "{") break;
+				if (token.pair > j) {
+					j = token.pair;
+					continue;
+				}
+				if (
+					(j === i + 1 || tokens[j - 1].text === ",") &&
+					token.text === flag &&
+					tokens[j + 1]?.text === "=" &&
+					tokens[j + 2]?.text === "true" &&
+					[",", ";"].includes(tokens[j + 3]?.text)
+				) {
+					edits.push({start: tokens[j + 2].start, end: tokens[j + 2].end, text: "false"});
+					return;
+				}
+			}
+		}
+	}
+
+	function transformJavaForSubmission(originalCode, options = {}) {
+		const renameMain = options.renameMain !== false;
+		if (!renameMain && !options.debugFlag) return {sourceCode: originalCode, issue: null};
+		const source = normalizeNewlines(originalCode);
+		const {tokens, complete} = scanJava(source);
+		const failure = (issue) => ({sourceCode: originalCode, issue});
+		if (!complete) return failure("unsupportedSyntax");
+		const edits = [];
+		let packageName = "";
+		let stringShadowed = false;
+		for (let i = 0; i < tokens.length; i++) {
+			const word = tokens[i].text;
+			if (word === "package") {
+				const declaration = qualifiedName(tokens, i + 1);
+				if (!declaration || declaration.name.endsWith(".*")) return failure("unsupportedSyntax");
+				packageName = declaration.name;
+				const end = tokens[declaration.end].end;
+				if (renameMain)
+					edits.push({
+						start: tokens[i].start,
+						end:
+							source[end] ===
+							`
+`
+								? end + 1
+								: end,
+						text: "",
+					});
+			}
+			if (word === "import") {
+				const declaration = qualifiedName(tokens, i + (tokens[i + 1]?.text === "static" ? 2 : 1));
+				if (declaration?.name.endsWith(".String") && declaration.name !== "java.lang.String")
+					stringShadowed = true;
+			}
+			if (word === "String" && (TYPE_KEYWORDS.has(tokens[i - 1]?.text) || declaresStringParameter(tokens, i)))
+				stringShadowed = true;
+		}
+		const candidates = topLevelTypes(tokens).filter((type) => declaresMain(tokens, type, stringShadowed));
+		const type =
+			candidates.length === 1
+				? candidates[0]
+				: candidates.find(({nameIndex}) => tokens[nameIndex].text === "Main");
+		if (!type) return failure(candidates.length === 0 ? "mainNotFound" : "ambiguousMain");
+		const issue = renameMain ? addRenameEdits(tokens, type, packageName, edits) : null;
+		if (issue) return failure(issue);
+		if (options.debugFlag) addDebugEdit(tokens, type, options.debugFlag, edits);
+		const result = [];
+		let cursor = 0;
+		for (const edit of edits.sort((a, b) => a.start - b.start)) {
+			if (edit.start < cursor) return failure("ambiguousReference");
+			result.push(source.slice(cursor, edit.start), edit.text);
+			cursor = edit.end;
+		}
+		result.push(source.slice(cursor));
+		return {sourceCode: result.join(""), issue: null};
+	}
+
+	// ../shared/src/json.ts
+	function safeJsonParse(text, fallback) {
+		if (typeof text !== "string") return fallback;
+		try {
+			return JSON.parse(text);
+		} catch {
+			return fallback;
+		}
+	}
+
+	function parseStoredObject(raw) {
+		if (raw == null) return {};
+		if (typeof raw === "string") {
+			const parsed = safeJsonParse(raw, null);
+			if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+				return parsed;
+			}
+			return {};
+		}
+		if (typeof raw === "object" && !Array.isArray(raw)) {
+			return raw;
+		}
+		return {};
+	}
+
+	// ../shared/src/local-runner.ts
+	function includesSubmissionHeader(code, header, offset = 0) {
+		if (!header.trim()) return true;
+		const end = offset + header.length;
+		return (
+			code.startsWith(header, offset) &&
+			(end === code.length ||
+				code[end] ===
+					`
+` ||
+				code.startsWith(
+					`\r
+`,
+					end,
+				))
+		);
+	}
+
+	function isHttpUrl(value) {
+		return /^https?:\/\//.test(value);
+	}
+
+	function toEasyTestStatus(status, exitCode = 0, stdoutTruncated = false) {
+		switch (status) {
+			case "success":
+				if (exitCode !== 0) return "RE";
+				return stdoutTruncated ? "OLE" : "OK";
+			case "runtimeError":
+				return "RE";
+			case "timeLimitExceeded":
+				return "TLE";
+			case "compileError":
+				return "CE";
+			case "internalError":
+			case "badRequest":
+			default:
+				return "IE";
+		}
+	}
+
+	// ../shared/src/logger.ts
+	var SEVERITY = {debug: 10, info: 20, warn: 30, error: 40, fatal: 50};
+
+	function isLevelAtLeast(level, minLevel) {
+		return SEVERITY[level] >= SEVERITY[minLevel];
+	}
+
+	class Logger {
+		handlers;
+
+		constructor(handlers = []) {
+			this.handlers = [...handlers];
+		}
+
+		addHandler(handler) {
+			this.handlers.push(handler);
+		}
+
+		debug(message, error) {
+			this.log("debug", message, error);
+		}
+
+		info(message, error) {
+			this.log("info", message, error);
+		}
+
+		warn(message, error) {
+			this.log("warn", message, error);
+		}
+
+		error(message, error) {
+			this.log("error", message, error);
+		}
+
+		fatal(message, error) {
+			this.log("fatal", message, error);
+		}
+
+		log(level, message, error) {
+			const record = {level, time: new Date(), message, error};
+			for (const handler of this.handlers) {
+				if (isLevelAtLeast(level, handler.minLevel)) handler.write(record);
+			}
+		}
+	}
+
+	// ../shared/src/version.ts
+	function parseVersion(text) {
+		return /^\d+(\.\d+)*$/.test(text) ? text.split(".").map(Number) : null;
+	}
+
+	function compareVersionNumbers(left, right) {
+		for (let index = 0; index < Math.max(left.length, right.length); index++) {
+			const difference = (left[index] ?? 0) - (right[index] ?? 0);
+			if (difference !== 0) return difference;
+		}
+		return 0;
+	}
+
 	// CpToolkit/data/contest-links.yaml
 	var contest_links_default = {
 		lists: [
@@ -1419,889 +2408,6 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		return {judge, routeIds: new Set(routeIds)};
 	}
 
-	// ../shared/src/async.ts
-	function sleep(ms) {
-		return new Promise((resolve) => setTimeout(resolve, ms));
-	}
-
-	// ../shared/src/atcoder-samples.ts
-	var SAMPLE_HEADINGS = [
-		{input: true, pattern: /^(?:入力例|Sample Input|Input Example)\s*#?\s*(\d*)$/i},
-		{
-			input: false,
-			pattern: /^(?:出力例|Sample Output|Output Example|Output for (?:the )?Sample Input)\s*#?\s*(\d*)$/i,
-		},
-		{input: false, pattern: /^入力例\s*#?\s*(\d*)\s*に対する出力例$/},
-	];
-
-	function atCoderSampleHeading(text) {
-		const heading = text.normalize("NFKC").trim();
-		for (const {input, pattern} of SAMPLE_HEADINGS) {
-			const match = pattern.exec(heading);
-			if (match) return {input, number: match[1] ? Number(match[1]) : undefined};
-		}
-		return null;
-	}
-
-	// ../shared/src/query.ts
-	function buildQueryString(data) {
-		const params = new URLSearchParams();
-		for (const [key, value] of Object.entries(data)) {
-			if (value == null) continue;
-			params.set(key, String(value));
-		}
-		return params.toString();
-	}
-
-	// ../shared/src/atcoder-url.ts
-	var ATCODER_TASK_URL_PATTERN = /^https:\/\/atcoder\.jp\/contests\/([^/?#]+)\/tasks\/([^/?#]+)/;
-
-	function parseAtCoderTaskUrl(url) {
-		const match = url.match(ATCODER_TASK_URL_PATTERN);
-		if (!match) return null;
-		return {
-			contestId: match[1],
-			taskId: match[2],
-		};
-	}
-
-	function buildAtCoderClarificationsUrl(contestId) {
-		return `https://atcoder.jp/contests/${contestId}/clarifications`;
-	}
-
-	function buildAtCoderClarificationCountUrl(contestId, sinceMs) {
-		const since = `${new Date(sinceMs).toISOString().slice(0, 19).replace("T", " ")}+0000`;
-		return `${buildAtCoderClarificationsUrl(contestId)}/count?t=${encodeURIComponent(since)}`;
-	}
-
-	function buildAtCoderSubmissionsQuery(filter) {
-		const params = {};
-		if (filter.language !== undefined) params["f.LanguageName"] = filter.language;
-		if (filter.status !== undefined) params["f.Status"] = filter.status;
-		if (filter.orderBy !== undefined) params["orderBy"] = filter.orderBy;
-		if (filter.task) params["f.Task"] = filter.task;
-		return buildQueryString(params);
-	}
-
-	function buildAtCoderSubmissionUrl(contestId, submissionId) {
-		return `https://atcoder.jp/contests/${contestId}/submissions/${submissionId}`;
-	}
-
-	function buildAtCoderSubmissionStatusJsonUrl(contestId, submissionIds) {
-		const base = `https://atcoder.jp/contests/${contestId}/submissions/me/status/json`;
-		const params = new URLSearchParams();
-		params.set("reload", "true");
-		for (const sid of submissionIds) {
-			params.append("sids[]", String(sid));
-		}
-		return `${base}?${params.toString()}`;
-	}
-
-	// ../shared/src/utils.ts
-	function normalizeNewlines(text) {
-		return text.replace(
-			/\r\n?/g,
-			`
-`,
-		);
-	}
-
-	var IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
-
-	function isIdentifier(name) {
-		return IDENTIFIER.test(name);
-	}
-
-	function isPlainObject(value) {
-		return typeof value === "object" && value !== null && !Array.isArray(value);
-	}
-
-	// ../shared/src/debug-flag.ts
-	function lineEnd(source, from) {
-		const match = /[\r\n]/g;
-		match.lastIndex = from;
-		return match.exec(source)?.index ?? source.length;
-	}
-
-	function afterNewline(source, index) {
-		return (
-			index +
-			(source.startsWith(
-				`\r
-`,
-				index,
-			)
-				? 2
-				: 1)
-		);
-	}
-
-	var lineComment =
-		(marker, continued = false) =>
-		(source, at) => {
-			if (!source.startsWith(marker, at)) return null;
-			let end = lineEnd(source, at);
-			while (continued && end < source.length && source[end - 1] === "\\")
-				end = lineEnd(source, afterNewline(source, end));
-			return {end, literal: false};
-		};
-	var blockComment = (open, close) => (source, at) => {
-		if (!source.startsWith(open, at)) return null;
-		const end = source.indexOf(close, at + open.length);
-		return {end: end < 0 ? source.length : end + close.length, literal: false};
-	};
-	var nestedBlockComment = (open, close) => (source, at) => {
-		if (!source.startsWith(open, at)) return null;
-		for (let i = at, depth = 0; i < source.length;) {
-			if (source.startsWith(open, i)) {
-				depth++;
-				i += open.length;
-			} else if (source.startsWith(close, i)) {
-				i += close.length;
-				if (--depth === 0) return {end: i, literal: false};
-			} else i++;
-		}
-		return {end: source.length, literal: false};
-	};
-	var quoted =
-		(quote, {escapes = true, multiline = false} = {}) =>
-		(source, at) => {
-			if (!source.startsWith(quote, at)) return null;
-			for (let i = at + quote.length; i < source.length; i++) {
-				if (escapes && source[i] === "\\") i++;
-				else if (
-					!multiline &&
-					(source[i] ===
-						`
-` ||
-						source[i] === "\r")
-				)
-					return {end: i, literal: true};
-				else if (source.startsWith(quote, i)) return {end: i + quote.length, literal: true};
-			}
-			return {end: source.length, literal: true};
-		};
-	var rawQuoted = (open, closeOf) => (source, at) => {
-		const match = open.exec(source.slice(at, at + 40));
-		if (!match || match.index !== 0) return null;
-		const close = closeOf(match);
-		const end = source.indexOf(close, at + match[0].length);
-		return {end: end < 0 ? source.length : end + close.length, literal: true};
-	};
-	var numberLiteral = (source, at) => {
-		if (!/[0-9]/.test(source[at] ?? "") || /[\w$]/.test(source[at - 1] ?? "")) return null;
-		let end = at + 1;
-		while (end < source.length && /[\w']/.test(source[end])) end++;
-		return {end, literal: false};
-	};
-	var rustChar = (source, at) => {
-		const match = /^'(?:\\(?:u\{[0-9a-fA-F]+\}|x[0-9a-fA-F]{2}|.)|[^'\\\r\n])'/u.exec(source.slice(at, at + 12));
-		return match ? {end: at + match[0].length, literal: true} : null;
-	};
-
-	function pythonStringEnd(source, start) {
-		const quote = source[start];
-		const delimiter = source.startsWith(quote.repeat(3), start) ? quote.repeat(3) : quote;
-		const formatted = /^(?:f|fr|rf)$/i.test(
-			source.slice(Math.max(0, start - 2), start).match(/[a-z]+$/i)?.[0] ?? "",
-		);
-		for (let i = start + delimiter.length, braces = 0; i < source.length; i++) {
-			const ch = source[i];
-			if (ch === "\\") {
-				i += source.startsWith(
-					`\r
-`,
-					i + 1,
-				)
-					? 2
-					: 1;
-			} else if (braces > 0) {
-				if (ch === "'" || ch === '"') i = pythonStringEnd(source, i) - 1;
-				else if (ch === "#") i = lineEnd(source, i) - 1;
-				else if (ch === "{") braces++;
-				else if (ch === "}") braces--;
-			} else if (source.startsWith(delimiter, i)) {
-				return i + delimiter.length;
-			} else if (formatted && ch === "{") {
-				if (source[i + 1] === "{") i++;
-				else braces = 1;
-			}
-		}
-		return source.length;
-	}
-
-	var pythonString = (source, at) => {
-		return source[at] === "'" || source[at] === '"' ? {end: pythonStringEnd(source, at), literal: true} : null;
-	};
-	var C_FAMILY_DECLARATION = (flag) =>
-		new RegExp(
-			String.raw`^([ \t]*(?:(?:static|const|constexpr|constinit|inline|volatile|extern)[ \t]+)*(?:bool|_Bool|auto)[ \t]+${flag}[ \t]*=[ \t]*)(true|false)[ \t]*;`,
-		);
-	var C_SCANNERS = [numberLiteral, lineComment("//", true), blockComment("/*", "*/"), quoted('"'), quoted("'")];
-	var DEBUG_FLAG_SYNTAXES = {
-		python3: {
-			scanners: [lineComment("#"), pythonString],
-			declaration: (flag) =>
-				new RegExp(String.raw`^(${flag}[ \t]*(?::[ \t]*bool[ \t]*)?=[ \t]*)(True|False)[ \t]*;?[ \t]*$`),
-			literals: ["False", "True"],
-			scope: "indent",
-		},
-		c: {
-			scanners: C_SCANNERS,
-			declaration: C_FAMILY_DECLARATION,
-			literals: ["false", "true"],
-			scope: "braces",
-			preprocessor: true,
-		},
-		cpp: {
-			scanners: [rawQuoted(/R"([^\s\\()]{0,16})\(/, (match) => `)${match[1]}"`), ...C_SCANNERS],
-			declaration: C_FAMILY_DECLARATION,
-			literals: ["false", "true"],
-			scope: "braces",
-			preprocessor: true,
-		},
-		go: {
-			scanners: [
-				lineComment("//"),
-				blockComment("/*", "*/"),
-				quoted('"'),
-				quoted("'"),
-				quoted("`", {escapes: false, multiline: true}),
-			],
-			declaration: (flag) =>
-				new RegExp(
-					String.raw`^([ \t]*(?:const|var)[ \t]+${flag}(?:[ \t]+bool)?[ \t]*=[ \t]*)(true|false)[ \t]*;?[ \t]*(?:$|//)`,
-				),
-			literals: ["false", "true"],
-			scope: "braces",
-		},
-		rust: {
-			scanners: [
-				lineComment("//"),
-				nestedBlockComment("/*", "*/"),
-				rawQuoted(/b?r(#*)"/, (match) => `"${match[1]}`),
-				quoted('"', {multiline: true}),
-				rustChar,
-			],
-			declaration: (flag) =>
-				new RegExp(
-					String.raw`^([ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?(?:const|static)[ \t]+${flag}[ \t]*:[ \t]*bool[ \t]*=[ \t]*)(true|false)[ \t]*;`,
-				),
-			literals: ["false", "true"],
-			scope: "braces",
-		},
-	};
-	var DEBUG_FLAG_FAMILIES = Object.keys(DEBUG_FLAG_SYNTAXES);
-
-	function masked(source, scanners) {
-		const parts = [];
-		for (let i = 0; i < source.length;) {
-			let token = null;
-			for (const scanner of scanners) {
-				token = scanner(source, i);
-				if (token) break;
-			}
-			if (!token || token.end <= i) {
-				parts.push(source[i++]);
-				continue;
-			}
-			const text = source.slice(i, token.end);
-			if (token.literal) {
-				let mask = text.replace(/[^\r\n]/g, " ");
-				mask = "@" + mask.slice(1);
-				parts.push(mask);
-			} else {
-				parts.push(/^[0-9]/.test(text) ? text : text.replace(/[^\r\n]/g, " "));
-			}
-			i = token.end;
-		}
-		return parts.join("");
-	}
-
-	function findDebugFlag(source, flag, syntax) {
-		const code = masked(source, syntax.scanners);
-		const pattern = syntax.declaration(flag);
-		let found = null;
-		for (let lineStart = 0, depth = 0, continued = false; lineStart < code.length;) {
-			const end = lineEnd(code, lineStart);
-			const line = code.slice(lineStart, end);
-			const preprocessor = syntax.preprocessor === true && line.trimStart().startsWith("#");
-			if (!continued && !preprocessor && depth === 0) {
-				const declaration = pattern.exec(line);
-				if (declaration) {
-					if (found) return "multiple";
-					const start = lineStart + declaration[1].length;
-					found = {start, end: start + declaration[2].length};
-				}
-			}
-			if (!preprocessor && (syntax.scope === "indent" || !continued)) {
-				for (const ch of line) {
-					if ("([{".includes(ch)) depth++;
-					else if (")]}".includes(ch)) depth--;
-				}
-			}
-			continued = line.endsWith("\\");
-			lineStart = end < code.length ? afterNewline(code, end) : end + 1;
-		}
-		return found;
-	}
-
-	function rewriteDebugFlag(source, flag, debug, family) {
-		const syntax = DEBUG_FLAG_SYNTAXES[family];
-		if (!syntax || !isIdentifier(flag)) return source;
-		const found = findDebugFlag(source, flag, syntax);
-		if (found === "multiple") return null;
-		if (!found) return source;
-		return source.slice(0, found.start) + syntax.literals[debug ? 1 : 0] + source.slice(found.end);
-	}
-
-	// ../shared/src/easy-test-judge.ts
-	var NUMBER_PATTERN = /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/;
-	var SCALE = 2 ** -512;
-
-	function withinAllowableError(x, y, allowableError) {
-		if (!NUMBER_PATTERN.test(x) || !NUMBER_PATTERN.test(y) || !(x.includes(".") || y.includes("."))) return false;
-		const a = Number(x);
-		const b = Number(y);
-		if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(allowableError)) return false;
-		const difference = Math.abs(a - b);
-		if (Number.isFinite(difference)) return difference <= Math.max(allowableError, Math.abs(b) * allowableError);
-		const a2 = a * SCALE;
-		const b2 = b * SCALE;
-		return Math.abs(a2 - b2) <= Math.max(allowableError * SCALE, Math.abs(b2) * allowableError);
-	}
-
-	function evaluateEasyTestOutput(runResult, expectedOutput, options = {trim: true, split: true}) {
-		const status = runResult.status;
-		if (status !== "OK" || typeof expectedOutput !== "string") {
-			return {status, output: runResult.output || "", expectedOutput};
-		}
-		let output = runResult.output || "";
-		let expected = expectedOutput;
-		if (options.trim) {
-			expected = expected.trim();
-			output = output.trim();
-		}
-		let equals = (x, y) => x === y;
-		const allowableError = options.allowableError;
-		if (allowableError) {
-			equals = (x, y) => x === y || withinAllowableError(x, y, allowableError);
-		}
-		if (options.split) {
-			const superEquals = equals;
-			equals = (x, y) => {
-				const xs = x.split(/\s+/);
-				const ys = y.split(/\s+/);
-				if (xs.length !== ys.length) return false;
-				for (let i = 0; i < xs.length; i++) {
-					if (!superEquals(xs[i], ys[i])) return false;
-				}
-				return true;
-			};
-		}
-		const judgedStatus = equals(output, expected) ? "AC" : "WA";
-		return {status: judgedStatus, output, expectedOutput: expected};
-	}
-
-	// ../shared/src/java-lex.ts
-	var JAVA_LEXEME =
-		/\s+|\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"""(?:\\[\s\S]|(?!""")[^\\])*?(?:"""|$)|"(?:\\[\s\S]|[^"\\\n])*(?:"|$)|'(?:\\[\s\S]|[^'\\\n])*(?:'|$)|[\p{ID_Start}\p{Sc}\p{Pc}$][\p{ID_Continue}\p{Sc}\p{Pc}$]*|\.\.\.|::|[^\s]/gu;
-	var PAIRS = {")": "(", "]": "[", "}": "{"};
-	var JAVA_IDENTIFIER = /^[\p{ID_Start}\p{Sc}\p{Pc}$][\p{ID_Continue}\p{Sc}\p{Pc}$]*$/u;
-
-	function scanJava(source, decoded = false) {
-		const tokens = [];
-		const stack = [];
-		let complete = decoded || !/\\u+[\da-fA-F]{4}/.test(source);
-		for (const m of source.matchAll(JAVA_LEXEME)) {
-			const text = m[0];
-			if (text.startsWith("/*") && !text.endsWith("*/")) complete = false;
-			if (/^\s/u.test(text) || text.startsWith("//") || text.startsWith("/*")) continue;
-			const token = {text, start: m.index, end: m.index + text.length, pair: -1};
-			if (text.startsWith('"') || text.startsWith("'")) {
-				const delimiter = text.startsWith('"""') ? '"""' : text[0];
-				if (text.length < 2 * delimiter.length || !text.endsWith(delimiter)) complete = false;
-			} else if (text === "(" || text === "[" || text === "{") {
-				stack.push(tokens.length);
-			} else if (Object.hasOwn(PAIRS, text)) {
-				const open = stack.pop();
-				if (open === undefined || tokens[open].text !== PAIRS[text]) complete = false;
-				else {
-					token.pair = open;
-					tokens[open].pair = tokens.length;
-				}
-			}
-			tokens.push(token);
-		}
-		return {tokens, complete: complete && stack.length === 0};
-	}
-
-	function isJavaQualifiedName(name) {
-		return name.split(".").every((part) => JAVA_IDENTIFIER.test(part));
-	}
-
-	function qualifiedName(tokens, start) {
-		let index = start;
-		if (!JAVA_IDENTIFIER.test(tokens[index]?.text ?? "")) return null;
-		let name = tokens[index++].text;
-		while (tokens[index]?.text === ".") {
-			const part = tokens[index + 1]?.text ?? "";
-			if (part !== "*" && !JAVA_IDENTIFIER.test(part)) return null;
-			name += "." + part;
-			index += 2;
-			if (part === "*") break;
-		}
-		return tokens[index]?.text === ";" ? {name, end: index} : null;
-	}
-
-	var UNICODE_ESCAPE = /^\\u+([\da-fA-F]{4})/;
-
-	function decodeUnicodeEscapes(source) {
-		const chars = [];
-		const offsets = [];
-		for (let i = 0, backslashes = 0; i < source.length;) {
-			const escape =
-				source[i] === "\\" && backslashes % 2 === 0 ? UNICODE_ESCAPE.exec(source.slice(i, i + 32)) : null;
-			if (escape) {
-				chars.push(String.fromCharCode(Number.parseInt(escape[1], 16)));
-				offsets.push(i);
-				i += escape[0].length;
-				backslashes = 0;
-				continue;
-			}
-			backslashes = source[i] === "\\" ? backslashes + 1 : 0;
-			chars.push(source[i]);
-			offsets.push(i);
-			i++;
-		}
-		offsets.push(source.length);
-		return {text: chars.join(""), offsets};
-	}
-
-	// ../shared/src/java-imports.ts
-	function importRanges(source) {
-		const {tokens} = scanJava(source);
-		const result = [];
-		for (let i = 0; i < tokens.length; i++) {
-			const token = tokens[i];
-			if (token.text === "{") break;
-			if (token.pair > i) {
-				i = token.pair;
-				continue;
-			}
-			if (token.text !== "import") continue;
-			const declaration = qualifiedName(tokens, i + (tokens[i + 1]?.text === "static" ? 2 : 1));
-			if (declaration) {
-				result.push({name: declaration.name, start: token.start, end: tokens[declaration.end].end});
-				i = declaration.end;
-			}
-		}
-		return result;
-	}
-
-	function importsPackage(code, packageName) {
-		return importRanges(normalizeNewlines(code)).some(({name}) => name.startsWith(packageName + "."));
-	}
-
-	function diagnosticOffset(lineStarts, source, diagnostic) {
-		const start = lineStarts[diagnostic.line - 1];
-		if (start === undefined || diagnostic.column <= 0) return -1;
-		for (
-			let offset = start, column = 1;
-			offset < source.length &&
-			source[offset] !==
-				`
-`;
-			offset++
-		) {
-			if (column === diagnostic.column) return offset;
-			column += source[offset] === "\t" ? 8 - ((column - 1) % 8) : 1;
-			if (column > diagnostic.column) return -1;
-		}
-		return -1;
-	}
-
-	function unresolvedImports(code, diagnostics) {
-		const source = normalizeNewlines(code);
-		const imports = importRanges(source);
-		const found = new Set();
-		const starts = [0];
-		for (let i = 0; i < source.length; i++)
-			if (
-				source[i] ===
-				`
-`
-			)
-				starts.push(i + 1);
-		for (const item of diagnostics) {
-			if (item.kind !== "ERROR" || !/^compiler\.err\.(?:doesnt\.exist$|cant\.resolve(?:\.|$))/.test(item.code))
-				continue;
-			if (item.importName) {
-				found.add(item.importName);
-				continue;
-			}
-			const offset = diagnosticOffset(starts, source, item);
-			const range = imports.find(({start, end}) => start <= offset && offset < end);
-			if (range) found.add(range.name);
-		}
-		const inSourceOrder = imports.map(({name}) => name).filter((name) => found.has(name));
-		return [...new Set([...inSourceOrder, ...found])];
-	}
-
-	// ../shared/src/java-transform.ts
-	var TYPE_KEYWORDS = new Set(["class", "interface", "record", "enum"]);
-	var NOT_TYPE_WORDS = new Set([
-		...TYPE_KEYWORDS,
-		"new",
-		"return",
-		"throw",
-		"case",
-		"instanceof",
-		"extends",
-		"implements",
-		"import",
-		"package",
-	]);
-	var MODIFIERS = new Set([
-		"public",
-		"protected",
-		"private",
-		"static",
-		"final",
-		"abstract",
-		"native",
-		"synchronized",
-		"strictfp",
-	]);
-
-	function declaresStringParameter(tokens, index) {
-		let previous = index - 1;
-		while (previous >= 0 && tokens[previous].text === ",") {
-			previous -= 2;
-		}
-		if (tokens[previous]?.text !== "<") return false;
-		const before = tokens[previous - 1]?.text;
-		return (
-			TYPE_KEYWORDS.has(tokens[previous - 2]?.text) || MODIFIERS.has(before) || ["{", ";", "}"].includes(before)
-		);
-	}
-
-	function withoutAnnotations(tokens, start, end) {
-		const words = [];
-		for (let i = start; i < end; i++) {
-			if (tokens[i].text !== "@") {
-				words.push(tokens[i].text);
-				continue;
-			}
-			i++;
-			while (tokens[i + 1]?.text === ".") i += 2;
-			if (tokens[i + 1]?.text === "(") i = tokens[i + 1].pair;
-		}
-		return words;
-	}
-
-	function topLevelTypes(tokens) {
-		const types = [];
-		for (let i = 0; i < tokens.length; i++) {
-			const token = tokens[i];
-			if (token.pair > i) {
-				i = token.pair;
-				continue;
-			}
-			if (
-				!TYPE_KEYWORDS.has(token.text) ||
-				tokens[i - 1]?.text === "." ||
-				!JAVA_IDENTIFIER.test(tokens[i + 1]?.text ?? "")
-			)
-				continue;
-			const nameIndex = i + 1;
-			let open = nameIndex + 1;
-			while (open < tokens.length && tokens[open].text !== "{") {
-				open = Math.max(open, tokens[open].pair) + 1;
-			}
-			if (open === tokens.length) break;
-			types.push({nameIndex, open, close: tokens[open].pair, kind: token.text});
-			i = tokens[open].pair;
-		}
-		return types;
-	}
-
-	function isMainParameter(tokens, start, end, stringShadowed) {
-		const words = withoutAnnotations(tokens, start, end).filter((word) => word !== "final");
-		if (words.slice(0, 4).join("") === "java.lang.") words.splice(0, 4);
-		else if (stringShadowed) return false;
-		if (words.shift() !== "String") return false;
-		if (words[0] === "...") return words.length === 2 && JAVA_IDENTIFIER.test(words[1]);
-		if (words.length !== 3) return false;
-		return (
-			(words[0] === "[" && words[1] === "]" && JAVA_IDENTIFIER.test(words[2])) ||
-			(JAVA_IDENTIFIER.test(words[0]) && words[1] === "[" && words[2] === "]")
-		);
-	}
-
-	function declaresMain(tokens, type, stringShadowed) {
-		for (let memberStart = type.open + 1, i = memberStart; i < type.close; i++) {
-			const token = tokens[i];
-			if (token.text === "void" && tokens[i + 1]?.text === "main" && tokens[i + 2]?.text === "(") {
-				const modifiers = withoutAnnotations(tokens, memberStart, i);
-				if (
-					modifiers.includes("static") &&
-					(modifiers.includes("public") || (type.kind === "interface" && !modifiers.includes("private"))) &&
-					isMainParameter(tokens, i + 3, tokens[i + 2].pair, stringShadowed)
-				)
-					return true;
-			}
-			if (token.pair > i) i = token.pair;
-			if (token.text === "{" || token.text === ";") memberStart = i + 1;
-		}
-		return false;
-	}
-
-	function addRenameEdits(tokens, type, packageName, edits) {
-		const name = tokens[type.nameIndex].text;
-		if (name === "Main") return null;
-		const declaredAsValue = tokens.some((token, i) => {
-			if (token.text !== name || i === type.nameIndex) return false;
-			const before = tokens[i - 1]?.text ?? "";
-			const afterType =
-				before === "]" || before === ">" || (JAVA_IDENTIFIER.test(before) && !NOT_TYPE_WORDS.has(before));
-			return afterType && ["=", ";", ",", ")", ":"].includes(tokens[i + 1]?.text ?? "");
-		});
-		const members = memberLevel(tokens, type);
-		for (let i = 0; i < tokens.length; i++) {
-			const token = tokens[i];
-			const prev = tokens[i - 1]?.text;
-			if (token.text === "Main" && (prev !== "." || (insideImport(tokens, i) && tokens[i + 1]?.text === ";")))
-				return "nameCollision";
-			if (token.text !== name) continue;
-			if (tokens[i + 1]?.text === "(" && i !== type.nameIndex && prev !== "new") {
-				if (prev === ".") {
-					if (tokens[qualifiedStart(tokens, i) - 1]?.text !== "new") continue;
-				} else if (!members.has(i)) continue;
-				else if (prev === ">") return "ambiguousReference";
-				else if (
-					prev !== undefined &&
-					!MODIFIERS.has(prev) &&
-					!["{", "}", ";", ")"].includes(prev) &&
-					!afterAnnotationName(tokens, i)
-				)
-					continue;
-			}
-			if (prev === ".") {
-				const owner = tokens[i - 2]?.text;
-				const ownMember = owner === "this" || (owner === name && tokens[i - 3]?.text !== ".");
-				if (ownMember) edits.push({start: token.start, end: token.end, text: "Main"});
-				else if ((packageName && qualifiedPrefix(tokens, i) === packageName) || declaredAsValue)
-					return "ambiguousReference";
-				continue;
-			}
-			edits.push({start: token.start, end: token.end, text: "Main"});
-		}
-		return null;
-	}
-
-	function qualifiedStart(tokens, index) {
-		let start = index;
-		while (tokens[start - 1]?.text === "." && JAVA_IDENTIFIER.test(tokens[start - 2]?.text ?? "")) start -= 2;
-		return start;
-	}
-
-	function afterAnnotationName(tokens, index) {
-		const start = qualifiedStart(tokens, index - 1);
-		return JAVA_IDENTIFIER.test(tokens[index - 1]?.text ?? "") && tokens[start - 1]?.text === "@";
-	}
-
-	function memberLevel(tokens, type) {
-		const indexes = new Set();
-		for (let i = type.open + 1; i < type.close; i++) {
-			indexes.add(i);
-			if (tokens[i].pair > i) i = tokens[i].pair;
-		}
-		return indexes;
-	}
-
-	function insideImport(tokens, index) {
-		for (let i = index - 1; i >= 0 && ![";", "{", "}"].includes(tokens[i].text); i--) {
-			if (tokens[i].text === "import") return true;
-		}
-		return false;
-	}
-
-	function qualifiedPrefix(tokens, index) {
-		const parts = [];
-		for (let i = index - 1; i >= 1 && tokens[i].text === "." && JAVA_IDENTIFIER.test(tokens[i - 1].text); i -= 2)
-			parts.unshift(tokens[i - 1].text);
-		return parts.join(".");
-	}
-
-	function addDebugEdit(tokens, type, flag, edits) {
-		for (let i = type.open + 1; i < type.close; i++) {
-			if (tokens[i].pair > i) {
-				i = tokens[i].pair;
-				continue;
-			}
-			if (
-				tokens[i].text !== "boolean" ||
-				!JAVA_IDENTIFIER.test(tokens[i + 1]?.text ?? "") ||
-				tokens[i + 2]?.text === "("
-			)
-				continue;
-			for (let j = i + 1; j < type.close; j++) {
-				const token = tokens[j];
-				if (token.text === ";" || token.text === "{") break;
-				if (token.pair > j) {
-					j = token.pair;
-					continue;
-				}
-				if (
-					(j === i + 1 || tokens[j - 1].text === ",") &&
-					token.text === flag &&
-					tokens[j + 1]?.text === "=" &&
-					tokens[j + 2]?.text === "true" &&
-					[",", ";"].includes(tokens[j + 3]?.text)
-				) {
-					edits.push({start: tokens[j + 2].start, end: tokens[j + 2].end, text: "false"});
-					return;
-				}
-			}
-		}
-	}
-
-	function transformJavaForSubmission(originalCode, options = {}) {
-		const renameMain = options.renameMain !== false;
-		if (!renameMain && !options.debugFlag) return {sourceCode: originalCode, issue: null};
-		const source = normalizeNewlines(originalCode);
-		const {tokens, complete} = scanJava(source);
-		const failure = (issue) => ({sourceCode: originalCode, issue});
-		if (!complete) return failure("unsupportedSyntax");
-		const edits = [];
-		let packageName = "";
-		let stringShadowed = false;
-		for (let i = 0; i < tokens.length; i++) {
-			const word = tokens[i].text;
-			if (word === "package") {
-				const declaration = qualifiedName(tokens, i + 1);
-				if (!declaration || declaration.name.endsWith(".*")) return failure("unsupportedSyntax");
-				packageName = declaration.name;
-				const end = tokens[declaration.end].end;
-				if (renameMain)
-					edits.push({
-						start: tokens[i].start,
-						end:
-							source[end] ===
-							`
-`
-								? end + 1
-								: end,
-						text: "",
-					});
-			}
-			if (word === "import") {
-				const declaration = qualifiedName(tokens, i + (tokens[i + 1]?.text === "static" ? 2 : 1));
-				if (declaration?.name.endsWith(".String") && declaration.name !== "java.lang.String")
-					stringShadowed = true;
-			}
-			if (word === "String" && (TYPE_KEYWORDS.has(tokens[i - 1]?.text) || declaresStringParameter(tokens, i)))
-				stringShadowed = true;
-		}
-		const candidates = topLevelTypes(tokens).filter((type) => declaresMain(tokens, type, stringShadowed));
-		const type =
-			candidates.length === 1
-				? candidates[0]
-				: candidates.find(({nameIndex}) => tokens[nameIndex].text === "Main");
-		if (!type) return failure(candidates.length === 0 ? "mainNotFound" : "ambiguousMain");
-		const issue = renameMain ? addRenameEdits(tokens, type, packageName, edits) : null;
-		if (issue) return failure(issue);
-		if (options.debugFlag) addDebugEdit(tokens, type, options.debugFlag, edits);
-		const result = [];
-		let cursor = 0;
-		for (const edit of edits.sort((a, b) => a.start - b.start)) {
-			if (edit.start < cursor) return failure("ambiguousReference");
-			result.push(source.slice(cursor, edit.start), edit.text);
-			cursor = edit.end;
-		}
-		result.push(source.slice(cursor));
-		return {sourceCode: result.join(""), issue: null};
-	}
-
-	// ../shared/src/json.ts
-	function safeJsonParse(text, fallback) {
-		if (typeof text !== "string") return fallback;
-		try {
-			return JSON.parse(text);
-		} catch {
-			return fallback;
-		}
-	}
-
-	function parseStoredObject(raw) {
-		if (raw == null) return {};
-		if (typeof raw === "string") {
-			const parsed = safeJsonParse(raw, null);
-			if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-				return parsed;
-			}
-			return {};
-		}
-		if (typeof raw === "object" && !Array.isArray(raw)) {
-			return raw;
-		}
-		return {};
-	}
-
-	// ../shared/src/local-runner.ts
-	function includesSubmissionHeader(code, header, offset = 0) {
-		if (!header.trim()) return true;
-		const end = offset + header.length;
-		return (
-			code.startsWith(header, offset) &&
-			(end === code.length ||
-				code[end] ===
-					`
-` ||
-				code.startsWith(
-					`\r
-`,
-					end,
-				))
-		);
-	}
-
-	function isHttpUrl(value) {
-		return /^https?:\/\//.test(value);
-	}
-
-	function toEasyTestStatus(status, exitCode = 0, stdoutTruncated = false) {
-		switch (status) {
-			case "success":
-				if (exitCode !== 0) return "RE";
-				return stdoutTruncated ? "OLE" : "OK";
-			case "runtimeError":
-				return "RE";
-			case "timeLimitExceeded":
-				return "TLE";
-			case "compileError":
-				return "CE";
-			case "internalError":
-			case "badRequest":
-			default:
-				return "IE";
-		}
-	}
-
-	// ../shared/src/version.ts
-	function parseVersion(text) {
-		return /^\d+(\.\d+)*$/.test(text) ? text.split(".").map(Number) : null;
-	}
-
-	function compareVersionNumbers(left, right) {
-		for (let index = 0; index < Math.max(left.length, right.length); index++) {
-			const difference = (left[index] ?? 0) - (right[index] ?? 0);
-			if (difference !== 0) return difference;
-		}
-		return 0;
-	}
-
 	// CpToolkit/src/domain/settings/shortcut.ts
 	var MODIFIERS2 = ["Ctrl", "Shift", "Alt", "Cmd"];
 	var MODIFIER_ALIASES = {
@@ -3349,16 +3455,15 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	}
 
 	// CpToolkit/src/adapters/console-logger.ts
-	class ConsoleLogger {
-		prefix;
+	var METHODS = {debug: "debug", info: "info", warn: "warn", error: "error", fatal: "error"};
 
-		constructor(prefix) {
-			this.prefix = prefix;
-		}
-
-		error(message, cause) {
-			console.error(`[${this.prefix}] ${message}`, cause);
-		}
+	function consoleHandler(prefix, minLevel) {
+		return {
+			minLevel,
+			write({level, message, error}) {
+				console[METHODS[level]](`[${prefix}] ${message}`, ...(error === undefined ? [] : [error]));
+			},
+		};
 	}
 
 	// CpToolkit/src/adapters/page/document-lifecycle.ts
@@ -3425,6 +3530,25 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		}
 	}
 
+	// CpToolkit/src/application/ports/request-failure.ts
+	var RATE_LIMITED = "RATE_LIMITED";
+	var TIMED_OUT = "TIMED_OUT";
+
+	function httpFailure(message, status) {
+		return new AppError("external", message, {code: status === 429 ? RATE_LIMITED : undefined});
+	}
+
+	function timeoutFailure(message, cause) {
+		return new AppError("external", message, {code: TIMED_OUT, cause});
+	}
+
+	function cannotRetry(error) {
+		return (
+			error instanceof AppError &&
+			(error.code === RATE_LIMITED || error.code === TIMED_OUT || cannotRetry(error.cause))
+		);
+	}
+
 	// CpToolkit/src/application/ports/services.ts
 	class RequestStoppedError extends Error {
 		constructor() {
@@ -3465,8 +3589,9 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 					...(body !== undefined && {data: body}),
 					...(timeoutMs !== undefined && {timeout: timeoutMs}),
 					onload: ({status, responseText}) => resolve({status, text: responseText}),
-					onerror: ({error}) => reject(new Error(`Request failed: ${url}${error ? ` (${error})` : ""}`)),
-					ontimeout: () => reject(new Error(`Request timed out: ${url}`)),
+					onerror: ({error}) =>
+						reject(new AppError("external", `Request failed: ${url}${error ? ` (${error})` : ""}`)),
+					ontimeout: () => reject(timeoutFailure(`Request timed out: ${url}`)),
 				});
 				unsubscribe = onStop?.(() => {
 					reject(new RequestStoppedError());
@@ -7388,6 +7513,12 @@ ${page_button_places_default}`;
 			"Choose the server used to transform submissions, get headers and run Easy Test+. Use Local Runner or a server with the same API.",
 		"localRunner.url": "Server URL",
 		"localRunner.urlInvalid": "Enter a URL that starts with http:// or https:// (e.g. http://localhost:8080).",
+		"localRunner.connectionLost":
+			"The connection to the linked server was lost. Check that the server is running, then try again.",
+		"localRunner.urlChanged": "The linked server URL changed while the code was being prepared. Try again.",
+		"localRunner.invalidResponse": "The response of the linked server could not be read. Check the server URL.",
+		"localRunner.unsupportedVersion":
+			"The linked server is too old to prepare submissions and attach headers. Update it to 2.0.0 or later.",
 		"submissionHelper.submitChanged": "Submission canceled because the code could not be prepared",
 		"submissionHelper.submitAgain": "Check the code in the editor, then submit again.",
 		"submissionHelper.fallbackFailed": "The browser could not safely transform this source.",
@@ -7851,6 +7982,13 @@ ${page_button_places_default}`;
 			"提出用の変換、ヘッダーの取得、Easy Test+ で使うサーバーを指定します。Local Runner か、同じ API に対応するサーバーを使えます。",
 		"localRunner.url": "接続先の URL",
 		"localRunner.urlInvalid": "http:// か https:// で始まる URL を入力してください（例：http://localhost:8080）。",
+		"localRunner.connectionLost":
+			"連携サーバーとの通信が途中で切れました。サーバーが動いているかを確かめて、もう一度試してください。",
+		"localRunner.urlChanged": "処理の間に、連携サーバーの URL が変わりました。もう一度試してください。",
+		"localRunner.invalidResponse":
+			"連携サーバーの応答を読めませんでした。接続先の URL が正しいかを確かめてください。",
+		"localRunner.unsupportedVersion":
+			"連携サーバーのバージョンが古いため、提出用の変換とヘッダーを使えません。2.0.0 以降に更新してください。",
 		"submissionHelper.submitChanged": "提出の準備が終わらなかったため、提出を取り消しました",
 		"submissionHelper.submitAgain": "エディタのコードを確かめて、もう一度提出してください。",
 		"submissionHelper.fallbackFailed": "ブラウザで安全に変換できませんでした。",
@@ -8162,6 +8300,33 @@ ${page_button_places_default}`;
 		return [...sameFamily.filter(matches), ...sameFamily.filter((compiler) => !matches(compiler))];
 	}
 
+	// CpToolkit/src/application/execution/local-runner-error.ts
+	var MESSAGES2 = {
+		UNREACHABLE: null,
+		CONNECTION_LOST: "localRunner.connectionLost",
+		URL_CHANGED: "localRunner.urlChanged",
+		INVALID_RESPONSE: "localRunner.invalidResponse",
+		UNSUPPORTED_VERSION: "localRunner.unsupportedVersion",
+	};
+
+	class LocalRunnerError extends AppError {
+		notify;
+
+		constructor(kind, message, {notify = true, ...options} = {}) {
+			super(kind, message, options);
+			this.notify = notify;
+		}
+	}
+
+	function isUnreachable(error) {
+		return error instanceof LocalRunnerError && error.code === "UNREACHABLE";
+	}
+
+	function localRunnerErrorText(error, translate) {
+		const key = error.code && MESSAGES2[error.code];
+		return key ? translate(key) : errorText(error);
+	}
+
 	// CpToolkit/src/application/execution/local-runner.ts
 	var METADATA_TIMEOUT_MS = 3000;
 	var VERSION_CACHE_MS = 1e4;
@@ -8198,15 +8363,13 @@ ${page_button_places_default}`;
 		);
 	}
 
-	class LocalRunnerError extends Error {
-		status;
-		notify;
-
-		constructor(message, status, notify = true) {
-			super(message);
-			this.status = status;
-			this.notify = notify;
-		}
+	function refusal({status, text}) {
+		const body = safeJsonParse(text, null);
+		const cause = httpFailure(`The server returned ${status}.`, status);
+		const {kind, message, hint} =
+			fromErrorInfo(body?.error) ??
+			new AppError("external", typeof body?.stderr === "string" && body.stderr ? body.stderr : cause.message);
+		return new LocalRunnerError(kind, message, {hint, cause});
 	}
 
 	class LocalRunnerClient {
@@ -8234,7 +8397,9 @@ ${page_button_places_default}`;
 			if (this.compilers?.url === url && (!refresh || !this.compilers.settled)) return this.compilers.list;
 			const list = this.post({mode: "list"}, METADATA_TIMEOUT_MS).then((value) => {
 				if (!Array.isArray(value) || !value.every(compiler))
-					throw new LocalRunnerError("Invalid compiler list from the server.", 200);
+					throw new LocalRunnerError("external", "Invalid compiler list from the server.", {
+						code: "INVALID_RESPONSE",
+					});
 				return value;
 			});
 			if (url !== null) {
@@ -8276,7 +8441,9 @@ ${page_button_places_default}`;
 				!response.diagnosticItems.every(diagnostic) ||
 				!strings(response.inlinedClasses)
 			)
-				throw new LocalRunnerError("Invalid transform response from the server.", 200);
+				throw new LocalRunnerError("external", "Invalid transform response from the server.", {
+					code: "INVALID_RESPONSE",
+				});
 			return {
 				status: response.status,
 				sourceCode: response.sourceCode,
@@ -8297,7 +8464,9 @@ ${page_button_places_default}`;
 				response.status !== "success" ||
 				(response.header !== null && typeof response.header !== "string")
 			) {
-				throw new LocalRunnerError("Invalid header response from the server.", 200);
+				throw new LocalRunnerError("external", "Invalid header response from the server.", {
+					code: "INVALID_RESPONSE",
+				});
 			}
 			return response.header;
 		}
@@ -8319,7 +8488,8 @@ ${page_button_places_default}`;
 
 		async requireSubmissionApi() {
 			const url = this.endpoint();
-			if (url === null) throw new LocalRunnerError("The linked server URL is not set.", 0);
+			if (url === null)
+				throw new LocalRunnerError("environment", "The linked server URL is not set.", {code: "UNREACHABLE"});
 			if (this.version?.url !== url || Date.now() >= this.version.expires) {
 				const value = this.post({mode: "status"}, METADATA_TIMEOUT_MS).then((info) => {
 					if (
@@ -8328,7 +8498,9 @@ ${page_button_places_default}`;
 						typeof info.version !== "string" ||
 						!/^\d+\.\d+\.\d+$/.test(info.version)
 					) {
-						throw new LocalRunnerError("Invalid version response from the server.", 200);
+						throw new LocalRunnerError("external", "Invalid version response from the server.", {
+							code: "INVALID_RESPONSE",
+						});
 					}
 					return info.version;
 				});
@@ -8339,15 +8511,19 @@ ${page_button_places_default}`;
 				});
 			}
 			const version = await this.version.value;
-			if (url !== this.endpoint()) throw new LocalRunnerError("The server URL changed.", -1);
+			if (url !== this.endpoint())
+				throw new LocalRunnerError("environment", "The server URL changed.", {code: "URL_CHANGED"});
 			if (Number(version.split(".")[0]) < 2) {
 				const key = url + "/" + version;
 				const notify = this.warnedVersion !== key;
 				this.warnedVersion = key;
 				throw new LocalRunnerError(
+					"environment",
 					`The linked server is version ${version}. Update it to 2.0.0 or later to prepare submissions and attach headers.`,
-					400,
-					notify,
+					{
+						code: "UNSUPPORTED_VERSION",
+						notify,
+					},
 				);
 			}
 			this.warnedVersion = "";
@@ -8355,8 +8531,9 @@ ${page_button_places_default}`;
 
 		async post(request, timeoutMs, onStop) {
 			const url = this.endpoint();
-			if (url === null) throw new LocalRunnerError("The linked server URL is not set.", 0);
-			const lostConnection = request.mode === "transform" || request.mode === "header" ? -1 : 0;
+			if (url === null)
+				throw new LocalRunnerError("environment", "The linked server URL is not set.", {code: "UNREACHABLE"});
+			const code = request.mode === "transform" || request.mode === "header" ? "CONNECTION_LOST" : "UNREACHABLE";
 			let response;
 			try {
 				response = await this.http.send({
@@ -8371,26 +8548,19 @@ ${page_button_places_default}`;
 				if (error instanceof RequestStoppedError) throw error;
 				if (this.compilers?.url === url) this.compilers = null;
 				if (this.version?.url === url) this.version = null;
-				throw new LocalRunnerError(error instanceof Error ? error.message : String(error), lostConnection);
+				throw new LocalRunnerError("environment", errorMessage(error), {code, cause: error});
 			}
 			if (response.status < 200 || response.status >= 300) {
 				if (this.compilers?.url === url) this.compilers = null;
 				if (this.version?.url === url) this.version = null;
-				const reason = safeJsonParse(response.text, null)?.stderr;
-				const detail =
-					typeof reason === "string" && reason
-						? `${reason}
-`
-						: "";
-				throw new LocalRunnerError(
-					`${detail}The server returned ${response.status}.`,
-					response.status || lostConnection,
-				);
+				throw response.status === 0
+					? new LocalRunnerError("environment", "The server did not respond.", {code})
+					: refusal(response);
 			}
 			try {
 				return JSON.parse(response.text);
 			} catch {
-				throw new LocalRunnerError("Invalid JSON from the server.", response.status);
+				throw new LocalRunnerError("external", "Invalid JSON from the server.", {code: "INVALID_RESPONSE"});
 			}
 		}
 	}
@@ -8474,8 +8644,9 @@ ${page_button_places_default}`;
 	}
 
 	// CpToolkit/src/application/execution/sample-batch.ts
-	function cannotRetry(error) {
-		return /(?:HTTP|returned) 429|timed out|TimeoutError/i.test(error ?? "");
+	function failedRun(input, error) {
+		const text = error instanceof AppError ? errorText(error) : String(error);
+		return {status: "IE", input, error: text, ...(cannotRetry(error) && {cannotRetry: true})};
 	}
 
 	class RunnerQueue {
@@ -8551,11 +8722,11 @@ ${page_button_places_default}`;
 				try {
 					result = await runner.run(code, input, options);
 				} catch (error) {
-					result = {status: "IE", input, error: String(error)};
+					result = failedRun(input, error);
 				}
 				if (
 					(result.status === "CE" && !runner.guessesCompileError) ||
-					(result.status === "IE" && (shareInternalError || cannotRetry(result.error)))
+					(result.status === "IE" && (shareInternalError || result.cannotRetry))
 				) {
 					this.failures.set(runner.id, result);
 				}
@@ -8595,6 +8766,7 @@ ${page_button_places_default}`;
 		createEndpoint;
 		defaults;
 		failures;
+		logger;
 
 		constructor(
 			providers,
@@ -8603,6 +8775,7 @@ ${page_button_places_default}`;
 			createEndpoint,
 			defaults = () => order,
 			failures = new RunnerFailures(),
+			logger = new Logger(),
 		) {
 			this.providers = providers;
 			this.order = order;
@@ -8610,6 +8783,7 @@ ${page_button_places_default}`;
 			this.createEndpoint = createEndpoint;
 			this.defaults = defaults;
 			this.failures = failures;
+			this.logger = logger;
 		}
 
 		defaultOrder({family}) {
@@ -8640,22 +8814,24 @@ ${page_button_places_default}`;
 			const keys = priority.map(targetKey);
 			const order = [...new Set([...keys, ...this.order])];
 			const providers = this.providers();
-			const collect = async (loading) =>
-				(await Promise.allSettled(loading)).flatMap((result) =>
-					result.status === "fulfilled" ? result.value : [],
-				);
-			const candidates = await collect(
-				providers
-					.filter((provider) => !provider.deferred && !provider.background)
-					.map((provider) => provider.runnersFor(language)),
-			);
+			const skip = (error) => {
+				this.logger.debug("Could not list the runners of a server", error);
+				return [];
+			};
+			const candidates = (
+				await Promise.all(
+					providers
+						.filter((provider) => !provider.deferred && !provider.background)
+						.map((provider) => provider.runnersFor(language).catch(skip)),
+				)
+			).flat();
 			const rank = (kind) => (keys.includes(kind) ? keys.indexOf(kind) : Infinity);
 			const pending = [];
 			const schedule = (kind, label, load, force, supports = (_source) => true) => {
 				if (!force && candidates.some((item) => rank(item.kind) < rank(kind))) {
 					if (!keys.includes(kind) && kind !== "local") return;
 					const ranked = async () => rankRunners(await load(), language, order);
-					const backgroundList = kind === "local" ? ranked().catch(() => []) : undefined;
+					const backgroundList = kind === "local" ? ranked().catch(skip) : undefined;
 					let loading = backgroundList;
 					const resolve = async () =>
 						(
@@ -8673,16 +8849,18 @@ ${page_button_places_default}`;
 						...(backgroundList && {backgroundList}),
 						run: async (source, input, options) => {
 							const runner = await resolve();
-							if (!runner) throw new Error(NO_COMPILER);
+							if (!runner) throw new AppError("environment", NO_COMPILER);
 							return runner.run(source, input, options);
 						},
 					});
 					return;
 				}
 				pending.push(
-					load().then((items) => {
-						candidates.push(...items);
-					}),
+					load()
+						.catch(skip)
+						.then((items) => {
+							candidates.push(...items);
+						}),
 				);
 			};
 			for (const provider of providers) {
@@ -8709,7 +8887,7 @@ ${page_button_places_default}`;
 					includeDeferred || manual === kind || target.api !== "local",
 				);
 			}
-			await Promise.allSettled(pending);
+			await Promise.all(pending);
 			for (const provider of providers) {
 				if (!provider.deferred || (!includeDeferred && !keys.includes(provider.deferred))) continue;
 				schedule(
@@ -8720,7 +8898,7 @@ ${page_button_places_default}`;
 					(source) => provider.compatible?.(language, source) !== false,
 				);
 			}
-			await Promise.allSettled(pending);
+			await Promise.all(pending);
 			return rankRunners(candidates, language, order);
 		}
 
@@ -8739,12 +8917,12 @@ ${page_button_places_default}`;
 					const loading = runner.resolve?.();
 					const actual = loading ? await batch.waitForRunner(loading) : runner;
 					if (batch.isStopped) return {status: "CANCEL", input: testCase.input};
-					if (!actual) throw new Error(NO_COMPILER);
+					if (!actual) throw new AppError("environment", NO_COMPILER);
 					if (options.cancelled?.()) return {status: "CANCEL", input: testCase.input};
 					label = actual.label;
 					result = await batch.run(this.queue, actual, sourceCode, testCase.input, options, !single);
 				} catch (error) {
-					result = {status: "IE", input: testCase.input, error: String(error)};
+					result = failedRun(testCase.input, error);
 				}
 				const missingAcl =
 					result.status === "CE" &&
@@ -8764,7 +8942,7 @@ ${page_button_places_default}`;
 				}
 				this.failures.add(failureKey(runner));
 				errors.push(`${runner.label}: ${result.error ?? "IE"}`);
-				if (single && cannotRetry(result.error)) break;
+				if (single && result.cannotRetry) break;
 			}
 			return !single && errors.length > 0
 				? {
@@ -8818,11 +8996,13 @@ ${page_button_places_default}`;
 		steps = [];
 		watching = false;
 		editors;
+		logger;
 		generation = 0;
 		pending = null;
 
-		constructor(editors) {
+		constructor(editors, logger = new Logger()) {
 			this.editors = editors;
+			this.logger = logger;
 		}
 
 		get busy() {
@@ -8882,7 +9062,10 @@ ${page_button_places_default}`;
 				return true;
 			};
 			const pending = run()
-				.catch(() => false)
+				.catch((error) => {
+					this.logger.log(errorLevel(error), "Could not process the code in the editor", error);
+					return false;
+				})
 				.finally(() => {
 					if (generation === this.generation) this.pending = null;
 				});
@@ -11133,14 +11316,20 @@ ${page_button_places_default}`;
 	class SameOriginHttpClient {
 		async send({url, method = "GET", headers, body, timeoutMs}) {
 			if (new URL(url, location.href).origin !== location.origin) throw new Error(`Cross-origin request: ${url}`);
-			const response = await fetch(url, {
-				method,
-				credentials: "include",
-				...(timeoutMs && {signal: AbortSignal.timeout(timeoutMs)}),
-				...(headers && {headers: {...headers}}),
-				...(body !== undefined && {body}),
-			});
-			return {status: response.status, text: await response.text()};
+			const signal = timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined;
+			try {
+				const response = await fetch(url, {
+					method,
+					credentials: "include",
+					...(signal && {signal}),
+					...(headers && {headers: {...headers}}),
+					...(body !== undefined && {body}),
+				});
+				return {status: response.status, text: await response.text()};
+			} catch (error) {
+				if (signal?.aborted) throw timeoutFailure(`Request timed out: ${url}`, error);
+				throw new AppError("external", `Request failed: ${url} (${errorMessage(error)})`, {cause: error});
+			}
 		}
 	}
 
@@ -11724,12 +11913,12 @@ ${page_button_places_default}`;
 					headers: {"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"},
 					body,
 				});
-				if (status !== 200) throw new Error(`AtCoder HTTP ${status}`);
+				if (status !== 200) throw httpFailure(`AtCoder HTTP ${status}`, status);
 				if (!text) return true;
 				rejection = text;
 				await this.waitUntilFinished();
 			}
-			throw new Error(rejection);
+			throw new AppError("external", rejection);
 		}
 
 		async waitUntilFinished() {
@@ -11742,7 +11931,7 @@ ${page_button_places_default}`;
 
 		async fetchStatus() {
 			const response = await this.site.send({timeoutMs: 30000, url: `${this.baseUrl}/json?reload=true`});
-			if (response.status !== 200) throw new Error(`AtCoder HTTP ${response.status}`);
+			if (response.status !== 200) throw httpFailure(`AtCoder HTTP ${response.status}`, response.status);
 			return JSON.parse(response.text);
 		}
 	}
@@ -11794,7 +11983,7 @@ ${page_button_places_default}`;
 		let request = cache.get(path);
 		if (!request) {
 			request = http.send({url: runnerCatalog.wandbox.aclBaseUrl + path, timeoutMs: 15000}).then((response) => {
-				if (response.status >= 300) throw new Error(`HTTP ${response.status}: ${path}`);
+				if (response.status >= 300) throw httpFailure(`HTTP ${response.status}: ${path}`, response.status);
 				return response.text;
 			});
 			cache.set(path, request);
@@ -11846,15 +12035,15 @@ ${page_button_places_default}`;
 				},
 				"POST",
 			);
-			if (typeof id !== "string" || !id) throw new Error("Invalid PaizaIO run ID");
+			if (typeof id !== "string" || !id) throw new AppError("external", "Invalid PaizaIO run ID");
 			for (let check = 0; status === "running"; check++) {
-				if (check === PAIZA_MAX_STATUS_CHECKS) throw new Error("PaizaIO timed out.");
+				if (check === PAIZA_MAX_STATUS_CHECKS) throw timeoutFailure("PaizaIO timed out.");
 				await sleep(PAIZA_STATUS_INTERVAL_MS);
 				if (options.cancelled?.()) return {status: "CANCEL", input};
 				({status} = await this.request("get_status", {id}));
 			}
 			if (options.cancelled?.()) return {status: "CANCEL", input};
-			if (status !== "completed") throw new Error("Invalid PaizaIO status");
+			if (status !== "completed") throw new AppError("external", "Invalid PaizaIO status");
 			const details = await this.request("get_details", {id});
 			const measured = {
 				input,
@@ -11872,14 +12061,14 @@ ${page_button_places_default}`;
 			}
 			const result = details.result;
 			if (result !== "success" && result !== "timeout" && result !== "failure")
-				throw new Error("Invalid PaizaIO result");
+				throw new AppError("external", "Invalid PaizaIO result");
 			if (
 				result === "success" &&
 				(String(details.exit_code) !== "0" ||
 					typeof details.stdout !== "string" ||
 					(details.build_result != null && details.build_result !== "success"))
 			) {
-				throw new Error("Inconsistent PaizaIO success response");
+				throw new AppError("external", "Inconsistent PaizaIO success response");
 			}
 			return {
 				...measured,
@@ -11904,7 +12093,7 @@ ${page_button_places_default}`;
 						}
 					: {url: base + "?" + data, method, timeoutMs: 1e4},
 			);
-			if (response.status !== 200) throw new Error(`PaizaIO HTTP ${response.status}`);
+			if (response.status !== 200) throw httpFailure(`PaizaIO HTTP ${response.status}`, response.status);
 			return JSON.parse(response.text);
 		}
 	}
@@ -12037,10 +12226,11 @@ ${page_button_places_default}`;
 			headers: {Accept: "application/json", "Content-Type": "application/json"},
 			...(data && {body: JSON.stringify(data)}),
 		});
-		if (response.status < 200 || response.status >= 300) throw new Error(`${server} HTTP ${response.status}`);
+		if (response.status < 200 || response.status >= 300)
+			throw httpFailure(`${server} HTTP ${response.status}`, response.status);
 		const result = safeJsonParse(response.text, null);
 		if (!result || typeof result !== "object" || Array.isArray(result))
-			throw new Error(`${server} returned an invalid response.`);
+			throw new AppError("external", `${server} returned an invalid response.`);
 		return result;
 	}
 
@@ -12063,7 +12253,7 @@ ${page_button_places_default}`;
 			...(options !== undefined && {compiler_options: options}),
 		});
 		if (typeof token !== "string" || !/^[\w-]+$/.test(token))
-			throw new Error("Judge0 returned an invalid response.");
+			throw new AppError("external", "Judge0 returned an invalid response.");
 		const deadline = Date.now() + 60000;
 		for (let attempt = 0; Date.now() < deadline; attempt++) {
 			await sleep(attempt === 0 ? 200 : Math.min(300 + 150 * attempt, 1500));
@@ -12071,11 +12261,11 @@ ${page_button_places_default}`;
 			const result = await request(http, SERVER_NAMES.judge0, base + "/" + token + "?base64_encoded=true");
 			const status = result.status;
 			if (!status || typeof status !== "object" || !("id" in status) || typeof status.id !== "number")
-				throw new Error("Judge0 returned an invalid response.");
+				throw new AppError("external", "Judge0 returned an invalid response.");
 			const id = status.id;
 			if (id === 1 || id === 2) continue;
 			if (id === 3 && ((result.exit_code != null && String(result.exit_code) !== "0") || result.exit_signal)) {
-				throw new Error("Judge0 reported success, but the program exited with an error.");
+				throw new AppError("external", "Judge0 reported success, but the program exited with an error.");
 			}
 			return {
 				input,
@@ -12091,7 +12281,7 @@ ${page_button_places_default}`;
 				...(typeof result.exit_code === "number" && {exitCode: result.exit_code}),
 			};
 		}
-		throw new Error("Judge0 timed out. The server may be busy.");
+		throw timeoutFailure("Judge0 timed out. The server may be busy.");
 	}
 
 	var ANSI_ESCAPE = /\u001b\[[0-9;]*[A-Za-z]/g;
@@ -12126,7 +12316,7 @@ ${page_button_places_default}`;
 		);
 		const {code, didExecute, timedOut, truncated, execTime, buildResult} = result;
 		if (typeof code !== "number" || typeof didExecute !== "boolean")
-			throw new Error("Compiler Explorer returned an invalid response.");
+			throw new AppError("external", "Compiler Explorer returned an invalid response.");
 		const build =
 			!didExecute && buildResult && typeof buildResult === "object" && "stderr" in buildResult
 				? lines(buildResult.stderr)
@@ -12333,7 +12523,7 @@ self.onmessage = async ({data}) => {
 			return new Promise((resolve, reject) => {
 				unsubscribe = options?.onStop?.(() => reject(new Error("Cancelled")));
 				timer = setTimeout(
-					() => reject(new Error("Worker setup timed out")),
+					() => reject(timeoutFailure("Worker setup timed out")),
 					this.options.setupLimitMs ?? 30000,
 				);
 				let started = false;
@@ -13065,7 +13255,8 @@ self.onmessage = async ({data}) => {
 				}),
 			});
 			const execTime = Date.now() - startedAt;
-			if (response.status < 200 || response.status >= 300) throw new Error(`Wandbox HTTP ${response.status}`);
+			if (response.status < 200 || response.status >= 300)
+				throw httpFailure(`Wandbox HTTP ${response.status}`, response.status);
 			const body = JSON.parse(response.text);
 			if (
 				typeof body?.status !== "number" &&
@@ -13073,7 +13264,7 @@ self.onmessage = async ({data}) => {
 				!body?.signal &&
 				!body?.compiler_error
 			) {
-				throw new Error("Invalid Wandbox response");
+				throw new AppError("external", "Invalid Wandbox response");
 			}
 			const output = body.program_output ?? "";
 			const error = body.program_error ?? "";
@@ -13117,9 +13308,9 @@ self.onmessage = async ({data}) => {
 			if (cached && Date.now() - cached.fetchedAt < runnerCatalog.wandbox.cacheHours * HOUR_MS2)
 				return cached.compilers;
 			const response = await this.http.send({url: runnerCatalog.wandbox.listUrl, timeoutMs: 5000});
-			if (response.status !== 200) throw new Error(`Wandbox HTTP ${response.status}`);
+			if (response.status !== 200) throw httpFailure(`Wandbox HTTP ${response.status}`, response.status);
 			const data = {compilers: JSON.parse(response.text), fetchedAt: Date.now()};
-			if (!isCompilerCache(data)) throw new Error("Invalid Wandbox compiler list");
+			if (!isCompilerCache(data)) throw new AppError("external", "Invalid Wandbox compiler list");
 			this.state.set(CACHE_KEY2, data);
 			return data.compilers;
 		}
@@ -14419,7 +14610,7 @@ ${inner}
 		return createTranslator(detectLocale);
 	}
 
-	function createServices(page, settings, openSettings) {
+	function createServices(page, settings, logger, openSettings) {
 		const state = new GmKeyValueStore();
 		const http = new GmHttpClient();
 		const site = new SameOriginHttpClient();
@@ -14466,7 +14657,10 @@ ${inner}
 			return response.status === 200 ? parseCodeforcesContestPage(response.text) : null;
 		};
 		const getContestTasks = () => {
-			contestTasks ??= loadTasks().catch(() => null);
+			contestTasks ??= loadTasks().catch((error) => {
+				logger.debug("Could not load the tasks of the contest", error);
+				return null;
+			});
 			contestTasks.then((tasks) => {
 				if (!tasks?.length) contestTasks = null;
 			});
@@ -14502,6 +14696,7 @@ ${inner}
 			locale: detectLocale,
 			isOnRoute: (route) => page?.routeIds.has(route) ?? false,
 			judge: page?.judge ?? null,
+			logger,
 			state,
 			clipboard: new GmClipboard(),
 			notifier: new GmNotifier(),
@@ -14511,7 +14706,7 @@ ${inner}
 			scripts,
 			page: bridge,
 			editors,
-			paste: new PastePipeline(editors),
+			paste: new PastePipeline(editors, logger),
 			localRunner: localRunner2,
 			runners: new RunnerCatalogService(
 				getProviders,
@@ -14520,6 +14715,7 @@ ${inner}
 				(target, language) => createEndpointRunner(http, target, language),
 				(family) => defaultRunnerOrder(family, page?.judge.id),
 				new RunnerFailures(state),
+				logger,
 			),
 			storedOptions: (featureId) => settings.storedOptions(featureId),
 			judgeSite: getJudgeSite,
@@ -14527,7 +14723,11 @@ ${inner}
 			resultSource,
 			siteNotice: () => createSiteNoticeSource(page?.judge.id, site),
 			shortcuts: new ShortcutActions(),
-			samples: () => readPageSamples(page?.judge.id, getJudgeSite).catch(() => []),
+			samples: () =>
+				readPageSamples(page?.judge.id, getJudgeSite).catch((error) => {
+					logger.debug("Could not read the samples", error);
+					return [];
+				}),
 			watchSampleBlocks: (listener) => watchSampleBlocks(page?.judge.id, listener),
 			watchLanguagePicker: (listener) => watchLanguagePicker(page?.judge.id, bridge, listener),
 			contestTasks: getContestTasks,
@@ -14646,7 +14846,7 @@ ${inner}
 			notification: featureToastPlaceOption,
 		},
 		live: true,
-		start({options, notifier, page, site, state, ticker, translate}) {
+		start({options, logger, notifier, page, site, state, ticker, translate}) {
 			const contestId = contestIdOf(location.pathname);
 			const period = page.contestPeriod();
 			const hasBadge = document.querySelector("#clar-badge") !== null;
@@ -14683,9 +14883,7 @@ ${inner}
 				const now = page.serverNow();
 				if (now >= period.endMs) stop();
 				else if (now >= beginAt && counter.claimPoll(now, POLL_INTERVAL_MS2))
-					check().catch(() => {
-						return;
-					});
+					check().catch((error) => logger.debug("Could not check the clarifications", error));
 			});
 			return stop;
 		},
@@ -16671,7 +16869,10 @@ ${tooltip_default}`,
 
 		async readSamples() {
 			const task = this.site.taskUri();
-			const samples = await this.site.samples().catch(() => []);
+			const samples = await this.site.samples().catch((error) => {
+				this.context.logger.debug("Could not read the samples", error);
+				return [];
+			});
 			if (task === this.site.taskUri()) this.sampleCount = {task, count: samples.length};
 			return samples;
 		}
@@ -16851,7 +17052,7 @@ ${tooltip_default}`,
 		routes: ["atcoder:contest"],
 		phase: "ready",
 		options: {},
-		start({site, translate}) {
+		start({logger, site, translate}) {
 			const contestId = contestIdOf(location.pathname);
 			const editorialPath = `/contests/${contestId}/editorial`;
 			const tab = [
@@ -16880,7 +17081,8 @@ ${tooltip_default}`,
 				if (requested) return;
 				requested = true;
 				status.textContent = translate("editorialDropdown.loading");
-				load().catch(() => {
+				load().catch((error) => {
+					logger.debug("Could not load the editorials", error);
 					status.textContent = translate("editorialDropdown.loadFailed");
 					requested = false;
 				});
@@ -16947,7 +17149,9 @@ pre code {tab-size: 4;}`;
 				}
 				queue.delete(link);
 				observer.unobserve(link);
-				loadEditorial(link, context).catch((error) => console.warn(error));
+				loadEditorial(link, context).catch((error) =>
+					context.logger.warn("Could not load an editorial", error),
+				);
 			};
 			const observer = new IntersectionObserver((entries) => {
 				for (const {target, isIntersecting} of entries) {
@@ -17815,7 +18019,7 @@ ${efficient_layout_default}`);
 		phase: "ready",
 		options: {},
 		live: true,
-		start({site, state, translate, locale}) {
+		start({logger, site, state, translate, locale}) {
 			const {menuTargets, cacheMinutes} = contestCatalog.latest;
 			const target = menuTargets.map((selector) => document.querySelector(selector)).find(Boolean);
 			if (!target)
@@ -17838,7 +18042,10 @@ ${efficient_layout_default}`);
 					parse: parseNextContests,
 					now: Date.now(),
 					locale: locale(),
-				}).catch(() => []);
+				}).catch((error) => {
+					logger.debug("Could not load the latest contests", error);
+					return [];
+				});
 				if (contests.length > 0) menu.replaceChildren(...contests.map(createContestItem));
 				else menu.replaceChildren(createMessage(translate("latestContests.failed")));
 			};
@@ -18189,7 +18396,7 @@ ${efficient_layout_default}`);
 		phase: "ready",
 		options: announceOptions,
 		live: true,
-		start({options, notifier, resultSource, state, ticker}) {
+		start({options, logger, notifier, resultSource, state, ticker}) {
 			const source = resultSource();
 			if (!source)
 				return () => {
@@ -18240,7 +18447,10 @@ ${efficient_layout_default}`);
 						report(submissions, outcome);
 						return outcome.ok;
 					})
-					.catch(() => false)
+					.catch((error) => {
+						logger.debug("Could not check the results", error);
+						return false;
+					})
 					.then((succeeded) => {
 						checking = false;
 						failures = succeeded ? 0 : failures + 1;
@@ -18413,7 +18623,7 @@ ${efficient_layout_default}`);
 `
 				: "";
 		} catch (error) {
-			if (error instanceof LocalRunnerError && error.status === 0) return "";
+			if (isUnreachable(error)) return "";
 			throw error;
 		}
 	}
@@ -19587,11 +19797,11 @@ ${source_comments_default}`,
 						runner = await loadRunnerHeader(localRunner, form.language(editor), options.runnerHeaderName);
 					}
 				} catch (error) {
-					if (error instanceof LocalRunnerError && error.notify !== false && context.isCurrent())
+					if (error instanceof LocalRunnerError && error.notify && context.isCurrent())
 						showActionWarning({
 							place: options.notification,
 							title: translate("sourceComments.runnerHeaderFailed"),
-							detail: error.message,
+							detail: localRunnerErrorText(error, translate),
 						});
 					throw error;
 				}
@@ -20607,14 +20817,14 @@ ${statement_highlight_default}`);
 					};
 				}
 			} catch (error) {
-				if (!(error instanceof LocalRunnerError && error.status === 0)) {
+				if (!isUnreachable(error)) {
 					return {
 						sourceCode: code,
 						via: "localRunner",
 						failure: {
-							diagnostics: error instanceof Error ? error.message : String(error),
+							diagnostics: errorText(error),
 							items: [],
-							notify: !(error instanceof LocalRunnerError) || error.notify,
+							error,
 						},
 					};
 				}
@@ -20642,9 +20852,13 @@ ${statement_highlight_default}`);
 	function notifyTransformProblem(code, {family}, {failure, via}, options, translate, place) {
 		const support = languageSupport(family);
 		if (failure) {
-			if (failure.notify === false) return;
+			const {error} = failure;
+			if (error instanceof LocalRunnerError && !error.notify) return;
 			const imports = support.unresolvedImports?.(failure.diagnosticSource ?? code, failure.items) ?? [];
-			const firstError = failure.items.find((item) => item.kind === "ERROR");
+			const reason =
+				error instanceof LocalRunnerError
+					? localRunnerErrorText(error, translate)
+					: failure.items.find((item) => item.kind === "ERROR")?.message;
 			showActionWarning({
 				place,
 				title: translate(
@@ -20658,7 +20872,7 @@ ${statement_highlight_default}`);
 					imports.length > 0
 						? imports.join(`
 `)
-						: (firstError?.message ??
+						: (reason ??
 							failure.diagnostics.split(
 								`
 `,
@@ -20736,17 +20950,17 @@ ${statement_highlight_default}`);
 					const result = await transformSubmission(code, language, localRunner, options);
 					if (!isCurrent()) return code;
 					notifyTransformProblem(code, language, result, options, translate, options.notification);
-					if (result.failure) throw new Error(result.failure.diagnostics);
+					if (result.failure) throw result.failure.error ?? new AppError("input", result.failure.diagnostics);
 					if (usesSnippets(judge)) return result.sourceCode;
 					let header;
 					try {
 						header = await loadRunnerHeader(localRunner, language);
 					} catch (error) {
-						if (error instanceof LocalRunnerError && error.notify !== false && isCurrent())
+						if (error instanceof LocalRunnerError && error.notify && isCurrent())
 							showActionWarning({
 								place: options.notification,
 								title: translate("sourceComments.runnerHeaderFailed"),
-								detail: error.message,
+								detail: localRunnerErrorText(error, translate),
 							});
 						throw error;
 					}
@@ -21355,7 +21569,7 @@ li.cp-task-rejected > a:is(:hover, :focus) {
 			acceptedColor: option.color("#c3e6cb", "taskStatus.acceptedColor"),
 			rejectedColor: option.color("#f5c6cb", "taskStatus.rejectedColor"),
 		},
-		start({options, isOnRoute, page, site}) {
+		start({options, isOnRoute, logger, page, site}) {
 			const contestId = contestIdOf(location.pathname);
 			if (!contestId || !page.isLoggedIn()) return;
 			const period = page.contestPeriod();
@@ -21366,7 +21580,10 @@ li.cp-task-rejected > a:is(:hover, :focus) {
 			document.documentElement.style.setProperty("--cp-task-rejected", options.rejectedColor);
 			let statuses = null;
 			const paintResults = (links) => {
-				statuses ??= loadStatuses(site, contestId).catch(() => new Map());
+				statuses ??= loadStatuses(site, contestId).catch((error) => {
+					logger.debug("Could not load the results of the tasks", error);
+					return new Map();
+				});
 				statuses.then((loaded) => paint(loaded, links));
 			};
 			if (isOnRoute("atcoder:tasks")) paintResults(TASK_TABLE_LINKS);
@@ -21884,6 +22101,7 @@ ${wide_layout_default}`);
 	function bootstrap() {
 		const host = new GmScriptHost();
 		document.documentElement.dataset.cpToolkit = host.version;
+		const logger = new Logger([consoleHandler(host.name, "warn")]);
 		const lifecycle = new DocumentLifecycle();
 		const store = new GmKeyValueStore();
 		const updates = new UpdateChecker({
@@ -21899,7 +22117,7 @@ ${wide_layout_default}`);
 		const page = matchPage(judges, location.href);
 		const siteSettings = settings.forSite(page?.judge.id ?? null);
 		let panel = null;
-		const services = createServices(page, siteSettings, (target) => panel?.open(target));
+		const services = createServices(page, siteSettings, logger, (target) => panel?.open(target));
 		configureToasts({
 			region: host.name,
 			menuSelector: page?.judge.menuSelector ?? "",
@@ -21912,7 +22130,7 @@ ${wide_layout_default}`);
 			lifecycle,
 			settings: siteSettings,
 			services,
-			logger: new ConsoleLogger(host.name),
+			logger,
 		});
 		runtime.start();
 		const {translate} = services;

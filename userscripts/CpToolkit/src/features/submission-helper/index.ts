@@ -1,4 +1,4 @@
-import {isIdentifier, isJavaQualifiedName} from "@cp-tools/shared";
+import {AppError, isIdentifier, isJavaQualifiedName} from "@cp-tools/shared";
 import type {Translate} from "@catalog/messages";
 import {languageCatalog} from "@catalog/tables";
 import {commentSyntaxOf} from "@domain/execution/language";
@@ -6,7 +6,7 @@ import {SUBMISSION_ROUTES, usesSnippets} from "@domain/page/route";
 import {option, sharedAcrossSites} from "@domain/settings/option";
 import {featureToastPlaceOption} from "@domain/settings/toast-place";
 import {isWholeCode} from "@domain/source/comment";
-import {LocalRunnerError} from "@application/execution/local-runner";
+import {LocalRunnerError, localRunnerErrorText} from "@application/execution/local-runner-error";
 import {defineFeature} from "@application/feature/definition";
 import {type CodeEditor, EDITOR_SETUP_DELAY_MS} from "@application/ports/code-editor";
 import {loadRunnerHeader, withRunnerHeader} from "@application/source/runner-header";
@@ -34,13 +34,14 @@ function notifyTransformProblem(
 ): void {
 	const support = languageSupport(family);
 	if (failure) {
-		if (failure.notify === false) return;
+		const {error} = failure;
+		if (error instanceof LocalRunnerError && !error.notify) return;
 		const imports = support.unresolvedImports?.(failure.diagnosticSource ?? code, failure.items) ?? [];
-		const firstError = failure.items.find(item => item.kind === "ERROR");
+		const reason = error instanceof LocalRunnerError ? localRunnerErrorText(error, translate) : failure.items.find(item => item.kind === "ERROR")?.message;
 		showActionWarning({
 			place,
 			title: translate(via === "fallback" ? "submissionHelper.fallbackFailed" : imports.length > 0 ? "submissionHelper.unresolvedImports" : "submissionHelper.transformFailed"),
-			detail: imports.length > 0 ? imports.join("\n") : firstError?.message ?? failure.diagnostics.split("\n", 1)[0] ?? "",
+			detail: imports.length > 0 ? imports.join("\n") : reason ?? failure.diagnostics.split("\n", 1)[0] ?? "",
 			...(failure.diagnostics && {more: {label: translate("submissionHelper.diagnostics"), text: failure.diagnostics}}),
 		});
 	} else if (via !== "localRunner" && support.needsLocalRunner?.(code, options)) {
@@ -103,15 +104,15 @@ export const submissionHelper = defineFeature({
 				const result = await transformSubmission(code, language, localRunner, options);
 				if (!isCurrent()) return code;
 				notifyTransformProblem(code, language, result, options, translate, options.notification);
-				if (result.failure) throw new Error(result.failure.diagnostics);
+				if (result.failure) throw result.failure.error ?? new AppError("input", result.failure.diagnostics);
 				// ヘッダー・フッターの機能が無いサイトでは、Local Runner のヘッダーをここで付ける
 				if (usesSnippets(judge)) return result.sourceCode;
 				let header: string;
 				try {
 					header = await loadRunnerHeader(localRunner, language);
 				} catch (error) {
-					if (error instanceof LocalRunnerError && error.notify !== false && isCurrent()) showActionWarning({
-						place: options.notification, title: translate("sourceComments.runnerHeaderFailed"), detail: error.message,
+					if (error instanceof LocalRunnerError && error.notify && isCurrent()) showActionWarning({
+						place: options.notification, title: translate("sourceComments.runnerHeaderFailed"), detail: localRunnerErrorText(error, translate),
 					});
 					throw error;
 				}

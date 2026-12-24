@@ -319,6 +319,10 @@ localRunner.title: Linked server
 localRunner.description: "Choose the server used to transform submissions, get headers and run Easy Test+. Use Local Runner or a server with the same API."
 localRunner.url: Server URL
 localRunner.urlInvalid: "Enter a URL that starts with http:// or https:// (e.g. http://localhost:8080)."
+localRunner.connectionLost: The connection to the linked server was lost. Check that the server is running, then try again.
+localRunner.urlChanged: The linked server URL changed while the code was being prepared. Try again.
+localRunner.invalidResponse: The response of the linked server could not be read. Check the server URL.
+localRunner.unsupportedVersion: The linked server is too old to prepare submissions and attach headers. Update it to 2.0.0 or later.
 
 submissionHelper.submitChanged: Submission canceled because the code could not be prepared
 submissionHelper.submitAgain: Check the code in the editor, then submit again.

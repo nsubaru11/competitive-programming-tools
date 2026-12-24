@@ -1,12 +1,15 @@
 import {describe, expect, mock, test} from "bun:test";
+import {errorText, Logger} from "@cp-tools/shared";
 import type {JudgeLanguage, RunResult} from "@domain/execution/result";
 import {runnerPolicy} from "@domain/execution/runner-order";
 import {LocalRunnerClient} from "@application/execution/local-runner";
+import {isUnreachable} from "@application/execution/local-runner-error";
 import {type CodeRunner, RunnerCatalogService} from "@application/execution/runner-catalog";
 import {RETRY_AFTER_MS, RunnerFailures} from "@application/execution/runner-failures";
 import {type EnvironmentView, RunnerSelection} from "@application/execution/runner-selection";
 import {SampleBatch} from "@application/execution/sample-batch";
 import {TestSession} from "@application/execution/test-session";
+import {httpFailure, timeoutFailure} from "@application/ports/request-failure";
 import {FakeHttpClient, MemoryStore} from "../support/fakes";
 
 const JSON_OK = (body: unknown) => ({status: 200, text: JSON.stringify(body)});
@@ -72,10 +75,19 @@ describe("LocalRunnerClient", () => {
 		expect(http.requests).toHaveLength(1);
 	});
 
-	test("サーバーが返した理由は、通知に出る1行目に書く", async () => {
+	test("サーバーが理由を返したら、状態の番号の代わりに伝える", async () => {
 		const http = new FakeHttpClient(() => ({status: 400, text: JSON.stringify({status: "badRequest", stderr: "Unknown language."})}));
 		const client = new LocalRunnerClient(http, () => "http://localhost:8080");
-		await expect(client.run("code", "")).rejects.toThrow("Unknown language.\nThe server returned 400.");
+		await expect(client.run("code", "")).rejects.toMatchObject({message: "Unknown language."});
+	});
+
+	test("サーバーが error を返したら、文と次にすることを使う", async () => {
+		const error = {kind: "input", message: "Header is not set: short.", hint: "Set it with lr setheader short <file>.", code: "UNREACHABLE", retryable: false};
+		const http = new FakeHttpClient(() => ({status: 400, text: JSON.stringify({status: "badRequest", stderr: "old text", error})}));
+		const failure = await new LocalRunnerClient(http, () => "http://localhost:8080").run("code", "").catch((caught: unknown) => caught);
+		expect(errorText(failure)).toBe("Header is not set: short.\n  Set it with lr setheader short <file>.");
+		// サーバーの code を、こちらの「接続できない」と取り違えない
+		expect(isUnreachable(failure)).toBe(false);
 	});
 
 	test("言語の一覧は覚えておき、通信に失敗したら取り直す", async () => {
@@ -112,8 +124,8 @@ describe("LocalRunnerClient", () => {
 			return {status: 0, text: ""};
 		});
 		const client = new LocalRunnerClient(http, () => "http://localhost");
-		await expect(client.transform("source")).rejects.toMatchObject({status: -1});
-		await expect(client.header("java", true)).rejects.toMatchObject({status: -1});
+		await expect(client.transform("source")).rejects.toMatchObject({code: "CONNECTION_LOST"});
+		await expect(client.header("java", true)).rejects.toMatchObject({code: "CONNECTION_LOST"});
 	});
 
 	test("1.x では実行を許し、提出用 API には送信せず更新を案内する", async () => {
@@ -150,6 +162,16 @@ describe("RunnerCatalogService", () => {
 	test("設定の順に並べ、取得に失敗した候補は無視する", async () => {
 		const candidates = await catalog([runner("p", "paiza", ok), runner("j", "judge", ok), runner("l", "local", ok)]).candidates(language);
 		expect(candidates.map(({id}) => id)).toEqual(["l", "j", "p"]);
+	});
+
+	test("候補を取得できなかった理由を記録する", async () => {
+		const logged: unknown[] = [];
+		const logger = new Logger([{minLevel: "debug", write: ({error}) => void logged.push(error)}]);
+		const offline = new Error("offline");
+		const runnersFor = () => Promise.reject(offline);
+		const service = new RunnerCatalogService(() => [{runnersFor}, {runnersFor, background: "local"}], ["local"], 3, undefined, undefined, undefined, logger);
+		expect(await service.candidates(language)).toEqual([]);
+		expect(logged).toEqual([offline, offline]);
 	});
 
 	test("同じ種類の中では表記が近い順に並べる", async () => {
@@ -198,11 +220,18 @@ describe("RunnerCatalogService", () => {
 	});
 
 	test("回数の制限と通信の時間切れでは、同じ実行先に続けて送らない", async () => {
-		for (const message of ["HTTP 429", "The server returned 429.", "Request timed out: https://example.org/", "PaizaIO timed out."]) {
-			const failing = mock(() => Promise.reject(new Error(message)));
+		const attempts = async (error: unknown) => {
+			const failing = mock(() => Promise.reject(error));
 			await catalog([]).test([runner("a", "judge0", failing)], "a", "code", {title: "t", input: "", output: "1"}, {});
-			expect(failing).toHaveBeenCalledTimes(1);
-		}
+			return failing.mock.calls.length;
+		};
+		expect(await attempts(httpFailure("Judge0 HTTP 429", 429))).toBe(1);
+		expect(await attempts(timeoutFailure("PaizaIO timed out."))).toBe(1);
+		const limited = new LocalRunnerClient(new FakeHttpClient(() => ({status: 429, text: ""})), () => "http://localhost:8080");
+		expect(await attempts(await limited.run("code", "").catch((error: unknown) => error))).toBe(1);
+		// ほかの失敗は、文に同じ語があっても送り直す
+		expect(await attempts(httpFailure("Judge0 HTTP 500", 500))).toBe(3);
+		expect(await attempts(new Error("timed out"))).toBe(3);
 	});
 
 	test("内部エラーになった実行先は、記録を消すまで自動選択の後ろに回す", async () => {
@@ -507,7 +536,7 @@ describe("TestSession", () => {
 	});
 
 	test("単一の実行先が利用制限を返したら未送信のサンプルを送らない", async () => {
-		const run = mock(async () => { throw new Error("HTTP 429"); });
+		const run = mock(async () => { throw httpFailure("HTTP 429", 429); });
 		const {catalog, selection, view} = setup([{...runner("p", "paiza"), run}]);
 		await selection.refresh(view);
 		const session = new TestSession(catalog, selection, {onBusyChange() {}, onPendingChange() {}});

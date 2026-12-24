@@ -320,6 +320,10 @@ localRunner.title: 連携サーバー
 localRunner.description: 提出用の変換、ヘッダーの取得、Easy Test+ で使うサーバーを指定します。Local Runner か、同じ API に対応するサーバーを使えます。
 localRunner.url: 接続先の URL
 localRunner.urlInvalid: "http:// か https:// で始まる URL を入力してください（例：http://localhost:8080）。"
+localRunner.connectionLost: 連携サーバーとの通信が途中で切れました。サーバーが動いているかを確かめて、もう一度試してください。
+localRunner.urlChanged: 処理の間に、連携サーバーの URL が変わりました。もう一度試してください。
+localRunner.invalidResponse: 連携サーバーの応答を読めませんでした。接続先の URL が正しいかを確かめてください。
+localRunner.unsupportedVersion: 連携サーバーのバージョンが古いため、提出用の変換とヘッダーを使えません。2.0.0 以降に更新してください。
 
 submissionHelper.submitChanged: 提出の準備が終わらなかったため、提出を取り消しました
 submissionHelper.submitAgain: エディタのコードを確かめて、もう一度提出してください。

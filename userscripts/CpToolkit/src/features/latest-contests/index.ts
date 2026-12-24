@@ -57,7 +57,7 @@ export const latestContests = defineFeature({
 	phase: "ready",
 	options: {},
 	live: true,
-	start({site, state, translate, locale}) {
+	start({logger, site, state, translate, locale}) {
 		const {menuTargets, cacheMinutes} = contestCatalog.latest;
 		const target = menuTargets.map(selector => document.querySelector(selector)).find(Boolean);
 		if (!target) return () => undefined;
@@ -76,7 +76,10 @@ export const latestContests = defineFeature({
 				parse: parseNextContests,
 				now: Date.now(),
 				locale: locale(),
-			}).catch(() => []);
+			}).catch((error: unknown) => {
+				logger.debug("Could not load the latest contests", error);
+				return [];
+			});
 			if (contests.length > 0) menu.replaceChildren(...contests.map(createContestItem));
 			else menu.replaceChildren(createMessage(translate("latestContests.failed")));
 		};
