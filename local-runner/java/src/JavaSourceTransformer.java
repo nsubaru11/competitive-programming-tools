@@ -73,7 +73,7 @@ final class JavaSourceTransformer {
 		for (final Diagnostic<? extends JavaFileObject> diagnostic : diagnostics.getDiagnostics()) {
 			String importName = null;
 			final String code = diagnostic.getCode();
-			if (diagnostic.getKind() == Diagnostic.Kind.ERROR && (code.equals("compiler.err.doesnt.exist") || code.startsWith("compiler.err.cant.resolve"))
+			if (diagnostic.getKind() == Diagnostic.Kind.ERROR && isUnresolvedName(code)
 					&& diagnostic.getSource() != null && diagnostic.getSource().toUri().equals(unit.getSourceFile().toUri())) {
 				for (final ImportTree imported : unit.getImports()) {
 					final long position = diagnostic.getPosition();
@@ -87,6 +87,13 @@ final class JavaSourceTransformer {
 					diagnostic.getCode(), diagnostic.getMessage(Locale.ROOT), importName));
 		}
 		return List.copyOf(result);
+	}
+
+	/**
+	 * 名前が指す型やパッケージが見つからない、という誤りの記号か。
+	 */
+	private static boolean isUnresolvedName(final String code) {
+		return code.equals("compiler.err.doesnt.exist") || code.startsWith("compiler.err.cant.resolve");
 	}
 
 	static String normalize(final String source) {
@@ -109,8 +116,12 @@ final class JavaSourceTransformer {
 			final Analysis analysis = analyze(source, index.classPath);
 			// 複数の public 型を貼った場合は、入口以外の public を展開時に外して Main.java として検証する。
 			if (analysis.hasErrors() && analysis.diagnosticItems().stream().anyMatch(item -> item.kind().equals("ERROR")
-					&& !item.code().equals("compiler.err.class.public.should.be.in.file")))
+					&& !item.code().equals("compiler.err.class.public.should.be.in.file"))) {
+				// ライブラリの型を使う解答は「見つからない」と失敗するので、元の原因を先に示す
+				if (index.failure != null && analysis.diagnosticItems().stream().anyMatch(item -> isUnresolvedName(item.code())))
+					return failure(source, index.failure + "\n\n" + analysis.diagnostics());
 				return failure(source, analysis);
+			}
 			final Map<Path, JavaBundleNames.Unit> libraries = new HashMap<>();
 			final List<Path> dependencies = collectDependencies(analysis, index, libraries);
 			final BundleOutput bundled = bundle(source, analysis, dependencies, libraries, index, debug, debugFlag);
@@ -132,7 +143,7 @@ final class JavaSourceTransformer {
 					if (!retained) parsed.close();
 				}
 			}
-			return new SourceTransformResult(0, bundled.source(), "", bundled.inlined(), List.of(), bundled.summary());
+			return new SourceTransformResult(0, bundled.source(), index.failure == null ? "" : index.failure, bundled.inlined(), List.of(), bundled.summary());
 		} catch (final SourceTransformException exception) {
 			return failure(rawSource, exception.getMessage());
 		} catch (final Exception exception) {

@@ -8,7 +8,7 @@ import {EMBEDDED_FILES, readEmbeddedText} from "./embedded";
 
 // 起動の直後に、常駐 JVM で変換、コンパイル、実行を一通り行って温める。
 
-// ライブラリの誤りは2行目から場所が並ぶので、変換の失敗は数行を示す
+// ライブラリの誤りは2行目から場所が並ぶので、数行を示す。すべての誤りは、ライブラリを使う解答の変換で返る
 const MAX_DIAGNOSTIC_LINES = 6;
 
 let hasDispatcherWarmedUp = false;
@@ -43,6 +43,8 @@ export async function warmUpDispatcher(librarySourceRoot: string): Promise<void>
 	if (transformed.exitCode !== 0) {
 		throw new AppError("environment", `[WarmUp] transform failed: ${firstLines(transformed.diagnostics, MAX_DIAGNOSTIC_LINES) || "unknown error"}`);
 	}
+	// ライブラリに誤りがあっても、使わない解答は動かせる
+	if (transformed.diagnostics) logger.warn(firstLines(transformed.diagnostics, MAX_DIAGNOSTIC_LINES));
 	const warmupEntry = await compiler.getCompiledEntry(transformed.sourceCode);
 	if (warmupEntry.status !== "compiled") {
 		throw new AppError("environment", `[WarmUp] compile failed: ${firstLine(warmupEntry.error) || "unknown error"}`);

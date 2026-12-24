@@ -241,13 +241,7 @@ public final class JavaSourceTransformerTest {
 					""", root.resolve("renamed"), false, "DEBUG", true);
 			check(renamedStatic.exitCode() != 0, "static import of a library member unexpectedly succeeded");
 
-			// 解答が使わないファイルでも、ライブラリの誤りは場所を示して知らせる
-			final Path brokenRoot = Files.createDirectories(root.resolve("broken/lib"));
-			Files.writeString(brokenRoot.resolve("Bad.java"), "package lib;\npublic final class Bad { Missing value; }\n", StandardCharsets.UTF_8);
-			final SourceTransformResult brokenLibrary = new JavaSourceTransformer().transform("public final class A { public static void main(String[] args) {} }", root.resolve("broken"), false, "DEBUG", true);
-			check(brokenLibrary.exitCode() != 0, "broken library unexpectedly succeeded");
-			check(brokenLibrary.diagnostics().startsWith("The Java library has errors."), brokenLibrary.diagnostics());
-			check(brokenLibrary.diagnostics().contains("lib/Bad.java:2: "), brokenLibrary.diagnostics());
+			checkBrokenLibrary(Files.createDirectories(root.resolve("broken")));
 
 			final Path emptyRoot = Files.createDirectories(root.resolve("empty"));
 			final JavaSourceTransformer withoutLibrary = new JavaSourceTransformer();
@@ -264,6 +258,35 @@ public final class JavaSourceTransformerTest {
 					Files.deleteIfExists(path);
 			}
 		}
+	}
+
+	/**
+	 * ライブラリに誤りがあっても、使わない解答は変換できる。使う解答は、誤りの場所を示して失敗する。
+	 */
+	private static void checkBrokenLibrary(final Path root) throws Exception {
+		final Path library = Files.createDirectories(root.resolve("lib"));
+		// javac は、Bad の誤りを見つける前に Area の .class を書く
+		Files.writeString(library.resolve("Area.java"), "package lib;\npublic final class Area {}\n", StandardCharsets.UTF_8);
+		Files.writeString(library.resolve("Bad.java"), "package lib;\npublic final class Bad { int value() { return \"\"; } }\n", StandardCharsets.UTF_8);
+		final var transformer = new JavaSourceTransformer();
+		final SourceTransformResult unaffected = transformer.transform("public final class A { public static void main(String[] args) {} }", root, false, "", true);
+		check(unaffected.exitCode() == 0, "a solution without the library failed: " + unaffected.diagnostics());
+		check(unaffected.diagnostics().contains("lib/Bad.java:2: "), "the library errors were not reported: " + unaffected.diagnostics());
+
+		final SourceTransformResult affected = transformer.transform("import lib.Area;\npublic final class A { public static void main(String[] args) { new Area(); } }", root, false, "", true);
+		check(affected.exitCode() != 0, "a broken library was used");
+		check(affected.diagnostics().startsWith("The Java library has errors"), affected.diagnostics());
+		check(affected.diagnostics().contains("lib/Bad.java:2: "), affected.diagnostics());
+		check(affected.diagnosticItems().isEmpty(), "the import was reported as the cause: " + affected.diagnosticItems());
+
+		final SourceTransformResult mistake = transformer.transform("public final class A { public static void main(String[] args) { int value = \"\"; } }", root, false, "", true);
+		check(mistake.exitCode() != 0, "a mistake in the solution was ignored");
+		check(!mistake.diagnostics().contains("Bad.java"), "the library was blamed for a mistake in the solution: " + mistake.diagnostics());
+
+		Files.write(library.resolve("Bad.java"), "package lib;\n// あ\npublic final class Bad {}\n".getBytes("Windows-31J"));
+		final SourceTransformResult encoding = new JavaSourceTransformer().transform("public final class A { public static void main(String[] args) {} }", root, false, "", true);
+		check(encoding.exitCode() == 0, "a library file in another encoding stopped every solution: " + encoding.diagnostics());
+		check(encoding.diagnostics().contains("lib/Bad.java: "), encoding.diagnostics());
 	}
 
 	private static void checkImportLayout(final JavaSourceTransformer transformer, final Path root) throws Exception {

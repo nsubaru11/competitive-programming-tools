@@ -15,8 +15,14 @@ import com.sun.source.util.*;
  */
 final class JavaLibraryIndex {
 	static final String CLASS_DIRECTORY = ".compiled-library";
+	private static final String FAILURE_HEADER = "The Java library has errors, so solutions cannot use it. Fix them, and restart Local Runner (lr stop, lr serve).\n";
 	final Path root;
 	final Path classPath;
+	/**
+	 * ライブラリをコンパイルできなかったときの、誤りの一覧。コンパイルできたら null。
+	 * できなかったときの索引は、ライブラリが空のときと同じ内容になる。
+	 */
+	final String failure;
 	final Map<Path, LibraryType> byPath = new HashMap<>();
 	final Map<Path, Set<Path>> dependencies = new HashMap<>();
 	private final Map<String, LibraryType> byFqcn = new HashMap<>();
@@ -27,32 +33,50 @@ final class JavaLibraryIndex {
 	JavaLibraryIndex(final JavaCompiler compiler, final Path root, final List<Path> files) throws IOException {
 		this.root = root;
 		classPath = root.resolve(CLASS_DIRECTORY);
+		clearClassPath();
+		failure = files.isEmpty() ? null : build(compiler, files);
+		// javac は、誤りを見つける前に .class を書くことがある
+		if (failure != null) clearClassPath();
+	}
+
+	private void clearClassPath() throws IOException {
 		if (Files.exists(classPath)) {
 			try (var paths = Files.walk(classPath)) {
 				for (final Path path : paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(path);
 			}
 		}
 		Files.createDirectories(classPath);
-		if (files.isEmpty()) return;
+	}
+
+	/**
+	 * ライブラリをまとめてコンパイルし、型と依存関係を登録する。解答が使わないファイルの誤りでも、登録できない。
+	 *
+	 * @return 誤りの一覧。登録できたら null
+	 */
+	private String build(final JavaCompiler compiler, final List<Path> files) throws IOException {
 		final var diagnostics = new DiagnosticCollector<JavaFileObject>();
 		try (var fm = compiler.getStandardFileManager(diagnostics, null, StandardCharsets.UTF_8)) {
 			final var options = new ArrayList<>(List.of("-encoding", "UTF-8", "-proc:none", "-implicit:none", "-d", classPath.toString()));
 			options.addAll(JavaCompilerService.RELEASE_OPTIONS);
 			final List<JavaFileObject> inputs = new ArrayList<>();
 			for (final Path file : files) {
-				final String code = JavaSourceTransformer.normalize(Files.readString(file));
-				inputs.add(new JavaSourceTransformer.MemorySource(file.toUri(), code));
+				try {
+					final String code = JavaSourceTransformer.normalize(Files.readString(file));
+					inputs.add(new JavaSourceTransformer.MemorySource(file.toUri(), code));
+				} catch (final CharacterCodingException exception) {
+					return FAILURE_HEADER + sourceName(file) + ": The file is not encoded in UTF-8.";
+				}
 			}
 			final var output = new StringWriter();
 			// generate() は javac の構文木を変形するので、バイトコード生成と保持する解析木は別の一括タスクにする。
 			if (!compiler.getTask(output, fm, diagnostics, options, null, inputs).call())
-				throw libraryFailure(root, diagnostics, output);
+				return describeErrors(diagnostics, output);
 			final JavacTask task = (JavacTask) compiler.getTask(output, fm, diagnostics, options, null, inputs);
 			final var parsed = new ArrayList<CompilationUnitTree>();
 			task.parse().forEach(parsed::add);
 			task.analyze();
 			if (diagnostics.getDiagnostics().stream().anyMatch(item -> item.getKind() == Diagnostic.Kind.ERROR))
-				throw libraryFailure(root, diagnostics, output);
+				return describeErrors(diagnostics, output);
 			final Trees trees = Trees.instance(task);
 			for (final var unit : parsed) registerSource(unit, task, trees);
 			for (final var entry : sources.entrySet()) {
@@ -60,20 +84,28 @@ final class JavaLibraryIndex {
 			}
 			cachePackage("java.lang", task.getElements());
 		}
+		return null;
 	}
 
 	/**
-	 * ライブラリのコンパイルエラーを、ファイルの場所と一緒に示す。解答が使わないファイルの誤りでも、索引を作れない。
+	 * ライブラリのコンパイルエラーを、ファイルの場所と一緒に示す。
 	 */
-	private static SourceTransformException libraryFailure(final Path root, final DiagnosticCollector<JavaFileObject> diagnostics, final StringWriter output) {
-		final var message = new StringBuilder("The Java library has errors. Fix them, and restart Local Runner (lr stop, lr serve).\n");
+	private String describeErrors(final DiagnosticCollector<JavaFileObject> diagnostics, final StringWriter output) {
+		final var message = new StringBuilder(FAILURE_HEADER);
 		for (final Diagnostic<? extends JavaFileObject> diagnostic : diagnostics.getDiagnostics()) {
 			if (diagnostic.getKind() != Diagnostic.Kind.ERROR) continue;
 			if (diagnostic.getSource() != null)
-				message.append(root.relativize(Path.of(diagnostic.getSource().toUri())).toString().replace(File.separatorChar, '/')).append(':').append(diagnostic.getLineNumber()).append(": ");
+				message.append(sourceName(Path.of(diagnostic.getSource().toUri()))).append(':').append(diagnostic.getLineNumber()).append(": ");
 			message.append(diagnostic.getMessage(Locale.ROOT)).append('\n');
 		}
-		return new SourceTransformException(message.append(output).toString().stripTrailing());
+		return message.append(output).toString().stripTrailing();
+	}
+
+	/**
+	 * 登録フォルダからの相対パス。
+	 */
+	private String sourceName(final Path file) {
+		return root.relativize(file).toString().replace(File.separatorChar, '/');
 	}
 
 	private void registerSource(final CompilationUnitTree unit, final JavacTask task, final Trees trees) throws IOException {
@@ -128,7 +160,7 @@ final class JavaLibraryIndex {
 		final LibraryType type = byPath.get(path);
 		final String folder = type == null || type.packageName().isEmpty() ? "" : type.packageName().replace('.', '/') + "/";
 		final String byPackage = folder + path.getFileName();
-		return path.endsWith(byPackage) ? byPackage : root.relativize(path).toString().replace(java.io.File.separatorChar, '/');
+		return path.endsWith(byPackage) ? byPackage : sourceName(path);
 	}
 
 	Set<Path> referencedLibrarySources(final CompilationUnitTree unit, final Trees trees) {

@@ -138,6 +138,8 @@ TRANSFORM \t <id> \t b64(sourceCode) \t b64(librarySourceRoot) \t <debug> \t b64
 TRANSFORMED \t <id> \t <exitCode> \t b64(sourceCode) \t b64(diagnostics) \t b64(inlinedClasses) \t b64(diagnosticItemsJson) \t b64(summaryJson)
 ```
 
+`diagnostics` は、失敗したときの診断です。ライブラリをコンパイルできなかった場合は、成功したときにもライブラリの誤りの一覧を返します。その間は、ライブラリの型を使う解答だけが失敗します。
+
 `inlinedClasses` は、展開したソースファイルごとに1件の完全修飾名を LF 区切りで返します。各ファイルにファイル名と同じ名前のトップレベル型があればその型の元の名前を、なければ索引に最初に登録した型の元の名前を使います。展開するファイルは javac の名前解決で決めます。診断の位置が import 宣言の範囲内なら、`diagnosticItemsJson` の該当項目に `importName` を入れます。
 
 `summaryJson` は、成功したときの変換の要約です（失敗したときは空）。`entryName`（起動クラスの元の名前）、`debugFlag`（`{"name", "value", "line"}`。書き換える宣言が無ければ `null`。`line` は元のソースの行）、`packageRemoved`（package を消したか）、`addedImports`（生成したソースに追加した import の名前）、`bundledFiles`（展開したファイルのパッケージ名に沿ったパス。配置がパッケージ階層と異なる場合は登録フォルダからの相対パス。`inlinedClasses` と同じ順）を持ちます。
