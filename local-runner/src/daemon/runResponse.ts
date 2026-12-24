@@ -1,5 +1,5 @@
 import os from "node:os";
-import {AppError, errorText, type LocalRunnerFailureResponse, type LocalRunnerRunResponse, STALE_PROGRAM, toErrorInfo} from "@cp-tools/shared";
+import {AppError, type LocalRunnerFailureResponse, type LocalRunnerRunResponse, STALE_PROGRAM, toErrorInfo} from "@cp-tools/shared";
 import * as config from "../config";
 import * as formatter from "../utils/formatter";
 import {logger} from "../utils/logging";
@@ -12,12 +12,12 @@ export function notRunResponse(status: LocalRunnerRunResponse["status"], exitCod
 	return {status, exitCode, stdout: "", stderr, time, stdoutTruncated: false, stderrTruncated: false, memory: 0};
 }
 
-/** 要求を処理できなかったときの応答。stderr は、error を読まない相手のために残す。 */
+/** 要求を処理できなかったときの応答。stderr は、error を読まない相手のために残す。例外の中身が漏れないよう、stderr も error から作る。 */
 export function failureResponse(failure: unknown): LocalRunnerFailureResponse {
 	const error = toErrorInfo(failure);
 	return {
 		status: error.kind === "usage" || error.kind === "input" ? "badRequest" : "internalError",
-		stderr: failure instanceof Error ? errorText(failure) : error.message,
+		stderr: error.hint ? `${error.message}\n  ${error.hint}` : error.message,
 		error,
 	};
 }

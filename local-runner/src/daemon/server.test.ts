@@ -7,6 +7,7 @@ import type {CommandEngine} from "./commandEngine";
 
 await import("../testSettings");
 const {setCommandEngine} = await import("./execution");
+const {failureResponse} = await import("./runResponse");
 const {createRunnerServer} = await import("./server");
 const {logger} = await import("../utils/logging");
 
@@ -83,6 +84,21 @@ test("失敗の応答は、種類と code で見分けられる", async () => {
 			setCommandEngine(null);
 		}
 	});
+});
+
+test("失敗の応答に、スタック、元の例外、Error でない値の中身を載せない", () => {
+	const cause = new Error("inner detail");
+	const failures: ReadonlyArray<readonly [unknown, string]> = [
+		[new TypeError("broken engine", {cause}), "broken engine"],
+		[new AppError("environment", "javac is missing.", {hint: "Install a JDK.", cause}), "javac is missing.\n  Install a JDK."],
+		["inner detail", "Unknown error."],
+		[{stack: "inner detail"}, "Unknown error."],
+	];
+	for (const [failure, stderr] of failures) {
+		const response = failureResponse(failure);
+		expect(response.stderr).toBe(stderr);
+		expect(JSON.stringify(response)).not.toMatch(/inner detail|server\.test/);
+	}
 });
 
 describe("実行の要求の切断", () => {
