@@ -1,5 +1,6 @@
+import {formatElapsed, lapTimes} from "@cp-tools/shared";
 import {contestCatalog} from "@catalog/tables";
-import {formatElapsed, lapTimes, parseElapsed} from "@domain/contest/laps";
+import {parseElapsed} from "@domain/contest/laps";
 import {contestIdOf} from "@domain/page/route";
 import {option} from "@domain/settings/option";
 import {defineFeature} from "@application/feature/definition";

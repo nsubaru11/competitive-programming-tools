@@ -2,7 +2,7 @@ import {describe, expect, test} from "bun:test";
 import {contestCatalog} from "@catalog/tables";
 import {buildCalendarUrl} from "@domain/contest/calendar";
 import {adjustRange, contestCategory, defaultRange, rangeIndices} from "@domain/contest/category";
-import {formatElapsed, lapTimes, parseElapsed} from "@domain/contest/laps";
+import {parseElapsed} from "@domain/contest/laps";
 import {contestPagesOf, neighborTask, taskKeyOf} from "@domain/contest/pages";
 import {contestLabelOf, parseSeriesList} from "@domain/contest/title";
 import {formatClock, virtualClock} from "@domain/contest/virtual";
@@ -105,12 +105,6 @@ describe("順位表のラップタイム", () => {
 		expect(parseElapsed("120:05")).toBe(7205);
 		expect(parseElapsed("(1)")).toBeNull();
 		expect(parseElapsed("-")).toBeNull();
-		expect(formatElapsed(7205)).toBe("120:05");
-	});
-
-	test("解いた順に、直前の AC からの時間を問題の順で返す", () => {
-		expect(lapTimes([300, 90, null, 600])).toEqual([210, 90, null, 300]);
-		expect(lapTimes([null, null])).toEqual([null, null]);
 	});
 });
 

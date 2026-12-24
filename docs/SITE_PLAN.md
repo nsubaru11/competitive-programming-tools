@@ -12,7 +12,3 @@
 - スマートフォンの実機での表示と操作
 - Dependabot による Action（`build-site`）の更新
 - 年末年始などに、AWC の休みがあるか（あれば[日程](../site/apps/solve-times/DEVELOPMENT.md#awc-の日程)に足します）
-
-## 3. 残している変更
-
-CP Toolkit の `laps.ts` には、`shared` の `laps.ts` と同じ計算が残っています。切り替えると配布物が変わるので、CP Toolkit のバージョンを次に上げるときに `shared` の関数へ替えます。

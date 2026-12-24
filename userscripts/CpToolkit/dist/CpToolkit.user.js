@@ -1164,6 +1164,24 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		return {};
 	}
 
+	// ../shared/src/laps.ts
+	function formatElapsed(seconds) {
+		return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+	}
+
+	function lapTimes(solvedAt) {
+		const order = solvedAt
+			.flatMap((time, index) => (time === null ? [] : [{time, index}]))
+			.sort((a, b) => a.time - b.time);
+		const laps = solvedAt.map(() => null);
+		let previous = 0;
+		for (const {time, index} of order) {
+			laps[index] = time - previous;
+			previous = time;
+		}
+		return laps;
+	}
+
 	// ../shared/src/local-runner.ts
 	function includesSubmissionHeader(code, header, offset = 0) {
 		if (!header.trim()) return true;
@@ -19915,23 +19933,6 @@ ${source_comments_default}`,
 	function parseElapsed(text) {
 		const match = ELAPSED_PATTERN.exec(text);
 		return match ? Number(match[1]) * 60 + Number(match[2]) : null;
-	}
-
-	function formatElapsed(seconds) {
-		return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-	}
-
-	function lapTimes(solvedAt) {
-		const order = solvedAt
-			.flatMap((time, index) => (time === null ? [] : [{time, index}]))
-			.toSorted((a, b) => a.time - b.time);
-		const laps = solvedAt.map(() => null);
-		let previous = 0;
-		for (const {time, index} of order) {
-			laps[index] = time - previous;
-			previous = time;
-		}
-		return laps;
 	}
 
 	// CpToolkit/src/features/standings-lap/standings-lap.css
