@@ -405,6 +405,10 @@
 	<p>例の応答は主要フィールドだけを示しています。コンパイルや解答のエラーは通常 HTTP 200 の JSON 内の status
 		で判別します。不正な要求は 400、許可されないブラウザ Origin は 403、サイズ上限超過は 413 です。run は HTTP
 		ヘッダーを先に送り、完了後に結果の JSON を送ります。</p>
+	<p>要求を処理できなかったときは、status を badRequest（要求か、渡されたものの誤り）か internalError（それ以外）にし、
+		<code>error</code> に失敗の種類・文・hint・code・retryable を入れます。HTTP の状態は badRequest なら 400、internalError
+		なら 500 ですが、run は先に 200 を返しているので本文で見分けます。期限切れ ID の code は STALE_PROGRAM
+		です。種類の分け方は<a href="DEVELOPMENT.md#失敗の種類">開発文書</a>にあります。</p>
 	<h2 id="timing">編集から結果が返るまでの実測</h2>
 	<p>評価値は、変更を加えた解答の <strong>prepare の HTTP 往復時間 ＋ programId で3回 run した HTTP 往復時間</strong>
 		です。各編集について合計してから中央値を取りました。起動と、キャッシュ確認のために別途行った同一 prepare は合計から除きます。
