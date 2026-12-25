@@ -10,8 +10,7 @@ In the detailed settings, double-click or right-click an action to open the key 
 
 - Keys are set per site. Only the actions that work on that site are shown, grouped by the pages they work on.
 - “Remove” leaves the key empty, so the action has no key. <kbd>Esc</kbd> cannot be assigned; it closes the input without changes.
-- Choose “Find by shortcut” at the top right of the list and press keys to show only the actions that use them. Actions that combine modifiers with a number or letter are found by the modifiers alone or by the whole combination. “Remove” clears the search.
-- Under “Notification position” in the detailed settings, choose where this feature shows its notifications. The default is “Use the common setting”.
+- Choose “Find by shortcut” at the top right of the list and press keys to show only the actions that use them.
 
 <p><img src="keyboard-shortcuts-settings.png" alt="Keyboard shortcut settings"><br><sub>The detailed settings on the Library Checker tab. The eight keys that work on that site are listed.</sub></p>
 
@@ -23,7 +22,7 @@ In the detailed settings, double-click or right-click an action to open the key 
 
 ## What the keys do
 
-Every key works even when you are in the submission field or the editor. For actions that have a button, hover over the button to see the assigned key.
+Every key works even when you are in the submission field or the editor.
 
 <p><img src="keyboard-shortcuts.png" alt="Shortcut shown on the submit button"><br><sub>Hover over the submit button to see the assigned key.</sub></p>
 

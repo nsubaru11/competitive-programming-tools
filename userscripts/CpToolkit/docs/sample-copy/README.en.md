@@ -8,10 +8,8 @@
 
 ## How it works
 
-- Press “Copy” next to the heading of a sample input or output to copy it. The icon turns into a check mark for a moment.
-- Library Checker has no heading for sample outputs, so use “Copy input” and “Copy output” next to a heading such as “#1”.
 - On yukicoder, “Copy” sits next to each sample heading and the site’s own input copy button is hidden.
-- On Codeforces, it replaces the site’s “Copy”, so the notice in the bottom right no longer appears.
+- On Codeforces, it replaces the site’s “Copy”.
 - AtCoder has its own buttons, so none are added there.
 
 ## Pages

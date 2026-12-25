@@ -27,26 +27,22 @@ We compared 26 separate public userscripts with CP Toolkit with its public featu
 
 ### 2.1 Settings screen
 
-Open it from “Open settings” in Tampermonkey or “CP Toolkit” in the AtCoder header. Select a site in the tabs at the top, then toggle a feature or open its “Options”. Some settings, including the linked server URL, apply to all sites. The screen is available in Japanese and English.
-
-On the current site’s tab, each switch shows the feature’s status. “Not on this page” means the feature works on other pages. “Waiting” means the page is still loading. “Failed to start” means the feature could not start. If you see “Reload to apply”, choose “Reload page” at the bottom.
+Open it from “Open settings” in Tampermonkey or “CP Toolkit” in the AtCoder header. Some settings, including the linked server URL, apply to all sites. The screen is available in Japanese and English.
 
 <p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/settings-panel/settings.png" alt="CP Toolkit settings" width="640"><br><sub>The settings opened on an AtCoder task page.</sub></p>
 
 ### 2.2 Notifications
 
-Under “Notifications” at the bottom of settings, choose the position and size of on-page notifications for each site. The default size is Standard. Set the duration to a whole number from 1 to 60 seconds. The default is 5 seconds. Transform errors, update notices and clarifications stay twice as long. Brief notifications such as copy confirmations always last 2 seconds.
+Under “Notifications” at the bottom of settings, choose the position and size of on-page notifications for each site. They stay for 5 seconds by default. Transform errors, update notices and clarifications stay twice as long as the duration you set.
 
-A feature’s options can override its position. Click or middle-click a notification to dismiss it. Hiding notifications also hides errors that explain why a test or submission did not start.
+A feature’s options can override its position. You can also middle-click a notification to dismiss it. Hiding notifications also hides errors that explain why a test or submission did not start.
 
-Sounds for on-page success and error notifications can be enabled separately. Both are off by default. Depending on your browser’s autoplay settings, sounds may start working after you interact with the page.
+Sounds for on-page success and error notifications can be enabled separately. Both are off by default. Depending on your browser’s autoplay settings, sounds may not play until you interact with the page.
 
 ### 2.3 Backup and updates
 
 - “Back up settings to a file” saves feature switches and options. “Restore settings from a file” loads them.
-- “Reset to defaults” resets all sites after you confirm.
-- “Open the changelog” at the bottom of settings shows the changes in your installed version.
-- The result of “Check for updates” appears above the buttons. If a new version is available, “Update to” there opens the Tampermonkey update screen.
+- “Reset to defaults” resets the settings of all sites, not only the current one.
 
 <p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/settings-panel/settings-backup.png" alt="Notification and backup settings" width="640"><br><sub>Notification position, size, duration and sounds, and settings backup.</sub></p>
 
@@ -83,7 +79,7 @@ Sounds for on-page success and error notifications can be enabled separately. Bo
 
 ## 4. Feature list
 
-All features are enabled from the start, except those marked <sub>off by default</sub>. Click a feature name to open its detail page.
+All features are enabled from the start, except those marked <sub>off by default</sub>.
 
 ### 4.1 Layout
 

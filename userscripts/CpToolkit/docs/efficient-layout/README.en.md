@@ -8,8 +8,7 @@
 
 ## How it works
 
-- The input and output formats appear side by side. Each sample input stays with its output, and the pairs sit in a row.
-- **By default, each pair adjusts to its longest line.** Pairs share any spare space. Scroll horizontally if the row does not fit.
+- **By default, each pair adjusts to its longest line.**
 - For equal widths, select “Fixed” and enter a percentage of the viewport width.
 
 ## Detailed settings

@@ -13,8 +13,7 @@
 Pasting a complete solution transforms it into a form that can be submitted. Pasting part of the code into the editor leaves the code unchanged.
 
 - If you submit while the code is being transformed or the header is being fetched, the submission waits until they finish.
-- It is not submitted if the task, language or code changes while waiting, or if the transform fails. A failed transform shows the imports that could not be found or the first error.
-- In the detailed settings, the outermost blocks and comments can be folded after the transform. Nested blocks are not folded.
+- It is not submitted if the task, language or code changes while waiting, or if the transform fails.
 - The keys for submitting and folding are in [Keyboard shortcuts](../keyboard-shortcuts/README.en.md).
 
 <p><img src="submission-helper-imports.png" width="424" alt="Notification for imports that could not be found"><br><sub>Imports that could not be found are listed in a notification. Open “Full diagnostics” for details.</sub></p>

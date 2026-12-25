@@ -8,9 +8,8 @@
 
 ## How it works
 
-- Colors in the task list and Tasks dropdown reflect your submissions, including those made after the contest.
-- By default, green means at least one AC or a positive score. Red means all judged submissions scored zero and none was accepted. Unattempted tasks stay uncolored. Pending submissions are excluded.
-- Results are fetched while you are signed in, starting five minutes after the contest begins.
+- With the default colors, green means at least one AC or a positive score, and red means all judged submissions scored zero and none was accepted. Submissions made after the contest count, and pending submissions are excluded.
+- You need to be signed in to AtCoder. Results are not fetched for the first five minutes of a contest.
 
 <p><img src="task-status-dropdown.png" alt="Colored Tasks dropdown"><br><sub>The Tasks dropdown uses the same colors.</sub></p>
 

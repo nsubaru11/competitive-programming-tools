@@ -8,10 +8,7 @@
 
 ## How it works
 
-- It works on your own page and on other users' pages.
-- The performance button toggles the overlay.
-- “all” shows the full history and “recent” the latest results. The one being shown is highlighted.
-- The recent range is the last 20 contests by default. In the detailed settings, enter a count such as `20` or a percentage such as `50%`.
+- “recent” shows the last 20 contests by default. In the detailed settings, enter a count such as `20` or a percentage such as `50%`.
 
 ## Detailed settings
 

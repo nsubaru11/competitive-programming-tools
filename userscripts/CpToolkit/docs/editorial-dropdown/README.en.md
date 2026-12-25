@@ -8,9 +8,7 @@
 
 ## How it works
 
-- Hover over the Editorial tab to list the tasks that have editorials. Choosing one opens the editorial page of that task.
-- Clicking the tab, or All editorials, opens the list of every editorial.
-- The editorial list is fetched when you open the menu for the first time.
+- Hover over the Editorial tab to open the menu. Clicking the tab opens the list of every editorial.
 
 ## Pages
 

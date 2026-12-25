@@ -8,9 +8,8 @@
 
 ## How it works
 
-- Codeforces and yukicoder show their own verdict notifications. When this feature is on, it hides them and shows the same content in the design of [Submission notifications](../result-notifier/README.en.md). It is off by default, and the site's notification is left as it is while it is off.
+- It hides the site's own verdict notifications and shows the same content in the design of [Submission notifications](../result-notifier/README.en.md). It is off by default.
 - Notifications appear when the site's own notification does. Nothing appears where the site shows none. For example, yukicoder reloads the page instead of notifying you while the submission's own page is open.
-- The notification appears right away, and the task name, running time and memory are added once they are known. If they cannot be read, what the site's notification said stays. Desktop notifications are sent after the details have been read.
 - Notifications it cannot read, such as announcements, are left as the site shows them.
 - If the site shows the same notification in several tabs, a tab you are not using may send a desktop notification.
 - Setting “Notification position” to “Keep the site's notification” leaves the site's notification visible and shows no CP Toolkit notification on the page. The same applies with “Use the common setting” while the common setting is “Do not show”. Desktop notifications have their own setting.

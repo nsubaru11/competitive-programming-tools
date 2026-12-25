@@ -22,8 +22,6 @@ Open the management screen from the "Template" button near the editor. The butto
 2. Press "+ New" and enter the name, language, site and text.
 
 - Entries are saved when you leave the input field. Ctrl+S (Cmd+S on Mac) also saves.
-- Tidy up with "Duplicate" and "Delete".
-- A site tab lists the entries for that site only (marked "This site") and the entries for all sites. It opens on the current site.
 - Headers and footers can also use "All languages".
 - If another tab changes or deletes the entry you are editing, your edits are saved as a separate entry with "Use this one" turned off.
 
@@ -47,7 +45,7 @@ The entry marked with "Use this one" is used. You can mark one per site and lang
 
 ## Templates
 
-- "Insert into the editor" replaces the editor's content with the shown template. It asks first if the editor has code.
+- "Insert into the editor" replaces the editor's content with the shown template.
 - The tab of another site lets you insert the templates of that site too.
 - The header and footer are added to the inserted code. The conversions of the [submission helper](../submission-helper/README.en.md) are not applied.
 
@@ -77,8 +75,6 @@ Choose under "Comment" for each entry.
 | Comment each line              | `//` or the like on every line                             |
 | One block comment              | The whole text wrapped in `/* */` or the like              |
 | No comment (insert as written) | The text as written, so write the comment markers yourself |
-
-"One block comment" is not offered for languages without block comments.
 
 ### Linked server header
 

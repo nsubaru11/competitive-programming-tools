@@ -8,9 +8,7 @@
 
 ## How it works
 
-- Highlights numbers in the text and numbers and variables in formulas in the Problem Statement and Constraints sections.
-- Shows the time and memory limits in a larger font. Limits of 2 sec and 1024 MiB are not emphasized by default.
-- Each color can be changed in the detailed settings.
+- Limits of 2 sec and 1024 MiB are not emphasized by default.
 
 ## Detailed settings
 
