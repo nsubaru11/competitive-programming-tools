@@ -201,7 +201,7 @@ Library Checker の判定の API は表示中のサイトとは別のホスト�
 
 失敗の種類と文の書き方は、[Local Runner の開発文書](../../local-runner/docs/DEVELOPMENT.md#失敗の種類)と共通です。
 
-- 通信の失敗は `application/ports/request-failure.ts` の関数で作ります。回数の制限と時間切れには `code` が付き、同じ実行先に送り直しません。
+- 通信の失敗は `application/ports/request-failure.ts` の関数で作ります。回数の制限とタイムアウトには `code` が付き、同じ実行先に送り直しません。
 - 連携サーバーの失敗は `LocalRunnerError` にします。`code` ごとに `data/i18n` の文を通知に出します。サーバーが返した理由には `code` を付けず、そのままの文を出します。
 - 記録は `FeatureServices` の `logger` に渡します。公開版は `warn` 以上だけを、開発版はすべてを console に出します。
 - 処理を続けられる失敗は、黙って捨てずに `debug` で理由を残します。

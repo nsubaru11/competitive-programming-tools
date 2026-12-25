@@ -80,7 +80,7 @@ const metricLabels: Record<string, string> = {
 	hover: "メニューが開くまでの時間（ms）",
 	paste: "貼り付けた Java コードが変換されるまでの時間（ms）",
 	idle: "放置中にページが処理に使った時間（ms）",
-	"idle-requests": "放置中のページの HTTPS 要求数",
+	"idle-requests": "放置中のページの HTTPS リクエスト数",
 	"idle-clar-responses": "放置中に質問（Clar）の件数を取得できた回数",
 	"manager-cpu": "Tampermonkey が処理に使った時間（ms）",
 	"page-task": "ページのメインスレッドが処理に使った時間（ms）",

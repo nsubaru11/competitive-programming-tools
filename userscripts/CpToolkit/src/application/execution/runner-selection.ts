@@ -106,7 +106,7 @@ export class RunnerSelection {
 		return this.refreshing;
 	}
 
-	/** 言語と設定が同じなら、読み込み中の要求か、取得済みの候補を使う。失敗の記録は時間で消えるので、選び直す。 */
+	/** 言語と設定が同じなら、読み込み中のリクエストか、取得済みの候補を使う。失敗の記録は時間で消えるので、選び直す。 */
 	ready(view: EnvironmentView): Promise<void> {
 		if (this.requested !== this.signature()) return this.refresh(view);
 		return this.refreshing.then(() => {

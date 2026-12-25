@@ -563,5 +563,5 @@ try {
 	server.close();
 }
 if (store.misses.size) {
-	console.error("録画に無い要求:", JSON.stringify([...store.misses.entries()]));
+	console.error("録画に無いリクエスト:", JSON.stringify([...store.misses.entries()]));
 }

@@ -2,7 +2,7 @@
 // @name           CP Toolkit
 // @name:en        CP Toolkit
 // @namespace      https://github.com/nsubaru11
-// @version        3.7.2
+// @version        3.7.3
 // @description    入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
 // @description:en 34 individually configurable features for competitive programming, primarily on AtCoder, including side-by-side samples, verdict notifications and a Tasks dropdown.
 // @description:ja 入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
@@ -8144,7 +8144,7 @@ ${page_button_places_default}`;
 		"easyTest.exitCode": "終了コード",
 		"easyTest.execTime": "実行時間",
 		"easyTest.memory": "メモリ",
-		"easyTest.allocated": "累積の割り当て",
+		"easyTest.allocated": "累積メモリの割り当て量",
 		"easyTest.noSavedCode": "この問題の保存済みコードはありません。",
 		"easyTest.noSamples": "サンプルが見つかりませんでした。テストと提出は行っていません。",
 		"easyTest.noSource": "ソースコードが空なので、実行していません。",

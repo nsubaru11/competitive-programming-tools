@@ -31,7 +31,7 @@ describe("statementHighlight", () => {
 		expect(document.querySelector("style")).toBeNull();
 	});
 
-	test("強調で太字になる KaTeX の書体だけを先に読み込む", () => {
+	test("強調で太字になる KaTeX のフォントだけを先に読み込む", () => {
 		const loaded: string[] = [];
 		const face = (family: string, weight: string, style: string) => ({
 			family, weight, style,

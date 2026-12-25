@@ -844,7 +844,7 @@ describe("Easy Test の結果の表示", () => {
 		expect(cell.dataset.tone).toBe("warning");
 	});
 
-	test("判定サーバーの使用量と、Local Runner の累積の割り当て量を区別する", () => {
+	test("判定サーバーの使用量と、Local Runner の累積メモリの割り当て量を区別する", () => {
 		expect(memoryCell({memory: 2048})).toBe("2048 KB");
 		expect(memoryCell({allocatedMemory: 2048})).toBe("2048 KB (easyTest.allocated)");
 		expect(memoryCell({})).toBe("");

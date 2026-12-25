@@ -13,6 +13,12 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 ## 3.x
 
+### 3.7.3
+
+2026-12-25
+
+- In Easy Test+ results, reworded the Japanese label for the memory allocated by Java. The English label and the value are unchanged.
+
 ### 3.7.2
 
 2026-12-24
