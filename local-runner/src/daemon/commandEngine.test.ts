@@ -430,7 +430,7 @@ print(Path('scratch.txt').read_text(), start, time.monotonic_ns())`;
 		expect(prepared.status).toBe("success");
 	});
 
-	test("時間切れになったコンパイルと bundle は覚えず、次に同じソースを頼まれたらやり直す", async () => {
+	test("タイムアウトしたコンパイルと bundle はキャッシュせず、次に同じソースを頼まれたらやり直す", async () => {
 		// 1回目だけ、制限時間より長くかかる
 		const slowOnce = (name: string, command: string) => {
 			const marker = path.join(dir, name);

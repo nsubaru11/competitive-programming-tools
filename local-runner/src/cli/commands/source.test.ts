@@ -66,7 +66,7 @@ describe("preparedProgram", () => {
 		expect(calls).toBe(1);
 	});
 
-	test("再準備に失敗しても次の要求でやり直せる", async () => {
+	test("再準備に失敗しても次のリクエストでやり直せる", async () => {
 		const first = response("A", "1");
 		let calls = 0;
 		const program = preparedProgram(first, async () => {

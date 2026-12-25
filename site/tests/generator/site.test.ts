@@ -18,7 +18,7 @@ test("設定と Markdown から、すべてのページを作る", async () => {
 	expect(nail).toContain(`<a href="/tools/hammer/nail/" aria-current="page">釘</a>`);
 });
 
-test("コードの書体を、サイトのファイルとして配る", async () => {
+test("コードのフォントを、サイトのファイルとして配る", async () => {
 	const {base, files} = await build();
 	const style = String([...files].find(([path]) => path.startsWith("assets/style-"))?.[1]);
 	const fonts = [...style.matchAll(/url\("([^"]+)"\)/g)].map(([, url]) => url!);

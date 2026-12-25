@@ -21,8 +21,8 @@
     - id: atcoder-editor-font
       name: AtCoder Editor Font
       kind: UserScript
-      summary: AtCoder のエディタの書体を選べるようにする UserScript です。
-      image: {src: userscripts/AtCoderEditorFont/docs/settings.png, alt: 書体の欄を足した、エディタの設定画面}
+      summary: AtCoder のエディタのフォントを選べるようにする UserScript です。
+      image: {src: userscripts/AtCoderEditorFont/docs/settings.png, alt: フォントの欄を足した、エディタの設定画面}
       links:
         - {label: Greasy Fork からインストール, href: https://greasyfork.org/scripts/612848-atcoder-editor-font}
         - {label: 説明, href: userscripts/AtCoderEditorFont/README.md}

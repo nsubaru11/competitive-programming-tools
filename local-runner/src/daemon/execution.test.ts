@@ -36,13 +36,13 @@ describe("withLineOffset", () => {
 	});
 });
 
-describe("コンパイルの時間切れ", () => {
+describe("コンパイルのタイムアウト", () => {
 	afterAll(() => setLanguages([], []));
 
 	const language = command(null);
 	const compiled = {status: "success", programId: `1-${"0".repeat(32)}`, sourceCode: "int main() {}\n"} as const;
 
-	/** 指定した回数だけ時間切れになる実行環境。 */
+	/** 指定した回数だけタイムアウトする実行環境。 */
 	function useEngine(timeouts: number) {
 		let calls = 0;
 		const attempt = async <T>(result: T): Promise<T> => {

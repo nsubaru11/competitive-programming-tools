@@ -12,7 +12,7 @@ export function notRunResponse(status: LocalRunnerRunResponse["status"], exitCod
 	return {status, exitCode, stdout: "", stderr, time, stdoutTruncated: false, stderrTruncated: false, memory: 0};
 }
 
-/** 要求を処理できなかったときの応答。stderr は、error を読まない相手のために残す。例外の中身が漏れないよう、stderr も error から作る。 */
+/** リクエストを処理できなかったときの応答。stderr は、error を読まない相手のために残す。例外の中身が漏れないよう、stderr も error から作る。 */
 export function failureResponse(failure: unknown): LocalRunnerFailureResponse {
 	const error = toErrorInfo(failure);
 	return {

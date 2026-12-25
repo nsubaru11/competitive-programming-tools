@@ -44,7 +44,7 @@ test("準備完了までは実行を受け付けず、同じポートで起動�
 	}, () => ready);
 });
 
-test("想定外の例外は例外ごと error で、誤った要求は info で記録する", async () => {
+test("想定外の例外は例外ごと error で、誤ったリクエストは info で記録する", async () => {
 	const records: LogRecord[] = [];
 	logger.addHandler({minLevel: "debug", write: record => void records.push(record)});
 	const failure = new TypeError("broken engine");
@@ -73,7 +73,7 @@ test("失敗の応答は、種類と code で見分けられる", async () => {
 			stderr: "Unknown mode: nothing",
 			error: {kind: "usage", message: "Unknown mode: nothing", retryable: false},
 		});
-		// 実行の要求は、先に 200 を返すので、本文で見分ける
+		// 実行のリクエストは、先に 200 を返すので、本文で見分ける
 		const stale = await (await post({mode: "run", programId})).json() as LocalRunnerRunResponse;
 		expect(stale).toMatchObject({status: "badRequest", error: {code: STALE_PROGRAM}});
 		expect(isStaleProgramResponse(stale)).toBe(true);
@@ -101,7 +101,7 @@ test("失敗の応答に、スタック、元の例外、Error でない値の�
 	}
 });
 
-describe("実行の要求の切断", () => {
+describe("実行のリクエストの切断", () => {
 	const PROGRAM_ID = `1-${"0".repeat(32)}`;
 	const outcome = {exitCode: 0, signal: null, timedOut: false, stdout: "ok\n", stderr: "", stdoutTruncated: false, stderrTruncated: false, timeMs: 1, peakMemoryKb: 1, language: "cpp", startedAt: 0};
 
@@ -129,7 +129,7 @@ describe("実行の要求の切断", () => {
 			controller.abort();
 			expect(await request).toBe("disconnected");
 			await canceled.promise;
-			// 切断のあとも、ほかの要求に応じる
+			// 切断のあとも、ほかのリクエストに応じる
 			expect((await post({mode: "status"})).status).toBe(200);
 		});
 	});

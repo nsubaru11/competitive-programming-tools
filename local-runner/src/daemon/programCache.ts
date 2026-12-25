@@ -4,18 +4,18 @@ export function isProgramId(value: string): boolean {
 }
 
 type ProgramCacheOptions<T> = {
-	/** 覚える数の上限。 */
+	/** キャッシュする数の上限。 */
 	readonly limit: () => number;
-	/** 覚えた結果がまだ使えるか。作業フォルダのファイルが消えていれば false を返し、作り直させる。 */
+	/** キャッシュした結果がまだ使えるか。作業フォルダのファイルが消えていれば false を返し、作り直させる。 */
 	readonly usable: (program: T) => boolean;
 	/** 上限を超えて追い出した結果の後始末（作業フォルダを消すなど）。 */
 	readonly evict: (program: T) => void;
 };
 
 /**
- * コンパイルしたプログラムを、使った順に上限の数まで覚える。同じプログラムの作成は、終わる前に頼まれても1回にまとめる。
- * 覚えていても、作業フォルダのファイルが消えて使えなければ、覚えた結果を捨てて作り直す。
- * 作成が例外で終われば覚えず、次に頼まれたときにやり直す。
+ * コンパイルしたプログラムを、使った順に上限の数までキャッシュする。同じプログラムの作成は、終わる前に頼まれても1回にまとめる。
+ * キャッシュにあっても、作業フォルダのファイルが消えて使えなければ、キャッシュを捨てて作り直す。
+ * 作成が例外で終わればキャッシュせず、次に頼まれたときにやり直す。
  */
 export class ProgramCache<T> {
 	private readonly programs = new Map<string, {promise: Promise<T>; value?: T}>();
@@ -30,7 +30,7 @@ export class ProgramCache<T> {
 		return this.programs.size;
 	}
 
-	/** id のプログラム。覚えていないか、使えなくなっていれば create で作る。hit は覚えていた結果を使ったときに呼ぶ。 */
+	/** id のプログラム。キャッシュに無いか、使えなくなっていれば create で作る。hit はキャッシュした結果を使ったときに呼ぶ。 */
 	async get(id: string, create: () => Promise<T>, hit?: () => void): Promise<T> {
 		for (; ;) {
 			const cached = this.recent(id);
@@ -45,12 +45,12 @@ export class ProgramCache<T> {
 		}
 	}
 
-	/** id のプログラムを覚えているか。作成中のものも含む。使えるかは確かめない。 */
+	/** id のプログラムがキャッシュにあるか。作成中のものも含む。使えるかは確かめない。 */
 	has(id: string): boolean {
 		return this.programs.has(id);
 	}
 
-	/** 覚えている id のプログラム。覚えていないか、使えなくなっていれば null。 */
+	/** キャッシュにある id のプログラム。キャッシュに無いか、使えなくなっていれば null。 */
 	async find(id: string): Promise<T | null> {
 		const cached = this.recent(id);
 		if (cached === undefined) return null;

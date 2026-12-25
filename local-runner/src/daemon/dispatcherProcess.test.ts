@@ -40,7 +40,7 @@ function create(env: () => Record<string, string> = () => ({})) {
 	});
 }
 
-/** 実行の要求を送り、応答した JVM の pid を返す。 */
+/** 実行のリクエストを送り、応答した JVM の pid を返す。 */
 async function run(jvm: DispatcherProcess, behavior = "", {timeoutMs = 10_000, signal}: {timeoutMs?: number; signal?: AbortSignal} = {}) {
 	const result = await jvm.request("run", {fields: [encodeField(behavior)], timeoutMs, timedOut: () => ({kind: "run", timedOut: true}), signal});
 	return result.timedOut ? "timed out" : result.stdout;
@@ -53,7 +53,7 @@ const compile = (jvm: DispatcherProcess, behavior = "") => jvm.request("compile"
 });
 
 /**
- * 失敗した要求の例外。expect().rejects は、その場で同期して待つ。前の応答を受け取った処理の中から呼ぶと、
+ * 失敗したリクエストの例外。expect().rejects は、その場で同期して待つ。前の応答を受け取った処理の中から呼ぶと、
  * 次の応答を読めずに止まるので、先に await で受け取る。
  */
 const failure = (request: Promise<unknown>) => request.then(() => null, (error: unknown) => error);
@@ -68,7 +68,7 @@ afterAll(() => {
 });
 
 describe("DispatcherProcess", () => {
-	test("最初の要求で起動し、同じ JVM で順番に処理する", async () => {
+	test("最初のリクエストで起動し、同じ JVM で順番に処理する", async () => {
 		const jvm = create();
 		expect(jvm.isRunning).toBe(false);
 		const [first, second, compiled] = await Promise.all([run(jvm), run(jvm), compile(jvm)]);
@@ -78,7 +78,7 @@ describe("DispatcherProcess", () => {
 		expect(jvm.isRunning).toBe(true);
 	});
 
-	test("時間切れなら JVM を作り直し、待っていた要求は新しい JVM で処理する", async () => {
+	test("タイムアウトしたら JVM を作り直し、待っていたリクエストは新しい JVM で処理する", async () => {
 		const jvm = create();
 		const before = await run(jvm);
 		const [timedOut, after] = await Promise.all([run(jvm, "hang", {timeoutMs: 100}), run(jvm)]);
@@ -87,7 +87,7 @@ describe("DispatcherProcess", () => {
 		expect(after).not.toBe(before);
 	});
 
-	test("処理中に中断されたら、JVM を止めて次の要求へ進む", async () => {
+	test("処理中に中断されたら、JVM を止めて次のリクエストへ進む", async () => {
 		const jvm = create();
 		const before = await run(jvm);
 		const controller = new AbortController();
@@ -108,7 +108,7 @@ describe("DispatcherProcess", () => {
 		expect(await run(jvm)).toBe(await first);
 	});
 
-	test("終わった要求をあとから中断しても、JVM は止めない", async () => {
+	test("終わったリクエストをあとから中断しても、JVM は止めない", async () => {
 		const jvm = create();
 		const controller = new AbortController();
 		const pid = await run(jvm, "", {signal: controller.signal});
@@ -116,13 +116,13 @@ describe("DispatcherProcess", () => {
 		expect(await run(jvm)).toBe(pid);
 	});
 
-	test("解答のスレッドが残った JVM は、次の要求に使わない", async () => {
+	test("解答のスレッドが残った JVM は、次のリクエストに使わない", async () => {
 		const jvm = create();
 		const pid = await run(jvm, "leftover");
 		expect(await run(jvm)).not.toBe(pid);
 	});
 
-	test("JVM が返した ERROR は要求の失敗にし、JVM は使い続ける", async () => {
+	test("JVM が返した ERROR はリクエストの失敗にし、JVM は使い続ける", async () => {
 		const jvm = create();
 		const pid = await run(jvm);
 		expect(await failure(run(jvm, "error"))).toHaveProperty("message", expect.stringContaining("failed in the JVM"));
@@ -130,23 +130,23 @@ describe("DispatcherProcess", () => {
 	});
 
 	test.each([
-		["違う要求への応答", "wrong-id", "ID mismatch"],
+		["違うリクエストへの応答", "wrong-id", "ID mismatch"],
 		["違う種類の応答", "wrong-kind", "returned compile for a run request"],
 		["JVM の終了", "exit", "exited during execution (code=3"],
-	])("%sは要求の失敗にし、次の要求は新しい JVM で処理する", async (_name, behavior, message) => {
+	])("%sはリクエストの失敗にし、次のリクエストは新しい JVM で処理する", async (_name, behavior, message) => {
 		const jvm = create();
 		const pid = await run(jvm);
 		expect(await failure(run(jvm, behavior))).toHaveProperty("message", expect.stringContaining(message));
 		expect(await run(jvm)).not.toBe(pid);
 	});
 
-	test("読めない診断の応答でも、例外を漏らさず次の要求へ進む", async () => {
+	test("読めない診断の応答でも、例外を漏らさず次のリクエストへ進む", async () => {
 		const jvm = create();
 		expect(await failure(compile(jvm, "broken-json"))).toBeInstanceOf(Error);
 		expect(await compile(jvm)).toMatchObject({exitCode: 0});
 	});
 
-	test("起動に失敗した JVM を準備済みとみなさず、次の要求で起動し直す", async () => {
+	test("起動に失敗した JVM を準備済みとみなさず、次のリクエストで起動し直す", async () => {
 		let startup = "garbage";
 		const jvm = create(() => ({FAKE_STARTUP: startup}));
 		expect(await failure(run(jvm))).toHaveProperty("message", expect.stringContaining("Unexpected dispatcher startup response"));
@@ -161,7 +161,7 @@ describe("DispatcherProcess", () => {
 		expect(error).toHaveProperty("hint", expect.stringContaining("languages.java.command"));
 	});
 
-	test("コマンドが見つからなくても、要求の失敗として返す", async () => {
+	test("コマンドが見つからなくても、リクエストの失敗として返す", async () => {
 		const jvm = current = new DispatcherProcess({
 			launch: async () => ({command: path.join(dir, "missing"), args: [], cwd: dir, env: process.env}),
 			startupTimeoutMs: 10_000,

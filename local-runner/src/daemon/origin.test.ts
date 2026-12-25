@@ -2,7 +2,7 @@ import {describe, expect, test} from "bun:test";
 import {isAllowedOrigin} from "./origin";
 
 describe("isAllowedOrigin", () => {
-	test("Origin のない要求は CLI などとして許可する", () => {
+	test("Origin のないリクエストは CLI などとして許可する", () => {
 		expect(isAllowedOrigin(undefined)).toBe(true);
 	});
 

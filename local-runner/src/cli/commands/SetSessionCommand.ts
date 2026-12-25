@@ -8,7 +8,7 @@ const CTRL_C = "\u0003";
 const BACKSPACES = new Set(["\u0008", "\u007f"]);
 
 /**
- * 端末から1行を、画面に表示せずに読む。貼り付けは1回でまとめて届くことがあるので、届いた文字を順に見る。
+ * ターミナルから1行を、画面に表示せずに読む。貼り付けは1回でまとめて届くことがあるので、届いた文字を順に見る。
  * 中断（Ctrl+C）されたら null を返す。
  */
 function readHiddenLine(prompt: string): Promise<string | null> {

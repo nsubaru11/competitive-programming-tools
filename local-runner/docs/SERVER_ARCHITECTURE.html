@@ -182,8 +182,8 @@
 	<nav aria-label="目次"><a href="#flow">全体図</a><a href="#startup">起動</a><a href="#java">Java の解析と実行</a><a
 		href="#commands">各処理系と PATH</a><a href="#http">HTTP の応答</a><a href="#timing">計測結果</a><a
 		href="#parallel">サンプルの並列実行</a><a href="#files">実装の対応表</a></nav>
-	<h2 id="flow">要求はどこへ届くか</h2>
-	<div aria-label="実行要求のフローチャート" class="flow" role="group">
+	<h2 id="flow">リクエストはどこへ届くか</h2>
+	<div aria-label="実行リクエストのフローチャート" class="flow" role="group">
 		<div class="node">CLI・CP Toolkit → ローカルの Bun サーバーへ HTTP POST</div>
 		<div class="down">↓</div>
 		<div class="node">Origin・本文・mode を確認。ソース付きなら言語を選び、同じ準備を待つか、キューに登録します。</div>
@@ -208,7 +208,7 @@
 	</p>
 	<h2 id="startup">サーバー起動中に済ませる処理</h2>
 	<ol>
-		<li>Bun がポートを確保し、設定を読みます。起動の途中は通常の要求に HTTP 503 と <code>starting</code> を返します。既定ポートは
+		<li>Bun がポートを確保し、設定を読みます。起動の途中は通常のリクエストに HTTP 503 と <code>starting</code> を返します。既定ポートは
 			8080 です。
 		</li>
 		<li>設定された Java
@@ -267,18 +267,18 @@
 		</tr>
 		<tr>
 			<td>サンプル実行</td>
-			<td>生成したクラスを確認して隔離の要否を決めます。通常は実行用の常駐 JVM 内で解答用のクラスローダーを新しく作り、標準入出力をその要求に接続して
+			<td>生成したクラスを確認して隔離の要否を決めます。通常は実行用の常駐 JVM 内で解答用のクラスローダーを新しく作り、標準入出力をそのリクエストに接続して
 				main を呼びます。System.exit や Runtime.halt などを参照する解答は専用 JVM を起動します。
 			</td>
 		</tr>
 		</tbody>
 	</table>
-	<p>JVM の受付は Bun が開く子プロセスのパイプです。追加の HTTP ポートは使いません。タブ区切りの1行に要求種別・ID・フィールドを載せ、ソースや入出力は
+	<p>JVM の受付は Bun が開く子プロセスのパイプです。追加の HTTP ポートは使いません。タブ区切りの1行にリクエスト種別・ID・フィールドを載せ、ソースや入出力は
 		Base64 にして送ります。JVM の <code>TRANSFORMED</code>・<code>COMPILED</code>・<code>RESULT</code> を Bun
 		が照合し、クライアント向け JSON に変換します。</p>
 	<h2 id="commands">コマンド言語、設定と PATH</h2>
 	<p><code>command</code> は主処理系を選ぶ設定です。たとえば <code>g++</code> なら Bun は起動時に PATH
-		のディレクトリを順に調べて実行ファイルを特定します。絶対パスを指定することもできます。要求時には
+		のディレクトリを順に調べて実行ファイルを特定します。絶対パスを指定することもできます。リクエスト時には
 		<code>compile</code> や <code>run</code> の引数配列の <code>{command}</code>・<code>{source}</code>・<code>{output}</code>
 		などを置き換え、そのコマンドを起動します。</p>
 	<p>「PATH を渡す」とは、子プロセスの環境変数に検索先の一覧を設定することです。主処理系の絶対パスを確定しても、その先で
@@ -340,7 +340,7 @@
 		</tbody>
 	</table>
 	<h2 id="http">HTTP で受け取るもの、返すもの</h2>
-	<p>受け口は同じ URL です。JSON 本文の <code>mode</code> で振り分けます。言語を選ぶ要求で <code>compilerName</code>
+	<p>受け口は同じ URL です。JSON 本文の <code>mode</code> で振り分けます。言語を選ぶリクエストで <code>compilerName</code>
 		を省略すると Java を使います。</p>
 	<table>
 		<thead>
@@ -380,7 +380,7 @@
 			<td>prepare</td>
 			<td>ソース、言語、ヘッダー、デバッグ設定など</td>
 			<td>変換→ヘッダー付与→コンパイルを待ち、成功なら変換情報と programId、失敗なら compileError
-				と診断を返します。同じソース・設定の要求は進行中の準備も共有できます。
+				と診断を返します。同じソース・設定のリクエストは進行中の準備も共有できます。
 			</td>
 		</tr>
 		<tr>
@@ -397,15 +397,15 @@
 		</tr>
 		</tbody>
 	</table>
-	<h3>CLI と同じ2要求の例</h3>
+	<h3>CLI と同じ2リクエストの例</h3>
 	<pre>{"mode":"prepare","compilerName":"cpython","sourceCode":"print(int(input()) + 1)","header":false}
 → {"status":"success","programId":"…","sourceCode":"print(int(input()) + 1)", …}
 {"mode":"run","programId":"…","stdin":"41\n"}
 → {"status":"success","exitCode":0,"stdout":"42\n","stderr":"","time":…,"peakMemory":…, …}</pre>
 	<p>例の応答は主要フィールドだけを示しています。コンパイルや解答のエラーは通常 HTTP 200 の JSON 内の status
-		で判別します。不正な要求は 400、許可されないブラウザ Origin は 403、サイズ上限超過は 413 です。run は HTTP
+		で判別します。不正なリクエストは 400、許可されないブラウザ Origin は 403、サイズ上限超過は 413 です。run は HTTP
 		ヘッダーを先に送り、完了後に結果の JSON を送ります。</p>
-	<p>要求を処理できなかったときは、status を badRequest（要求か、渡されたものの誤り）か internalError（それ以外）にし、
+	<p>リクエストを処理できなかったときは、status を badRequest（リクエストか、渡されたものの誤り）か internalError（それ以外）にし、
 		<code>error</code> に失敗の種類・文・hint・code・retryable を入れます。HTTP の状態は badRequest なら 400、internalError
 		なら 500 ですが、run は先に 200 を返しているので本文で見分けます。期限切れ ID の code は STALE_PROGRAM
 		です。種類の分け方は<a href="DEVELOPMENT.md#失敗の種類">開発文書</a>にあります。</p>
@@ -423,7 +423,7 @@
 				<th>変更後<br>合計</th>
 				<th>増減</th>
 				<th>変更後<br>prepare</th>
-				<th>同じ prepare<br>再要求</th>
+				<th>同じ prepare<br>再リクエスト</th>
 				<th>run 3回<br>HTTP 合計</th>
 				<th>1回の run<br>応答の time</th>
 			</tr>
@@ -515,10 +515,10 @@
 		の準備中央値は 47.79 → 21.19 ms、準備＋3実行は 98.45 → 90.48 ms で、12組中8組で短縮しました。PyPy の準備中央値は
 		92.65 → 39.81 ms、準備＋3実行は 199.95 → 144.25 ms で、12組とも短縮しました。実行コマンドは各組で同じです。</p>
 	<h3>Java の内部処理を追った別計測</h3>
-	<p>ABC062 D では自作ライブラリの5ファイルが展開されました。別の5編集で、prepare の HTTP 往復は中央値 354 ms、その要求内の
-		COMPILE（Bun のコンパイルログ）は 36 ms でした。各要求でその差を取った中央値は 318 ms
-		で、ソースの展開・検証、キュー、ファイル操作、通信などを含みます。同じソースを独立した transform 要求で検証まで行うと中央値
-		251 ms でした。この値は別要求なので 36 ms には加算できません。</p>
+	<p>ABC062 D では自作ライブラリの5ファイルが展開されました。別の5編集で、prepare の HTTP 往復は中央値 354 ms、そのリクエスト内の
+		COMPILE（Bun のコンパイルログ）は 36 ms でした。各リクエストでその差を取った中央値は 318 ms
+		で、ソースの展開・検証、キュー、ファイル操作、通信などを含みます。同じソースを独立した transform リクエストで検証まで行うと中央値
+		251 ms でした。この値は別リクエストなので 36 ms には加算できません。</p>
 	<p>「OK」と出力するだけのクラスを準備済み ID で5回実行すると、常駐 JVM 経由の HTTP 往復中央値は 3.66 ms（応答内の time は
 		1 ms）でした。同じ出力の後に System.exit(0) を呼ぶクラスでは、専用 JVM の起動を含めて 48.08 ms（time は 47
 		ms）でした。</p>
@@ -631,7 +631,7 @@
 		</table>
 	</div>
 	<p>WSL の利用可能な論理 CPU は16個です。GCC 15.2.0 と既定の C++ コンパイル引数を使い、デバッグを無効にしました。サーバー起動・初回準備を済ませた後、各条件で同じ
-		CLI を5回起動した中央値です。CLI 起動、キャッシュ済みの準備要求、入力読み取り、HTTP、照合、表示を含みます。初めてコンパイルした1枠の公式サンプルは1,306
+		CLI を5回起動した中央値です。CLI 起動、キャッシュ済みの準備リクエスト、入力読み取り、HTTP、照合、表示を含みます。初めてコンパイルした1枠の公式サンプルは1,306
 		msでした。測定順は1・8・16枠で固定し、CPU 周波数とホスト負荷は固定していません。</p>
 	<p>大入力は N=50,000～50,015 とし、1～3N の昇順・降順を交互に使いました。期待出力は昇順が −N²、降順が 2N² です。どの設定でも全件
 		AC でした。別に、公式サンプルで Java 参照解との crosscheck が3件 AC、期待出力を1件書き換えた localtest が1件 WA・2件
@@ -639,14 +639,14 @@
 	</p>
 	<h3>ケースを処理する順番</h3>
 	<ol>
-		<li>CLI はソースを一度準備し、サーバーが返した実行枠数に合わせて要求します。Java 解答への CLI
-			の要求は解答ごとに1件です。crosscheck は入力ごとに参照解を先に動かし、成功した場合だけ対象解を動かします。異なる入力の処理は重ねられます。
+		<li>CLI はソースを一度準備し、サーバーが返した実行枠数に合わせてリクエストします。Java 解答への CLI
+			のリクエストは解答ごとに1件です。crosscheck は入力ごとに参照解を先に動かし、成功した場合だけ対象解を動かします。異なる入力の処理は重ねられます。
 		</li>
 		<li>
 			サーバーは待機中もコンパイル結果を保持し、取得した枠でビルド結果をケース専用ディレクトリに複製します。子プロセスの標準入出力、固定名の作業ファイル、計測結果がケースごとに分かれます。実行が終了したら作業フォルダを片付けて枠を返します。コンパイル済み
 			ID の失効が重なった場合、CLI は同じ世代の再準備を共有します。
 		</li>
-		<li>CLI はケース番号順に詳細を表示し、表示済みの本文を破棄します。先頭が遅いときは表示待ちを含めて枠数の2倍まで先読みします。端末には完了数と判定内訳も表示します。Summary
+		<li>CLI はケース番号順に詳細を表示し、表示済みの本文を破棄します。先頭が遅いときは表示待ちを含めて枠数の2倍まで先読みします。ターミナルには完了数と判定内訳も表示します。Summary
 			の total は表示したケースの実行時間の合計、wall は全ケースの判定と表示の経過時間です。
 		</li>
 		<li>
@@ -713,7 +713,7 @@
 			</tbody>
 		</table>
 	</div>
-	<p>各条件で最初に1ケースを実行し、クライアントの同時 HTTP 要求数を1・2・4と切り替え、測定順をずらして各5組を測りました。
+	<p>各条件で最初に1ケースを実行し、クライアントの同時 HTTP リクエスト数を1・2・4と切り替え、測定順をずらして各5組を測りました。
 		全件欄は組ごとの実時間、各ケース欄は40応答の中央値です。入力は標準入力、出力は全件照合しました。
 		短い解答は入力に1を加算します。計算主体の解答は入力ごとに異なる初期値から32ビットの線形合同法を C++
 		で6,000万回、CPython で60万回反復します。
@@ -753,7 +753,7 @@
 		</tr>
 		<tr>
 			<td>src/daemon/javaEngine.ts、dispatcher.ts、dispatcherProcess.ts</td>
-			<td>Java の変換・コンパイル・実行の手順、2つの常駐 JVM への要求の振り分け、JVM 1つの起動・停止・通信を分担します。</td>
+			<td>Java の変換・コンパイル・実行の手順、2つの常駐 JVM へのリクエストの振り分け、JVM 1つの起動・停止・通信を分担します。</td>
 		</tr>
 		<tr>
 			<td>java/src/JavaLibraryIndex.java、JavaBundleNames.java、JavaSourceTransformer.java、JavaImportBlock.java</td>
@@ -761,7 +761,7 @@
 		</tr>
 		<tr>
 			<td>java/src/Executor.java、JavaAnalysisTask.java、JavaCompilerService.java</td>
-			<td>要求の振り分け、解析タスクとファイルの寿命、検証済みタスクの再利用と出力の検査を分担します。</td>
+			<td>リクエストの振り分け、解析タスクとファイルの寿命、検証済みタスクの再利用と出力の検査を分担します。</td>
 		</tr>
 		<tr>
 			<td>src/daemon/server.ts、src/types/index.ts、src/cli/ensureServer.ts、src/cli/commands/StatusCommand.ts</td>

@@ -7,7 +7,7 @@ export type Content = string | Uint8Array<ArrayBuffer>;
 export type Image = {readonly url: string; readonly size: {readonly width: number; readonly height: number} | null};
 
 /**
- * JavaScript、CSS、書体、画像を配る場所。
+ * JavaScript、CSS、フォント、画像を配る場所。
  * 内容のハッシュを名前に付ける。GitHub Pages は10分間キャッシュするので、名前が同じだと、公開した直後に新旧のファイルが混ざる。
  */
 export class Assets {

@@ -1,6 +1,6 @@
 # local-runner/java — 常駐 Dispatcher（Java 側）
 
-Local Runner の **実行バックエンド**です。サーバー（`local-runner/src/daemon`）が起動したままにする JVM の中で動き、標準入出力で要求を受けて、**提出用ソースへの変換**、**インプロセス javac でのコンパイル**、**コンパイル済みクラスの実行**を行います。毎回 `javac`/`java` を起動するコストを無くすのが目的です。
+Local Runner の **実行バックエンド**です。サーバー（`local-runner/src/daemon`）が起動したままにする JVM の中で動き、標準入出力でリクエストを受けて、**提出用ソースへの変換**、**インプロセス javac でのコンパイル**、**コンパイル済みクラスの実行**を行います。毎回 `javac`/`java` を起動するコストを無くすのが目的です。
 
 サーバーは、同じ `Dispatcher` を変換とコンパイル用と、実行用の2つの JVM で起動します。分ける理由は[開発文書](../docs/DEVELOPMENT.md#常駐-jvm)にあります。
 
@@ -18,7 +18,7 @@ Local Runner の **実行バックエンド**です。サーバー（`local-runn
 | 解析 | `JavaAnalysisTask`                                            | 検証した javac タスクを保持し、同じ全文のコンパイルではバイトコードの生成から進めます。                                                            |
 | 通信 | `MessageChannel`                                              | 行の入出力と、型付きメッセージと行の相互変換（`ProtocolCodec` へ委譲）を行います。`send(Response)` と `receive():ParseOutcome` を持ちます。        |
 | 変換 | `ProtocolCodec`                                               | 文字列・Base64・タブ・コマンド名を扱う唯一の場所です。`parse` と `encode` を持ちます（`ParseOutcome`/`ValidRequest`/`ProtocolError` を含みます）。 |
-| 実行 | `Executor`                                                    | 要求をサービスへ振り分ける薄いルーター（`handle(Request):Response`）                                                                               |
+| 実行 | `Executor`                                                    | リクエストをサービスへ振り分ける薄いルーター（`handle(Request):Response`）                                                                         |
 | 実行 | `JavaCompilerService`                                         | `ToolProvider` 経由のインプロセス・コンパイル専任                                                                                                  |
 | 実行 | `ProgramRunner`                                               | 使い捨ての `URLClassLoader` で隔離して読み込み、リフレクションで `main` を実行します。時間、出力、メモリの近似値を集めます。                       |
 | 実行 | `StandardStreamsGuard`                                        | `System.in/out/err`・uncaught ハンドラ・CCL の退避/差し替え/復元を1か所に隔離する RAII                                                             |

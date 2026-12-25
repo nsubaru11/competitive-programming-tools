@@ -110,7 +110,7 @@ describe("PreparationQueue", () => {
 		expect(fake.calls).toEqual(["cpp:a", "java:j", "cpp:b"]);
 	});
 
-	test("待つのをやめた要求はすぐに終わり、コンパイルは続けて結果を次に使う", async () => {
+	test("待つのをやめたリクエストはすぐに終わり、コンパイルは続けて結果を次に使う", async () => {
 		const fake = controllablePrepare();
 		const queue = new PreparationQueue(fake.prepare, 10);
 		const controller = new AbortController();
@@ -124,7 +124,7 @@ describe("PreparationQueue", () => {
 		expect(fake.calls).toEqual(["cpp:a"]);
 	});
 
-	test("待つのをやめた要求しか無いコンパイルは、新しいソースが届いたら中断する", async () => {
+	test("待つのをやめたリクエストしか無いコンパイルは、新しいソースが届いたら中断する", async () => {
 		const fake = controllablePrepare();
 		const queue = new PreparationQueue(fake.prepare, 10);
 		const controller = new AbortController();
@@ -150,7 +150,7 @@ describe("PreparationQueue", () => {
 		expect(fake.calls).toEqual(["cpp:a", "cpp:a"]);
 	});
 
-	test("内部エラーの結果は覚えず、次の要求でやり直す", async () => {
+	test("内部エラーの結果はキャッシュせず、次のリクエストでやり直す", async () => {
 		let attempts = 0;
 		const queue = new PreparationQueue(async (_language, sourceCode) => {
 			if (++attempts === 1) throw new Error("dispatcher stopped");
@@ -161,7 +161,7 @@ describe("PreparationQueue", () => {
 		expect(attempts).toBe(2);
 	});
 
-	test("forget で結果を捨てると、次の要求でコンパイルし直す", async () => {
+	test("forget で結果を捨てると、次のリクエストでコンパイルし直す", async () => {
 		let attempts = 0;
 		const queue = new PreparationQueue(async (_language, sourceCode) => {
 			attempts++;
@@ -173,7 +173,7 @@ describe("PreparationQueue", () => {
 		expect(attempts).toBe(2);
 	});
 
-	test("覚える数を超えたら、終わった結果を古いものから捨てる", async () => {
+	test("キャッシュする数を超えたら、終わった結果を古いものから捨てる", async () => {
 		let attempts = 0;
 		const queue = new PreparationQueue(async (_language, sourceCode) => {
 			attempts++;

@@ -18,9 +18,9 @@
 | [turndown](https://github.com/mixmark-io/turndown)                       | Dom Christie | MIT        |
 | [turndown-plugin-gfm](https://github.com/mixmark-io/turndown-plugin-gfm) | Dom Christie | MIT        |
 
-案内サイトと、`build-site` で作るほかのリポジトリのサイトは、次の書体を含みます。
+案内サイトと、`build-site` で作るほかのリポジトリのサイトは、次のフォントを含みます。
 
-| 書体                                                         | 作者                               | ライセンス |
+| フォント                                                     | 作者                               | ライセンス |
 |--------------------------------------------------------------|------------------------------------|------------|
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | The JetBrains Mono Project Authors | OFL-1.1    |
 

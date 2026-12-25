@@ -36,9 +36,9 @@ export function truncatedStreams({stdoutTruncated, stderrTruncated}: {stdoutTrun
 
 /**
  * 実行の記録を1行にする。言語によらず、時間は次の意味にそろえる。
- * - Wait: サーバーが実行の要求を受け取ってから、実行が始まるまで（コンパイル待ちと、実行の順番待ちを含む）
+ * - Wait: サーバーが実行のリクエストを受け取ってから、実行が始まるまで（コンパイル待ちと、実行の順番待ちを含む）
  * - Exec: 実行そのものの時間
- * - Total: 要求を受け取ってから、結果が出るまで
+ * - Total: リクエストを受け取ってから、結果が出るまで
  */
 export function formatRunSummary(result: {
 	status: string;

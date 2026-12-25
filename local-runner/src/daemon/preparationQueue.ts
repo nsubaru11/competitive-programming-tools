@@ -22,7 +22,7 @@ type Job = {
 	readonly language: string;
 	readonly controller: AbortController;
 	readonly result: Promise<LocalRunnerPrepareResponse>;
-	/** 結果を待っている要求の数。0 の間は、同じ言語の新しいソースが届いたら中断してよい。 */
+	/** 結果を待っているリクエストの数。0 の間は、同じ言語の新しいソースが届いたら中断してよい。 */
 	waiters: number;
 	settled: boolean;
 };
@@ -33,7 +33,7 @@ function keyOf(language: string, sourceCode: string, {debug, validate, header}: 
 }
 
 /**
- * コンパイルを1つずつ順番に行い、結果を覚えておく。
+ * コンパイルを1つずつ順番に行い、結果をキャッシュする。
  *
  * 事前コンパイルは編集のたびに届くので、誰も結果を待っていないうちに同じ言語の新しいソースが届いたら、
  * 古いソースのコンパイルは中断する。実行が結果を待っているコンパイルは中断しない。
@@ -49,7 +49,7 @@ export class PreparationQueue {
 		this.maxEntries = maxEntries;
 	}
 
-	/** 先にコンパイルしておく。結果は待たず、失敗（中断と時間切れを含む）は onFailure に渡す。 */
+	/** 先にコンパイルしておく。結果は待たず、失敗（中断とタイムアウトを含む）は onFailure に渡す。 */
 	schedule(language: string, sourceCode: string, options: PrepareOptions, onFailure?: (error: unknown) => void): void {
 		this.obtain(language, sourceCode, options).result.catch((error: unknown) => onFailure?.(error));
 	}
@@ -68,7 +68,7 @@ export class PreparationQueue {
 		}
 	}
 
-	/** 覚えている結果を捨てる。実行しようとしたプログラムが消えていたときに、作り直すために使う。 */
+	/** キャッシュした結果を捨てる。実行しようとしたプログラムが消えていたときに、作り直すために使う。 */
 	forget(language: string, sourceCode: string, options: PrepareOptions): void {
 		const key = keyOf(language, sourceCode, options);
 		if (this.jobs.get(key)?.settled) this.jobs.delete(key);
@@ -94,7 +94,7 @@ export class PreparationQueue {
 		result.then(() => {
 			job.settled = true;
 		}, () => {
-			// 中断、時間切れ、内部エラーの結果は覚えず、次の要求でやり直す
+			// 中断、タイムアウト、内部エラーの結果はキャッシュせず、次のリクエストでやり直す
 			job.settled = true;
 			if (this.jobs.get(key) === job) this.jobs.delete(key);
 		});

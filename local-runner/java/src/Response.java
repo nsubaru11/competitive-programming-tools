@@ -28,7 +28,7 @@ record RunAck() implements Response {}
 /**
  * 実行結果（PROTOCOL.md 3.3 RESULT）。
  *
- * @param requestId 要求ID
+ * @param requestId リクエストID
  * @param result    実行結果の値オブジェクト
  */
 record Result(String requestId, ExecutionResult result) implements Response {}
@@ -36,7 +36,7 @@ record Result(String requestId, ExecutionResult result) implements Response {}
 /**
  * コンパイル結果（PROTOCOL.md 3.4 COMPILED）。
  *
- * @param requestId 要求ID
+ * @param requestId リクエストID
  * @param result    コンパイル結果の値オブジェクト
  */
 record Compiled(String requestId, CompileResult result) implements Response {}
@@ -46,7 +46,7 @@ record Transformed(String requestId, SourceTransformResult result) implements Re
 /**
  * エラー応答（PROTOCOL.md 3.5 ERROR）。
  *
- * @param requestId 要求ID（プロトコル違反時は {@code "protocol"}）
+ * @param requestId リクエストID（プロトコル違反時は {@code "protocol"}）
  * @param message   エラーメッセージ
  */
 record ErrorResponse(String requestId, String message) implements Response {}

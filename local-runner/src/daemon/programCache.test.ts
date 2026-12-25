@@ -3,7 +3,7 @@ import {isProgramId, ProgramCache} from "./programCache";
 
 type Program = {readonly id: string; readonly build: number};
 
-/** 作ったプログラムと、消えたことにしたプログラムを覚えるキャッシュ。 */
+/** 作ったプログラムと、消えたことにしたプログラムを扱うキャッシュ。 */
 function createCache(limit = 10) {
 	const builds: string[] = [];
 	const evicted: string[] = [];
@@ -28,7 +28,7 @@ describe("ProgramCache", () => {
 		expect(builds).toEqual(["a"]);
 	});
 
-	test("覚えていた結果を使ったときだけ hit を呼ぶ", async () => {
+	test("キャッシュした結果を使ったときだけ hit を呼ぶ", async () => {
 		const {cache} = createCache();
 		const hits: string[] = [];
 		const create = async () => ({id: "a", build: 1});
@@ -70,7 +70,7 @@ describe("ProgramCache", () => {
 		expect(evicted).toEqual(["b"]);
 	});
 
-	test("例外で終わった作成は覚えず、次に頼まれたときにやり直す", async () => {
+	test("例外で終わった作成はキャッシュせず、次に頼まれたときにやり直す", async () => {
 		const cache = new ProgramCache<Program>({limit: () => 10, usable: () => true, evict: () => undefined});
 		await expect(cache.get("a", async () => {
 			throw new Error("broken");
