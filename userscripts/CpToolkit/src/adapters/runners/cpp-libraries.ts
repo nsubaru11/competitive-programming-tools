@@ -3,7 +3,7 @@ import {aclPaths} from "@domain/execution/cpp-libraries";
 import {httpFailure} from "@application/ports/request-failure";
 import type {HttpClient} from "@application/ports/services";
 
-/** テストのたびに取り直さないように、取得したヘッダーを通信の窓口ごとに覚える。 */
+/** テストのたびに取り直さないように、取得したヘッダーを通信の窓口ごとにキャッシュする。 */
 const loaded = new WeakMap<HttpClient, Map<string, Promise<string>>>();
 
 function header(http: HttpClient, path: string): Promise<string> {
@@ -16,7 +16,7 @@ function header(http: HttpClient, path: string): Promise<string> {
 			return response.text;
 		});
 		cache.set(path, request);
-		// 失敗は覚えずに、次の実行で取り直す
+		// 失敗はキャッシュせずに、次の実行で取り直す
 		request.catch(() => cache.delete(path));
 	}
 	return request;

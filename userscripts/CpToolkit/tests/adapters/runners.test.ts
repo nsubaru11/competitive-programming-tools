@@ -386,7 +386,7 @@ describe("実行環境", () => {
 		expect(await runner!.run("code", "", {})).toMatchObject({status: "CE", lineOffset: -1});
 	});
 
-	test("中止したら Local Runner との通信を切って CANCEL を返し、言語の一覧は覚えたままにする", async () => {
+	test("中止したら Local Runner との通信を切って CANCEL を返し、言語の一覧のキャッシュは残す", async () => {
 		const listeners = new Set<() => void>();
 		const modes: string[] = [];
 		const http: HttpClient = {

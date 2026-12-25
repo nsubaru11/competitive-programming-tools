@@ -62,7 +62,7 @@ describe("更新の確認", () => {
 		expect(updates.status()).toEqual({current: "2.0.0", latest: null, downloadUrl: null, supported: true});
 		expect(await updates.check(100 * HOUR_MS)).toEqual({current: "2.0.0", latest: "2.1.0", downloadUrl: DOWNLOAD_URL, supported: true, outcome: "checked"});
 		expect(http.requests).toEqual([{url: UPDATE_URL, headers: {Range: "bytes=0-8191"}, timeoutMs: 10_000}]);
-		// 結果は覚えていて、通信せずに読める
+		// 結果はキャッシュにあり、通信せずに読める
 		expect(updates.status().latest).toBe("2.1.0");
 	});
 
@@ -82,7 +82,7 @@ describe("更新の確認", () => {
 		expect(http.requests.length).toBe(3);
 	});
 
-	test("取得に失敗しても、覚えている結果を保ち、間隔が空くまで繰り返さない", async () => {
+	test("取得に失敗しても、キャッシュした結果を保ち、間隔が空くまで繰り返さない", async () => {
 		let fail = false;
 		const {http, updates} = setup(() => {
 			if (fail) throw new Error("offline");
