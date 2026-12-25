@@ -21,6 +21,7 @@ competitive-programming-tools/
 | AtCoder Rival AC Notifier | [userscripts/AtCoderRivalACNotifier/DEVELOPMENT.md](../userscripts/AtCoderRivalACNotifier/DEVELOPMENT.md)                              |
 | Local Runner              | [local-runner/docs/DEVELOPMENT.md](../local-runner/docs/DEVELOPMENT.md)、[local-runner/java/README.md](../local-runner/java/README.md) |
 | 案内サイト                | [site/DEVELOPMENT.md](../site/DEVELOPMENT.md)                                                                                          |
+| problem-labels            | [site/apps/problem-labels/DEVELOPMENT.md](../site/apps/problem-labels/DEVELOPMENT.md)                                                  |
 | solve-times               | [site/apps/solve-times/DEVELOPMENT.md](../site/apps/solve-times/DEVELOPMENT.md)                                                        |
 | 共通コード                | [shared/README.md](../shared/README.md)                                                                                                |
 

@@ -1,0 +1,99 @@
+import type {Label, LabelTree} from "../domain/label";
+import {h} from "./dom";
+
+/** ラベルを、階層か名前から選ぶ欄。 */
+export interface LabelPicker {
+	readonly element: HTMLElement;
+	/** 選んだラベルに印を付け、今の条件に合う問題の数をラベルごとに書く。 */
+	update(selected: readonly string[], counts: ReadonlyMap<string, number>): void;
+}
+
+type Row = {readonly id: string; readonly input: HTMLInputElement; readonly count: HTMLElement; readonly element: HTMLElement};
+
+/** 広い画面では、欄を結果の横に開いたまま置く。style.css の値とそろえる。 */
+const WIDE = "(min-width: 960px)";
+
+export function createLabelPicker(tree: LabelTree, onToggle: (id: string, isSelected: boolean) => void): LabelPicker {
+	let selected: readonly string[] = [];
+	let counts: ReadonlyMap<string, number> = new Map();
+
+	const showState = ({id, input, count, element}: Row): void => {
+		const number = counts.get(id) ?? 0;
+		input.checked = selected.includes(id);
+		// 閉じた枝の中に選んだラベルがあることを、先祖の印で示す
+		input.indeterminate = !input.checked && selected.some(other => tree.lineageOf(other).has(id));
+		count.textContent = number.toLocaleString();
+		element.classList.toggle("none", number === 0);
+	};
+	const createRow = ({id, name}: Label, path: readonly string[]): Row => {
+		const input = h("input", {type: "checkbox"});
+		const count = h("span", {class: "count"});
+		input.addEventListener("change", () => onToggle(id, input.checked));
+		return {id, input, count, element: h("label", {class: "label"}, input, h("span", {}, name, path.length === 0 ? null : h("small", {}, path.join(" › "))), count)};
+	};
+
+	const treeRows: Row[] = [];
+	const branches: {readonly id: string; readonly list: HTMLElement; readonly setOpen: (isOpen: boolean) => void}[] = [];
+	const createItem = (label: Label): HTMLLIElement => {
+		const row = createRow(label, []);
+		treeRows.push(row);
+		const children = tree.childrenOf(label.id);
+		if (children.length === 0) return h("li", {}, row.element);
+		const toggle = h("button", {type: "button", "aria-label": `${label.name}の下のラベル`});
+		const list = h("ul", {}, ...children.map(createItem));
+		const setOpen = (isOpen: boolean): void => {
+			list.hidden = !isOpen;
+			toggle.ariaExpanded = String(isOpen);
+		};
+		setOpen(false);
+		toggle.addEventListener("click", () => setOpen(toggle.ariaExpanded === "false"));
+		// 大きなラベルを選んだら、その中から絞り込めるように開く
+		row.input.addEventListener("change", () => setOpen(true));
+		branches.push({id: label.id, list, setOpen});
+		return h("li", {}, toggle, row.element, list);
+	};
+	const whole = h("ul", {class: "tree"}, ...tree.roots.map(createItem));
+
+	/** ラベルが閉じた枝の中にしか無ければ、いちばん上から開いて見えるようにする。 */
+	const reveal = (id: string): void => {
+		const isShown = treeRows.some(row => row.id === id && row.element.closest("ul[hidden]") === null);
+		if (isShown) return;
+		let list = treeRows.find(row => row.id === id)?.element.closest("ul");
+		while (list && list !== whole) {
+			branches.find(branch => branch.list === list)!.setOpen(true);
+			list = list.parentElement!.closest("ul");
+		}
+	};
+
+	let matchRows: readonly Row[] = [];
+	const matches = h("ul", {class: "matches", hidden: true});
+	const nothing = h("p", {class: "nothing", hidden: true}, "当てはまるラベルがありません。");
+	const input = h("input", {type: "search", placeholder: "ラベルの名前で探す", "aria-label": "ラベルの名前で探す"});
+	input.addEventListener("input", () => {
+		const isSearching = input.value.trim() !== "";
+		matchRows = tree.search(input.value).map(label => createRow(label, tree.pathOf(label.id)));
+		matches.replaceChildren(...matchRows.map(({element}) => h("li", {}, element)));
+		matchRows.forEach(showState);
+		whole.hidden = isSearching;
+		matches.hidden = !isSearching;
+		nothing.hidden = !isSearching || matchRows.length > 0;
+	});
+
+	const element = h("details", {class: "picker"}, h("summary", {}, "ラベルを選ぶ"), input, nothing, matches, whole);
+	const wide = matchMedia(WIDE);
+	const fit = (): void => {
+		element.open = wide.matches;
+	};
+	wide.addEventListener("change", fit);
+	fit();
+	return {
+		element,
+		update: (nextSelected, nextCounts) => {
+			const added = nextSelected.filter(id => !selected.includes(id));
+			selected = nextSelected;
+			counts = nextCounts;
+			[...treeRows, ...matchRows].forEach(showState);
+			added.forEach(reveal);
+		},
+	};
+}

@@ -11,7 +11,8 @@
 		"dev": "bun --watch dev.ts",
 		"typecheck": "tsc -b",
 		"test": "bun test tests",
-		"check:awc": "bun apps/solve-times/scripts/check-awc.ts"
+		"check:awc": "bun apps/solve-times/scripts/check-awc.ts",
+		"update:problems": "bun apps/problem-labels/scripts/update-problems.ts"
 	},
 	"devDependencies": {
 		"@happy-dom/global-registrator": "^21.0.4",

@@ -1,0 +1,85 @@
+import type {Conditions} from "./domain/conditions";
+import type {LabelData} from "./domain/data-reader";
+import {createLabelTree} from "./domain/label";
+import {countLabels, entryOf, search} from "./domain/search";
+import {h} from "./ui/dom";
+import {createFilters} from "./ui/filters";
+import {createLabelPicker} from "./ui/label-picker";
+import {conditionsFrom, hashOf} from "./ui/location";
+import {createProblemList} from "./ui/problem-list";
+import {createSelection} from "./ui/selection";
+import {createStatusBar} from "./ui/status-bar";
+
+/** 入力が止まってから、URL を書き換えるまでの時間（ミリ秒）。Safari は、短い間に何度も書き換えるとエラーにする。 */
+const URL_DELAY = 300;
+
+const app = document.querySelector("#app")!;
+const notice = h("p", {class: "status", role: "status"}, "問題を読み込んでいます…");
+
+/** サイトを作るときに data.ts が用意したデータを読む。URL は、このスクリプトを読み込む要素に書いてある。 */
+async function loadData(): Promise<LabelData> {
+	const response = await fetch(document.querySelector<HTMLScriptElement>("script[data-json]")!.dataset.json!);
+	if (!response.ok) throw new Error(`HTTP ${response.status}`);
+	return await response.json() as LabelData;
+}
+
+function showError(text: string, error: unknown): void {
+	notice.textContent = `${text}（${error instanceof Error ? error.message : String(error)}）`;
+	notice.classList.add("error");
+}
+
+/** 読み込んだデータで、検索できるようにする。 */
+function start({labels, problems}: LabelData): void {
+	const tree = createLabelTree(labels);
+	const entries = problems.map(problem => entryOf(problem, tree));
+	let conditions = conditionsFrom(location.hash, tree);
+	let timer = 0;
+
+	const change = (changes: Partial<Conditions>): void => {
+		conditions = {...conditions, ...changes};
+		render();
+		clearTimeout(timer);
+		timer = setTimeout(() => history.replaceState(null, "", hashOf(conditions) || location.pathname), URL_DELAY);
+	};
+	const remove = (id: string): void => change({labels: conditions.labels.filter(other => other !== id)});
+	const picker = createLabelPicker(tree, (id, isSelected) => isSelected ? change({labels: tree.add(conditions.labels, id)}) : remove(id));
+	const selection = createSelection(tree, remove);
+	const filters = createFilters(Math.max(...entries.map(({round}) => round)), change);
+	const statusBar = createStatusBar(order => change({order}), () => render());
+	const list = createProblemList();
+
+	const render = (): void => {
+		const found = search(entries, conditions);
+		const all = [...found.together, ...found.apart];
+		filters.update(conditions);
+		selection.update(conditions.labels);
+		picker.update(conditions.labels, countLabels(all));
+		statusBar.update(conditions, all.length);
+		list.show(found, {tree, selected: conditions.labels, isRevealed: statusBar.isRevealed});
+	};
+	const results = h("div", {class: "results"}, filters.element, selection.element, statusBar.element, list.element);
+
+	addEventListener("hashchange", () => {
+		clearTimeout(timer);
+		conditions = conditionsFrom(location.hash, tree);
+		render();
+		// 下のほうのリンクで条件を変えたときも、結果の先頭から見えるようにする
+		if (results.getBoundingClientRect().top < 0) results.scrollIntoView();
+	});
+	app.replaceChildren(picker.element, results);
+	render();
+}
+
+app.replaceChildren(notice);
+const data = await loadData().catch((error: unknown) => {
+	showError("問題を読み込めませんでした。ページを再読み込みしてください。", error);
+	return null;
+});
+try {
+	if (data) start(data);
+} catch (error) {
+	app.replaceChildren(notice);
+	showError("検索の画面を表示できませんでした。再読み込みしても続くときは、GitHub の Issue で知らせてください。", error);
+	// 読み込みの失敗と違って不具合なので、調べられるように、スタックを console に残す
+	throw error;
+}

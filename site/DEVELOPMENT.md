@@ -1,6 +1,6 @@
 # サイトの開発
 
-[案内サイト](https://nsubaru11.github.io/competitive-programming-tools/)を変更する人と、[ほかのリポジトリのサイト](#ほかのリポジトリのサイト)を同じ処理で作る人に向けた文書です。作りを決めた理由は [D-15](../docs/DECISIONS.md#d-15-案内サイトの作り)、solve-times の仕様は [solve-times の開発](apps/solve-times/DEVELOPMENT.md)、残りの作業は[サイトの計画](../docs/SITE_PLAN.md)にあります。
+[案内サイト](https://nsubaru11.github.io/competitive-programming-tools/)を変更する人と、[ほかのリポジトリのサイト](#ほかのリポジトリのサイト)を同じ処理で作る人に向けた文書です。作りを決めた理由は [D-15](../docs/DECISIONS.md#d-15-案内サイトの作り)、ツールの仕様は [problem-labels の開発](apps/problem-labels/DEVELOPMENT.md)と [solve-times の開発](apps/solve-times/DEVELOPMENT.md)、残りの作業は[サイトの計画](../docs/SITE_PLAN.md)にあります。
 
 ## コマンド
 

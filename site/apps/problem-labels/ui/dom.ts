@@ -1,0 +1,9 @@
+type Attributes = Readonly<Record<string, string | number | boolean | null>>;
+
+/** HTML の要素を作る。true は値の無い属性にし、false と null の属性は付けない。文字列の子は、文字のまま入る。 */
+export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attributes: Attributes = {}, ...children: readonly (Node | string | null)[]): HTMLElementTagNameMap[K] {
+	const element = document.createElement(tag);
+	for (const [name, value] of Object.entries(attributes)) if (value !== false && value !== null) element.setAttribute(name, value === true ? "" : String(value));
+	element.append(...children.filter(child => child !== null));
+	return element;
+}

@@ -28,6 +28,14 @@
         - {label: 説明, href: local-runner/README.md}
 - title: Web で使えるツール
   items:
+    - id: problem-labels
+      name: problem-labels
+      kind: Web
+      summary: AtCoder Beginner Contest の問題を、解法やデータ構造のラベルで探せます。
+      image: {src: site/data/images/problem-labels.png, alt: ラベルの階層から「ダイクストラ法」を選び、当てはまる問題を並べた画面}
+      links:
+        - {label: 開く, href: site/apps/problem-labels}
+      app: {folder: site/apps/problem-labels, connect: []}
     - id: solve-times
       name: solve-times
       kind: Web

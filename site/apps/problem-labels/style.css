@@ -1,0 +1,158 @@
+/* 難易度の色。背景と見分けられる濃さに調整する */
+:root {
+	--gray: #808080;
+	--brown: #804000;
+	--green: #008000;
+	--cyan: #0099a8;
+	--blue: #1f4fe0;
+	--yellow: #8e8e00;
+	--orange: #e55f00;
+	--red: #d90000;
+}
+@media (prefers-color-scheme: dark) {
+	:root {
+		--gray: #9a9a9a;
+		--brown: #c68b57;
+		--green: #3fbf5a;
+		--cyan: #35c7d1;
+		--blue: #7da2ff;
+		--yellow: #d5dc3c;
+		--orange: #ff8f33;
+		--red: #ff6258;
+	}
+}
+
+.problem-labels { padding-top: 28px; font-size: 15px; line-height: 1.6; }
+.problem-labels h1 { font-size: 26px; }
+.problem-labels .lead { margin: 4px 0 18px; }
+/* 部品ごとの display より優先する */
+.problem-labels [hidden] { display: none !important; }
+.problem-labels input, .problem-labels select, .problem-labels button { color: inherit; font-family: inherit; line-height: inherit; }
+.problem-labels button { background: var(--surface); cursor: pointer; }
+.problem-labels :is(input[type=search], input[type=number], select) { min-width: 0; height: 40px; padding: 0 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; font-size: 16px; }
+/* 読み込む前後で、下の説明がなるべく動かないようにする */
+#app { min-height: 100vh; }
+
+/* ラベルを選ぶ欄 */
+.picker { margin-bottom: 14px; padding: 0 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; }
+.picker summary { padding: 10px 2px; font-weight: 600; cursor: pointer; }
+.picker > input { flex: none; width: 100%; }
+.picker ul { margin: 0; padding: 0; list-style: none; }
+/* 狭い画面では、下にある結果の件数が見えるように、欄の中だけを送る */
+.picker > ul { max-height: 46vh; margin: 8px 0 10px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.tree ul { margin-left: 13px; padding-left: 7px; border-left: 1px solid var(--rule); }
+.tree li { display: grid; grid-template-columns: 26px minmax(0, 1fr); }
+.tree li > ul { grid-column: 1 / -1; }
+.tree li > .label { grid-column: 2; }
+.tree button { grid-row: 1; padding: 0; background: none; border: 0; color: var(--sub); font-size: 12px; }
+.tree button::before { content: "▸"; }
+.tree button[aria-expanded=true]::before { content: "▾"; }
+.label { display: flex; align-items: center; gap: 7px; min-height: 32px; padding: 2px 6px; border-radius: 6px; font-size: 14px; line-height: 1.4; cursor: pointer; }
+.label:hover { background: var(--soft); }
+.label input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--link); }
+.label small { display: block; color: var(--sub); font-size: 12px; }
+.label .count { margin-left: auto; color: var(--sub); font-size: 12px; font-variant-numeric: tabular-nums; }
+.label.none:not(:has(:checked)) { opacity: .45; }
+.tree > li > .label { font-weight: 600; }
+.tree > li > .label .count { font-weight: 400; }
+.nothing { margin: 10px 2px 12px; color: var(--sub); font-size: 14px; }
+
+/* ラベルのほかの条件 */
+.filters { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.filters .text { flex: 1 1 100%; }
+.choices { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.choices legend { float: left; padding: 0; color: var(--sub); font-size: 13px; }
+/* 区切りの線は、折り返しても崩れないように、すき間に見える下地の色で描く */
+.row { display: flex; flex-wrap: wrap; gap: 1px; min-width: 0; background: var(--rule); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.row label { position: relative; display: flex; flex: 1 0 auto; align-items: center; justify-content: center; min-height: 38px; padding: 0 11px; background: var(--surface); font-size: 14px; white-space: nowrap; cursor: pointer; }
+.row input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.row label:has(:checked) { background: var(--ink); color: var(--page); font-weight: 600; }
+.row label:has(:focus-visible) { outline: 2px solid var(--link); outline-offset: -3px; }
+.range { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.problem-labels .range input { width: 76px; padding: 0 8px; }
+
+/* 選んだラベルと件数 */
+.selection { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.selection button { padding: 4px 12px; background: var(--link); border: 0; border-radius: 99px; color: var(--page); font-size: 14px; font-weight: 600; }
+.selection button::after { content: "×"; margin-left: 8px; font-weight: 400; }
+.status-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; min-height: 40px; margin: 8px 2px; font-size: 14px; }
+.status { margin: 0; font-variant-numeric: tabular-nums; }
+.status.error { color: var(--error); }
+.view { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-left: auto; }
+.problem-labels .view select { height: 34px; padding: 0 8px; font-size: 14px; }
+.reveal { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+.reveal input { width: 16px; height: 16px; margin: 0; accent-color: var(--link); }
+
+/* 難易度の丸。--fill の高さまで塗る */
+.color-mark { display: inline-block; flex: none; width: 12px; height: 12px; margin-right: 6px; background: linear-gradient(to top, var(--color) var(--fill, 100%), transparent var(--fill, 100%)); border: 1px solid var(--color); border-radius: 50%; vertical-align: -1px; }
+.color-mark[data-color=gray] { --color: var(--gray); }
+.color-mark[data-color=brown] { --color: var(--brown); }
+.color-mark[data-color=green] { --color: var(--green); }
+.color-mark[data-color=cyan] { --color: var(--cyan); }
+.color-mark[data-color=blue] { --color: var(--blue); }
+.color-mark[data-color=yellow] { --color: var(--yellow); }
+.color-mark[data-color=orange] { --color: var(--orange); }
+.color-mark[data-color=red] { --color: var(--red); }
+
+/* 問題の一覧 */
+.problems h2 { margin: 18px 2px 8px; color: var(--sub); font-size: 14px; }
+.problems .list { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; overflow: clip; }
+.problems .more { display: block; margin: 14px auto 0; }
+.problem + .problem { border-top: 1px solid var(--rule); }
+.heading { display: grid; grid-template-columns: 86px minmax(0, 1fr) auto; align-items: baseline; gap: 4px 12px; padding: 10px 16px; list-style: none; }
+.heading::-webkit-details-marker { display: none; }
+summary.heading { cursor: pointer; }
+summary.heading:hover { background: color-mix(in srgb, var(--soft) 55%, transparent); }
+.problem[open] > .heading { background: var(--soft); }
+.name { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.title a { color: inherit; text-decoration-color: var(--rule); }
+.title a:hover { text-decoration-color: currentColor; }
+.hint { color: var(--sub); font-size: 13px; white-space: nowrap; }
+summary .hint::before { content: "ラベル ▸"; }
+.problem[open] .hint::before { content: "ラベル ▾"; }
+.labels { display: flex; flex-wrap: wrap; gap: 5px 6px; margin: 0; }
+.heading .labels { grid-column: 2 / -1; }
+.labels a { padding: 1px 10px; background: var(--surface); border: 1px solid var(--rule); border-radius: 99px; color: inherit; font-size: 13px; text-decoration: none; }
+.labels a:hover { border-color: var(--sub); }
+.labels .selected { border-color: var(--link); color: var(--link); font-weight: 600; }
+
+/* 開いた問題 */
+.body { padding: 12px 16px 14px; border-top: 1px solid var(--rule); }
+.solutions { margin: 0; padding: 0; list-style: none; counter-reset: solution; }
+.solutions li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: baseline; gap: 2px 10px; padding: 6px 0; counter-increment: solution; }
+.solutions li::before { content: "解法 " counter(solution); color: var(--sub); font-size: 13px; }
+.source { display: flex; flex-wrap: wrap; gap: 0 10px; margin: 0; color: var(--sub); font-size: 13px; }
+.links { display: flex; gap: 16px; margin: 8px 0 0; font-size: 14px; }
+
+.notes { margin-top: 24px; color: var(--sub); font-size: 13px; }
+.notes p { margin: 4px 0; }
+.notes a { color: inherit; }
+
+/* 広い画面では、ラベルの欄を左に置き、開いたままにする。幅は label-picker.ts の値とそろえる */
+@media (min-width: 960px) {
+	#app:has(.results) { display: grid; grid-template-columns: 290px minmax(0, 1fr); align-items: start; gap: 24px; }
+	.picker { position: sticky; top: 16px; display: flex; flex-direction: column; max-height: calc(100vh - 32px); margin: 0; padding: 12px 10px 4px; }
+	.picker summary { display: none; }
+	.picker::details-content { display: flex; flex-direction: column; min-height: 0; }
+	.picker > ul { max-height: none; }
+}
+@media (max-width: 719px) {
+	.problem-labels { padding: 16px 14px 40px; }
+	.problem-labels h1 { font-size: 22px; }
+	.problem-labels .lead { margin-bottom: 14px; font-size: 14px; }
+	.filters { gap: 8px 12px; }
+	.choices { width: 100%; }
+	.choices.rounds { flex: 1; width: auto; }
+	.choices legend { flex: none; width: 3em; }
+	.choices .row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); flex: 1; }
+	.row label { padding: 0 6px; }
+	.heading { grid-template-columns: minmax(0, 1fr) auto; padding: 9px 14px; }
+	.heading .title { grid-column: 1 / -1; grid-row: 2; }
+	.heading .labels { grid-column: 1 / -1; }
+	.label { min-height: 38px; }
+	/* 文字が 16px より小さいと、iPhone では選ぶときに画面が拡大する */
+	.problem-labels .view select { font-size: 16px; }
+	.body { padding: 10px 14px 12px; }
+	.solutions li { grid-template-columns: minmax(0, 1fr) auto; }
+	.solutions .labels { grid-column: 1 / -1; grid-row: 2; }
+}
