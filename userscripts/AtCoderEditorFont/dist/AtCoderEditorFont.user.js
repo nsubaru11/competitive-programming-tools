@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name        AtCoder Editor Font
 // @namespace   https://github.com/nsubaru11
-// @version     1.0.0
-// @description AtCoder のエディタの設定画面（カスタマイズ）に、書体（フォント）を選ぶ欄を足します。端末に入っている書体を、優先する順に並べて指定できます。
+// @version     1.0.1
+// @description AtCoder のエディタの設定画面（カスタマイズ）に、フォントを選ぶ欄を足します。PC にインストールされているフォントを、優先する順に並べて指定できます。
 // @author      nsubaru
 // @license     0BSD
 // @homepageURL https://github.com/nsubaru11/competitive-programming-tools/tree/main/userscripts/AtCoderEditorFont
@@ -49,7 +49,7 @@ ${EDITORS} .ace_content { font-variant-ligatures: none; }`;
 	async function readInstalledFonts(onProgress) {
 		const faces = (await window.queryLocalFonts?.()) ?? [];
 		const context = document.createElement("canvas").getContext("2d");
-		if (!context || faces.length === 0) throw new Error("端末の書体を読めません");
+		if (!context || faces.length === 0) throw new Error("PC のフォントを読めません");
 		const measure = (families, text) => {
 			context.font = `100px ${families}`;
 			return context.measureText(text);

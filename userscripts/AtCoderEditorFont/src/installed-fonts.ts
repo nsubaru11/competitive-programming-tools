@@ -1,4 +1,4 @@
-/** 端末に入っている書体の、1つの太さ。 */
+/** PC にインストールされているフォントの、1つの太さ。 */
 type InstalledFace = {readonly family: string; readonly style: string};
 
 declare global {
@@ -14,13 +14,13 @@ export type FontGroup = {readonly label: string; readonly names: readonly string
 const BUSY_LIMIT = 30;
 
 /**
- * 端末の書体のうち、エディタの文字を描けるものの名前を、等幅かどうかで分けて並べる。
- * ブラウザを起動してから最初の1回は、書体を1つずつ読み込むので、数秒かかる。
+ * PC のフォントのうち、エディタの文字を描けるものの名前を、等幅かどうかで分けて並べる。
+ * ブラウザを起動してから最初の1回は、フォントを1つずつ読み込むので、数秒かかる。
  */
 export async function readInstalledFonts(onProgress: (ratio: number) => void): Promise<readonly FontGroup[]> {
 	const faces = await window.queryLocalFonts?.() ?? [];
 	const context = document.createElement("canvas").getContext("2d");
-	if (!context || faces.length === 0) throw new Error("端末の書体を読めません");
+	if (!context || faces.length === 0) throw new Error("PC のフォントを読めません");
 
 	const measure = (families: string, text: string): TextMetrics => {
 		context.font = `100px ${families}`;
@@ -31,12 +31,12 @@ export async function readInstalledFonts(onProgress: (ratio: number) => void): P
 		return [width, actualBoundingBoxLeft, actualBoundingBoxRight, actualBoundingBoxAscent, actualBoundingBoxDescent].join();
 	};
 	/**
-	 * ブラウザが受け付けない名前（「Yu Gothic Bold」など）と、文字の無い書体は、後ろの総称の書体で描かれるので、総称だけのときと同じ形になる。
-	 * 総称と同じ書体も見分けるため、2つの総称と比べる。
+	 * ブラウザが受け付けない名前（「Yu Gothic Bold」など）と、文字の無いフォントは、後ろの総称のフォントで描かれるので、総称だけのときと同じ形になる。
+	 * 総称と同じフォントも見分けるため、2つの総称と比べる。
 	 */
 	const draws = (name: string): boolean =>
 		["serif", "monospace"].some(generic => shape(`${CSS.escape(name)}, ${generic}`) !== shape(generic));
-	/** Wingdings 2 のような記号の書体も、英字の幅だけはそろっていることがあるので、「;」と比べる。 */
+	/** Wingdings 2 のような記号のフォントも、英字の幅だけはそろっていることがあるので、「;」と比べる。 */
 	const isMonospaced = (name: string): boolean => measure(CSS.escape(name), ";").width === measure(CSS.escape(name), "W").width;
 
 	const monospaced: string[] = [];

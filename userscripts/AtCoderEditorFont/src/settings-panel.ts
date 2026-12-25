@@ -4,7 +4,7 @@ import {createFontList} from "./font-list";
 /** Ace の設定画面の付け方に合わせた ID。 */
 const CONTROL_ID = "-fontFamily";
 
-/** 書体の名前を入力する欄。端末の書体の一覧を読めないときに使う。 */
+/** フォントの名前を入力する欄。PC のフォントの一覧を読めないときに使う。 */
 function createTextInput(editor: AceEditor, siteFont: string): HTMLInputElement {
 	const input = document.createElement("input");
 	input.id = CONTROL_ID;
@@ -39,7 +39,7 @@ function createFontRow(editor: AceEditor, siteFont: string): HTMLTableRowElement
 	return row;
 }
 
-/** 設定画面を開くたびに、Font Size の下に書体の欄を足す。保存とリセットは、AtCoder の Save と Reset が、ほかの設定と一緒に行う。 */
+/** 設定画面を開くたびに、Font Size の下にフォントの欄を足す。保存とリセットは、AtCoder の Save と Reset が、ほかの設定と一緒に行う。 */
 export function addFontRow(editor: AceEditor, siteFont: string): void {
 	new MutationObserver(() => {
 		const sizeRow = document.getElementById("fontSize-label")?.closest("tr");

@@ -56,7 +56,7 @@ describe("配布物", () => {
 		code = await Bun.file(join(import.meta.dir, "../dist/AtCoderEditorFont.user.js")).text();
 	});
 
-	test("保存してある書体を、合字を切って、元の書体より先に当てる", () => {
+	test("保存してあるフォントを、リガチャを切って、元のフォントより先に当てる", () => {
 		const editor = placeEditor("JetBrains Mono, BIZ UDGothic");
 		run();
 		expect(families()).toBe(`JetBrains\\ Mono, BIZ\\ UDGothic, ${SITE_FONT}`);
@@ -64,7 +64,7 @@ describe("配布物", () => {
 		expect(editor.measured).toBe(1);
 	});
 
-	test("書体を指定していなければ、見た目を変えない", () => {
+	test("フォントを指定していなければ、見た目を変えない", () => {
 		placeEditor();
 		run();
 		expect(css()).toBe("");
@@ -76,7 +76,7 @@ describe("配布物", () => {
 		expect(await openPanel() === null).toBe(true);
 	});
 
-	test("設定画面の欄で書体を変え、Reset で元に戻す", async () => {
+	test("設定画面の欄でフォントを変え、Reset で元に戻す", async () => {
 		const editor = placeEditor("Cascadia Mono");
 		run();
 		const input = await openPanel();
@@ -114,7 +114,7 @@ describe("配布物", () => {
 		expect(families()).toBe(`${expected}, ${SITE_FONT}`);
 	});
 
-	describe("端末の書体の一覧を読めるブラウザ", () => {
+	describe("PC のフォントの一覧を読めるブラウザ", () => {
 		/** ブラウザが受け付ける名前と、「;」と「W」の幅。日本語の文字があるものは、japanese を付ける。 */
 		const FONTS: Readonly<Record<string, {readonly ";": number; readonly W: number; readonly japanese?: true}>> = {
 			"serif": {";": 28, W: 94, japanese: true},
@@ -137,7 +137,7 @@ describe("配布物", () => {
 			"BIZ UDGothic": ["Regular"],
 		}).flatMap(([family, styles]) => styles.map(style => ({family, style})));
 
-		/** 先に書いた書体から順に、文字のある書体で描く。形の範囲は、書体ごとに違う値にする。 */
+		/** 先に書いたフォントから順に、文字のあるフォントで描く。形の範囲は、フォントごとに違う値にする。 */
 		const canvas = {
 			font: "",
 			measureText(text: string) {
@@ -152,7 +152,7 @@ describe("配布物", () => {
 		};
 		spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(canvas as never);
 
-		/** 端末の書体の一覧を answer で返すブラウザにして、設定画面を開く。 */
+		/** PC のフォントの一覧を answer で返すブラウザにして、設定画面を開く。 */
 		async function openList(saved: string, answer: () => Promise<typeof FACES> = async () => FACES) {
 			const editor = placeEditor(saved);
 			const queryLocalFonts = mock(answer);
@@ -168,7 +168,7 @@ describe("配布物", () => {
 
 		const button = (title: string, row = 0) => list().querySelectorAll<HTMLButtonElement>(`[title="${title}"]`)[row]!;
 
-		/** 書体の一覧を読み終えるまで待つ。 */
+		/** フォントの一覧を読み終えるまで待つ。 */
 		async function finishLoading(): Promise<void> {
 			do await settle(); while (document.querySelector("progress"));
 		}
@@ -193,7 +193,7 @@ describe("配布物", () => {
 			Reflect.deleteProperty(window, "queryLocalFonts");
 		});
 
-		test("「+」で行を足し、端末の書体を、等幅かどうかに分けて並べる", async () => {
+		test("「+」で行を足し、PC のフォントを、等幅かどうかに分けて並べる", async () => {
 			await openList("");
 			expect(selects()).toHaveLength(0);
 			await click("Add a font");
@@ -206,7 +206,7 @@ describe("配布物", () => {
 			expect(families()).toBe(`JetBrains\\ Mono, ${SITE_FONT}`);
 		});
 
-		test("書体を選ぶ、並べ替える、外すたびに、上の行から優先して当てる", async () => {
+		test("フォントを選ぶ、並べ替える、外すたびに、上の行から優先して当てる", async () => {
 			const {editor} = await openList("JetBrains Mono, BIZ UDGothic");
 			await click("Add a font");
 			// まだ選んでいない行は、無いものとして扱う
@@ -223,7 +223,7 @@ describe("配布物", () => {
 			expect([selects().length, css()]).toEqual([0, ""]);
 		});
 
-		test("一覧は開くときに1回だけ読み、端末に無い書体も、選んである間は残す", async () => {
+		test("一覧は開くときに1回だけ読み、PC に無いフォントも、選んである間は残す", async () => {
 			const {queryLocalFonts} = await openList("Fira Code, Yu Gothic");
 			const [first, second] = selects() as [HTMLSelectElement, HTMLSelectElement];
 			expect(await press(first, new KeyboardEvent("keydown", {key: "Tab", cancelable: true}))).toBe(false);
@@ -244,7 +244,7 @@ describe("配布物", () => {
 			expect([progress.hasAttribute("value"), list().inert, button("Add a font")]).toEqual([false, true, undefined as never]);
 			expect(list().textContent).toContain("Loading fonts…");
 
-			// 書体を1つ調べるたびに、休む時間が来たことにする
+			// フォントを1つ調べるたびに、休む時間が来たことにする
 			const ratios: number[] = [];
 			let now = 0;
 			const clock = spyOn(performance, "now").mockImplementation(() => {

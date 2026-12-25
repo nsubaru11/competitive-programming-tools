@@ -1,4 +1,4 @@
-/** Ace のエディタのうち、書体を変えるのに使う部分。 */
+/** Ace のエディタのうち、フォントを変えるのに使う部分。 */
 export type AceEditor = {
 	$fontFamily?: null;
 	readonly renderer: {
@@ -12,11 +12,11 @@ export type AceEditor = {
 /** 補完の候補も、別の Ace のエディタとして出る。 */
 const EDITORS = ".ace_editor:is(#editor, #submission-code, .ace_autocomplete)";
 
-/** 「,」で区切った書体の名前を、CSS の値にする。「M PLUS 1 Code」のような名前は、エスケープしないと無効になる。 */
+/** 「,」で区切ったフォントの名前を、CSS の値にする。「M PLUS 1 Code」のような名前は、エスケープしないと無効になる。 */
 const cssFamilies = (names: string): readonly string[] =>
 	names.split(",").map(name => name.trim().replace(/^["']|["']$/g, "")).filter(name => name !== "").map(name => CSS.escape(name));
 
-/** AtCoder は、書体を !important で決めている。合字は Ace も切っているが、JetBrains Mono などの合字は no-common-ligatures では消えない。 */
+/** AtCoder は、フォントを !important で決めている。リガチャは Ace も切っているが、JetBrains Mono などのリガチャは no-common-ligatures では消えない。 */
 const styleOf = (families: string): string => `${EDITORS} { font-family: ${families} !important; }
 ${EDITORS} .ace_content { font-variant-ligatures: none; }`;
 
@@ -28,7 +28,7 @@ export function enableFontFamily(editor: AceEditor, siteFont: string): void {
 	const {fontFamily} = renderer.$options;
 	fontFamily.set = (names = "") => {
 		const families = cssFamilies(names);
-		// 指定した書体に無い文字は、元の書体で表示する
+		// 指定したフォントに無い文字は、元のフォントで表示する
 		sheet.textContent = families.length === 0 ? "" : styleOf([...families, siteFont].join(", "));
 		renderer.updateFontSize();
 	};

@@ -23,7 +23,7 @@ function createGroup({label, names}: FontGroup): HTMLOptGroupElement {
 	return group;
 }
 
-/** 端末の書体を、優先する順に並べる欄。書体の一覧を読めなければ、onUnavailable を呼ぶ。 */
+/** PC のフォントを、優先する順に並べる欄。フォントの一覧を読めなければ、onUnavailable を呼ぶ。 */
 export function createFontList(initial: readonly string[], onChange: (names: readonly string[]) => void, onUnavailable: () => void): HTMLElement {
 	const control = document.createElement("div");
 	control.className = "font-list";
@@ -33,7 +33,7 @@ export function createFontList(initial: readonly string[], onChange: (names: rea
 	const selects = (): readonly HTMLSelectElement[] => [...rows.querySelectorAll("select")];
 	const notify = (): void => onChange(selects().map(({value}) => value).filter(name => name !== ""));
 
-	/** 一覧に無い書体も、選んである間は残す。 */
+	/** 一覧に無いフォントも、選んである間は残す。 */
 	const fill = (select: HTMLSelectElement, name: string): void => {
 		const isListed = groups.some(({names}) => names.includes(name));
 		select.replaceChildren(...isListed ? [] : [createOption(name)], ...groups.map(createGroup));
