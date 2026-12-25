@@ -8,10 +8,16 @@ declare global {
 	}
 }
 
-export type InstalledFonts = {readonly monospaced: readonly string[]; readonly japanese: readonly string[]};
+export type FontGroup = {readonly label: string; readonly names: readonly string[]};
 
-/** 端末の書体のうち、エディタで使えるものの名前を並べる。Ace は、等幅の書体でないとカーソルの位置がずれる。 */
-export async function readInstalledFonts(): Promise<InstalledFonts> {
+/** ページの操作を止めないように、この時間（ミリ秒）ごとに休む。 */
+const BUSY_LIMIT = 30;
+
+/**
+ * 端末の書体のうち、エディタの文字を描けるものの名前を、等幅かどうかで分けて並べる。
+ * ブラウザを起動してから最初の1回は、書体を1つずつ読み込むので、数秒かかる。
+ */
+export async function readInstalledFonts(onProgress: (ratio: number) => void): Promise<readonly FontGroup[]> {
 	const faces = await window.queryLocalFonts?.() ?? [];
 	const context = document.createElement("canvas").getContext("2d");
 	if (!context || faces.length === 0) throw new Error("端末の書体を読めません");
@@ -20,24 +26,33 @@ export async function readInstalledFonts(): Promise<InstalledFonts> {
 		context.font = `100px ${families}`;
 		return context.measureText(text);
 	};
-	const shape = (families: string, text: string): string => {
-		const {width, actualBoundingBoxLeft, actualBoundingBoxRight, actualBoundingBoxAscent, actualBoundingBoxDescent} = measure(families, text);
+	const shape = (families: string): string => {
+		const {width, actualBoundingBoxLeft, actualBoundingBoxRight, actualBoundingBoxAscent, actualBoundingBoxDescent} = measure(families, "Wあ");
 		return [width, actualBoundingBoxLeft, actualBoundingBoxRight, actualBoundingBoxAscent, actualBoundingBoxDescent].join();
 	};
-	/** 書体に無い文字は、後ろの総称の書体で描かれるので、総称だけのときと同じ形になる。総称と同じ書体も見分けるため、2つの総称と比べる。 */
-	const draws = (name: string, text: string): boolean =>
-		["serif", "monospace"].some(generic => shape(`${CSS.escape(name)}, ${generic}`, text) !== shape(generic, text));
+	/**
+	 * ブラウザが受け付けない名前（「Yu Gothic Bold」など）と、文字の無い書体は、後ろの総称の書体で描かれるので、総称だけのときと同じ形になる。
+	 * 総称と同じ書体も見分けるため、2つの総称と比べる。
+	 */
+	const draws = (name: string): boolean =>
+		["serif", "monospace"].some(generic => shape(`${CSS.escape(name)}, ${generic}`) !== shape(generic));
 	/** Wingdings 2 のような記号の書体も、英字の幅だけはそろっていることがあるので、「;」と比べる。 */
 	const isMonospaced = (name: string): boolean => measure(CSS.escape(name), ";").width === measure(CSS.escape(name), "W").width;
 
-	const families = [...Map.groupBy(faces, ({family}) => family)].map(([family, all]) => {
-		const styles = [...new Set(all.map(({style}) => style))].filter(style => !/italic|oblique/i.test(style));
-		return {family, styles: styles.length > 1 ? styles.filter(style => style !== "Regular") : []};
-	});
-	/** 「Yu Gothic Medium」のような太さの付いた名前は、ブラウザが書体の名前として受け付けるものだけを入れる。 */
-	const namesFor = (text: string, accepts = (_name: string) => true): readonly string[] =>
-		families.filter(({family}) => draws(family, text) && accepts(family))
-			.flatMap(({family, styles}) => [family, ...styles.map(style => `${family} ${style}`).filter(name => draws(name, text))])
-			.sort((a, b) => a.localeCompare(b));
-	return {monospaced: namesFor(";W", isMonospaced), japanese: namesFor("あ")};
+	const monospaced: string[] = [];
+	const proportional: string[] = [];
+	const families = [...Map.groupBy(faces, ({family}) => family)].sort(([a], [b]) => a.localeCompare(b));
+	let resumed = performance.now();
+	for (const [index, [family, all]] of families.entries()) {
+		if (performance.now() - resumed > BUSY_LIMIT) {
+			onProgress(index / families.length);
+			await new Promise(resolve => setTimeout(resolve));
+			resumed = performance.now();
+		}
+		const styles = [...new Set(all.map(({style}) => style))].filter(style => !/italic|oblique/i.test(style)).sort();
+		const weights = styles.length > 1 ? styles.filter(style => style !== "Regular") : [];
+		const names = [family, ...weights.map(weight => `${family} ${weight}`)].filter(draws);
+		(isMonospaced(family) ? monospaced : proportional).push(...names);
+	}
+	return [{label: "Monospace", names: monospaced}, {label: "Proportional", names: proportional}];
 }

@@ -2,7 +2,7 @@
 // @name        AtCoder Editor Font
 // @namespace   https://github.com/nsubaru11
 // @version     1.0.0
-// @description AtCoder のエディタの設定画面（カスタマイズ）に、書体（フォント）を選ぶ欄を足します。端末に入っている書体を、英数字用と日本語用に分けて指定できます。
+// @description AtCoder のエディタの設定画面（カスタマイズ）に、書体（フォント）を選ぶ欄を足します。端末に入っている書体を、優先する順に並べて指定できます。
 // @author      nsubaru
 // @license     0BSD
 // @homepageURL https://github.com/nsubaru11/competitive-programming-tools/tree/main/userscripts/AtCoderEditorFont
@@ -20,7 +20,12 @@
 (() => {
 	// AtCoderEditorFont/src/font.ts
 	var EDITORS = ".ace_editor:is(#editor, #submission-code, .ace_autocomplete)";
-	var cssFamily = (name) => CSS.escape(name.trim().replace(/^["']|["']$/g, ""));
+	var cssFamilies = (names) =>
+		names
+			.split(",")
+			.map((name) => name.trim().replace(/^["']|["']$/g, ""))
+			.filter((name) => name !== "")
+			.map((name) => CSS.escape(name));
 	var styleOf = (families) => `${EDITORS} { font-family: ${families} !important; }
 ${EDITORS} .ace_content { font-variant-ligatures: none; }`;
 
@@ -29,12 +34,8 @@ ${EDITORS} .ace_content { font-variant-ligatures: none; }`;
 		const sheet = document.createElement("style");
 		document.head.append(sheet);
 		const {fontFamily} = renderer.$options;
-		const siteFamilies = siteFont.split(",").slice(0, -1);
 		fontFamily.set = (names = "") => {
-			const [first = "", ...others] = names.split(",").map(cssFamily);
-			const families = others.filter((family) => family !== "");
-			if (first !== "") families.unshift(first);
-			else if (families.length > 0) families.unshift(...siteFamilies);
+			const families = cssFamilies(names);
 			sheet.textContent = families.length === 0 ? "" : styleOf([...families, siteFont].join(", "));
 			renderer.updateFontSize();
 		};
@@ -43,7 +44,9 @@ ${EDITORS} .ace_content { font-variant-ligatures: none; }`;
 	}
 
 	// AtCoderEditorFont/src/installed-fonts.ts
-	async function readInstalledFonts() {
+	var BUSY_LIMIT = 30;
+
+	async function readInstalledFonts(onProgress) {
 		const faces = (await window.queryLocalFonts?.()) ?? [];
 		const context = document.createElement("canvas").getContext("2d");
 		if (!context || faces.length === 0) throw new Error("端末の書体を読めません");
@@ -51,14 +54,14 @@ ${EDITORS} .ace_content { font-variant-ligatures: none; }`;
 			context.font = `100px ${families}`;
 			return context.measureText(text);
 		};
-		const shape = (families, text) => {
+		const shape = (families) => {
 			const {
 				width,
 				actualBoundingBoxLeft,
 				actualBoundingBoxRight,
 				actualBoundingBoxAscent,
 				actualBoundingBoxDescent,
-			} = measure(families, text);
+			} = measure(families, "Wあ");
 			return [
 				width,
 				actualBoundingBoxLeft,
@@ -67,89 +70,90 @@ ${EDITORS} .ace_content { font-variant-ligatures: none; }`;
 				actualBoundingBoxDescent,
 			].join();
 		};
-		const draws = (name, text) =>
-			["serif", "monospace"].some(
-				(generic) => shape(`${CSS.escape(name)}, ${generic}`, text) !== shape(generic, text),
-			);
+		const draws = (name) =>
+			["serif", "monospace"].some((generic) => shape(`${CSS.escape(name)}, ${generic}`) !== shape(generic));
 		const isMonospaced = (name) => measure(CSS.escape(name), ";").width === measure(CSS.escape(name), "W").width;
-		const families = [...Map.groupBy(faces, ({family}) => family)].map(([family, all]) => {
-			const styles = [...new Set(all.map(({style}) => style))].filter((style) => !/italic|oblique/i.test(style));
-			return {family, styles: styles.length > 1 ? styles.filter((style) => style !== "Regular") : []};
-		});
-		const namesFor = (text, accepts = (_name) => true) =>
-			families
-				.filter(({family}) => draws(family, text) && accepts(family))
-				.flatMap(({family, styles}) => [
-					family,
-					...styles.map((style) => `${family} ${style}`).filter((name) => draws(name, text)),
-				])
-				.sort((a, b) => a.localeCompare(b));
-		return {monospaced: namesFor(";W", isMonospaced), japanese: namesFor("あ")};
-	}
-
-	// AtCoderEditorFont/src/settings-panel.ts
-	var FONT_ID = "-fontFamily";
-	var JAPANESE_FONT_ID = "-japaneseFont";
-
-	function createRow(id, name, control) {
-		const label = document.createElement("label");
-		label.htmlFor = control.id = id;
-		label.textContent = name;
-		label.style.marginRight = "4px";
-		const row = document.createElement("tr");
-		row.className = "ace_optionsMenuEntry";
-		for (const element of [label, control]) row.insertCell().append(element);
-		return row;
-	}
-
-	function createTextRow(editor, siteFont) {
-		const input = document.createElement("input");
-		input.value = editor.getOption("fontFamily") ?? "";
-		input.placeholder = siteFont;
-		input.size = 30;
-		input.spellcheck = false;
-		input.addEventListener("change", () => editor.setOption("fontFamily", input.value));
-		return createRow(FONT_ID, "Font Family", input);
-	}
-
-	function fill(select, names, current) {
-		const options = new Set(["", ...names, current]);
-		select.replaceChildren(
-			...Array.from(options, (name) =>
-				Object.assign(document.createElement("option"), {value: name, textContent: name || "Default"}),
-			),
-		);
-		select.value = current;
-	}
-
-	function createSelectRows(editor, siteFont) {
-		const font = document.createElement("select");
-		const japaneseFont = document.createElement("select");
-		const selects = [font, japaneseFont];
-		const rows = [
-			createRow(FONT_ID, "Font Family", font),
-			createRow(JAPANESE_FONT_ID, "Japanese Font", japaneseFont),
+		const monospaced = [];
+		const proportional = [];
+		const families = [...Map.groupBy(faces, ({family}) => family)].sort(([a], [b]) => a.localeCompare(b));
+		let resumed = performance.now();
+		for (const [index, [family, all]] of families.entries()) {
+			if (performance.now() - resumed > BUSY_LIMIT) {
+				onProgress(index / families.length);
+				await new Promise((resolve) => setTimeout(resolve));
+				resumed = performance.now();
+			}
+			const styles = [...new Set(all.map(({style}) => style))]
+				.filter((style) => !/italic|oblique/i.test(style))
+				.sort();
+			const weights = styles.length > 1 ? styles.filter((style) => style !== "Regular") : [];
+			const names = [family, ...weights.map((weight) => `${family} ${weight}`)].filter(draws);
+			(isMonospaced(family) ? monospaced : proportional).push(...names);
+		}
+		return [
+			{label: "Monospace", names: monospaced},
+			{label: "Proportional", names: proportional},
 		];
-		const show = (monospaced, japanese) => {
-			const [first = "", ...others] = (editor.getOption("fontFamily") ?? "")
-				.split(",")
-				.map((name) => name.trim());
-			fill(font, monospaced, first);
-			fill(japaneseFont, japanese, others.join(", "));
+	}
+
+	// AtCoderEditorFont/src/font-list.ts
+	var STYLE = `.font-list { white-space: nowrap; }
+.font-list select { width: 14em; }
+.font-list button { width: 2em; }
+.font-list div:first-child > [title="Move up"], .font-list div:last-child > [title="Move down"] { visibility: hidden; }`;
+
+	function createButton(text, title, onClick) {
+		const button = document.createElement("button");
+		Object.assign(button, {type: "button", textContent: text, title});
+		button.addEventListener("click", onClick);
+		return button;
+	}
+
+	var createOption = (name) =>
+		Object.assign(document.createElement("option"), {value: name, textContent: name || "Select…"});
+
+	function createGroup({label, names}) {
+		const group = document.createElement("optgroup");
+		group.label = label;
+		group.append(...names.map(createOption));
+		return group;
+	}
+
+	function createFontList(initial, onChange, onUnavailable) {
+		const control = document.createElement("div");
+		control.className = "font-list";
+		const rows = document.createElement("div");
+		let groups = [];
+		const selects = () => [...rows.querySelectorAll("select")];
+		const notify = () =>
+			onChange(
+				selects()
+					.map(({value}) => value)
+					.filter((name) => name !== ""),
+			);
+		const fill = (select, name) => {
+			const isListed = groups.some(({names}) => names.includes(name));
+			select.replaceChildren(...(isListed ? [] : [createOption(name)]), ...groups.map(createGroup));
+			select.value = name;
 		};
-		show([], []);
-		const unread = new AbortController();
-		const read = async (event, select) => {
-			if (event instanceof KeyboardEvent && !["ArrowDown", "ArrowUp", "Enter", " "].includes(event.key)) return;
-			event.preventDefault();
-			unread.abort();
-			for (const {options} of selects) for (const option of options) option.textContent = "Loading…";
+		const load = async () => {
+			const progress = document.createElement("progress");
+			const loading = document.createElement("div");
+			loading.append(progress, " Loading fonts…");
+			add.replaceWith(loading);
+			control.inert = true;
+			groups = await readInstalledFonts((ratio) => {
+				progress.value = ratio;
+			});
+			control.inert = false;
+			loading.replaceWith(add);
+			for (const select of selects()) fill(select, select.value);
+		};
+		const open = async (select) => {
 			try {
-				const {monospaced, japanese} = await readInstalledFonts();
-				show(monospaced, japanese);
+				if (groups.length === 0) await load();
 			} catch {
-				rows[0].before(createTextRow(editor, siteFont));
-				for (const row of rows) row.remove();
+				onUnavailable();
 				return;
 			}
 			select.focus();
@@ -158,27 +162,86 @@ ${EDITORS} .ace_content { font-variant-ligatures: none; }`;
 			} catch {
 			}
 		};
-		for (const select of selects) {
-			select.style.width = "15em";
-			select.addEventListener("change", () =>
-				editor.setOption(
-					"fontFamily",
-					japaneseFont.value === "" ? font.value : `${font.value}, ${japaneseFont.value}`,
-				),
-			);
+		const addRow = (name) => {
+			const select = document.createElement("select");
+			fill(select, name);
+			select.addEventListener("change", notify);
 			for (const type of ["mousedown", "keydown"])
-				select.addEventListener(type, (event) => void read(event, select), {signal: unread.signal});
-		}
-		return rows;
+				select.addEventListener(type, (event) => {
+					if (
+						groups.length > 0 ||
+						(event instanceof KeyboardEvent && !["ArrowDown", "ArrowUp", "Enter", " "].includes(event.key))
+					)
+						return;
+					event.preventDefault();
+					open(select);
+				});
+			const row = document.createElement("div");
+			const createRowButton = (text, title, edit) =>
+				createButton(text, title, () => {
+					edit();
+					notify();
+				});
+			row.append(
+				select,
+				createRowButton("↑", "Move up", () => row.previousElementSibling?.before(row)),
+				createRowButton("↓", "Move down", () => row.nextElementSibling?.after(row)),
+				createRowButton("×", "Remove", () => row.remove()),
+			);
+			rows.append(row);
+			return select;
+		};
+		const add = createButton("+", "Add a font", () => void open(addRow("")));
+		const style = document.createElement("style");
+		style.textContent = STYLE;
+		control.append(style, rows, add);
+		for (const name of initial) addRow(name);
+		return control;
 	}
 
-	function addFontRows(editor, siteFont) {
+	// AtCoderEditorFont/src/settings-panel.ts
+	var CONTROL_ID = "-fontFamily";
+
+	function createTextInput(editor, siteFont) {
+		const input = document.createElement("input");
+		input.id = CONTROL_ID;
+		input.value = editor.getOption("fontFamily") ?? "";
+		input.placeholder = siteFont;
+		input.size = 30;
+		input.spellcheck = false;
+		input.addEventListener("change", () => editor.setOption("fontFamily", input.value));
+		return input;
+	}
+
+	function createControl(editor, siteFont) {
+		if (!window.queryLocalFonts) return createTextInput(editor, siteFont);
+		const list = createFontList(
+			(editor.getOption("fontFamily") ?? "")
+				.split(",")
+				.map((name) => name.trim())
+				.filter((name) => name !== ""),
+			(names) => editor.setOption("fontFamily", names.join(", ")),
+			() => list.replaceWith(createTextInput(editor, siteFont)),
+		);
+		list.id = CONTROL_ID;
+		return list;
+	}
+
+	function createFontRow(editor, siteFont) {
+		const label = document.createElement("label");
+		label.htmlFor = CONTROL_ID;
+		label.textContent = "Font Family";
+		const row = document.createElement("tr");
+		row.className = "ace_optionsMenuEntry";
+		row.style.verticalAlign = "top";
+		for (const element of [label, createControl(editor, siteFont)]) row.insertCell().append(element);
+		return row;
+	}
+
+	function addFontRow(editor, siteFont) {
 		new MutationObserver(() => {
 			const sizeRow = document.getElementById("fontSize-label")?.closest("tr");
-			if (!sizeRow || document.getElementById(FONT_ID)) return;
-			sizeRow.after(
-				...(window.queryLocalFonts ? createSelectRows(editor, siteFont) : [createTextRow(editor, siteFont)]),
-			);
+			if (sizeRow && !document.getElementById(CONTROL_ID)) sizeRow.after(createFontRow(editor, siteFont));
 		}).observe(document.body, {childList: true});
 	}
 
@@ -188,6 +251,6 @@ ${EDITORS} .ace_content { font-variant-ligatures: none; }`;
 	if (element && editor) {
 		const siteFont = getComputedStyle(element).fontFamily;
 		enableFontFamily(editor, siteFont);
-		addFontRows(editor, siteFont);
+		addFontRow(editor, siteFont);
 	}
 })();
