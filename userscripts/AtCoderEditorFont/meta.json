@@ -1,7 +1,7 @@
 {
 	"name": "AtCoder Editor Font",
 	"version": "1.0.0",
-	"description": "AtCoder のエディタの設定画面（カスタマイズ）に、書体（フォント）を選ぶ欄を足します。端末に入っている書体を、名前で指定できます。",
+	"description": "AtCoder のエディタの設定画面（カスタマイズ）に、書体（フォント）を選ぶ欄を足します。端末に入っている書体を、英数字用と日本語用に分けて指定できます。",
 	"author": "nsubaru",
 	"match": [
 		"https://atcoder.jp/contests/*"

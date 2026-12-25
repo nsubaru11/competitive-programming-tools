@@ -12,9 +12,8 @@ export type AceEditor = {
 /** 補完の候補も、別の Ace のエディタとして出る。 */
 const EDITORS = ".ace_editor:is(#editor, #submission-code, .ace_autocomplete)";
 
-/** 「,」で区切った書体の名前を、CSS の値にする。「M PLUS 1 Code」のような名前は、エスケープしないと無効になる。 */
-const cssFamilies = (names: string): readonly string[] =>
-	names.split(",").map(name => name.trim().replace(/^["']|["']$/g, "")).filter(name => name !== "").map(name => CSS.escape(name));
+/** 書体の名前を、CSS の値にする。「M PLUS 1 Code」のような名前は、エスケープしないと無効になる。 */
+const cssFamily = (name: string): string => CSS.escape(name.trim().replace(/^["']|["']$/g, ""));
 
 /** AtCoder は、書体を !important で決めている。合字は Ace も切っているが、JetBrains Mono などの合字は no-common-ligatures では消えない。 */
 const styleOf = (families: string): string => `${EDITORS} { font-family: ${families} !important; }
@@ -26,8 +25,14 @@ export function enableFontFamily(editor: AceEditor, siteFont: string): void {
 	const sheet = document.createElement("style");
 	document.head.append(sheet);
 	const {fontFamily} = renderer.$options;
+	// 最後の monospace は日本語も描くので除く
+	const siteFamilies = siteFont.split(",").slice(0, -1);
 	fontFamily.set = (names = "") => {
-		const families = cssFamilies(names);
+		const [first = "", ...others] = names.split(",").map(cssFamily);
+		const families = others.filter(family => family !== "");
+		// 1つ目が空で後ろに書体があれば、英数字は元の書体のままにする
+		if (first !== "") families.unshift(first);
+		else if (families.length > 0) families.unshift(...siteFamilies);
 		// 指定した書体に無い文字は、元の書体で表示する
 		sheet.textContent = families.length === 0 ? "" : styleOf([...families, siteFont].join(", "));
 		renderer.updateFontSize();
