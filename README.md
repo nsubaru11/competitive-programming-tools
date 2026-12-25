@@ -6,7 +6,7 @@
 |---------------------------------------------------------------------------------------|----------------------------------------------------------|-------------------------------------------------------------------------------------------------|
 | [CP Toolkit](./userscripts/CpToolkit/README.md)                                       | AtCoder を中心に使える補助機能を1本にまとめた UserScript | [Greasy Fork からインストール](https://greasyfork.org/scripts/603262-cp-toolkit)                |
 | [AtCoder Rival AC Notifier](./userscripts/AtCoderRivalACNotifier/README.md)           | お気に入りの人が問題を AC すると通知する UserScript      | [Greasy Fork からインストール](https://greasyfork.org/scripts/612352-atcoder-rival-ac-notifier) |
-| [AtCoder Editor Font](./userscripts/AtCoderEditorFont/README.md)                      | AtCoder のエディタの書体を選べるようにする UserScript    | [導入方法](./userscripts/AtCoderEditorFont/README.md#1-インストール)                            |
+| [AtCoder Editor Font](./userscripts/AtCoderEditorFont/README.md)                      | AtCoder のエディタの書体を選べるようにする UserScript    | [Greasy Fork からインストール](https://greasyfork.org/scripts/612848-atcoder-editor-font)       |
 | [Local Runner](./local-runner/README.md)                                              | 解答を手元で実行・判定・提出する CLI とサーバー          | [導入方法](./local-runner/README.md#導入)                                                       |
 | [solve-times](https://nsubaru11.github.io/competitive-programming-tools/solve-times/) | AtCoder で AC するまでの時間の推移を表示する Web ツール  | インストール不要                                                                                |
 

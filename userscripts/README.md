@@ -17,6 +17,8 @@ UserScript の開発環境です。TypeScript で開発し、Bun で1ファイ�
 
 問題を解くときの便利ツールは CP Toolkit に追加します。手順は [CpToolkit/DEVELOPMENT.md](./CpToolkit/DEVELOPMENT.md) を参照してください。それ以外の機能は、[AtCoder Rival AC Notifier](./AtCoderRivalACNotifier/DEVELOPMENT.md) のように独立したスクリプトにします（[P-14](../docs/DECISIONS.md#p-14-cp-toolkit-は便利ツールに徹し最低限の装備にする)）。
 
+どのスクリプトの README も、Greasy Fork の説明文を兼ねます。書き方は、CP Toolkit の[文書の分担](./CpToolkit/DEVELOPMENT.md#文書の分担)にある「リンクと表」に従います。
+
 ```text
 <ScriptName>/
 ├── meta.json

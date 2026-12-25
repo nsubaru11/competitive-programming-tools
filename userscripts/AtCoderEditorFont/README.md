@@ -2,14 +2,14 @@
 <h1>AtCoder Editor Font</h1>
 <p><strong>AtCoder のエディタの書体（フォント）を選べるようにする UserScript</strong></p>
 <p>エディタの設定画面（カスタマイズ）に、端末に入っている書体から選ぶ欄を足します。</p>
-<p><a href="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderEditorFont/dist/AtCoderEditorFont.user.js"><strong>インストール</strong></a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/AtCoderEditorFont/CHANGELOG.md">変更履歴</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/issues">不具合と要望</a></p>
+<p><a href="https://greasyfork.org/scripts/612848-atcoder-editor-font"><strong>インストール</strong></a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/AtCoderEditorFont/CHANGELOG.md">変更履歴</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/issues">不具合と要望</a></p>
 </div>
 
 ## 1. インストール
 
 1. ブラウザに [Tampermonkey](https://www.tampermonkey.net/) を入れます。
 2. Chrome などの Chromium 系のブラウザでは、Tampermonkey の拡張機能の詳細で「ユーザー スクリプトを許可する」をオンにします。
-3. [スクリプトのファイル](https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderEditorFont/dist/AtCoderEditorFont.user.js)を開き、インストールします。
+3. [Greasy Fork のページ](https://greasyfork.org/scripts/612848-atcoder-editor-font)からインストールします。
 
 ## 2. 使い方
 
