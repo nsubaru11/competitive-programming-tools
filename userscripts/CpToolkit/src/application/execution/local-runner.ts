@@ -44,7 +44,7 @@ function refusal({status, text}: HttpResponse): LocalRunnerError {
 	const cause = httpFailure(`The server returned ${status}.`, status);
 	// error は任意の項目なので、無ければ stderr を理由にする
 	const {kind, message, hint} = fromErrorInfo(body?.error)
-		?? new AppError("external", typeof body?.stderr === "string" && body.stderr ? body.stderr : cause.message);
+	?? new AppError("external", typeof body?.stderr === "string" && body.stderr ? body.stderr : cause.message);
 	return new LocalRunnerError(kind, message, {hint, cause});
 }
 

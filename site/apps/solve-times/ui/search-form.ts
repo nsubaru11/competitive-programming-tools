@@ -9,8 +9,10 @@ export type SearchHandlers = {
 
 export interface SearchForm {
 	readonly element: HTMLFormElement;
+
 	/** 入力欄に ID を入れる。 */
 	fill(user: string): void;
+
 	/** 入力の候補を入れ替える。 */
 	suggest(users: readonly string[]): void;
 }

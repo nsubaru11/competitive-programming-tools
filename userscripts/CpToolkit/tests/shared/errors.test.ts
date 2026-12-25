@@ -51,6 +51,7 @@ describe("AppError", () => {
 	test("継承した型の名前が詳細に残る", () => {
 		class SampleError extends AppError {
 		}
+
 		expect(new SampleError("input", "x").name).toBe("SampleError");
 	});
 });

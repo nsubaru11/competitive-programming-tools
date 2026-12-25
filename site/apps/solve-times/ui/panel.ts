@@ -19,10 +19,13 @@ export type PanelContent = {
 /** 問題1つ分の表示。最速と平均、折れ線、記録の一覧をまとめる。 */
 export interface Panel {
 	readonly element: HTMLElement;
+
 	/** 中身を入れ替えて描く。グラフの幅を測るので、ページに置いてから呼ぶ。 */
 	update(content: PanelContent): void;
+
 	/** 指定した回の値を読み出す。null なら最新の回にする。 */
 	select(order: number | null): void;
+
 	/** 幅が変わったときに、グラフを描き直す。 */
 	resize(): void;
 }

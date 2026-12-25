@@ -9,6 +9,7 @@ import {createPanel, type Panel} from "./panel";
 /** 絞り込みの欄と、問題ごとのグラフ。 */
 export interface Results {
 	readonly element: HTMLElement;
+
 	/** 記録を表示する。解いた記録が無ければ、絞り込みの欄ごと隠す。isComplete は、読み終えた記録か。 */
 	show(data: UserRecords | null, isComplete: boolean): void;
 }

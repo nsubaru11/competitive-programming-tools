@@ -20,6 +20,7 @@ export const DISCONNECTED = "DISCONNECTED";
 export interface ProblemsApi {
 	/** 成績に載っているコンテスト。 */
 	attended(user: string, signal: AbortSignal): Promise<readonly Contest[]>;
+
 	/** 指定した時刻以後の提出。多いときは、古いほうから途中まで。 */
 	submissions(user: string, from: number, signal: AbortSignal): Promise<SubmissionPage>;
 }
@@ -27,8 +28,10 @@ export interface ProblemsApi {
 /** 検索したユーザーの記録の保存先。 */
 export interface UserStore {
 	get(user: string): UserRecords | null;
+
 	/** 保存できなければ、何もしない。 */
 	set(data: UserRecords): void;
+
 	/** 保存してあるユーザーの名前。最近取得した順。 */
 	users(): readonly string[];
 }

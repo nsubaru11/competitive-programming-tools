@@ -11,6 +11,7 @@ export type Conditions = Filter & {readonly measure: Measure; readonly letter: s
 
 export interface Filters {
 	readonly element: HTMLElement;
+
 	/** 条件に合わせて、選んだ状態を変える。letters は、選べる問題の記号。 */
 	update(conditions: Conditions, letters: readonly string[]): void;
 }

@@ -3,8 +3,10 @@ import {h} from "./dom";
 /** 検索の結果と、読んでいる間の進み具合を伝える欄。 */
 export interface Status {
 	readonly element: HTMLElement;
+
 	/** 文だけを出し、バーを隠す。 */
 	show(text: string, isError?: boolean): void;
+
 	/** 文とバーを出す。ratio は 0〜1 で、全体の量がまだ分からないときは null。 */
 	progress(text: string, ratio: number | null): void;
 }
