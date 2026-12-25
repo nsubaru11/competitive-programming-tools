@@ -1,0 +1,516 @@
+# ラベルの一覧。字下げが親子の関係を表す。解法には、いちばん細かいラベルだけを付ける。
+# id は URL に使うので、公開した後は変えない。name は変えてよい。
+#   aliases：別の呼び方と、含むもの。画面のラベルを探す欄で見つかる
+#   also：ほかの親
+#   heading：見出しだけに使い、解法には付けない
+basic:
+  name: 基本処理
+  heading: true
+  children:
+    arithmetic: {name: 四則演算, aliases: [計算, 公式の代入, 切り上げと切り捨て]}
+    case-work: {name: 場合分け, aliases: [条件分岐]}
+    scan:
+      name: 走査と集計
+      aliases: [線形探索, 最大値, 最小値, 合計, 個数]
+      children:
+        majority-vote: {name: 過半数の投票法, aliases: [Boyer–Moore, 過半数を占める値]}
+    simulation: {name: シミュレーション, aliases: [手順どおりに動かす]}
+    precompute: {name: 前計算と表引き, aliases: [答えの表を先に作る]}
+    recursion: {name: 再帰, aliases: [再帰関数, フラクタル]}
+    implementation: {name: 重い実装, aliases: [重実装, 場合分けが多い]}
+    interactive: {name: インタラクティブ, aliases: [対話形式]}
+    number-format:
+      name: 数値の扱い
+      heading: true
+      children:
+        digits: {name: 桁と進数, aliases: [各桁の和, "2進法", N進法, 進数変換]}
+        floating-point: {name: 小数と誤差, aliases: [浮動小数点数, 丸め, 整数に直して比べる]}
+        big-integer: {name: 大きな整数, aliases: [多倍長整数, オーバーフロー, "128ビット整数"]}
+        date-time: {name: 日付と時刻, aliases: [時計, 曜日, 閏年]}
+    grid:
+      name: グリッド
+      aliases: [二次元配列, 盤面, マス目]
+      children:
+        grid-transform: {name: 盤面の回転と移動, aliases: [回転, 反転, 転置, 平行移動, 重ね合わせ]}
+search:
+  name: 探索
+  heading: true
+  children:
+    brute-force:
+      name: 全探索
+      aliases: [総当たり, 多重ループ]
+      children:
+        bit-brute-force: {name: bit 全探索, aliases: [部分集合の全列挙]}
+        permutation-search: {name: 順列全探索, aliases: [next_permutation]}
+        backtracking: {name: 再帰による列挙, aliases: [バックトラック, DFS による全探索, 組合せの列挙]}
+        meet-in-the-middle: {name: 半分全列挙, aliases: [Meet in the Middle]}
+        fix-variable: {name: "1つを固定して残りを決める", aliases: [真ん中を固定, 最大値を固定, 残りは計算で決まる]}
+        bound-candidates: {name: 候補の範囲を絞る, aliases: [答えの上限の見積もり, 調べる範囲は小さい]}
+        pruning: {name: 枝刈り, aliases: [打ち切り]}
+    binary-search:
+      name: 二分探索
+      children:
+        sorted-search: {name: 整列済みの列の二分探索, aliases: [lower_bound, upper_bound]}
+        binary-search-answer: {name: 答えで二分探索, aliases: [めぐる式, 最大値の最小化, 最小値の最大化, K 番目の値, 平均の最大化]}
+        parallel-binary-search: {name: 並列二分探索}
+    ternary-search: {name: 三分探索, aliases: [黄金分割探索, 凸関数の最小値]}
+    iterative-approximation: {name: 少しずつ動かす近似, aliases: [勾配降下法, 山登り法, 焼きなまし法, 局所探索]}
+    two-pointers:
+      name: 尺取り法
+      aliases: [しゃくとり法, two pointers]
+      children:
+        sliding-window: {name: 固定長の窓, aliases: [スライディングウィンドウ, 窓をずらして更新]}
+    divide-and-conquer: {name: 分割統治}
+    randomized: {name: 乱択, aliases: [乱数を使う方法]}
+ordering:
+  name: ソートと順序
+  heading: true
+  children:
+    sort: {name: ソート, aliases: [並べ替え, 比較関数, 順位]}
+    event-sort: {name: イベントソート, aliases: [平面走査, sweep line]}
+    offline-queries: {name: クエリの先読み, aliases: [オフラインクエリ, 並べ替えて処理]}
+    coordinate-compression: {name: 座標圧縮, aliases: [座圧]}
+    interval-union: {name: 区間の合併, aliases: [重なる区間をまとめる, 共通部分]}
+    inversion: {name: 転倒数}
+greedy-construction:
+  name: 貪欲法と構築
+  heading: true
+  children:
+    greedy:
+      name: 貪欲法
+      aliases: [Greedy]
+      children:
+        exchange-argument: {name: 隣接交換で順番を決める, aliases: [交換しても悪くならない]}
+        regret-greedy: {name: 取り消し付きの貪欲法, aliases: [後悔する貪欲法]}
+        interval-scheduling: {name: 区間スケジューリング}
+        lexicographic: {name: 辞書順の最小と最大, aliases: [辞書順最小, 辞書順最大, 前から貪欲に決める]}
+    construction: {name: 構築, aliases: [条件を満たすものを作る]}
+dp:
+  name: 動的計画法
+  aliases: [DP]
+  children:
+    linear-dp: {name: 一次元の DP, aliases: [直前のいくつかから決める DP, 部分問題を前から解く]}
+    state-dp: {name: 状態を切り替える DP, aliases: [on/off, 直前の選択を持つ, 耳 DP]}
+    knapsack:
+      name: ナップサック DP
+      aliases: [部分和, 個数制限付きナップサック]
+      children:
+        dp-swap-value: {name: 値と添字を入れ替える DP, aliases: [価値を添字に持つ]}
+        undo-dp: {name: 戻す DP, aliases: ["1つの要素を取り除いた DP", 逆向きの更新]}
+    grid-dp: {name: グリッド上の DP, aliases: [経路の数]}
+    interval-dp: {name: 区間 DP}
+    bit-dp: {name: bit DP, aliases: [巡回セールスマン問題, 集合を状態に持つ DP]}
+    digit-dp: {name: 桁 DP}
+    sequence-dp:
+      name: 列の DP
+      heading: true
+      children:
+        lis: {name: 最長増加部分列, aliases: [LIS]}
+        lcs: {name: LCS と編集距離, aliases: [最長共通部分列]}
+        subsequence-dp: {name: 部分列 DP, aliases: [重複を除いた部分列の数え上げ]}
+        insertion-dp: {name: 挿入 DP}
+        hakone-dp: {name: 箱根駅伝 DP}
+    graph-dp:
+      name: 木とグラフの DP
+      heading: true
+      children:
+        tree-dp:
+          name: 木 DP
+          aliases: [二乗の木 DP]
+          also: [tree]
+          children:
+            dynamic-tree-dp: {name: 更新のある木 DP, aliases: [Static Top Tree, 動的な木 DP]}
+            rerooting: {name: 全方位木 DP, aliases: [Rerooting]}
+        dag-dp: {name: DAG 上の DP, aliases: [最長路], also: [cycles-and-dag]}
+    probability-dp:
+      name: 確率 DP と期待値 DP
+      aliases: [確率DP, 期待値DP]
+      also: [probability]
+      children:
+        self-loop-removal: {name: 自己ループの除去, aliases: [両辺に同じ項が出る漸化式]}
+    game-dp: {name: ゲームの DP, aliases: [勝敗, 後退解析, ミニマックス], also: [game]}
+    profile-dp: {name: 連結性や輪郭を持つ DP, aliases: [フロンティア法, Broken Profile]}
+    automaton-dp: {name: オートマトン上の DP}
+    memoization: {name: メモ化再帰}
+    restore: {name: 経路と解の復元, aliases: [DP の復元, 最短経路の復元]}
+    dp-speedup:
+      name: DP の高速化
+      heading: true
+      children:
+        dp-speedup-sum: {name: 累積和で速くする DP, aliases: [もらう DP の高速化]}
+        dp-speedup-structure: {name: データ構造で速くする DP, aliases: [in-place DP, セグメント木に乗せる DP]}
+        convex-hull-trick: {name: Convex Hull Trick, aliases: [CHT, Li Chao Tree, 直線の最小値]}
+        monge-dp: {name: 分割統治と Monge 性で速くする DP, aliases: [Monotone Minima, SMAWK]}
+        lagrangian: {name: ラグランジュ緩和, aliases: [Alien DP]}
+        slope-trick: {name: Slope Trick, aliases: [折れ線を持つ DP]}
+graph:
+  name: グラフ
+  aliases: [隣接リスト, 隣接行列, 次数]
+  children:
+    graph-search:
+      name: グラフの探索
+      heading: true
+      children:
+        dfs: {name: 深さ優先探索, aliases: [DFS]}
+        bfs:
+          name: 幅優先探索
+          aliases: [BFS, 最短手数]
+          also: [shortest-path]
+          children:
+            zero-one-bfs: {name: "01-BFS", aliases: ["0-1 BFS"]}
+        multi-source: {name: 多始点の探索, aliases: [多始点 BFS, 多始点ダイクストラ]}
+        state-graph: {name: 状態を頂点に持つ探索, aliases: [拡張ダイクストラ, 頂点の倍加]}
+        reverse-graph: {name: 辺を逆向きにする, aliases: [逆辺, 終点から探索]}
+        virtual-node: {name: 超頂点, aliases: [仮想の頂点]}
+    connectivity:
+      name: 連結性
+      heading: true
+      children:
+        connected-components: {name: 連結成分, aliases: [連結判定, 島の数]}
+        scc:
+          name: 強連結成分分解
+          aliases: [SCC]
+          children:
+            two-sat: {name: "2-SAT"}
+        lowlink: {name: 橋と関節点, aliases: [lowlink, 二重辺連結成分分解, 二重頂点連結成分分解, Block-Cut Tree]}
+        reachability: {name: 到達できるかの判定, aliases: [推移閉包]}
+    cycles-and-dag:
+      name: 閉路と DAG
+      heading: true
+      children:
+        cycle-detection: {name: 閉路の検出, aliases: [サイクル検出]}
+        topological-sort: {name: トポロジカルソート, aliases: [DAG]}
+        functional-graph:
+          name: Functional Graph
+          aliases: [なもりグラフ, 出次数1のグラフ]
+          children:
+            permutation-cycle: {name: 順列のサイクル, aliases: [サイクル分解, 互換の回数]}
+            permutation-composition: {name: 置換の合成と逆置換, aliases: [置換の積, 逆順列]}
+        euler-path: {name: オイラー路, aliases: [一筆書き]}
+    shortest-path:
+      name: 最短経路
+      heading: true
+      children:
+        dijkstra: {name: ダイクストラ法}
+        bellman-ford:
+          name: ベルマン・フォード法
+          aliases: [負の辺, 負閉路]
+          children:
+            difference-constraints: {name: 差分制約, aliases: [牛ゲー, ポテンシャル]}
+        floyd-warshall: {name: ワーシャル・フロイド法, aliases: [全点対の最短経路]}
+        shortest-path-dag: {name: 最短経路の木と DAG, aliases: [最短経路の数え上げ]}
+    tree:
+      name: 木
+      aliases: [部分木, 深さ, 二分木, 親子]
+      children:
+        tree-diameter: {name: 木の直径}
+        lca: {name: 最小共通祖先, aliases: [LCA]}
+        euler-tour: {name: オイラーツアー, aliases: [部分木へのクエリ]}
+        hld: {name: HL 分解, aliases: [重軽分解]}
+        link-cut-tree: {name: Link-Cut Tree, aliases: [辺の追加と削除で形が変わる木, 動的な木]}
+        centroid: {name: 重心分解, aliases: [木の重心]}
+        small-to-large-tree: {name: 木の上のマージテク, aliases: [DSU on Tree], also: [small-to-large]}
+        auxiliary-tree: {name: 仮想木, aliases: [Virtual Tree, Auxiliary Tree]}
+    spanning-tree:
+      name: 全域木
+      heading: true
+      children:
+        mst: {name: 最小全域木, aliases: [クラスカル法, プリム法]}
+        matrix-tree: {name: 行列木定理, aliases: [全域木の数え上げ], also: [linear-algebra]}
+        steiner-tree: {name: 最小シュタイナー木}
+    bipartite: {name: 二部グラフ判定, aliases: ["2色の塗り分け"]}
+    graph-reduction: {name: グラフの縮約, aliases: [葉を順に削る, 次数2の頂点をまとめる, 辺の縮約]}
+    euler-formula: {name: オイラーの公式, aliases: [頂点 − 辺 ＋ 面, 森の成分の個数は頂点 − 辺]}
+    planar-duality: {name: 平面の双対, aliases: [切り離すことを壁の輪や鎖に言い換える, 最小カットを最短経路にする]}
+    coloring: {name: 彩色と独立集合, aliases: [彩色数, 最大独立集合, クリーク]}
+    flow:
+      name: フローとマッチング
+      heading: true
+      children:
+        max-flow:
+          name: 最大流
+          aliases: [Dinic 法]
+          children:
+            min-cut: {name: 最小カット, aliases: [燃やす埋める問題, Project Selection]}
+        bipartite-matching:
+          name: 二部マッチング
+          aliases: [最大マッチング]
+          children:
+            hall-theorem: {name: ホールの定理, aliases: [割り当てが作れる条件, Gale–Ryser の定理]}
+        path-cover: {name: 最小パス被覆, aliases: [Dilworth の定理, 最大反鎖, 鎖に分ける最小の本数]}
+        min-cost-flow: {name: 最小費用流, aliases: [割当問題, ハンガリアン法]}
+        advanced-matching: {name: 発展的なマッチング, aliases: [一般グラフのマッチング, マトロイド交差]}
+data-structure:
+  name: データ構造
+  heading: true
+  children:
+    table:
+      name: 個数と対応の管理
+      heading: true
+      children:
+        bucket: {name: バケット, aliases: [頻度の集計, 度数分布, カウント配列]}
+        map: {name: 連想配列, aliases: [map, dict, ハッシュマップ]}
+        set: {name: 集合, aliases: [set, 重複の除去, 種類数]}
+        mex: {name: MEX, aliases: [含まれない最小の整数]}
+        hashing: {name: ハッシュ, aliases: [Zobrist Hash, 集合のハッシュ]}
+    ordered-set:
+      name: 順序付き集合
+      aliases: [multiset, TreeSet, 前後の要素を探す]
+      children:
+        interval-set: {name: 区間を管理する集合, aliases: [区間 set, Chtholly Tree]}
+        balanced-bst: {name: 平衡二分木, aliases: [Treap, 列の反転や挿入]}
+    linear-structure:
+      name: 列の出し入れ
+      heading: true
+      children:
+        stack:
+          name: スタック
+          children:
+            monotonic-stack: {name: 単調スタック, aliases: [直近の大きい要素, 最大長方形, デカルト木]}
+        queue: {name: キュー}
+        deque:
+          name: 両端キュー
+          children:
+            sliding-window-min: {name: スライド最小値, aliases: [単調な両端キュー, SWAG], also: [range-query]}
+        linked-list: {name: 連結リスト}
+    priority-queue:
+      name: 優先度付きキュー
+      aliases: [ヒープ, 遅延削除]
+      children:
+        retroactive-priority-queue: {name: 途中の操作を変えられる優先度付きキュー, aliases: [Retroactive データ構造]}
+        top-k-sets: {name: "2つの集合で上位 K 個を保つ", aliases: [中央値, "2つのヒープ"]}
+    union-find:
+      name: Union-Find
+      aliases: [DSU, 素集合データ構造]
+      also: [connectivity]
+      children:
+        weighted-union-find: {name: 重み付き Union-Find, aliases: [ポテンシャル付き Union-Find]}
+        rollback-union-find: {name: 巻き戻せる Union-Find, aliases: [永続 Union-Find, Offline Dynamic Connectivity]}
+    small-to-large: {name: マージテク, aliases: [小さい方を大きい方へ併合]}
+    accumulation:
+      name: 累積和と差分
+      heading: true
+      children:
+        prefix-sum:
+          name: 累積和
+          children:
+            prefix-sum-2d: {name: 二次元累積和}
+            prefix-suffix: {name: 左右からの累積, aliases: ["1つだけ除いた値", 累積最大値, 累積最小値]}
+            zero-sum-ranges: {name: 累積和の値が等しい区間, aliases: [Zero-Sum Ranges, 余りが等しい区間]}
+        difference-array:
+          name: いもす法
+          aliases: [imos法, 差分配列]
+          children:
+            difference-array-2d: {name: 二次元いもす法}
+    range-query:
+      name: 区間のクエリ
+      heading: true
+      children:
+        fenwick-tree: {name: Fenwick Tree, aliases: [BIT, Binary Indexed Tree]}
+        segment-tree:
+          name: セグメント木
+          aliases: [セグ木, 区間最小値, 区間の合成]
+          children:
+            segment-tree-descent: {name: セグメント木上の二分探索, aliases: [max_right, min_left, BIT 上の二分探索]}
+            lazy-segment-tree: {name: 遅延評価セグメント木, aliases: [遅延セグ木, 区間更新]}
+            advanced-segment-tree: {name: 発展的なセグメント木, aliases: [動的, 永続, 二次元, Segment Tree Beats, マージソート木]}
+        sparse-table: {name: スパーステーブル, aliases: [更新の無い区間最小値]}
+        sqrt-decomposition:
+          name: 平方分割
+          aliases: [√N で分ける]
+          children:
+            mo: {name: Mo's algorithm, aliases: [Mo のアルゴリズム]}
+        wavelet-matrix: {name: ウェーブレット行列}
+    doubling: {name: ダブリング, aliases: ["2の冪だけ先を前計算"]}
+    persistent: {name: 永続データ構造, aliases: [履歴を木で持つ, 永続スタック]}
+    bitset: {name: bitset, aliases: [ビット並列, "64倍高速化"], also: [bit]}
+string:
+  name: 文字列
+  children:
+    string-ops: {name: 文字列操作, aliases: [置換, 連結, 反転, 大文字と小文字, 出力の形式]}
+    string-search:
+      name: 文字列の検索
+      aliases: [部分文字列, 一致する位置]
+      children:
+        kmp: {name: KMP 法, aliases: [文字列の周期]}
+        z-algorithm: {name: Z アルゴリズム, aliases: [最長共通接頭辞]}
+        rolling-hash: {name: ローリングハッシュ, also: [hashing]}
+        suffix-array: {name: 接尾辞配列, aliases: [Suffix Array, LCP 配列, 接尾辞オートマトン]}
+    trie:
+      name: トライ木
+      aliases: [Trie]
+      children:
+        binary-trie: {name: バイナリトライ, aliases: [XOR の最小値], also: [bit]}
+        aho-corasick: {name: Aho–Corasick 法, aliases: [エイホ–コラシック法], also: [string-search]}
+    palindrome:
+      name: 回文
+      children:
+        manacher: {name: Manacher 法}
+    run-length: {name: ランレングス圧縮, aliases: [連長圧縮]}
+    brackets: {name: 括弧列, aliases: [括弧の対応]}
+    next-occurrence: {name: 次に現れる位置の表, aliases: [部分列の判定, 部分列オートマトン]}
+math:
+  name: 数学
+  heading: true
+  children:
+    number-theory:
+      name: 整数
+      heading: true
+      children:
+        modular:
+          name: 余りの計算
+          aliases: [mod, 剰余, 合同式]
+          children:
+            mod-inverse: {name: mod での割り算, aliases: [逆元, フェルマーの小定理]}
+            fast-power: {name: 繰り返し二乗法, aliases: [べき乗]}
+            crt: {name: 中国剰余定理, aliases: [CRT, 連立合同式]}
+            discrete-log: {name: 離散対数と原始根, aliases: [位数, Baby-step Giant-step]}
+        divisibility:
+          name: 約数と倍数
+          heading: true
+          children:
+            divisors: {name: 約数の列挙}
+            gcd-lcm:
+              name: 最大公約数と最小公倍数
+              aliases: [GCD, LCM, ユークリッドの互除法]
+              children:
+                extended-gcd: {name: 拡張ユークリッドの互除法, aliases: [一次不定方程式]}
+            harmonic: {name: 調和級数の計算量, aliases: [倍数の列挙]}
+            divisor-transform: {name: 約数と倍数の包除, aliases: [メビウス関数, 約数系ゼータ変換, GCD 畳み込み, オイラー関数]}
+        primes:
+          name: 素数
+          heading: true
+          children:
+            prime-test: {name: 素数判定}
+            factorization: {name: 素因数分解, aliases: [ガウス整数の素因数分解]}
+            sieve: {name: エラトステネスの篩, aliases: [素数の列挙, 最小の素因数, 区間篩]}
+            multiplicative-sum: {name: 素数の個数と乗法的関数の和, aliases: [Lucy DP, Min_25 篩, 約数の和の和]}
+        perfect-powers: {name: 平方数と累乗数, aliases: [平方因子, 整数の平方根]}
+        floor-blocks: {name: 商が等しい区間でまとめる, aliases: [N/i の値の列挙]}
+        floor-sum: {name: 床関数の和, aliases: [floor_sum]}
+        stern-brocot: {name: 有理数の探索, aliases: [Stern–Brocot 木, 連分数]}
+    counting:
+      name: 数え上げ
+      heading: true
+      children:
+        combinatorics:
+          name: 組合せ
+          aliases: [二項係数, nCr, 順列, 階乗, 多項係数, 重複組合せ, 鏡像法, Lucas の定理]
+          children:
+            young-tableau: {name: ヤング図形, aliases: [RSK 対応, 標準ヤング盤, フック長の公式]}
+            prufer-code: {name: Prüfer 符号, aliases: [ラベル付き木の数え上げ, Cayley の公式]}
+        inclusion-exclusion: {name: 包除原理}
+        complement: {name: 余事象, aliases: [全体から引く]}
+        contribution: {name: 主客転倒, aliases: [要素ごとの寄与, 寄与分解]}
+        special-numbers: {name: 特別な数列, aliases: [カタラン数, スターリング数, 分割数, 攪乱順列, フィボナッチ数]}
+        burnside: {name: 回転や対称を同じとみなす数え上げ, aliases: [Burnside の補題, Pólya の定理]}
+    probability:
+      name: 確率と期待値
+      aliases: [期待値の計算]
+      children:
+        linearity-of-expectation: {name: 期待値の線形性}
+        potential-function: {name: ポテンシャル関数, aliases: [マルチンゲール, 停止時刻]}
+    number-sequence:
+      name: 数列と漸化式
+      heading: true
+      children:
+        series-sum: {name: 数列の和の公式, aliases: [等差数列, 等比数列]}
+        linear-recurrence: {name: 線形漸化式, aliases: [Bostan–Mori 法, きたまさ法, Berlekamp–Massey 法]}
+    linear-algebra:
+      name: 線形代数
+      aliases: [行列]
+      children:
+        matrix-power: {name: 行列累乗, aliases: [漸化式の高速化, min-plus 行列積], also: [number-sequence, dp-speedup]}
+        gaussian-elimination: {name: 掃き出し法, aliases: [連立一次方程式, 行列式, 階数]}
+        lgv: {name: LGV 公式, aliases: [交わらない経路の数え上げ]}
+        transposition-principle: {name: 転置原理, aliases: [線形な計算を逆にたどる]}
+    polynomial:
+      name: 多項式
+      heading: true
+      children:
+        convolution:
+          name: 畳み込み
+          aliases: [FFT, NTT]
+          children:
+            relaxed-convolution: {name: 分割統治 FFT, aliases: [オンライン畳み込み]}
+        fps:
+          name: 形式的べき級数
+          aliases: [母関数]
+          children:
+            fps-composition: {name: べき級数の合成と逆関数, aliases: [ラグランジュの反転公式, Power Projection]}
+        interpolation: {name: 多項式補間, aliases: [ラグランジュ補間]}
+        multipoint-evaluation: {name: 多点評価, aliases: [Chirp Z 変換, たくさんの点での多項式の値]}
+    set-transform:
+      name: 集合の変換
+      heading: true
+      children:
+        subset-transform: {name: 部分集合のゼータ変換, aliases: [高速ゼータ変換, 高速メビウス変換, SOS DP]}
+        xor-convolution: {name: アダマール変換, aliases: [XOR 畳み込み]}
+    lp-duality: {name: 線形計画と双対, aliases: [LP]}
+bit:
+  name: ビット演算
+  aliases: [AND, OR, XOR, シフト, popcount]
+  children:
+    per-bit: {name: ビットごとに分ける, aliases: [桁ごとに独立に考える]}
+    xor-property: {name: XOR の性質, aliases: [累積 XOR, 打ち消し合う]}
+    xor-basis: {name: XOR 基底, aliases: [線形基底], also: [linear-algebra]}
+    nim-product: {name: Nim 積と2冪の有限体, aliases: [nimber, XOR を足し算とみなす体]}
+    submask-enumeration: {name: 部分集合の部分集合の列挙, aliases: ["3^N の列挙"]}
+game:
+  name: ゲーム
+  children:
+    winning-strategy: {name: 必勝法の考察, aliases: [真似をする戦略, 偶奇で決まる勝敗]}
+    nim: {name: Nim}
+    grundy: {name: Grundy 数, aliases: [Sprague–Grundy の定理]}
+    surreal-number: {name: 超現実数, aliases: ["2人の選べる手が違うゲーム", 非不偏ゲーム]}
+geometry:
+  name: 幾何
+  aliases: [図形]
+  children:
+    distance:
+      name: 座標と距離
+      aliases: [三平方の定理, ユークリッド距離]
+      children:
+        manhattan: {name: マンハッタン距離, aliases: ["45度回転", チェビシェフ距離]}
+    cross-product: {name: 外積, aliases: [ccw, 平行の判定, 一直線の判定]}
+    segment-intersection: {name: 線分と直線の交差}
+    polygon: {name: 多角形, aliases: [面積, 三角形, 凸性, 点の内外判定]}
+    circle: {name: 円, aliases: [円の交点, 接線]}
+    rotation: {name: 回転と三角関数, aliases: [角度, ベクトル]}
+    angle-sort: {name: 偏角ソート}
+    convex-hull: {name: 凸包}
+    minkowski-sum: {name: ミンコフスキー和, aliases: [凸関数の min-plus 畳み込み], also: [dp-speedup]}
+    lattice: {name: 格子点, aliases: [ピックの定理, 六角形のマス]}
+    advanced-geometry: {name: 発展的な計算幾何, aliases: [最近点対, 半平面交差]}
+insight:
+  name: 考察
+  heading: true
+  children:
+    rephrase:
+      name: 言い換え
+      heading: true
+      children:
+        formula-transform: {name: 式の変形, aliases: [添字の分離, 絶対値を外す]}
+        threshold: {name: しきい値で 0 と 1 に直す, aliases: [X 以上かどうか, "0-1 の原理"]}
+        reverse-order: {name: 逆から考える, aliases: [操作の逆順, 後ろから処理]}
+        independent-parts: {name: 独立な部分に分ける, aliases: [行と列, 縦と横, 成分ごと]}
+        model-as-graph: {name: グラフに言い換える, aliases: [行と列を頂点にする], also: [graph]}
+    property:
+      name: 性質を見つける
+      heading: true
+      children:
+        parity: {name: 偶奇で考える, aliases: [パリティ, 市松模様]}
+        invariant: {name: 不変量, aliases: [操作で変わらない値]}
+        periodicity: {name: 周期性, aliases: [ループの利用, 同じ並びの繰り返し]}
+        monotonicity: {name: 単調性の利用}
+        extreme-element: {name: 最大や最小の要素に注目}
+        median: {name: 中央値, aliases: [差の絶対値の和の最小化, 中央値に集める, 中央値の管理]}
+        pigeonhole: {name: 鳩の巣原理}
+        distinct-sqrt: {name: 種類は √N 程度, aliases: [和が N の正の整数は O(√N) 種類]}
+        experiment: {name: 実験で規則を見つける, aliases: [規則性]}
+    reduce-work:
+      name: 計算を減らす
+      heading: true
+      children:
+        incremental-update: {name: 差分だけの更新, aliases: [前の答えを直す, 全体への操作を変数で持つ]}
+        amortized: {name: ならし計算量, aliases: [合計の回数で抑える]}
