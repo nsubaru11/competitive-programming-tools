@@ -6,51 +6,37 @@ export type Solution = {
 	readonly labels: readonly string[];
 };
 
-export type Problem = {
-	/** 回の ID（abc300）。 */
+/** 問題が出た場所。 */
+export type Place = {
+	/** コンテストの ID（abc300）。 */
 	readonly contest: string;
-	/** 問題の ID。ARC と共通の問題は、ARC の ID になる。 */
-	readonly id: string;
-	/** 問題の記号。8問目は、時期によって H と Ex の2通りがある。 */
+	/** 問題の記号。ABC の8問目は、時期によって H と Ex の2通りがある。 */
 	readonly letter: string;
+};
+
+export type Problem = Place & {
+	/** 問題の ID。2つのコンテストに共通の問題では、もう一方のコンテストの名前で始まることがある。 */
+	readonly id: string;
 	readonly title: string;
 	/** AtCoder Problems の難易度。値が無ければ null。 */
 	readonly difficulty: number | null;
+	/** 同じ問題が出た、ほかの場所。無ければ書かない。 */
+	readonly also?: readonly Place[];
 	/** 解法の一覧。まだラベルを付けていなければ空。 */
 	readonly solutions: readonly Solution[];
 };
 
-/** 問題の記号を、回の中での順に並べたもの。 */
-export const LETTERS: readonly string[] = ["A", "B", "C", "D", "E", "F", "G", "H", "Ex"];
+/** 問題が出た場所を、すべて並べる。 */
+export function placesOf(problem: Problem): readonly Place[] {
+	return [problem, ...problem.also ?? []];
+}
 
-/** 記号で絞り込むときの値。H と Ex は同じ値にする。 */
+/** 絞り込みと並べ替えに使う記号。H と Ex、F と F2 のような組は、同じ記号にする。 */
 export function letterGroup(letter: string): string {
-	return letter === "Ex" ? "H" : letter;
+	return letter === "Ex" ? "H" : letter.replace(/^([A-Z])\d+$/, "$1");
 }
 
-/** 回の番号。 */
-export function roundOf({contest}: Problem): number {
-	return Number(contest.slice("abc".length));
-}
-
-/** 回と記号の順に並べるときの比較。 */
-export function compareProblems(a: Problem, b: Problem): number {
-	return roundOf(a) - roundOf(b) || LETTERS.indexOf(a.letter) - LETTERS.indexOf(b.letter);
-}
-
-const BASE = "https://atcoder.jp/contests";
-
-export function problemUrl({contest, id}: Pick<Problem, "contest" | "id">): string {
-	return `${BASE}/${contest}/tasks/${id}`;
-}
-
-/** 問題の解説の一覧。PDF の解説は、回の解説のページにだけ載っている。 */
-export function editorialsUrl(problem: Problem): string {
-	const isPdf = problem.solutions.some(({from}) => from.includes("pdf"));
-	return isPdf ? editorialUrl(problem, "pdf") : `${problemUrl(problem)}/editorial`;
-}
-
-/** 1つの解説のページ。 */
-export function editorialUrl({contest}: Problem, from: number | "pdf"): string {
-	return from === "pdf" ? `${BASE}/${contest}/editorial` : `${BASE}/${contest}/editorial/${from}`;
+/** 同じコンテストの問題を、記号の順に並べるときの比較。 */
+export function compareLetters(a: string, b: string): number {
+	return letterGroup(a).localeCompare(letterGroup(b), "en") || a.length - b.length || a.localeCompare(b, "en");
 }

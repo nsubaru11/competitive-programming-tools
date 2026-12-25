@@ -1,16 +1,17 @@
 import {expect, test} from "bun:test";
 import {NO_CONDITIONS, type Conditions} from "../../apps/problem-labels/domain/conditions";
 import {createLabelTree} from "../../apps/problem-labels/domain/label";
-import {countLabels, entryOf, search, type Entry} from "../../apps/problem-labels/domain/search";
-import {LABELS, problemOf, solution} from "./sample-data";
+import {scopeOf} from "../../apps/problem-labels/domain/scope";
+import {countLabels, entriesOf, search, type Entry} from "../../apps/problem-labels/domain/search";
+import {ABC_ONLY, LABELS, problemOf, SERIES, solution} from "./sample-data";
 
 const tree = createLabelTree(LABELS);
-const entries = [
+const entries = entriesOf([
 	problemOf("300 C", {title: "Cross", difficulty: 380, solutions: [solution(["union-find"], 1), solution(["lca"], 2)]}),
 	problemOf("300 F", {title: "More Holidays", difficulty: 1500, solutions: [solution(["tree-dp", "union-find"], 3)]}),
 	problemOf("300 Ex", {title: "Fibonacci：Revisited"}),
 	problemOf("301 A", {title: "Overall Winner", difficulty: 1500, solutions: [solution(["tree-dp"], "pdf")]}),
-].map(problem => entryOf(problem, tree));
+], ABC_ONLY, tree);
 
 const namesOf = (found: readonly Entry[]): readonly string[] => found.map(({problem: {contest, letter}}) => `${contest.slice(3)} ${letter}`);
 const find = (conditions: Partial<Conditions>): readonly (readonly string[])[] => {
@@ -34,6 +35,30 @@ test("題名、回、記号の言葉をすべて含む問題を探す", () => {
 	// 1文字は記号とみなすので、題名に c を含むだけの問題は出さない
 	expect(find({text: "c"})).toEqual([["300 C"], []]);
 	expect(find({text: "h"})).toEqual([["300 Ex"], []]);
+});
+
+test("ほかのコンテストを加えても、種類で絞り込め、開催の順に並ぶ", () => {
+	const mixed = entriesOf([
+		problemOf("042 C", {id: "arc058_a", also: [{contest: "arc058", letter: "C"}]}),
+		problemOf("arc058 F"),
+		problemOf("dp Z"),
+		problemOf("300 A"),
+		problemOf("arc160 F2"),
+		problemOf("300 Ex"),
+	], SERIES, tree);
+	const namesIn = (conditions: Partial<Conditions>): readonly string[] => search(mixed, {...NO_CONDITIONS, ...conditions}).together.map(({problem: {id}}) => id);
+	expect(namesIn({contests: ["arc"], order: "old"})).toEqual(["arc058_a", "arc058_f", "arc160_f2"]);
+	expect(namesIn({contests: ["abc"], last: 100})).toEqual(["arc058_a"]);
+	// 種類、記号、回の範囲は、同じ場所で当てはまるかを見る
+	expect(namesIn({contests: ["abc"], first: 58, last: 58})).toEqual([]);
+	// 1回だけのコンテストは、回の範囲では見つからない
+	expect(namesIn({contests: ["dp"]})).toEqual(["dp_z"]);
+	expect(namesIn({contests: ["dp"], first: 1})).toEqual([]);
+	expect(namesIn({letters: ["F"]})).toEqual(["arc160_f2", "arc058_f"]);
+	expect(namesIn({text: "arc058 c"})).toEqual(["arc058_a"]);
+	expect(namesIn({text: "edpc z"})).toEqual(["dp_z"]);
+	// 記号の欄には、回のあるコンテストの記号だけを出す
+	expect(scopeOf(mixed, SERIES)).toEqual({series: SERIES, letters: [{id: "A", name: "A"}, {id: "C", name: "C"}, {id: "F", name: "F/F2"}, {id: "H", name: "Ex"}], lastRound: 300});
 });
 
 test("難易度、記号、回の範囲で絞り込む", () => {

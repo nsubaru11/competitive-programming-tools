@@ -1,12 +1,16 @@
 import type {Conditions, OrderId} from "./conditions";
+import {contestOf, type Contest, type Series} from "./contest";
 import {colorOf} from "./difficulty";
 import {normalize, type LabelTree} from "./label";
-import {letterGroup, roundOf, type Problem} from "./problem";
+import {letterGroup, placesOf, type Problem} from "./problem";
 
 /** 探しやすい形にした問題。 */
 export type Entry = {
 	readonly problem: Problem;
-	readonly round: number;
+	/** 開催の順。古いコンテストほど小さい。 */
+	readonly order: number;
+	/** 問題が出た場所。2つのコンテストに共通の問題では、2つになる。 */
+	readonly places: readonly {readonly contest: Contest; readonly letter: string}[];
 	/** 回と問題の名前、題名。文字は normalize でそろえてある。 */
 	readonly text: string;
 	/** 解法ごとの、ラベルとその先祖。 */
@@ -22,40 +26,52 @@ export type Found = {
 	readonly apart: readonly Entry[];
 };
 
-export function entryOf(problem: Problem, tree: LabelTree): Entry {
-	const {contest, letter, title} = problem;
-	const solutions = problem.solutions.map(({labels}) => new Set(labels.flatMap(id => [...tree.lineageOf(id)])));
-	return {
-		problem,
-		round: roundOf(problem),
-		text: `${contest}${normalize(letter)}\n${normalize(title)}`,
-		solutions,
-		labels: new Set(solutions.flatMap(labels => [...labels])),
-	};
+/** 探しやすい形にする。problems は、readProblems が確かめた順に並べておく。 */
+export function entriesOf(problems: readonly Problem[], series: readonly Series[], tree: LabelTree): readonly Entry[] {
+	const orders = new Map([...new Set(problems.map(({contest}) => contest))].map((contest, i) => [contest, i]));
+	return problems.map(problem => {
+		const places = placesOf(problem).map(({contest, letter}) => ({contest: contestOf(contest, series)!, letter}));
+		const solutions = problem.solutions.map(({labels}) => new Set(labels.flatMap(id => [...tree.lineageOf(id)])));
+		return {
+			problem,
+			order: orders.get(problem.contest)!,
+			places,
+			text: [...places.map(({contest, letter}) => contest.name + letter), problem.title].map(normalize).join("\n"),
+			solutions,
+			labels: new Set(solutions.flatMap(labels => [...labels])),
+		};
+	});
 }
 
 /** 英字1文字は、問題の記号とみなす。 */
-function hasWord({problem, text}: Entry, word: string): boolean {
-	return /^[a-h]$/.test(word) ? letterGroup(problem.letter).toLowerCase() === word : text.includes(word);
+function hasWord({places, text}: Entry, word: string): boolean {
+	return /^[a-z]$/.test(word) ? places.some(({letter}) => letterGroup(letter).toLowerCase() === word) : text.includes(word);
 }
 
-function isMatched(entry: Entry, {labels, text, colors, letters, first, last}: Conditions): boolean {
-	const {problem: {letter, difficulty}, round} = entry;
+/** コンテストの種類、記号、回の範囲は、1つの場所がすべてに当てはまるかを見る。 */
+function isPlaceMatched({contest: {series, round}, letter}: Entry["places"][number], {contests, letters, first, last}: Conditions): boolean {
+	return (contests.length === 0 || contests.includes(series.id))
+		&& (letters.length === 0 || letters.includes(letterGroup(letter)))
+		&& (first === null || (round !== null && round >= first))
+		&& (last === null || (round !== null && round <= last));
+}
+
+function isMatched(entry: Entry, conditions: Conditions): boolean {
+	const {problem: {difficulty}, places} = entry;
+	const {labels, text, colors} = conditions;
 	return labels.every(id => entry.labels.has(id))
 		&& (colors.length === 0 || (difficulty !== null && colors.includes(colorOf(difficulty).id)))
-		&& (letters.length === 0 || letters.includes(letterGroup(letter)))
-		&& round >= (first ?? 0)
-		&& round <= (last ?? Infinity)
+		&& places.some(place => isPlaceMatched(place, conditions))
 		&& text.split(/\s+/).map(normalize).every(word => word === "" || hasWord(entry, word));
 }
 
 /** 難易度が分からない問題を、最後に並べる値。 */
 const LAST = Number.MAX_SAFE_INTEGER;
 
-/** 小さいほど先に並べる値。値が同じ問題は、新しい回から順に並べる。 */
+/** 小さいほど先に並べる値。値が同じ問題は、新しいコンテストから順に並べる。 */
 const RANKS: Readonly<Record<OrderId, (entry: Entry) => number>> = {
-	new: ({round}) => -round,
-	old: ({round}) => round,
+	new: ({order}) => -order,
+	old: ({order}) => order,
 	easy: ({problem: {difficulty}}) => difficulty ?? LAST,
 	hard: ({problem: {difficulty}}) => difficulty === null ? LAST : -difficulty,
 };
@@ -65,7 +81,7 @@ function sortBy(order: OrderId, entries: readonly Entry[]): readonly Entry[] {
 	return entries.toSorted(compare(RANKS.new)).toSorted(compare(RANKS[order]));
 }
 
-/** 条件に合う問題を探す。entries は、回と記号の順に並べておく。 */
+/** 条件に合う問題を探す。entries は、entriesOf が返した順のままにする。 */
 export function search(entries: readonly Entry[], conditions: Conditions): Found {
 	const {labels, order} = conditions;
 	const found = sortBy(order, entries.filter(entry => isMatched(entry, conditions)));

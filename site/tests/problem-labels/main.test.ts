@@ -1,9 +1,10 @@
 import {afterEach, expect, test} from "bun:test";
 import {GlobalRegistrator} from "@happy-dom/global-registrator";
 import type {LabelData} from "../../apps/problem-labels/domain/data-reader";
-import {LABELS, problemOf, solution} from "./sample-data";
+import {ABC_ONLY, LABELS, problemOf, SERIES, solution} from "./sample-data";
 
 const DATA: LabelData = {
+	series: ABC_ONLY,
 	labels: LABELS,
 	problems: [
 		problemOf("300 C", {title: "Cross", difficulty: 380, solutions: [solution(["union-find"], 1), solution(["lca"])]}),
@@ -69,6 +70,19 @@ test("問題のラベルは、行を開くか、表示に切り替えるまで�
 
 	document.querySelector<HTMLInputElement>(".reveal input")!.click();
 	expect(textsOf(".heading .labels")).toEqual(["木 DPUnion-Find", "Union-Find最小共通祖先"]);
+});
+
+test("コンテストの種類が2つ以上あれば、種類で絞り込める", async () => {
+	await open();
+	expect(textsOf(".filters legend")).toEqual(["難易度", "問題", "回"]);
+	await GlobalRegistrator.unregister();
+
+	const shared = problemOf("042 C", {id: "arc058_a", title: "Shared", also: [{contest: "arc058", letter: "C"}]});
+	await open("", new Response(JSON.stringify({...DATA, series: SERIES, problems: [shared, ...DATA.problems]})));
+	expect(textsOf(".filters legend")).toEqual(["難易度", "コンテスト", "問題", "回"]);
+	[...document.querySelectorAll<HTMLElement>(".filters label")].find(({textContent}) => textContent === "ARC")!.click();
+	expect(titles()).toEqual(["Shared"]);
+	expect(textsOf(".problem .name span")).toEqual(["ABC042 C", "ARC058 C"]);
 });
 
 test("名前でラベルを探して選ぶ", async () => {

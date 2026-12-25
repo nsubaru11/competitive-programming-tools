@@ -1,10 +1,13 @@
+import {contestOf, type Series} from "./contest";
 import type {Label} from "./label";
-import {compareProblems, LETTERS, type Problem, type Solution} from "./problem";
+import {compareLetters, placesOf, type Problem, type Solution} from "./problem";
 
 /** 画面が読むデータ。 */
 export type LabelData = {
+	/** 対応しているコンテストの種類。 */
+	readonly series: readonly Series[];
 	readonly labels: readonly Label[];
-	/** 回と記号の順に並べた問題。 */
+	/** 開催の古い順、同じコンテストの中では記号の順に並べた問題。 */
 	readonly problems: readonly Problem[];
 };
 
@@ -25,6 +28,14 @@ const NODE_FIELDS = new Set(["name", "aliases", "also", "heading", "children"]);
 
 function check(condition: unknown, message: string): asserts condition {
 	if (!condition) throw new Error(message);
+}
+
+/** contests.yaml の中身を、書いた順の一覧にする。 */
+export function readSeries(source: unknown): readonly Series[] {
+	return Object.entries(source as Readonly<Record<string, {readonly name?: unknown}>>).map(([id, {name}]) => {
+		check(typeof name === "string" && name !== "", `Contest series ${id} needs a name`);
+		return {id, name};
+	});
 }
 
 /** labels.yaml の中身を、書いた順の一覧にする。headings は、解法に付けないラベルの id。 */
@@ -57,8 +68,22 @@ export function readLabels(source: unknown): {readonly labels: readonly Label[];
 	return {labels, headings};
 }
 
+/** 並びを確かめる。開催の日時はデータに無いので、コンテストごとにまとまっていることと、同じ種類では回の順であることを見る。 */
+function checkOrder(problems: readonly Problem[], series: readonly Series[]): void {
+	const listed = new Set<string>();
+	const rounds = new Map<string, number>();
+	for (const [i, {contest, id, letter}] of problems.entries()) {
+		const previous = problems[i - 1];
+		const {series: {id: kind}, round} = contestOf(contest, series)!;
+		const isAfter = contest === previous?.contest ? compareLetters(previous.letter, letter) < 0 : (round ?? 1) > (rounds.get(kind) ?? 0);
+		check(isAfter && !listed.has(id), `${id} is out of order or listed twice`);
+		listed.add(id);
+		rounds.set(kind, round ?? 1);
+	}
+}
+
 /** problems.jsonl の中身を読む。1行が1つの問題になる。 */
-export function readProblems(text: string, {labels, headings}: ReturnType<typeof readLabels>): readonly Problem[] {
+export function readProblems(text: string, series: readonly Series[], {labels, headings}: ReturnType<typeof readLabels>): readonly Problem[] {
 	const byId = new Map(labels.map(label => [label.id, label]));
 	const ancestorsOf = (id: string): readonly string[] => byId.get(id)!.parents.flatMap(parent => [parent, ...ancestorsOf(parent)]);
 	const checkSolution = (place: string, {from, labels: ids}: Solution): void => {
@@ -74,15 +99,16 @@ export function readProblems(text: string, {labels, headings}: ReturnType<typeof
 	};
 	const problems = text.split("\n").filter(line => line !== "").map(line => {
 		const problem = JSON.parse(line) as Problem;
-		const {contest, id, letter, title, difficulty, solutions} = problem;
-		check(/^abc\d{3,}$/.test(contest), `Invalid contest of ${id}: ${contest}`);
-		check(LETTERS.includes(letter), `Invalid letter of ${id}: ${letter}`);
+		const {id, title, difficulty, solutions} = problem;
+		for (const {contest, letter} of placesOf(problem)) {
+			check(contestOf(contest, series), `${id} is in a contest out of scope: ${contest}`);
+			check(typeof letter === "string" && letter !== "", `${id} needs a letter in ${contest}`);
+		}
 		check(typeof title === "string" && title !== "", `${id} needs a title`);
 		check(difficulty === null || (Number.isInteger(difficulty) && difficulty >= 0), `Invalid difficulty of ${id}: ${difficulty}`);
 		for (const solution of solutions) checkSolution(id, solution);
 		return problem;
 	});
-	const misplaced = problems.find((problem, i) => i > 0 && compareProblems(problems[i - 1]!, problem) >= 0);
-	check(!misplaced, `${misplaced?.id} is out of order or listed twice`);
+	checkOrder(problems, series);
 	return problems;
 }

@@ -1,7 +1,8 @@
 import type {Conditions} from "./domain/conditions";
 import type {LabelData} from "./domain/data-reader";
 import {createLabelTree} from "./domain/label";
-import {countLabels, entryOf, search} from "./domain/search";
+import {scopeOf} from "./domain/scope";
+import {countLabels, entriesOf, search} from "./domain/search";
 import {h} from "./ui/dom";
 import {createFilters} from "./ui/filters";
 import {createLabelPicker} from "./ui/label-picker";
@@ -29,10 +30,11 @@ function showError(text: string, error: unknown): void {
 }
 
 /** 読み込んだデータで、検索できるようにする。 */
-function start({labels, problems}: LabelData): void {
+function start({series, labels, problems}: LabelData): void {
 	const tree = createLabelTree(labels);
-	const entries = problems.map(problem => entryOf(problem, tree));
-	let conditions = conditionsFrom(location.hash, tree);
+	const entries = entriesOf(problems, series, tree);
+	const scope = scopeOf(entries, series);
+	let conditions = conditionsFrom(location.hash, tree, scope);
 	let timer = 0;
 
 	const change = (changes: Partial<Conditions>): void => {
@@ -44,7 +46,7 @@ function start({labels, problems}: LabelData): void {
 	const remove = (id: string): void => change({labels: conditions.labels.filter(other => other !== id)});
 	const picker = createLabelPicker(tree, (id, isSelected) => isSelected ? change({labels: tree.add(conditions.labels, id)}) : remove(id));
 	const selection = createSelection(tree, remove);
-	const filters = createFilters(Math.max(...entries.map(({round}) => round)), change);
+	const filters = createFilters(scope, change);
 	const statusBar = createStatusBar(order => change({order}), () => render());
 	const list = createProblemList();
 
@@ -61,7 +63,7 @@ function start({labels, problems}: LabelData): void {
 
 	addEventListener("hashchange", () => {
 		clearTimeout(timer);
-		conditions = conditionsFrom(location.hash, tree);
+		conditions = conditionsFrom(location.hash, tree, scope);
 		render();
 		// 下のほうのリンクで条件を変えたときも、結果の先頭から見えるようにする
 		if (results.getBoundingClientRect().top < 0) results.scrollIntoView();

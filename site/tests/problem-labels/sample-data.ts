@@ -1,5 +1,10 @@
+import type {Series} from "../../apps/problem-labels/domain/contest";
 import type {Label} from "../../apps/problem-labels/domain/label";
 import type {Problem, Solution} from "../../apps/problem-labels/domain/problem";
+
+/** 回に番号が付く種類と、1回だけのコンテスト。 */
+export const SERIES: readonly Series[] = [{id: "abc", name: "ABC"}, {id: "arc", name: "ARC"}, {id: "dp", name: "EDPC"}];
+export const ABC_ONLY = SERIES.slice(0, 1);
 
 const label = (id: string, name: string, parents: readonly string[], ...aliases: readonly string[]): Label => ({id, name, parents, aliases});
 
@@ -15,8 +20,9 @@ export const LABELS: readonly Label[] = [
 
 export const solution = (labels: readonly string[], ...from: Solution["from"]): Solution => ({from, labels});
 
-/** name は「300 F」のように、回と記号を書く。 */
-export function problemOf(name: string, {title = "Title", difficulty = null, solutions = []}: Partial<Pick<Problem, "title" | "difficulty" | "solutions">> = {}): Problem {
-	const [round, letter] = name.split(" ") as [string, string];
-	return {contest: `abc${round}`, id: `abc${round}_${letter.toLowerCase()}`, letter, title, difficulty, solutions};
+/** name は「abc300 F」のように、コンテストと記号を書く。ABC なら「300 F」でもよい。 */
+export function problemOf(name: string, fields: Partial<Omit<Problem, "contest" | "letter">> = {}): Problem {
+	const [place, letter] = name.split(" ") as [string, string];
+	const contest = /^\d/.test(place) ? `abc${place}` : place;
+	return {contest, id: `${contest}_${letter.toLowerCase()}`, letter, title: "Title", difficulty: null, solutions: [], ...fields};
 }

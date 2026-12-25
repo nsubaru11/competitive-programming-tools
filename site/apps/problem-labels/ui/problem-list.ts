@@ -22,7 +22,7 @@ export function createProblemList(): ProblemList {
 		for (const {entry, list} of rest.slice(0, PAGE)) {
 			// 1件も並ばない間に、見出しだけが出ないようにする
 			if (!list.isConnected) lists.append(list);
-			list.querySelector(".list")!.append(problemRow(entry.problem, options));
+			list.querySelector(".list")!.append(problemRow(entry, options));
 		}
 		rest = rest.slice(PAGE);
 		more.hidden = rest.length === 0;

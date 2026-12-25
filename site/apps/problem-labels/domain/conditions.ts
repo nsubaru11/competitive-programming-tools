@@ -18,6 +18,8 @@ export type Conditions = {
 	readonly text: string;
 	/** 難易度の色。どれかに当てはまればよい。 */
 	readonly colors: readonly ColorId[];
+	/** コンテストの種類の id。どれかに当てはまればよい。 */
+	readonly contests: readonly string[];
 	/** 問題の記号（letterGroup の値）。どれかに当てはまればよい。 */
 	readonly letters: readonly string[];
 	/** 回の番号の範囲。両端を含む。 */
@@ -26,9 +28,9 @@ export type Conditions = {
 	readonly order: OrderId;
 };
 
-export const NO_CONDITIONS: Conditions = {labels: [], text: "", colors: [], letters: [], first: null, last: null, order: "new"};
+export const NO_CONDITIONS: Conditions = {labels: [], text: "", colors: [], contests: [], letters: [], first: null, last: null, order: "new"};
 
 /** 問題を絞り込む条件が無いか。並べ方は見ない。 */
-export function isEmpty({labels, text, colors, letters, first, last}: Conditions): boolean {
-	return labels.length === 0 && text.trim() === "" && colors.length === 0 && letters.length === 0 && first === null && last === null;
+export function isEmpty({labels, text, colors, contests, letters, first, last}: Conditions): boolean {
+	return [labels, colors, contests, letters].every(({length}) => length === 0) && text.trim() === "" && first === null && last === null;
 }

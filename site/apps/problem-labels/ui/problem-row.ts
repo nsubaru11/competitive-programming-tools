@@ -1,5 +1,7 @@
+import {editorialsUrl, editorialUrl, problemUrl} from "../domain/atcoder";
 import type {LabelTree} from "../domain/label";
-import {editorialsUrl, editorialUrl, problemUrl, type Problem, type Solution} from "../domain/problem";
+import type {Problem, Solution} from "../domain/problem";
+import type {Entry} from "../domain/search";
 import {difficultyMark} from "./difficulty-mark";
 import {h} from "./dom";
 import {hashOf} from "./location";
@@ -35,10 +37,10 @@ function solutionsOf(problem: Problem, options: RowOptions): HTMLElement {
 }
 
 /** 問題の一覧の1行。開くと、解法ごとのラベルを表示する。 */
-export function problemRow(problem: Problem, options: RowOptions): HTMLElement {
-	const {contest, letter, title, difficulty, solutions} = problem;
+export function problemRow({problem, places}: Entry, options: RowOptions): HTMLElement {
+	const {title, difficulty, solutions} = problem;
 	const heading = [
-		h("span", {class: "name"}, `${contest.toUpperCase()} `, h("b", {}, letter)),
+		h("span", {class: "name"}, ...places.map(({contest, letter}) => h("span", {}, `${contest.name} `, h("b", {}, letter)))),
 		h("span", {class: "title"}, difficulty === null ? null : difficultyMark(difficulty), h("a", {href: problemUrl(problem)}, title)),
 	];
 	if (solutions.length === 0) return h("div", {class: "problem"}, h("div", {class: "heading"}, ...heading, h("span", {class: "hint"}, "ラベルなし")));
