@@ -1,10 +1,10 @@
 import {afterAll, expect, setSystemTime, test} from "bun:test";
-import {MemoryStorage} from "@cp-tools/shared";
-import {createUserStore} from "../../apps/solve-times/adapters/user-store";
+import {createHistoryCache, MemoryStorage, type ProblemsSubmission} from "@cp-tools/shared";
+import {createContestCache} from "../../apps/solve-times/adapters/contest-cache";
 import {weekdayContests} from "../../apps/solve-times/domain/awc";
 import type {Contest} from "../../apps/solve-times/domain/contest";
-import {recordOf, type ContestRecord, type Submission} from "../../apps/solve-times/domain/record";
-import {loadUser, type ProblemsApi, type UserStore} from "../../apps/solve-times/load-user";
+import {recordOf, type ContestRecord} from "../../apps/solve-times/domain/record";
+import {loadUser, type ProblemsApi} from "../../apps/solve-times/load-user";
 import {createFakeApi, submission} from "./fake-api";
 
 const MINUTE = 60;
@@ -26,7 +26,7 @@ function randomInt(from: number, to: number): number {
 }
 
 /** 提出と、AtCoder Problems に反映される時刻。 */
-type Delayed = {readonly submission: Submission; readonly visibleAt: number};
+type Delayed = {readonly submission: ProblemsSubmission; readonly visibleAt: number};
 type Person = {readonly attended: readonly Contest[]; readonly submissions: readonly Delayed[]};
 
 /** 出た回と提出を作る。awcRate は、AWC に出る割合。 */
@@ -77,14 +77,15 @@ function expectedRecords({attended, submissions}: Person): readonly ContestRecor
 }
 
 /** now に取得し、解いた記録を返す。途中で止まれば null。進み具合が戻ったり、読む間に記録が減ったりしないことも確かめる。 */
-async function load(person: Person, store: UserStore, now: number, requests = Infinity): Promise<readonly ContestRecord[] | null> {
+async function load(person: Person, storage: Storage, now: number, requests = Infinity): Promise<readonly ContestRecord[] | null> {
 	setSystemTime(now * 1000);
 	let ratio = 0;
 	let count = 0;
 	try {
 		const {records} = await loadUser("someone", {
 			api: apiAt(person, now, requests),
-			store,
+			contests: createContestCache(storage),
+			histories: createHistoryCache(storage),
 			signal: new AbortController().signal,
 			onProgress: ({data, reading}) => {
 				expect(data.records.length).toBeGreaterThanOrEqual(count);
@@ -108,11 +109,11 @@ afterAll(() => {
 test.each([0, 0.1, 0.5, 1])("取得を何度止めても、日を置いて読み足しても、まとめて計算した記録と同じになる（AWC に出る割合 %p）", async awcRate => {
 	for (let people = 0; people < 8; people++) {
 		const person = createPerson(awcRate);
-		const store = createUserStore(new MemoryStorage(), 0);
+		const storage = new MemoryStorage();
 		for (let now = at("2026-05-01T12:00") + randomInt(0, 60) * DAY; now < LAST; now += randomInt(1, 40) * DAY) {
-			for (let tries = randomInt(0, 3); tries > 0; tries--) await load(person, store, now, randomInt(0, 3));
-			await load(person, store, now);
+			for (let tries = randomInt(0, 3); tries > 0; tries--) await load(person, storage, now, randomInt(0, 3));
+			await load(person, storage, now);
 		}
-		expect(await load(person, store, LAST + 3 * DAY)).toEqual(expectedRecords(person) as ContestRecord[]);
+		expect(await load(person, storage, LAST + 3 * DAY)).toEqual(expectedRecords(person) as ContestRecord[]);
 	}
 });

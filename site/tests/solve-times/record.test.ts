@@ -3,10 +3,9 @@ import type {Contest} from "../../apps/solve-times/domain/contest";
 import {recordOf, type Submission} from "../../apps/solve-times/domain/record";
 
 const contest: Contest = {id: "abc300", start: 10_000, end: 16_000, rated: true};
-let id = 0;
 
 function submit(time: number, problem: string, result: string, contestId = "abc300"): Submission {
-	return {id: ++id, epoch_second: time, problem_id: problem, contest_id: contestId, result};
+	return {epoch_second: time, problem_id: problem, contest_id: contestId, result};
 }
 
 test("解いた順に、開始からの時間と誤答の数を求める", () => {
@@ -47,10 +46,4 @@ test("開始の時刻から終了の直前までの、このコンテストへ�
 		submit(16_000, "abc300_e", "AC"),
 	]);
 	expect(solves.map(({letter, elapsed}) => [letter, elapsed])).toEqual([["B", 0], ["D", 5_999]]);
-});
-
-test("同じ時刻の提出は、提出した順に扱う", () => {
-	const first = submit(10_100, "abc300_a", "WA");
-	const second = submit(10_100, "abc300_a", "AC");
-	expect(recordOf(contest, [second, first]).solves).toEqual([{letter: "A", elapsed: 100, wrong: 1}]);
 });

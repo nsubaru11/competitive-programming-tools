@@ -39,7 +39,7 @@ test("10回以上あるときは、飛び抜けて長い時間を範囲の外に
 
 const record = (id: string, start: number, solved: boolean): ContestRecord => ({id, start, end: start + 6000, rated: true, solves: solved ? [{letter: "A", elapsed: 60, wrong: 0}] : []});
 const now = at("2026-12-23T12:00");
-const user = (...records: readonly ContestRecord[]): UserRecords => ({user: "someone", fetchedAt: now, readUntil: now, records});
+const user = (...records: readonly ContestRecord[]): UserRecords => ({user: "someone", fetchedAt: now, records});
 
 test("読み終えたら、種類ごとの回数と期間を伝える", () => {
 	const data = user(record("abc300", at("2023-04-29T21:00"), true), record("arc160", at("2023-05-14T21:00"), true), record("abc301", at("2023-05-13T21:00"), false), record("abc302", at("2023-05-20T21:00"), true));

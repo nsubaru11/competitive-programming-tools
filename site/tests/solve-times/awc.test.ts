@@ -1,5 +1,5 @@
 import {expect, test} from "bun:test";
-import {scheduleEdition, weekdayContests, type Schedule} from "../../apps/solve-times/domain/awc";
+import {weekdayContests, type Schedule} from "../../apps/solve-times/domain/awc";
 
 const at = (text: string): number => Date.parse(`${text}+09:00`) / 1000;
 const minutes = ({start, end}: {start: number; end: number}): number => (end - start) / 60;
@@ -33,16 +33,4 @@ test("休みの日を飛ばし、回の番号を続ける", () => {
 		["awc0001", at("2026-12-30T20:00")],
 		["awc0002", at("2027-01-04T20:00")],
 	]);
-});
-
-test("日程のデータを直すと、番号が変わる", () => {
-	const schedule: Schedule = {firstStart: "2026-12-30T20:00:00+09:00", minutes: 60, exceptions: [], daysOff: ["2026-12-31"]};
-	const editions = [
-		schedule,
-		{...schedule, daysOff: ["2026-12-31", "2027-01-01"]},
-		{...schedule, daysOff: ["2027-01-01"]},
-		{...schedule, exceptions: [{from: 1, to: 1, every: 1, minutes: 90}]},
-	].map(scheduleEdition);
-	expect(new Set(editions).size).toBe(4);
-	expect(scheduleEdition({...schedule})).toBe(editions[0]!);
 });

@@ -1,4 +1,4 @@
-import {createProblemsReader, openStorage} from "@cp-tools/shared";
+import {createHistoryCache, createProblemsReader, openStorage} from "@cp-tools/shared";
 import {createSolvedStore} from "./adapters/solved-store";
 import {withoutSimilar, type Conditions} from "./domain/conditions";
 import type {LabelData} from "./domain/data-reader";
@@ -53,9 +53,11 @@ function start({series, labels, problems}: LabelData): void {
 	const filters = createFilters(scope, change);
 	const statusBar = createStatusBar(order => change({order}), () => render());
 	const list = createProblemList();
+	const storage = openStorage("problem-labels");
 	const solved = createSolved({
 		reader: createProblemsReader(),
-		store: createSolvedStore(openStorage("problem-labels")),
+		histories: createHistoryCache(storage),
+		store: createSolvedStore(storage),
 		readable: new Set(entries.filter(({places}) => !siteOf(places[0]!.contest.series).isSelfReported).map(({problem}) => problem.id)),
 		onChange: () => render(),
 	});

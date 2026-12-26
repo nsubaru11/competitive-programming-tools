@@ -16,11 +16,6 @@ export type Schedule = {
 	readonly daysOff: readonly string[];
 };
 
-/** 日程のデータから作る番号。データを直すと変わるので、直す前の日程で読んだ記録を見分けられる。 */
-export function scheduleEdition(schedule: Schedule = awc): number {
-	return [...JSON.stringify(schedule)].reduce((sum, character) => (sum * 31 + character.charCodeAt(0)) >>> 0, 0);
-}
-
 function isHeld(start: number, {daysOff}: Schedule): boolean {
 	const date = new Date((start + JST) * 1000);
 	const isWeekend = date.getUTCDay() === 0 || date.getUTCDay() === 6;

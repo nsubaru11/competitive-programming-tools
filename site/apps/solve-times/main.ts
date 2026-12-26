@@ -1,7 +1,6 @@
-import {openStorage} from "@cp-tools/shared";
+import {createHistoryCache, openStorage} from "@cp-tools/shared";
+import {createContestCache} from "./adapters/contest-cache";
 import {createProblemsApi} from "./adapters/problems-api";
-import {createUserStore} from "./adapters/user-store";
-import {scheduleEdition} from "./domain/awc";
 import type {UserRecords} from "./domain/record";
 import {isUserId} from "./domain/user-id";
 import {loadUser, type Progress} from "./load-user";
@@ -11,7 +10,9 @@ import {createSearchForm} from "./ui/search-form";
 import {createStatus} from "./ui/status";
 
 const api = createProblemsApi();
-const store = createUserStore(openStorage("solve-times"), scheduleEdition());
+const storage = openStorage("solve-times");
+const contests = createContestCache(storage);
+const histories = createHistoryCache(storage);
 const status = createStatus();
 const results = createResults();
 const form = createSearchForm({onSearch: user => void search(user), onInvalid: () => status.show(INVALID_USER, true)});
@@ -41,10 +42,10 @@ async function search(user: string): Promise<void> {
 	if (shown?.user.toLowerCase() !== user.toLowerCase()) show(null, false);
 	status.progress(startText(user), null);
 	try {
-		const data = await loadUser(user, {api, store, signal, onProgress: showProgress});
+		const data = await loadUser(user, {api, contests, histories, signal, onProgress: showProgress});
 		show(data, true);
 		status.show(resultText(data));
-		form.suggest(store.users());
+		form.suggest(histories.users());
 	} catch (error) {
 		if (signal.aborted) return;
 		// 画面には文だけを出すので、原因を調べられるように、スタックを console に残す
@@ -63,6 +64,6 @@ function openLinkedUser(): void {
 }
 
 document.querySelector("#app")!.append(form.element, status.element, results.element);
-form.suggest(store.users());
+form.suggest(histories.users());
 addEventListener("hashchange", openLinkedUser);
 openLinkedUser();

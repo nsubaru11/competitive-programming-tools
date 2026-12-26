@@ -21,7 +21,7 @@ function setValue(input: HTMLInputElement, value: string): void {
 export function createFilters(scope: Scope, onChange: (changes: Partial<Conditions>) => void): Filters {
 	/** コンテストの種類が1つだけなら、その種類。選ぶ欄は出さず、名前を回の欄に書く。 */
 	const only = scope.series.length === 1 ? scope.series[0]! : null;
-	const text = h("input", {type: "search", class: "text", placeholder: "題名や回で探す（例：Cross、ABC300 F）", "aria-label": "題名や回で探す"});
+	const text = h("input", {type: "search", class: "text", placeholder: '題名・回（空白か , 区切り、"A B" で1語）', "aria-label": "題名や回で探す"});
 	text.addEventListener("input", () => onChange({text: text.value}));
 	const colors = createChoices("難易度", COLORS.map(({id, name}) => ({value: id, content: [colorMark(id), name]})), selected => onChange({colors: selected}));
 	const contests = createChoices("コンテスト", scope.series.map(({id, name}) => ({value: id, content: [name]})), selected => onChange({contests: selected}));

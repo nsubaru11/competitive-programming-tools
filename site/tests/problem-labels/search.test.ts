@@ -35,6 +35,11 @@ test("題名、回、記号の言葉をすべて含む問題を探す", () => {
 	// 1文字は記号とみなすので、題名に c を含むだけの問題は出さない
 	expect(find({text: "c"})).toEqual([["300 C"], []]);
 	expect(find({text: "h"})).toEqual([["300 Ex"], []]);
+	for (const text of ["abc300,f", "abc300、 f", "abc300，f"]) expect(find({text})).toEqual([["300 F"], []]);
+	// "" で囲むと、続いた文字として探す
+	expect(find({text: 'abc300 "more holidays"'})).toEqual([["300 F"], []]);
+	expect(find({text: '"holidays more"'})).toEqual([[], []]);
+	expect(find({text: '"more holidays" c'})).toEqual([[], []]);
 });
 
 test("ほかのコンテストを加えても、種類で絞り込め、開催の順に並ぶ", () => {

@@ -1,6 +1,5 @@
-import {errorMessage, explainProblemsFailure, type ProblemsReader} from "@cp-tools/shared";
+import {errorMessage, explainProblemsFailure, readHistory, type ProblemsReader, type SubmissionHistory, type UserCache} from "@cp-tools/shared";
 import type {SolvedStore} from "./adapters/solved-store";
-import {loadSolved, type SolvedRecord} from "./load-solved";
 import {createAccount} from "./ui/account";
 
 /** ページを開いたとき、前に読み終えてからこの時間（秒）が過ぎていれば、新しい提出を読み足す。 */
@@ -16,12 +15,13 @@ export interface Solved {
 	readonly hasAny: boolean;
 	/** 利用者が付けた印を変える。onChange は呼ばない。 */
 	report(id: string, isSolved: boolean): void;
-	/** 保存してある記録が古ければ、読み足す。 */
+	/** 保存してある提出が古ければ、読み足す。 */
 	start(): void;
 }
 
 export type SolvedOptions = {
 	readonly reader: Pick<ProblemsReader, "submissions">;
+	readonly histories: UserCache<SubmissionHistory>;
 	readonly store: SolvedStore;
 	/** 記録を読める、対応範囲の AtCoder の問題の ID。 */
 	readonly readable: ReadonlySet<string>;
@@ -29,68 +29,68 @@ export type SolvedOptions = {
 	readonly onChange: () => void;
 };
 
-export function createSolved({reader, store, readable, onChange}: SolvedOptions): Solved {
-	let record = store.record();
-	let ids: ReadonlySet<string> = new Set();
-	let running = new AbortController();
-	const reported = new Set(store.reported());
+const solvedIn = (history: SubmissionHistory | null): ReadonlySet<string> => new Set(history?.submissions.filter(({result}) => result === "AC").map(({problem_id: id}) => id));
 
-	const collect = (): void => {
-		ids = new Set([...record?.ids ?? [], ...reported]);
+export function createSolved({reader, histories, store, readable, onChange}: SolvedOptions): Solved {
+	const reported = new Set(store.reported());
+	const first = store.user();
+	let history = first === null ? null : histories.get(first);
+	let accepted = solvedIn(history);
+	let ids: ReadonlySet<string> = new Set([...accepted, ...reported]);
+	let running = new AbortController();
+	/** 読んでいる途中の人。 */
+	let loading: string | null = null;
+
+	const change = (next: SubmissionHistory | null): void => {
+		history = next;
+		const previous = accepted;
+		accepted = solvedIn(next);
+		ids = new Set([...accepted, ...reported]);
+		// AC が変わっていなければ、一覧を作り直さない。読んでいる間に開いた行を閉じないため
+		if (accepted.size !== previous.size || [...accepted].some(id => !previous.has(id))) onChange();
 	};
-	const change = (next: SolvedRecord | null): void => {
-		record = next;
-		store.setRecord(next);
-		collect();
-		onChange();
-	};
-	const summary = (): string => {
-		if (record === null) return "";
-		const count = record.ids.filter(id => readable.has(id)).length;
-		return `${record.user} さん：AtCoder の${readable.size.toLocaleString()}問のうち、${count.toLocaleString()}問を AC`;
-	};
-	const show = (message = summary(), isError = false): void => account.update(record?.user ?? null, message, isError);
+	const summary = (): string => history === null ? "" : `AtCoder の${readable.size.toLocaleString()}問のうち${[...accepted].filter(id => readable.has(id)).length.toLocaleString()}問を AC`;
 
 	const load = async (user: string): Promise<void> => {
+		// Enter を押すと、欄の変更と送信の両方から呼ばれる
+		if (loading === user) return;
 		running.abort();
 		running = new AbortController();
 		const {signal} = running;
-		const stored = store.record();
-		const saved = stored?.user.toLowerCase() === user.toLowerCase() ? stored : null;
-		account.update(record?.user ?? null, `${user} さんの提出を読んでいます…`);
+		loading = user;
+		change(histories.get(user));
+		account.show("提出を読んでいます…");
 		try {
-			const loaded = await loadSolved(user, {reader, saved, signal, onProgress: (partial, ratio) => {
-				// 途中で閉じても、次は続きから読めるようにする。別の人の記録は、読み終えるまで消さない
-				if ((stored === null || saved !== null) && partial.ids.length > 0) store.setRecord(partial);
+			change(await readHistory(user, {reader, cache: histories, signal, onProgress: (_, {ratio}) => {
+				store.setUser(user);
 				account.progress(ratio);
-			}});
-			if (loaded.ids.length === 0) {
-				show(`${user} さんの AC は見つかりませんでした。ID を確かめてください。`, true);
+			}}));
+			if (history!.submissions.length === 0) {
+				account.show("提出が見つかりませんでした。ID を確かめてください。", true);
 				return;
 			}
-			// AC が増えていなければ、一覧を作り直さない。読んでいる間に開いた行を閉じないため
-			if (record?.user === loaded.user && record.ids.length === loaded.ids.length) {
-				record = loaded;
-				store.setRecord(loaded);
-			} else change(loaded);
-			show();
+			store.setUser(user);
+			account.show(summary());
+			account.suggest(histories.users());
 		} catch (error) {
 			if (signal.aborted) return;
 			const {cause, next} = explainProblemsFailure(error);
-			show(`${cause}${record === null ? "" : "前に読んだ記録を使っています。"}${next}（${errorMessage(error)}）`, true);
+			account.show(`${cause}${history === null ? "" : "前に読んだ記録を使っています。"}${next}（${errorMessage(error)}）`, true);
 			console.error(error);
+		} finally {
+			if (!signal.aborted) loading = null;
 		}
 	};
-	const account = createAccount({
-		onLoad: user => void load(user),
-		onClear: () => {
-			running.abort();
-			change(null);
-			show();
-		},
-	});
-	collect();
-	show();
+	const clear = (): void => {
+		running.abort();
+		loading = null;
+		store.setUser(null);
+		change(null);
+		account.show("");
+	};
+	const account = createAccount(first ?? "", user => user === "" ? clear() : void load(user));
+	account.show(summary());
+	account.suggest(histories.users());
 	return {
 		element: account.element,
 		get ids() {
@@ -103,10 +103,10 @@ export function createSolved({reader, store, readable, onChange}: SolvedOptions)
 			if (isSolved) reported.add(id);
 			else reported.delete(id);
 			store.report(id, isSolved);
-			collect();
+			ids = new Set([...accepted, ...reported]);
 		},
 		start: () => {
-			if (record !== null && Date.now() / 1000 - record.fetchedAt > REFRESH) void load(record.user);
+			if (first !== null && Date.now() / 1000 - (history?.until ?? 0) > REFRESH) void load(first);
 		},
 	};
 }

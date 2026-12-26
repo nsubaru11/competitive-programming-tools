@@ -1,43 +1,49 @@
 import {h} from "./dom";
 
-export type AccountHandlers = {
-	readonly onLoad: (user: string) => void;
-	readonly onClear: () => void;
-};
-
-/** AtCoder の ID を入れて、AC の記録を読む欄。 */
+/** AtCoder の ID の欄と、読み取りの様子。 */
 export interface Account {
 	readonly element: HTMLElement;
-	/** 文だけを出し、バーを隠す。user は、記録を表示している人。いなければ null。 */
-	update(user: string | null, message: string, isError?: boolean): void;
+	/** 文だけを出し、バーを隠す。 */
+	show(message: string, isError?: boolean): void;
 	/** 文の横にバーを出す。ratio は 0〜1。 */
 	progress(ratio: number): void;
+	/** 入力の候補を入れ替える。 */
+	suggest(users: readonly string[]): void;
 }
 
-export function createAccount({onLoad, onClear}: AccountHandlers): Account {
-	const input = h("input", {type: "text", placeholder: "AtCoder の ID", "aria-label": "AtCoder の ID", autocomplete: "off", autocapitalize: "off", spellcheck: "false", enterkeyhint: "go", pattern: "\\w+", title: "英数字と _ で入れてください。", required: true});
-	const submit = h("button", {class: "button"}, "AC を読む");
-	const clear = h("button", {type: "button", class: "button"}, "記録を消す");
+/** onEnter には、入力を終えた ID を渡す。欄を空にしたときは、空の文字列にする。 */
+export function createAccount(user: string, onEnter: (user: string) => void): Account {
+	const input = h("input", {id: "user", type: "text", value: user, list: "users", placeholder: "AtCoder の ID", "aria-label": "AtCoder の ID", autocomplete: "off", autocapitalize: "off", spellcheck: "false", enterkeyhint: "go"});
+	const suggestions = h("datalist", {id: "users"});
+	const clear = h("button", {type: "button", "aria-label": "ID を消す"}, "×");
 	const message = h("p", {role: "status"});
 	const bar = h("progress", {max: 1, "aria-label": "提出の読み取りの進み具合"});
 	const percent = h("span", {});
 	const loading = h("div", {class: "loading", hidden: true}, bar, percent);
-	const form = h("form", {}, input, submit, clear);
+	const form = h("form", {}, input, suggestions, clear);
+	const fit = (): void => {
+		clear.hidden = input.value === "";
+	};
+	const enter = (): void => onEnter(input.value.trim());
+	input.addEventListener("input", fit);
+	// 候補から選んだときのように、Enter を押さずに欄を離れることもある
+	input.addEventListener("change", enter);
 	form.addEventListener("submit", event => {
 		event.preventDefault();
+		// スマートフォンの画面のキーボードを閉じる
 		input.blur();
-		onLoad(input.value);
+		enter();
 	});
-	clear.addEventListener("click", onClear);
-	let shown: string | null = null;
+	clear.addEventListener("click", () => {
+		input.value = "";
+		fit();
+		input.focus();
+		enter();
+	});
+	fit();
 	return {
 		element: h("div", {class: "account"}, form, message, loading),
-		update: (user, text, isError = false) => {
-			// 入力の途中の文字を消さないように、人が変わったときだけ書き換える
-			if (user !== shown) input.value = user ?? "";
-			shown = user;
-			submit.textContent = user === null ? "AC を読む" : "更新";
-			clear.hidden = user === null;
+		show: (text, isError = false) => {
 			message.textContent = text;
 			message.hidden = text === "";
 			message.classList.toggle("error", isError);
@@ -48,5 +54,6 @@ export function createAccount({onLoad, onClear}: AccountHandlers): Account {
 			bar.value = ratio;
 			percent.textContent = `${Math.floor(ratio * 100)}%`;
 		},
+		suggest: users => suggestions.replaceChildren(...users.map(value => h("option", {value}))),
 	};
 }

@@ -4,6 +4,7 @@ import {colorOf} from "./difficulty";
 import {normalize, type LabelTree} from "./label";
 import {letterGroup, placesOf, type Problem} from "./problem";
 import {similarTo} from "./similar";
+import {wordsOf, type Word} from "./words";
 
 /** 探しやすい形にした問題。 */
 export type Entry = {
@@ -45,8 +46,8 @@ export function entriesOf(problems: readonly Problem[], series: readonly Series[
 }
 
 /** 英字1文字は、問題の記号とみなす。 */
-function hasWord({places, text}: Entry, word: string): boolean {
-	return /^[a-z]$/.test(word) ? places.some(({letter}) => letterGroup(letter).toLowerCase() === word) : text.includes(word);
+function hasWord({places, text}: Entry, {text: word, isPhrase}: Word): boolean {
+	return !isPhrase && /^[a-z]$/.test(word) ? places.some(({letter}) => letterGroup(letter).toLowerCase() === word) : text.includes(word);
 }
 
 /** コンテストの種類、記号、回の範囲は、1つの場所がすべてに当てはまるかを見る。 */
@@ -57,13 +58,13 @@ function isPlaceMatched({contest: {series, round}, letter}: Entry["places"][numb
 		&& (last === null || (round !== null && round <= last));
 }
 
-function isMatched(entry: Entry, conditions: Conditions): boolean {
+function isMatched(entry: Entry, conditions: Conditions, words: readonly Word[]): boolean {
 	const {problem: {difficulty}, places} = entry;
-	const {labels, text, colors} = conditions;
+	const {labels, colors} = conditions;
 	return labels.every(id => entry.labels.has(id))
 		&& (colors.length === 0 || (difficulty !== null && colors.includes(colorOf(difficulty).id)))
 		&& places.some(place => isPlaceMatched(place, conditions))
-		&& text.split(/\s+/).map(normalize).every(word => word === "" || hasWord(entry, word));
+		&& words.every(word => hasWord(entry, word));
 }
 
 /** 難易度が分からない問題を、最後に並べる値。 */
@@ -99,9 +100,10 @@ function sortBy(order: OrderId, entries: readonly Entry[], similar: Similar | nu
 /** 条件に合う問題を探す。entries は、entriesOf が返した順のままにする。AC したかどうかは、filterByState で絞り込む。 */
 export function search(entries: readonly Entry[], conditions: Conditions): Found {
 	const {labels, order} = conditions;
+	const words = wordsOf(conditions.text);
 	const similar = similarOf(entries, conditions.similar);
 	const candidates = similar === null ? entries : [...similar.nearness.keys()];
-	const found = sortBy(order, candidates.filter(entry => isMatched(entry, conditions)), similar);
+	const found = sortBy(order, candidates.filter(entry => isMatched(entry, conditions, words)), similar);
 	const {together = [], apart = []} = Object.groupBy(found, ({solutions}) => labels.length === 0 || solutions.some(own => labels.every(id => own.has(id))) ? "together" : "apart");
 	return {together, apart};
 }

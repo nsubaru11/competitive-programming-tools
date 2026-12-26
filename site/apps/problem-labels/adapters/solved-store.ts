@@ -1,34 +1,34 @@
 import {safeJsonParse} from "@cp-tools/shared";
-import type {SolvedRecord} from "../load-solved";
 
-/** 作者のサイトはどれも同じオリジンで、保存領域を共有する。ほかのツールと混ざらないように、キーの先頭に付ける。末尾は、保存する形の番号。 */
-const RECORD = "problem-labels:atcoder:1";
+/** 作者のサイトはどれも同じオリジンで、保存領域を共有する。ほかのツールと混ざらないように、キーの先頭に付ける。 */
+const USER = "problem-labels:user";
+/** 末尾は、保存する形の番号。 */
 const REPORTED = "problem-labels:reported:1";
 
-/** AC の記録の保存先。どのメソッドも、保存できなければ何もしない。 */
+/** 表示している人と、自分で付けた印の保存先。どのメソッドも、保存できなければ何もしない。提出は、ほかのツールと共用の場所に保存する。 */
 export interface SolvedStore {
-	/** AtCoder の記録。1人分だけを保存する。 */
-	record(): SolvedRecord | null;
-	setRecord(record: SolvedRecord | null): void;
+	/** 最後に表示した人の AtCoder の ID。 */
+	user(): string | null;
+	setUser(user: string | null): void;
 	/** 利用者が自分で AC の印を付けた問題の ID。 */
 	reported(): readonly string[];
 	report(id: string, isSolved: boolean): void;
 }
 
 export function createSolvedStore(storage: Storage): SolvedStore {
-	const write = (key: string, value: unknown): void => {
+	const write = (key: string, value: string): void => {
 		try {
-			storage.setItem(key, JSON.stringify(value));
+			storage.setItem(key, value);
 		} catch {
 			// 容量が足りなければ、開いている間だけの記録にする
 		}
 	};
 	const reported = (): readonly string[] => safeJsonParse<readonly string[]>(storage.getItem(REPORTED) ?? "[]", []);
 	return {
-		record: () => safeJsonParse<SolvedRecord | null>(storage.getItem(RECORD) ?? "null", null),
-		setRecord: record => record === null ? storage.removeItem(RECORD) : write(RECORD, record),
+		user: () => storage.getItem(USER),
+		setUser: user => user === null ? storage.removeItem(USER) : write(USER, user),
 		reported,
 		// 別のタブで付けた印を消さないように、書く直前に読み直す
-		report: (id, isSolved) => write(REPORTED, [...reported().filter(other => other !== id), ...isSolved ? [id] : []]),
+		report: (id, isSolved) => write(REPORTED, JSON.stringify([...reported().filter(other => other !== id), ...isSolved ? [id] : []])),
 	};
 }
