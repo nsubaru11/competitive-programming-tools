@@ -348,6 +348,7 @@ string:
         manacher: {name: Manacher 法}
     run-length: {name: ランレングス圧縮, aliases: [連長圧縮]}
     brackets: {name: 括弧列, aliases: [括弧の対応]}
+    parsing: {name: 構文解析, aliases: [再帰下降, 数式の評価, 文法]}
     next-occurrence: {name: 次に現れる位置の表, aliases: [部分列の判定, 部分列オートマトン]}
 math:
   name: 数学

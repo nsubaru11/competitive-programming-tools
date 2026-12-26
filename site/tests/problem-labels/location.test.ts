@@ -5,7 +5,7 @@ import {conditionsFrom, hashOf} from "../../apps/problem-labels/ui/location";
 import {LABELS, SERIES} from "./sample-data";
 
 const tree = createLabelTree(LABELS);
-const scope = {series: SERIES, letters: [..."ABCDEFGH"].map(letter => ({id: letter, name: letter})), lastRound: 300};
+const scope = {series: SERIES, letters: [..."ABCDEFGH"].map(letter => ({id: letter, name: letter})), rounds: new Map([["abc", {first: 1, last: 300}]])};
 
 test("条件を URL に書き、同じ条件に戻す", () => {
 	const conditions: Conditions = {labels: ["tree-dp", "union-find"], text: "a & b", colors: ["green", "cyan"], contests: ["abc", "arc"], letters: ["E", "H"], first: 200, last: 300, order: "easy"};

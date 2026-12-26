@@ -1,3 +1,82 @@
+{"contest":"icpc-domestic1998","id":"1100","letter":"A","title":"Area of Polygons","difficulty":null,"solutions":[{"from":[],"labels":["cross-product","polygon"]}]}
+{"contest":"icpc-domestic1998","id":"1101","letter":"B","title":"A Simple Offline Text Editor","difficulty":null,"solutions":[{"from":[],"labels":["simulation","string-ops"]}]}
+{"contest":"icpc-domestic1998","id":"1102","letter":"C","title":"Calculation of Expressions","difficulty":null,"solutions":[{"from":[],"labels":["recursion","implementation","parsing"]}]}
+{"contest":"icpc-domestic1998","id":"1103","letter":"D","title":"Board Arrangements for Concentration Games","difficulty":null,"solutions":[{"from":[],"labels":["grid","backtracking"]}]}
+{"contest":"icpc-domestic1999","id":"1104","letter":"A","title":"Where's Your Robot?","difficulty":null,"solutions":[{"from":[],"labels":["simulation","grid"]}]}
+{"contest":"icpc-domestic1999","id":"1105","letter":"B","title":"Unable Count","difficulty":null,"solutions":[{"from":[],"labels":["knapsack"]},{"from":[],"labels":["modular","gcd-lcm","series-sum"]}]}
+{"contest":"icpc-domestic1999","id":"1106","letter":"C","title":"Factorization of Quadratic Formula","difficulty":null,"solutions":[{"from":[],"labels":["fix-variable","divisors"]},{"from":[],"labels":["gcd-lcm","perfect-powers","formula-transform"]}]}
+{"contest":"icpc-domestic1999","id":"1107","letter":"D","title":"Spiral Footrace","difficulty":null,"solutions":[{"from":[],"labels":["simulation","distance","cross-product"]}]}
+{"contest":"icpc-domestic1999","id":"1108","letter":"E","title":"A Long Ride on a Railway","difficulty":null,"solutions":[{"from":[],"labels":["backtracking","lexicographic","graph"]}]}
+{"contest":"icpc-domestic2000","id":"1109","letter":"A","title":"Fermat's Last Theorem","difficulty":null,"solutions":[{"from":[],"labels":["pruning"]},{"from":[],"labels":["two-pointers"]}]}
+{"contest":"icpc-domestic2000","id":"1110","letter":"B","title":"Patience","difficulty":null,"solutions":[{"from":[],"labels":["grid","bit-dp","memoization"]}]}
+{"contest":"icpc-domestic2000","id":"1111","letter":"C","title":"Cyber Guardian","difficulty":null,"solutions":[{"from":[],"labels":["brute-force","string-ops"]}]}
+{"contest":"icpc-domestic2000","id":"1112","letter":"D","title":"Strange Key","difficulty":null,"solutions":[{"from":[],"labels":["simulation","brute-force","set","rotation"]}]}
+{"contest":"icpc-domestic2000","id":"1113","letter":"E","title":"File Compression","difficulty":null,"solutions":[{"from":[],"labels":["brute-force","greedy","string-search"]},{"from":[],"labels":["binary-search","sparse-table","suffix-array"]}]}
+{"contest":"icpc-domestic2001","id":"1114","letter":"A","title":"Get a Rectangular Field","difficulty":null,"solutions":[{"from":[],"labels":["grid","brute-force"]}]}
+{"contest":"icpc-domestic2001","id":"1115","letter":"B","title":"Multi-column List","difficulty":null,"solutions":[{"from":[],"labels":["simulation","grid","string-ops"]}]}
+{"contest":"icpc-domestic2001","id":"1116","letter":"C","title":"Jigsaw Puzzles for Computers","difficulty":null,"solutions":[{"from":[],"labels":["grid","backtracking","pruning"]}]}
+{"contest":"icpc-domestic2001","id":"1117","letter":"D","title":"Missing Numbers","difficulty":null,"solutions":[{"from":[],"labels":["graph-reduction","queue","model-as-graph"]}]}
+{"contest":"icpc-domestic2001","id":"1118","letter":"E","title":"Nets of Dice","difficulty":null,"solutions":[{"from":[],"labels":["simulation","grid","dfs"]}]}
+{"contest":"icpc-domestic2002","id":"1119","letter":"A","title":"Exploring Caves","difficulty":null,"solutions":[{"from":[],"labels":["scan","simulation","distance"]}]}
+{"contest":"icpc-domestic2002","id":"1120","letter":"B","title":"Pile Up!","difficulty":null,"solutions":[{"from":[],"labels":["simulation","sort","stack"]}]}
+{"contest":"icpc-domestic2002","id":"1121","letter":"C","title":"Kanglish:Analysis on Artificial Language","difficulty":null,"solutions":[{"from":[],"labels":["bucket","string-ops"]}]}
+{"contest":"icpc-domestic2002","id":"1122","letter":"D","title":"What is the Number in my Mind ?","difficulty":null,"solutions":[{"from":[],"labels":["digits","backtracking","pruning"]}]}
+{"contest":"icpc-domestic2002","id":"1123","letter":"E","title":"Enclosing Circles","difficulty":null,"solutions":[{"from":[],"labels":["event-sort","circle","rotation","convex-hull"]}]}
+{"contest":"icpc-domestic2003","id":"1124","letter":"A","title":"When Can We Meet?","difficulty":null,"solutions":[{"from":[],"labels":["scan","bucket"]}]}
+{"contest":"icpc-domestic2003","id":"1125","letter":"B","title":"Get Many Persimmon Trees","difficulty":null,"solutions":[{"from":[],"labels":["grid","brute-force","prefix-sum-2d"]},{"from":[],"labels":["grid","brute-force"]}]}
+{"contest":"icpc-domestic2003","id":"1126","letter":"C","title":"The Secret Number","difficulty":null,"solutions":[{"from":[],"labels":["big-integer","grid-dp"]}]}
+{"contest":"icpc-domestic2003","id":"1127","letter":"D","title":"Building a Space Station","difficulty":null,"solutions":[{"from":[],"labels":["mst","union-find","distance"]}]}
+{"contest":"icpc-domestic2003","id":"1128","letter":"E","title":"Square Carpets","difficulty":null,"solutions":[{"from":[],"labels":["grid","profile-dp","map"]}]}
+{"contest":"icpc-domestic2004","id":"1129","letter":"A","title":"Hanafuda Shuffle","difficulty":null,"solutions":[{"from":[],"labels":["simulation"]},{"from":[],"labels":["simulation","reverse-order"]}]}
+{"contest":"icpc-domestic2004","id":"1130","letter":"B","title":"Red and Black","difficulty":null,"solutions":[{"from":[],"labels":["grid","bfs","connected-components"]},{"from":[],"labels":["grid","dfs","connected-components"]}]}
+{"contest":"icpc-domestic2004","id":"1131","letter":"C","title":"Unit Fraction Partition","difficulty":null,"solutions":[{"from":[],"labels":["backtracking","pruning"]}]}
+{"contest":"icpc-domestic2004","id":"1132","letter":"D","title":"Circle and Points","difficulty":null,"solutions":[{"from":[],"labels":["bound-candidates","circle"]},{"from":[],"labels":["event-sort","circle","angle-sort"]}]}
+{"contest":"icpc-domestic2004","id":"1133","letter":"E","title":"Water Tank","difficulty":null,"solutions":[{"from":[],"labels":["simulation","implementation"]}]}
+{"contest":"icpc-domestic2004","id":"1134","letter":"F","title":"Name the Crossing","difficulty":null,"solutions":[{"from":[],"labels":["reachability","floyd-warshall","bipartite","map"]}]}
+{"contest":"icpc-domestic2005","id":"1135","letter":"A","title":"Ohgas' Fortune","difficulty":null,"solutions":[{"from":[],"labels":["simulation"]}]}
+{"contest":"icpc-domestic2005","id":"1136","letter":"B","title":"Polygonal Line Search","difficulty":null,"solutions":[{"from":[],"labels":["brute-force","rotation"]},{"from":[],"labels":["cross-product","invariant"]}]}
+{"contest":"icpc-domestic2005","id":"1137","letter":"C","title":"Numeral System","difficulty":null,"solutions":[{"from":[],"labels":["digits","string-ops"]}]}
+{"contest":"icpc-domestic2005","id":"1138","letter":"D","title":"Traveling by Stagecoach","difficulty":null,"solutions":[{"from":[],"labels":["bit-dp","graph"]}]}
+{"contest":"icpc-domestic2005","id":"1139","letter":"E","title":"Earth Observation with a Mobile Robot Team","difficulty":null,"solutions":[{"from":[],"labels":["floating-point","dijkstra","distance"]},{"from":[],"labels":["event-sort","dfs","distance"]}]}
+{"contest":"icpc-domestic2005","id":"1140","letter":"F","title":"Cleaning Robot","difficulty":null,"solutions":[{"from":[],"labels":["grid","bit-dp","bfs"]}]}
+{"contest":"icpc-domestic2006","id":"1141","letter":"A","title":"ディリクレの算術級数定理","difficulty":null,"solutions":[{"from":[],"labels":["scan","sieve"]},{"from":[],"labels":["scan","prime-test"]}]}
+{"contest":"icpc-domestic2006","id":"1142","letter":"B","title":"列車の編成パートII","difficulty":null,"solutions":[{"from":[],"labels":["brute-force","set","string-ops"]}]}
+{"contest":"icpc-domestic2006","id":"1143","letter":"C","title":"六角沼の六角大蛇","difficulty":null,"solutions":[{"from":[],"labels":["bfs","state-graph","map","lattice"]}]}
+{"contest":"icpc-domestic2006","id":"1144","letter":"D","title":"カーリング 2.0","difficulty":null,"solutions":[{"from":[],"labels":["grid","backtracking","pruning"]}]}
+{"contest":"icpc-domestic2006","id":"1145","letter":"E","title":"全宇宙生命ゲノムデータベース","difficulty":null,"solutions":[{"from":[],"labels":["recursion","parsing"]}]}
+{"contest":"icpc-domestic2006","id":"1146","letter":"F","title":"影の秘密","difficulty":null,"solutions":[{"from":[],"labels":["event-sort","interval-union","rotation","formula-transform"]}]}
+{"contest":"icpc-domestic2007","id":"1147","letter":"A","title":"ICPC 得点集計ソフトウェア","difficulty":null,"solutions":[{"from":[],"labels":["scan"]}]}
+{"contest":"icpc-domestic2007","id":"1148","letter":"B","title":"ログイン/ログアウト記録の解析","difficulty":null,"solutions":[{"from":[],"labels":["event-sort","interval-union"]},{"from":[],"labels":["prefix-sum","difference-array"]}]}
+{"contest":"icpc-domestic2007","id":"1149","letter":"C","title":"ケーキカット","difficulty":null,"solutions":[{"from":[],"labels":["simulation","sort"]}]}
+{"contest":"icpc-domestic2007","id":"1150","letter":"D","title":"崖登り","difficulty":null,"solutions":[{"from":[],"labels":["grid","multi-source","state-graph","dijkstra"]}]}
+{"contest":"icpc-domestic2007","id":"1151","letter":"E","title":"くるくる","difficulty":null,"solutions":[{"from":[],"labels":["simulation","implementation","circle","rotation"]}]}
+{"contest":"icpc-domestic2007","id":"1152","letter":"F","title":"部陪博士，あるいは，われわれはいかにして左右非対称になったか","difficulty":null,"solutions":[{"from":[],"labels":["recursion","sort","tree","set","parsing"]}]}
+{"contest":"icpc-domestic2008","id":"1153","letter":"A","title":"等しい合計点","difficulty":null,"solutions":[{"from":[],"labels":["brute-force"]}]}
+{"contest":"icpc-domestic2008","id":"1154","letter":"B","title":"月曜土曜素因数","difficulty":null,"solutions":[{"from":[],"labels":["modular","sieve"]},{"from":[],"labels":["modular","divisors"]}]}
+{"contest":"icpc-domestic2008","id":"1155","letter":"C","title":"如何に汝を満足せしめむ？ いざ数え上げむ…","difficulty":null,"solutions":[{"from":[],"labels":["recursion","brute-force","parsing"]}]}
+{"contest":"icpc-domestic2008","id":"1156","letter":"D","title":"ちょろちょろロボット","difficulty":null,"solutions":[{"from":[],"labels":["grid","state-graph","dijkstra"]}]}
+{"contest":"icpc-domestic2008","id":"1157","letter":"E","title":"大玉転がし","difficulty":null,"solutions":[{"from":[],"labels":["case-work","distance","segment-intersection","circle"]}]}
+{"contest":"icpc-domestic2008","id":"1158","letter":"F","title":"ICPC: チョコレートの知的合同分割","difficulty":null,"solutions":[{"from":[],"labels":["grid-transform","bit-brute-force","connected-components","permutation-cycle"]}]}
+{"contest":"icpc-domestic2009","id":"1159","letter":"A","title":"次期町長","difficulty":null,"solutions":[{"from":[],"labels":["simulation"]}]}
+{"contest":"icpc-domestic2009","id":"1160","letter":"B","title":"島はいくつある？","difficulty":null,"solutions":[{"from":[],"labels":["grid","dfs","connected-components"]}]}
+{"contest":"icpc-domestic2009","id":"1161","letter":"C","title":"覆面算","difficulty":null,"solutions":[{"from":[],"labels":["backtracking","formula-transform"]}]}
+{"contest":"icpc-domestic2009","id":"1162","letter":"D","title":"離散的速度","difficulty":null,"solutions":[{"from":[],"labels":["state-graph","dijkstra"]}]}
+{"contest":"icpc-domestic2009","id":"1163","letter":"E","title":"カードゲーム","difficulty":null,"solutions":[{"from":[],"labels":["bipartite-matching","gcd-lcm"]},{"from":[],"labels":["virtual-node","max-flow","factorization"]}]}
+{"contest":"icpc-domestic2009","id":"1164","letter":"F","title":"締まっていこう","difficulty":null,"solutions":[{"from":[],"labels":["simulation","stack","cross-product","segment-intersection"]}]}
+{"contest":"icpc-domestic2010","id":"1165","letter":"A","title":"角角画伯，かく悩みき","difficulty":null,"solutions":[{"from":[],"labels":["simulation"]}]}
+{"contest":"icpc-domestic2010","id":"1166","letter":"B","title":"迷図と命ず","difficulty":null,"solutions":[{"from":[],"labels":["grid","bfs"]}]}
+{"contest":"icpc-domestic2010","id":"1167","letter":"C","title":"ポロック予想","difficulty":null,"solutions":[{"from":[],"labels":["precompute","knapsack"]}]}
+{"contest":"icpc-domestic2010","id":"1168","letter":"D","title":"ぐらぐら","difficulty":null,"solutions":[{"from":[],"labels":["grid","dfs","connected-components","tree"]}]}
+{"contest":"icpc-domestic2010","id":"1169","letter":"E","title":"最強の呪文","difficulty":null,"solutions":[{"from":[],"labels":["lexicographic","state-graph","reverse-graph","reachability"]},{"from":[],"labels":["lexicographic","reverse-graph","bellman-ford"]}]}
+{"contest":"icpc-domestic2010","id":"1170","letter":"F","title":"古い記憶","difficulty":null,"solutions":[{"from":[],"labels":["lcs","automaton-dp","restore","map","aho-corasick"]}]}
+{"contest":"icpc-domestic2010","id":"1171","letter":"G","title":"レーザー光の反射","difficulty":null,"solutions":[{"from":[],"labels":["backtracking","distance","segment-intersection"]}]}
+{"contest":"icpc-domestic2011","id":"1172","letter":"A","title":"チェビシェフの定理","difficulty":null,"solutions":[{"from":[],"labels":["prefix-sum","sieve"]}]}
+{"contest":"icpc-domestic2011","id":"1173","letter":"B","title":"世界の天秤","difficulty":null,"solutions":[{"from":[],"labels":["stack","brackets"]}]}
+{"contest":"icpc-domestic2011","id":"1174","letter":"C","title":"同色パネル結合","difficulty":null,"solutions":[{"from":[],"labels":["grid","backtracking","dfs"]}]}
+{"contest":"icpc-domestic2011","id":"1175","letter":"D","title":"そして，いくつになった？","difficulty":null,"solutions":[{"from":[],"labels":["bit-dp","memoization","circle"]}]}
+{"contest":"icpc-domestic2011","id":"1176","letter":"E","title":"輪番停電計画","difficulty":null,"solutions":[{"from":[],"labels":["grid","interval-dp","prefix-sum-2d"]}]}
+{"contest":"icpc-domestic2011","id":"1177","letter":"F","title":"番犬派遣会社","difficulty":null,"solutions":[{"from":[],"labels":["implementation","segment-intersection","circle","rotation"]}]}
+{"contest":"icpc-domestic2011","id":"1178","letter":"G","title":"壊れたドア","difficulty":null,"solutions":[{"from":[],"labels":["grid","bfs","reverse-graph","dijkstra"]}]}
 {"contest":"arc001","id":"arc001_1","letter":"A","title":"センター採点","difficulty":null,"solutions":[{"from":["pdf"],"labels":["bucket"]}]}
 {"contest":"arc001","id":"arc001_2","letter":"B","title":"リモコン","difficulty":null,"solutions":[{"from":["pdf"],"labels":["bfs"]},{"from":["pdf"],"labels":["precompute","greedy"]},{"from":["pdf"],"labels":["floyd-warshall"]}]}
 {"contest":"arc001","id":"arc001_3","letter":"C","title":"パズルのお手伝い","difficulty":null,"solutions":[{"from":["pdf"],"labels":["grid","permutation-search","backtracking"]}]}
@@ -18,6 +97,13 @@
 {"contest":"arc005","id":"arc005_2","letter":"B","title":"P-CASカードと高橋君","difficulty":998,"solutions":[{"from":[],"labels":["simulation","grid"]}]}
 {"contest":"arc005","id":"arc005_3","letter":"C","title":"器物損壊！高橋君","difficulty":1503,"solutions":[{"from":[6564],"labels":["grid","zero-one-bfs"]},{"from":[],"labels":["grid","bfs","state-graph"]}]}
 {"contest":"arc005","id":"arc005_4","letter":"D","title":"連射王高橋君","difficulty":2487,"solutions":[{"from":[6563],"labels":["bound-candidates","digit-dp","memoization","restore"]}]}
+{"contest":"icpc-domestic2012","id":"1179","letter":"A","title":"ミレニアム","difficulty":null,"solutions":[{"from":[],"labels":["arithmetic","date-time"]}]}
+{"contest":"icpc-domestic2012","id":"1180","letter":"B","title":"繰り返す10進数","difficulty":null,"solutions":[{"from":[],"labels":["simulation","digits","sort","cycle-detection"]}]}
+{"contest":"icpc-domestic2012","id":"1181","letter":"C","title":"偏りのあるサイコロ","difficulty":null,"solutions":[{"from":[],"labels":["simulation","implementation","grid"]}]}
+{"contest":"icpc-domestic2012","id":"1182","letter":"D","title":"鉄道乗り継ぎ","difficulty":null,"solutions":[{"from":[],"labels":["precompute","floyd-warshall"]}]}
+{"contest":"icpc-domestic2012","id":"1183","letter":"E","title":"鎖中経路","difficulty":null,"solutions":[{"from":[],"labels":["dag-dp","segment-intersection","circle"]}]}
+{"contest":"icpc-domestic2012","id":"1184","letter":"F","title":"一般化ポーカー","difficulty":null,"solutions":[{"from":[],"labels":["backtracking","combinatorics","probability"]}]}
+{"contest":"icpc-domestic2012","id":"1185","letter":"G","title":"ACM洋菓子店","difficulty":null,"solutions":[{"from":[],"labels":["grid","coloring","bipartite-matching","polygon"]}]}
 {"contest":"arc006","id":"arc006_1","letter":"A","title":"宝くじ","difficulty":202,"solutions":[{"from":[],"labels":["case-work","set"]}]}
 {"contest":"arc006","id":"arc006_2","letter":"B","title":"あみだくじ","difficulty":814,"solutions":[{"from":[],"labels":["simulation","grid"]}]}
 {"contest":"arc006","id":"arc006_3","letter":"C","title":"積み重ね","difficulty":1042,"solutions":[{"from":[6565],"labels":["sorted-search","greedy"]},{"from":[11463],"labels":["lis"]}]}
@@ -54,6 +140,12 @@
 {"contest":"arc014","id":"arc014_2","letter":"B","title":"あの日したしりとりの結果を僕達はまだ知らない。","difficulty":606,"solutions":[{"from":[],"labels":["simulation","set","string-ops"]}]}
 {"contest":"arc014","id":"arc014_3","letter":"C","title":"魂の還る場所","difficulty":1266,"solutions":[{"from":[],"labels":["bucket","parity","invariant"]}]}
 {"contest":"arc014","id":"arc014_4","letter":"D","title":"grepマスター","difficulty":1904,"solutions":[{"from":[446],"labels":["sorted-search","sort","prefix-sum"]}]}
+{"contest":"icpc-domestic2013","id":"1186","letter":"A","title":"整長方形","difficulty":null,"solutions":[{"from":[],"labels":["brute-force"]}]}
+{"contest":"icpc-domestic2013","id":"1187","letter":"B","title":"ICPCの順位付け","difficulty":null,"solutions":[{"from":[],"labels":["simulation","sort"]}]}
+{"contest":"icpc-domestic2013","id":"1188","letter":"C","title":"階層民主主義","difficulty":null,"solutions":[{"from":[],"labels":["recursion","sort","greedy","parsing"]}]}
+{"contest":"icpc-domestic2013","id":"1189","letter":"D","title":"素数洞穴","difficulty":null,"solutions":[{"from":[],"labels":["simulation","grid-dp","sieve"]}]}
+{"contest":"icpc-domestic2013","id":"1190","letter":"E","title":"つながれた風船","difficulty":null,"solutions":[{"from":[],"labels":["ternary-search","distance"]},{"from":[],"labels":["brute-force","distance","formula-transform"]}]}
+{"contest":"icpc-domestic2013","id":"1191","letter":"F","title":"回転と書換","difficulty":null,"solutions":[{"from":[],"labels":["interval-dp","lcs","bit"]}]}
 {"contest":"arc015","id":"arc015_1","letter":"A","title":"Celsius と Fahrenheit","difficulty":190,"solutions":[{"from":["pdf"],"labels":["arithmetic"]}]}
 {"contest":"arc015","id":"arc015_2","letter":"B","title":"真冬日？真夏日？","difficulty":464,"solutions":[{"from":["pdf"],"labels":["case-work","scan"]}]}
 {"contest":"arc015","id":"arc015_3","letter":"C","title":"変わった単位","difficulty":2185,"solutions":[{"from":["pdf"],"labels":["floating-point","dfs","bfs","map"]},{"from":["pdf"],"labels":["floating-point","floyd-warshall","map"]}]}
@@ -146,6 +238,13 @@
 {"contest":"arc026","id":"arc026_2","letter":"B","title":"完全数","difficulty":1199,"solutions":[{"from":["pdf"],"labels":["divisors"]}]}
 {"contest":"arc026","id":"arc026_3","letter":"C","title":"蛍光灯","difficulty":1930,"solutions":[{"from":["pdf"],"labels":["sort","dp-speedup-structure","segment-tree"]},{"from":["pdf"],"labels":["dp-speedup-structure","fenwick-tree"]},{"from":[],"labels":["dijkstra","model-as-graph"]}]}
 {"contest":"arc026","id":"arc026_4","letter":"D","title":"道を直すお仕事","difficulty":2297,"solutions":[{"from":[580],"labels":["binary-search-answer","mst","formula-transform"]}]}
+{"contest":"icpc-domestic2014","id":"1192","letter":"A","title":"税率変更","difficulty":null,"solutions":[{"from":["commentary"],"labels":["brute-force"]},{"from":["commentary"],"labels":["precompute","fix-variable"]}]}
+{"contest":"icpc-domestic2014","id":"1193","letter":"B","title":"連鎖消滅パズル","difficulty":null,"solutions":[{"from":["commentary"],"labels":["simulation","grid"]}]}
+{"contest":"icpc-domestic2014","id":"1194","letter":"C","title":"バンパイア","difficulty":null,"solutions":[{"from":["commentary"],"labels":["arithmetic","distance","circle"]},{"from":["commentary"],"labels":["binary-search-answer","distance","circle"]},{"from":["commentary"],"labels":["bound-candidates","circle"]}]}
+{"contest":"icpc-domestic2014","id":"1195","letter":"D","title":"暗号化システム","difficulty":null,"solutions":[{"from":["commentary"],"labels":["simulation","bit-brute-force","string"]},{"from":[],"labels":["backtracking","pruning","set","string"]}]}
+{"contest":"icpc-domestic2014","id":"1196","letter":"E","title":"橋の撤去","difficulty":null,"solutions":[{"from":["commentary"],"labels":["tree-diameter","formula-transform"]},{"from":["commentary"],"labels":["tree-dp"]}]}
+{"contest":"icpc-domestic2014","id":"1197","letter":"F","title":"サイコロ職人","difficulty":null,"solutions":[{"from":["commentary"],"labels":["permutation-search","lexicographic","invariant"]}]}
+{"contest":"icpc-domestic2014","id":"1198","letter":"G","title":"円を横切るな！","difficulty":null,"solutions":[{"from":["commentary"],"labels":["planar-duality","polygon","circle","angle-sort"]},{"from":[],"labels":["weighted-union-find","circle","parity"]}]}
 {"contest":"abc012","id":"abc012_1","letter":"A","title":"スワップ","difficulty":131,"solutions":[{"from":["pdf"],"labels":["simulation"]},{"from":["pdf"],"labels":["xor-property"]}]}
 {"contest":"abc012","id":"abc012_2","letter":"B","title":"入浴時間","difficulty":272,"solutions":[{"from":["pdf"],"labels":["digits","date-time","string-ops"]}]}
 {"contest":"abc012","id":"abc012_3","letter":"C","title":"九九足し算","difficulty":299,"solutions":[{"from":["pdf"],"labels":["fix-variable"]},{"from":["pdf"],"labels":["brute-force"]}]}
@@ -254,6 +353,14 @@
 {"contest":"arc040","id":"arc040_b","letter":"B","title":"直線塗り","difficulty":1113,"solutions":[{"from":["pdf"],"labels":["simulation","greedy"]}]}
 {"contest":"arc040","id":"arc040_c","letter":"C","title":"Z塗り","difficulty":1269,"solutions":[{"from":["pdf"],"labels":["simulation","grid","greedy"]}]}
 {"contest":"arc040","id":"arc040_d","letter":"D","title":"カクカク塗り","difficulty":3166,"solutions":[{"from":["pdf"],"labels":["grid","bound-candidates","parity"]}]}
+{"contest":"icpc-domestic2015","id":"1600","letter":"A","title":"入学試験","difficulty":null,"solutions":[{"from":["commentary"],"labels":["scan"]}]}
+{"contest":"icpc-domestic2015","id":"1601","letter":"B","title":"短句","difficulty":null,"solutions":[{"from":["commentary"],"labels":["simulation","brute-force","string"]}]}
+{"contest":"icpc-domestic2015","id":"1602","letter":"C","title":"ICPC 計算機","difficulty":null,"solutions":[{"from":["commentary"],"labels":["recursion","tree","parsing"]},{"from":["commentary"],"labels":["tree","parsing","reverse-order"]}]}
+{"contest":"icpc-domestic2015","id":"1603","letter":"D","title":"500 円玉貯金","difficulty":null,"solutions":[{"from":["commentary"],"labels":["case-work","knapsack"]},{"from":["commentary"],"labels":["case-work","greedy","knapsack"]}]}
+{"contest":"icpc-domestic2015","id":"1604","letter":"E","title":"デッドロック検出","difficulty":null,"solutions":[{"from":["commentary"],"labels":["state-graph","reachability","bit"]}]}
+{"contest":"icpc-domestic2015","id":"1605","letter":"F","title":"橋の建造計画","difficulty":null,"solutions":[{"from":["commentary"],"labels":["binary-search","lagrangian","mst"]},{"from":["commentary"],"labels":["greedy","mst","incremental-update"]}]}
+{"contest":"icpc-domestic2015","id":"1606","letter":"G","title":"複雑な折り紙","difficulty":null,"solutions":[{"from":["commentary"],"labels":["floating-point","brute-force","segment-intersection","polygon"]}]}
+{"contest":"icpc-domestic2015","id":"1607","letter":"H","title":"小型飛行ロボット開発","difficulty":null,"solutions":[{"from":["commentary"],"labels":["bound-candidates","pruning","linear-dp","manhattan"]},{"from":[],"labels":["coordinate-compression","linear-dp","grid-dp","manhattan"]}]}
 {"contest":"abc025","id":"abc025_a","letter":"A","title":"25個の文字列","difficulty":142,"solutions":[{"from":["pdf"],"labels":["digits"]},{"from":["pdf"],"labels":["brute-force","sort"]}]}
 {"contest":"abc025","id":"abc025_b","letter":"B","title":"双子とスイカ割り","difficulty":360,"solutions":[{"from":["pdf"],"labels":["case-work","simulation"]}]}
 {"contest":"abc025","id":"abc025_c","letter":"C","title":"双子と○×ゲーム","difficulty":1640,"solutions":[{"from":["pdf"],"labels":["grid","backtracking","game-dp","memoization"]}]}
@@ -378,6 +485,14 @@
 {"contest":"abc040","id":"abc040_b","letter":"B","title":"□□□□□","difficulty":640,"solutions":[{"from":["pdf"],"labels":["arithmetic","fix-variable"]},{"from":["pdf"],"labels":["brute-force","harmonic"]}]}
 {"contest":"abc040","id":"abc040_c","letter":"C","title":"柱柱柱柱柱","difficulty":896,"solutions":[{"from":["pdf"],"labels":["linear-dp"]}]}
 {"contest":"abc040","id":"abc040_d","letter":"D","title":"道路の老朽化対策について","difficulty":1656,"solutions":[{"from":["pdf"],"labels":["sort","offline-queries","union-find"]},{"from":[],"labels":["tree","union-find","doubling"]},{"from":[],"labels":["sorted-search","rollback-union-find"]}]}
+{"contest":"icpc-domestic2016","id":"1608","letter":"A","title":"被験者の選定","difficulty":null,"solutions":[{"from":["commentary"],"labels":["brute-force"]},{"from":["commentary"],"labels":["scan","sort"]}]}
+{"contest":"icpc-domestic2016","id":"1609","letter":"B","title":"当選者を探せ!","difficulty":null,"solutions":[{"from":["commentary"],"labels":["scan","simulation","bucket"]},{"from":["commentary"],"labels":["simulation","sort","bucket"]}]}
+{"contest":"icpc-domestic2016","id":"1610","letter":"C","title":"竹の花","difficulty":null,"solutions":[{"from":["commentary"],"labels":["sieve"]},{"from":["commentary"],"labels":["priority-queue","sieve"]}]}
+{"contest":"icpc-domestic2016","id":"1611","letter":"D","title":"ダルマ落とし","difficulty":null,"solutions":[{"from":["commentary"],"labels":["linear-dp","interval-dp"]}]}
+{"contest":"icpc-domestic2016","id":"1612","letter":"E","title":"3D プリント","difficulty":null,"solutions":[{"from":["commentary"],"labels":["brute-force","sliding-window","connected-components"]},{"from":["commentary"],"labels":["sliding-window","connected-components","map"]}]}
+{"contest":"icpc-domestic2016","id":"1613","letter":"F","title":"文字解読","difficulty":null,"solutions":[{"from":["commentary"],"labels":["recursion","grid","sort","connected-components","tree"]},{"from":["commentary"],"labels":["grid","connected-components","tree","hashing"]}]}
+{"contest":"icpc-domestic2016","id":"1614","letter":"G","title":"ワープ航法","difficulty":null,"solutions":[{"from":["commentary"],"labels":["brute-force","cross-product","circle","formula-transform"]}]}
+{"contest":"icpc-domestic2016","id":"1615","letter":"H","title":"プレゼント交換会","difficulty":null,"solutions":[{"from":["commentary"],"labels":["greedy","dfs"]},{"from":["commentary"],"labels":["max-flow"]}]}
 {"contest":"arc056","id":"arc056_a","letter":"A","title":"みんなでワイワイみかん","difficulty":580,"solutions":[{"from":["pdf"],"labels":["arithmetic","case-work"]}]}
 {"contest":"arc056","id":"arc056_b","letter":"B","title":"駐車場","difficulty":1726,"solutions":[{"from":["pdf"],"labels":["dijkstra"]},{"from":[],"labels":["union-find","reverse-order"]}]}
 {"contest":"arc056","id":"arc056_c","letter":"C","title":"部門分け","difficulty":2179,"solutions":[{"from":["pdf"],"labels":["precompute","bit-dp","submask-enumeration"]}]}
@@ -530,6 +645,14 @@
 {"contest":"abc066","id":"arc077_b","letter":"D","title":"11","difficulty":1715,"solutions":[{"from":["pdf"],"labels":["mod-inverse","combinatorics","complement"]}],"also":[{"contest":"arc077","letter":"D"}]}
 {"contest":"arc077","id":"arc077_c","letter":"E","title":"guruguru","difficulty":2117,"solutions":[{"from":["pdf"],"labels":["difference-array","contribution","incremental-update"]}]}
 {"contest":"arc077","id":"arc077_d","letter":"F","title":"SS","difficulty":3370,"solutions":[{"from":["pdf"],"labels":["recursion","kmp","special-numbers"]}]}
+{"contest":"icpc-domestic2017","id":"1616","letter":"A","title":"太郎君の買物","difficulty":null,"solutions":[{"from":["commentary"],"labels":["brute-force"]},{"from":["commentary"],"labels":["two-pointers","sort"]}]}
+{"contest":"icpc-domestic2017","id":"1617","letter":"B","title":"ほとんど同じプログラム","difficulty":null,"solutions":[{"from":["commentary"],"labels":["case-work","string-ops"]}]}
+{"contest":"icpc-domestic2017","id":"1618","letter":"C","title":"池のある庭園","difficulty":null,"solutions":[{"from":["commentary"],"labels":["grid","brute-force"]}]}
+{"contest":"icpc-domestic2017","id":"1619","letter":"D","title":"弁当作り","difficulty":null,"solutions":[{"from":["commentary"],"labels":["case-work","backtracking","bound-candidates","bit-dp"]},{"from":["commentary"],"labels":["bit-dp","map","bitset","xor-property"]}]}
+{"contest":"icpc-domestic2017","id":"1620","letter":"E","title":"論理式圧縮機","difficulty":null,"solutions":[{"from":["commentary"],"labels":["precompute","recursion","brute-force","parsing","bit"]}]}
+{"contest":"icpc-domestic2017","id":"1621","letter":"F","title":"リボンたたみ","difficulty":null,"solutions":[{"from":["commentary"],"labels":["recursion","reverse-order","parity"]}]}
+{"contest":"icpc-domestic2017","id":"1622","letter":"G","title":"迷宮を一周","difficulty":null,"solutions":[{"from":["commentary"],"labels":["grid","max-flow"]},{"from":["commentary"],"labels":["grid","lowlink"]},{"from":["commentary"],"labels":["grid","brute-force","bfs","connected-components"]},{"from":["commentary"],"labels":["simulation","grid","greedy"]}]}
+{"contest":"icpc-domestic2017","id":"1623","letter":"H","title":"等積変形","difficulty":null,"solutions":[{"from":["commentary"],"labels":["case-work","permutation-search","cross-product","segment-intersection"]},{"from":["commentary"],"labels":["bfs","state-graph","segment-intersection"]}]}
 {"contest":"abc067","id":"abc067_a","letter":"A","title":"Sharing Cookies","difficulty":63,"solutions":[{"from":["pdf"],"labels":["modular"]}]}
 {"contest":"abc067","id":"abc067_b","letter":"B","title":"Snake Toy","difficulty":99,"solutions":[{"from":["pdf"],"labels":["sort","greedy"]}]}
 {"contest":"abc067","id":"arc078_a","letter":"C","title":"Splitting Pile","difficulty":710,"solutions":[{"from":["pdf"],"labels":["prefix-sum"]}],"also":[{"contest":"arc078","letter":"C"}]}
@@ -720,6 +843,14 @@
 {"contest":"abc102","id":"arc100_b","letter":"D","title":"Equal Cut","difficulty":1801,"solutions":[{"from":["pdf"],"labels":["fix-variable","two-pointers","prefix-sum"]},{"from":[],"labels":["fix-variable","sorted-search","prefix-sum"]}],"also":[{"contest":"arc100","letter":"D"}]}
 {"contest":"arc100","id":"arc100_c","letter":"E","title":"Or Plus Max","difficulty":2111,"solutions":[{"from":["pdf"],"labels":["prefix-suffix","subset-transform"]},{"from":[25850],"labels":["recursion","divide-and-conquer","prefix-suffix"]}]}
 {"contest":"arc100","id":"arc100_d","letter":"F","title":"Colorful Sequences","difficulty":3486,"solutions":[{"from":["pdf"],"labels":["state-dp","dp-speedup-sum","combinatorics","complement"]},{"from":[2518],"labels":["linear-dp","dp-speedup-sum","inclusion-exclusion"]}]}
+{"contest":"icpc-domestic2018","id":"1624","letter":"A","title":"所得格差","difficulty":null,"solutions":[{"from":["commentary"],"labels":["arithmetic","scan"]}]}
+{"contest":"icpc-domestic2018","id":"1625","letter":"B","title":"折り紙","difficulty":null,"solutions":[{"from":["commentary"],"labels":["simulation","grid-transform"]},{"from":["commentary"],"labels":["simulation","grid"]},{"from":[],"labels":["simulation","independent-parts"]}]}
+{"contest":"icpc-domestic2018","id":"1626","letter":"C","title":"超高層ビル「みなとハルカス」","difficulty":null,"solutions":[{"from":["commentary"],"labels":["divisors","series-sum","formula-transform"]}]}
+{"contest":"icpc-domestic2018","id":"1627","letter":"D","title":"全チームによるプレーオフ","difficulty":null,"solutions":[{"from":["commentary"],"labels":["backtracking","pruning"]},{"from":[],"labels":["pruning","memoization","map"]}]}
+{"contest":"icpc-domestic2018","id":"1628","letter":"E","title":"浮動小数点数","difficulty":null,"solutions":[{"from":["commentary"],"labels":["arithmetic","simulation","bit"]}]}
+{"contest":"icpc-domestic2018","id":"1629","letter":"F","title":"正三角形の柵","difficulty":null,"solutions":[{"from":["commentary"],"labels":["fix-variable","two-pointers","sort","polygon"]}]}
+{"contest":"icpc-domestic2018","id":"1630","letter":"G","title":"数式探し","difficulty":null,"solutions":[{"from":["commentary"],"labels":["recursion","two-pointers","run-length","brackets","parsing"]},{"from":[],"labels":["recursion","map","prefix-sum","brackets","parsing"]}]}
+{"contest":"icpc-domestic2018","id":"1631","letter":"H","title":"優秀なプログラマになるには","difficulty":null,"solutions":[{"from":["commentary"],"labels":["sort","knapsack","tree-dp","sliding-window-min"]}]}
 {"contest":"abc103","id":"abc103_a","letter":"A","title":"Task Scheduling Problem","difficulty":65,"solutions":[{"from":["pdf"],"labels":["arithmetic","extreme-element"]},{"from":["pdf"],"labels":["permutation-search"]}]}
 {"contest":"abc103","id":"abc103_b","letter":"B","title":"String Rotation","difficulty":194,"solutions":[{"from":["pdf"],"labels":["brute-force","string-ops"]}]}
 {"contest":"abc103","id":"abc103_c","letter":"C","title":"Modulo Summation","difficulty":451,"solutions":[{"from":["pdf"],"labels":["modular"]}]}
@@ -866,6 +997,14 @@
 {"contest":"abc133","id":"abc133_d","letter":"D","title":"Rain Flows into Dams","difficulty":938,"solutions":[{"from":["pdf"],"labels":["arithmetic","formula-transform"]}]}
 {"contest":"abc133","id":"abc133_e","letter":"E","title":"Virus Tree 2","difficulty":1505,"solutions":[{"from":["pdf"],"labels":["dfs","tree","combinatorics"]}]}
 {"contest":"abc133","id":"abc133_f","letter":"F","title":"Colorful Tree","difficulty":2330,"solutions":[{"from":["pdf"],"labels":["sorted-search","lca","euler-tour","prefix-sum","doubling"]},{"from":[],"labels":["offline-queries","dfs","lca"]},{"from":[],"labels":["lca","advanced-segment-tree","persistent"]},{"from":[],"labels":["euler-tour","mo"]}]}
+{"contest":"icpc-domestic2019","id":"1632","letter":"A","title":"期末試験の成績","difficulty":null,"solutions":[{"from":["commentary"],"labels":["scan"]}]}
+{"contest":"icpc-domestic2019","id":"1633","letter":"B","title":"スクリーンキーボード","difficulty":null,"solutions":[{"from":["commentary"],"labels":["grid","manhattan"]}]}
+{"contest":"icpc-domestic2019","id":"1634","letter":"C","title":"天秤","difficulty":null,"solutions":[{"from":["commentary"],"labels":["backtracking","bound-candidates","set"]}]}
+{"contest":"icpc-domestic2019","id":"1635","letter":"D","title":"計数カウンタ","difficulty":null,"solutions":[{"from":["commentary"],"labels":["state-dp","modular"]},{"from":[],"labels":["regret-greedy","priority-queue","modular"]}]}
+{"contest":"icpc-domestic2019","id":"1636","letter":"E","title":"立方体表面パズル","difficulty":null,"solutions":[{"from":["commentary"],"labels":["grid-transform","permutation-search","backtracking","pruning"]}]}
+{"contest":"icpc-domestic2019","id":"1637","letter":"F","title":"色の切り替え","difficulty":null,"solutions":[{"from":["commentary"],"labels":["fix-variable","dfs","tree","xor-property"]},{"from":["commentary"],"labels":["fix-variable","tree"]}]}
+{"contest":"icpc-domestic2019","id":"1638","letter":"G","title":"タイルを動かそう！","difficulty":null,"solutions":[{"from":["commentary"],"labels":["simulation","recursion","grid","permutation-composition","fast-power"]}]}
+{"contest":"icpc-domestic2019","id":"1639","letter":"H","title":"凸多角形の加法","difficulty":null,"solutions":[{"from":["commentary"],"labels":["gcd-lcm","polygon","angle-sort","minkowski-sum"]}]}
 {"contest":"abc134","id":"abc134_a","letter":"A","title":"Dodecagon","difficulty":10,"solutions":[{"from":["pdf"],"labels":["arithmetic"]}]}
 {"contest":"abc134","id":"abc134_b","letter":"B","title":"Golden Apple","difficulty":47,"solutions":[{"from":["pdf"],"labels":["arithmetic"]}]}
 {"contest":"abc134","id":"abc134_c","letter":"C","title":"Exception Handling","difficulty":136,"solutions":[{"from":["pdf"],"labels":["extreme-element"]},{"from":["pdf"],"labels":["prefix-suffix"]}]}
@@ -1178,6 +1317,14 @@
 {"contest":"abc181","id":"abc181_d","letter":"D","title":"Hachi","difficulty":600,"solutions":[{"from":[259,297],"labels":["digits","brute-force","bucket","modular"]}]}
 {"contest":"abc181","id":"abc181_e","letter":"E","title":"Transformable Teacher","difficulty":1193,"solutions":[{"from":[261,298],"labels":["sorted-search","sort","greedy","prefix-suffix"]},{"from":[261,298],"labels":["two-pointers","sort","greedy"]}]}
 {"contest":"abc181","id":"abc181_f","letter":"F","title":"Silver Woods","difficulty":2009,"solutions":[{"from":[267,299],"labels":["sort","planar-duality","union-find","distance"]},{"from":[],"labels":["binary-search-answer","connected-components","planar-duality","distance"]},{"from":[],"labels":["dijkstra","planar-duality","distance"]},{"from":[],"labels":["floyd-warshall","planar-duality","distance"]}]}
+{"contest":"icpc-domestic2020","id":"1640","letter":"A","title":"カウント ダウン アップ 2020","difficulty":null,"solutions":[{"from":[],"labels":["scan"]}]}
+{"contest":"icpc-domestic2020","id":"1641","letter":"B","title":"接触追跡","difficulty":null,"solutions":[{"from":[],"labels":["simulation"]}]}
+{"contest":"icpc-domestic2020","id":"1642","letter":"C","title":"荷物","difficulty":null,"solutions":[{"from":[],"labels":["pruning","divisors","factorization","sieve"]}]}
+{"contest":"icpc-domestic2020","id":"1643","letter":"D","title":"Icpca 文字","difficulty":null,"solutions":[{"from":[],"labels":["recursion","bit-dp","parsing","threshold"]},{"from":[],"labels":["recursion","bit-brute-force","parsing","combinatorics","threshold"]}]}
+{"contest":"icpc-domestic2020","id":"1644","letter":"E","title":"桂馬","difficulty":null,"solutions":[{"from":[],"labels":["grid","profile-dp","independent-parts","parity"]},{"from":[],"labels":["grid","bit-dp","subset-transform","independent-parts"]}]}
+{"contest":"icpc-domestic2020","id":"1645","letter":"F","title":"避難所","difficulty":null,"solutions":[{"from":[],"labels":["sort","tree","union-find","reverse-order"]}]}
+{"contest":"icpc-domestic2020","id":"1646","letter":"G","title":"三密回避","difficulty":null,"solutions":[{"from":[],"labels":["grid","lexicographic","min-cost-flow","lp-duality"]}]}
+{"contest":"icpc-domestic2020","id":"1647","letter":"H","title":"理想的キャニスタ","difficulty":null,"solutions":[{"from":[],"labels":["brute-force","binary-search-answer","polygon","circle"]}]}
 {"contest":"abc182","id":"abc182_a","letter":"A","title":"twiblr","difficulty":8,"solutions":[{"from":[288],"labels":["arithmetic"]}]}
 {"contest":"abc182","id":"abc182_b","letter":"B","title":"Almost GCD","difficulty":112,"solutions":[{"from":[289],"labels":["bound-candidates"]}]}
 {"contest":"abc182","id":"abc182_c","letter":"C","title":"To 3","difficulty":292,"solutions":[{"from":[290],"labels":["case-work","digits","modular"]},{"from":[290],"labels":["digits","bit-brute-force"]}]}
@@ -1597,6 +1744,14 @@
 {"contest":"abc225","id":"abc225_f","letter":"F","title":"String Cards","difficulty":2612,"solutions":[{"from":[2833],"labels":["sort","exchange-argument","lexicographic","knapsack","reverse-order"]}]}
 {"contest":"abc225","id":"abc225_g","letter":"G","title":"X","difficulty":2566,"solutions":[{"from":[2854],"labels":["grid","min-cut"]}]}
 {"contest":"abc225","id":"abc225_h","letter":"H","title":"Social Distance 2","difficulty":3061,"solutions":[{"from":[2834],"labels":["divide-and-conquer","combinatorics","convolution","fps","independent-parts"]},{"from":[2834],"labels":["divide-and-conquer","combinatorics","convolution","independent-parts"]}]}
+{"contest":"icpc-domestic2021","id":"1648","letter":"A","title":"ビー玉占い","difficulty":null,"solutions":[{"from":["commentary"],"labels":["simulation"]},{"from":["commentary"],"labels":["gcd-lcm","invariant"]}]}
+{"contest":"icpc-domestic2021","id":"1649","letter":"B","title":"百ます計算パズル","difficulty":null,"solutions":[{"from":["commentary"],"labels":["simulation"]},{"from":["commentary"],"labels":["connected-components","tree","model-as-graph"]}]}
+{"contest":"icpc-domestic2021","id":"1650","letter":"C","title":"木変形パズル","difficulty":null,"solutions":[{"from":["commentary"],"labels":["recursion","rerooting","memoization","parsing"]}]}
+{"contest":"icpc-domestic2021","id":"1651","letter":"D","title":"風船配り","difficulty":null,"solutions":[{"from":["commentary"],"labels":["knapsack"]}]}
+{"contest":"icpc-domestic2021","id":"1652","letter":"E","title":"時は金なり","difficulty":null,"solutions":[{"from":["commentary"],"labels":["bound-candidates","zero-one-bfs","state-graph","dijkstra"]}]}
+{"contest":"icpc-domestic2021","id":"1653","letter":"F","title":"完璧主義な王女様","difficulty":null,"solutions":[{"from":["commentary"],"labels":["construction","dfs","scc","bipartite-matching"]}]}
+{"contest":"icpc-domestic2021","id":"1654","letter":"G","title":"灯りの配置","difficulty":null,"solutions":[{"from":["commentary"],"labels":["grid","profile-dp"]}]}
+{"contest":"icpc-domestic2021","id":"1655","letter":"H","title":"遁術","difficulty":null,"solutions":[{"from":["commentary"],"labels":["case-work","bound-candidates","distance","circle"]}]}
 {"contest":"abc226","id":"abc226_a","letter":"A","title":"Round decimals","difficulty":14,"solutions":[{"from":[2888],"labels":["case-work","string-ops"]},{"from":[2888],"labels":["floating-point"]}]}
 {"contest":"abc226","id":"abc226_b","letter":"B","title":"Counting Arrays","difficulty":192,"solutions":[{"from":[2876,2899],"labels":["set"]}]}
 {"contest":"abc226","id":"abc226_c","letter":"C","title":"Martial artist","difficulty":539,"solutions":[{"from":[2887],"labels":["dfs","reachability"]}]}
@@ -1951,6 +2106,14 @@
 {"contest":"abc258","id":"abc258_f","letter":"F","title":"Main Street","difficulty":2306,"solutions":[{"from":[4237,4238],"labels":["case-work","brute-force","manhattan"]}]}
 {"contest":"abc258","id":"abc258_g","letter":"G","title":"Triangle","difficulty":1944,"solutions":[{"from":[4234,4253,4254,4255],"labels":["graph","bitset"]},{"from":[22289],"labels":["brute-force","graph"]}]}
 {"contest":"abc258","id":"abc258_h","letter":"Ex","title":"Odd Steps","difficulty":2708,"solutions":[{"from":[4214],"labels":["state-dp","matrix-power","parity"]},{"from":[4231],"labels":["linear-dp","dp-speedup-sum","matrix-power"]}]}
+{"contest":"icpc-domestic2022","id":"1656","letter":"A","title":"感染ピークの回数","difficulty":null,"solutions":[{"from":["commentary"],"labels":["scan"]}]}
+{"contest":"icpc-domestic2022","id":"1657","letter":"B","title":"誰ひとり取り残さない","difficulty":null,"solutions":[{"from":["commentary"],"labels":["simulation"]}]}
+{"contest":"icpc-domestic2022","id":"1658","letter":"C","title":"ICPC に向けての練習日程","difficulty":null,"solutions":[{"from":["commentary"],"labels":["brute-force","greedy","series-sum"]}]}
+{"contest":"icpc-domestic2022","id":"1659","letter":"D","title":"入場待ちの行列","difficulty":null,"solutions":[{"from":["commentary"],"labels":["scan","combinatorics"]}]}
+{"contest":"icpc-domestic2022","id":"1660","letter":"E","title":"伝承の村","difficulty":null,"solutions":[{"from":["commentary"],"labels":["case-work","grid","construction","brackets"]}]}
+{"contest":"icpc-domestic2022","id":"1661","letter":"F","title":"じわじわ削れ","difficulty":null,"solutions":[{"from":["commentary"],"labels":["recursion","lexicographic","tree-dp","memoization","rolling-hash","parsing"]}]}
+{"contest":"icpc-domestic2022","id":"1662","letter":"G","title":"連絡を絶やすな","difficulty":null,"solutions":[{"from":["commentary"],"labels":["state-graph","mst","distance"]},{"from":[],"labels":["state-graph","dijkstra","distance"]}]}
+{"contest":"icpc-domestic2022","id":"1663","letter":"H","title":"芸術家の苦悩","difficulty":null,"solutions":[{"from":["commentary"],"labels":["offline-queries","bipartite","union-find"]}]}
 {"contest":"abc259","id":"abc259_a","letter":"A","title":"Growth Record","difficulty":34,"solutions":[{"from":[4282],"labels":["arithmetic","case-work"]}]}
 {"contest":"abc259","id":"abc259_b","letter":"B","title":"Counterclockwise Rotation","difficulty":180,"solutions":[{"from":[4285,4304],"labels":["rotation"]},{"from":[4285],"labels":["distance","rotation"]}]}
 {"contest":"abc259","id":"abc259_c","letter":"C","title":"XX to XXX","difficulty":451,"solutions":[{"from":[4283],"labels":["run-length"]}]}
@@ -2471,6 +2634,14 @@
 {"contest":"arc163","id":"arc163_d","letter":"D","title":"Sum of SCC","difficulty":2581,"solutions":[{"from":[6696,6729],"labels":["linear-dp","scc","combinatorics"]},{"from":[6733],"labels":["linear-dp","scc","combinatorics","contribution"]},{"from":[11295],"labels":["inversion","scc","combinatorics","fps"]}]}
 {"contest":"arc163","id":"arc163_e","letter":"E","title":"Chmin XOR Game","difficulty":3338,"solutions":[{"from":[6697,6730],"labels":["digits","winning-strategy","experiment"]}]}
 {"contest":"arc163","id":"arc163_f","letter":"F","title":"Many Increasing Problems","difficulty":3295,"solutions":[{"from":[6725,6731],"labels":["slope-trick","special-numbers","multipoint-evaluation","threshold"]},{"from":[6725,6731],"labels":["slope-trick","special-numbers","series-sum","fps","threshold"]},{"from":[10823],"labels":["divide-and-conquer","combinatorics","fps","threshold","incremental-update"]}]}
+{"contest":"icpc-domestic2023","id":"1664","letter":"A","title":"スポンサー賞はどのチーム？","difficulty":null,"solutions":[{"from":["commentary"],"labels":["scan"]}]}
+{"contest":"icpc-domestic2023","id":"1665","letter":"B","title":"あみだくじ","difficulty":null,"solutions":[{"from":["commentary"],"labels":["simulation","brute-force"]},{"from":["commentary"],"labels":["simulation","reverse-order"]}]}
+{"contest":"icpc-domestic2023","id":"1666","letter":"C","title":"席替え","difficulty":null,"solutions":[{"from":["commentary"],"labels":["construction","manhattan","independent-parts","parity"]}]}
+{"contest":"icpc-domestic2023","id":"1667","letter":"D","title":"効率的な問題セット","difficulty":null,"solutions":[{"from":["commentary"],"labels":["backtracking","bound-candidates","knapsack","bitset"]}]}
+{"contest":"icpc-domestic2023","id":"1668","letter":"E","title":"改竄された史料","difficulty":null,"solutions":[{"from":["commentary"],"labels":["linear-dp","dp-swap-value"]}]}
+{"contest":"icpc-domestic2023","id":"1669","letter":"F","title":"紋章の形の別荘","difficulty":null,"solutions":[{"from":["commentary"],"labels":["polygon","convex-hull"]}]}
+{"contest":"icpc-domestic2023","id":"1670","letter":"G","title":"サイコロの公平な分配","difficulty":null,"solutions":[{"from":["commentary"],"labels":["knapsack","probability","formula-transform"]}]}
+{"contest":"icpc-domestic2023","id":"1671","letter":"H","title":"バス停の配置計画","difficulty":null,"solutions":[{"from":["commentary"],"labels":["min-cost-flow","lp-duality","manhattan","formula-transform"]}]}
 {"contest":"abc309","id":"abc309_a","letter":"A","title":"Nine","difficulty":22,"solutions":[{"from":[6743],"labels":["case-work","grid"]},{"from":[6761,6762],"labels":["arithmetic","grid"]}]}
 {"contest":"abc309","id":"abc309_b","letter":"B","title":"Rotate","difficulty":124,"solutions":[{"from":[6744],"labels":["grid-transform"]}]}
 {"contest":"abc309","id":"abc309_c","letter":"C","title":"Medicine","difficulty":348,"solutions":[{"from":[6746],"labels":["simulation","sort"]},{"from":[6768],"labels":["binary-search-answer"]}]}
@@ -2939,6 +3110,15 @@
 {"contest":"abc360","id":"abc360_e","letter":"E","title":"Random Swaps of Balls","difficulty":1249,"solutions":[{"from":[10310],"labels":["probability-dp","mod-inverse"]},{"from":[17274,17275],"labels":["mod-inverse","fast-power","probability","linear-recurrence"]},{"from":[10352],"labels":["probability-dp","mod-inverse","linearity-of-expectation"]}]}
 {"contest":"abc360","id":"abc360_f","letter":"F","title":"InterSections","difficulty":2563,"solutions":[{"from":[10323],"labels":["event-sort","coordinate-compression","lazy-segment-tree"]},{"from":[],"labels":["event-sort","coordinate-compression","difference-array","segment-tree"]}]}
 {"contest":"abc360","id":"abc360_g","letter":"G","title":"Suitable Edit for LIS","difficulty":1982,"solutions":[{"from":[10311],"labels":["state-dp","lis","dp-speedup-structure","segment-tree"]},{"from":[10311],"labels":["lis","prefix-suffix"]}]}
+{"contest":"icpc-domestic2024","id":"1672","letter":"A","title":"おやつは 300 円以内","difficulty":null,"solutions":[{"from":["commentary"],"labels":["simulation"]}]}
+{"contest":"icpc-domestic2024","id":"1673","letter":"B","title":"追い抜き","difficulty":null,"solutions":[{"from":["commentary"],"labels":["scan","prefix-sum"]}]}
+{"contest":"icpc-domestic2024","id":"1674","letter":"C","title":"ハチの巣距離","difficulty":null,"solutions":[{"from":["commentary"],"labels":["case-work","lattice"]}]}
+{"contest":"icpc-domestic2024","id":"1675","letter":"D","title":"だんごむしではないむし","difficulty":null,"solutions":[{"from":["commentary"],"labels":["simulation","grid","cycle-detection","periodicity"]}]}
+{"contest":"icpc-domestic2024","id":"1676","letter":"E","title":"カラフルな住宅街","difficulty":null,"solutions":[{"from":["commentary"],"labels":["case-work","grid","construction"]}]}
+{"contest":"icpc-domestic2024","id":"1677","letter":"F","title":"ビリヤード","difficulty":null,"solutions":[{"from":["commentary"],"labels":["simulation","bucket","reverse-order"]},{"from":["commentary"],"labels":["simulation","bound-candidates","bucket"]}]}
+{"contest":"icpc-domestic2024","id":"1678","letter":"G","title":"二組のカードセット","difficulty":null,"solutions":[{"from":["commentary"],"labels":["construction","knapsack","permutation-cycle","parity"]}]}
+{"contest":"icpc-domestic2024","id":"1679","letter":"H","title":"とおせんぼ","difficulty":null,"solutions":[{"from":["commentary"],"labels":["grid","dijkstra","planar-duality"]}]}
+{"contest":"icpc-domestic2024","id":"1680","letter":"I","title":"全員生還?","difficulty":null,"solutions":[{"from":["commentary"],"labels":["sort","greedy","probability-dp","reverse-order"]}]}
 {"contest":"abc361","id":"abc361_a","letter":"A","title":"Insert","difficulty":15,"solutions":[{"from":[10356],"labels":["simulation"]}]}
 {"contest":"abc361","id":"abc361_b","letter":"B","title":"Intersection of Cuboids","difficulty":299,"solutions":[{"from":[10353],"labels":["interval-union","geometry","independent-parts"]}]}
 {"contest":"abc361","id":"abc361_c","letter":"C","title":"Make Them Narrow","difficulty":342,"solutions":[{"from":[10357],"labels":["sliding-window","sort"]}]}
@@ -3409,6 +3589,15 @@
 {"contest":"abc412","id":"abc412_e","letter":"E","title":"LCM Sequence","difficulty":1496,"solutions":[{"from":[13387],"labels":["gcd-lcm","sieve"]}]}
 {"contest":"abc412","id":"abc412_f","letter":"F","title":"Socks 4","difficulty":2038,"solutions":[{"from":[13390],"labels":["sort","self-loop-removal","mod-inverse"]},{"from":[13390],"labels":["self-loop-removal","bucket","mod-inverse"]}]}
 {"contest":"abc412","id":"abc412_g","letter":"G","title":"Degree Harmony","difficulty":3402,"solutions":[{"from":[13380],"labels":["advanced-matching"]},{"from":[13380],"labels":["randomized","advanced-matching","gaussian-elimination","interpolation"]}]}
+{"contest":"icpc-domestic2025","id":"1681","letter":"A","title":"2025","difficulty":null,"solutions":[{"from":["commentary"],"labels":["brute-force"]},{"from":["commentary"],"labels":["series-sum"]}]}
+{"contest":"icpc-domestic2025","id":"1682","letter":"B","title":"接頭辞と接尾辞を同じに","difficulty":null,"solutions":[{"from":["commentary"],"labels":["brute-force","string-search"]}]}
+{"contest":"icpc-domestic2025","id":"1683","letter":"C","title":"働き者のカレンダー","difficulty":null,"solutions":[{"from":["commentary"],"labels":["date-time","set","modular"]}]}
+{"contest":"icpc-domestic2025","id":"1684","letter":"D","title":"古代のゲーム盤","difficulty":null,"solutions":[{"from":["commentary"],"labels":["case-work","grid","run-length"]}]}
+{"contest":"icpc-domestic2025","id":"1685","letter":"E","title":"航路廃止","difficulty":null,"solutions":[{"from":["commentary"],"labels":["sort","greedy","tree"]}]}
+{"contest":"icpc-domestic2025","id":"1686","letter":"F","title":"犬の芸","difficulty":null,"solutions":[{"from":["commentary"],"labels":["simulation","construction","invariant"]}]}
+{"contest":"icpc-domestic2025","id":"1687","letter":"G","title":"面の数","difficulty":null,"solutions":[{"from":["commentary"],"labels":["fix-variable","prefix-sum","polygon","rotation"]}]}
+{"contest":"icpc-domestic2025","id":"1688","letter":"H","title":"カッコ","difficulty":null,"solutions":[{"from":["commentary"],"labels":["case-work","scan","brackets","parity"]}]}
+{"contest":"icpc-domestic2025","id":"1689","letter":"I","title":"昼食会の準備","difficulty":null,"solutions":[{"from":["commentary"],"labels":["inversion","fenwick-tree","invariant"]}]}
 {"contest":"abc413","id":"abc413_a","letter":"A","title":"Content Too Large","difficulty":10,"solutions":[{"from":[13409],"labels":["scan"]}]}
 {"contest":"abc413","id":"abc413_b","letter":"B","title":"cat 2","difficulty":51,"solutions":[{"from":[13407],"labels":["brute-force","set"]}]}
 {"contest":"abc413","id":"abc413_c","letter":"C","title":"Large Queue","difficulty":229,"solutions":[{"from":[13405],"labels":["queue","run-length","amortized"]}]}
@@ -3890,6 +4079,16 @@
 {"contest":"arc223","id":"arc223_d","letter":"D","title":"Xpectation of Cards in Hand with Laboratory","difficulty":2281,"solutions":[{"from":[21929,22283],"labels":["mod-inverse","combinatorics","probability"]}]}
 {"contest":"arc223","id":"arc223_e","letter":"E","title":"Yin-Yang Two Bits Insertion","difficulty":2572,"solutions":[{"from":[21475,22284],"labels":["state-dp","run-length","invariant"]}]}
 {"contest":"arc223","id":"arc223_f","letter":"F","title":"Zonal Score Maximization","difficulty":3156,"solutions":[{"from":[21474,22285],"labels":["divide-and-conquer","convolution","threshold","median"]}]}
+{"contest":"icpc-domestic2026","id":"1690","letter":"A","title":"最強のカードを見つけろ","difficulty":null,"solutions":[{"from":["commentary"],"labels":["case-work","scan"]},{"from":["commentary"],"labels":["scan","modular"]}]}
+{"contest":"icpc-domestic2026","id":"1691","letter":"B","title":"自動販売機","difficulty":null,"solutions":[{"from":["commentary"],"labels":["interval-scheduling"]}]}
+{"contest":"icpc-domestic2026","id":"1692","letter":"C","title":"残った水","difficulty":null,"solutions":[{"from":["commentary"],"labels":["prefix-suffix"]},{"from":["commentary"],"labels":["scan","brute-force"]}]}
+{"contest":"icpc-domestic2026","id":"1693","letter":"D","title":"回数数列","difficulty":null,"solutions":[{"from":["commentary"],"labels":["case-work","binary-search","periodicity","experiment"]}]}
+{"contest":"icpc-domestic2026","id":"1694","letter":"E","title":"買い物上手","difficulty":null,"solutions":[{"from":["commentary"],"labels":["case-work","sort","greedy"]}]}
+{"contest":"icpc-domestic2026","id":"1695","letter":"F","title":"地図アプリの高速化","difficulty":null,"solutions":[{"from":["commentary"],"labels":["implementation","grid","coordinate-compression","dijkstra"]}]}
+{"contest":"icpc-domestic2026","id":"1696","letter":"G","title":"衝突回避","difficulty":null,"solutions":[{"from":["commentary"],"labels":["state-dp","grid-dp"]}]}
+{"contest":"icpc-domestic2026","id":"1697","letter":"H","title":"浮き輪の色分け","difficulty":null,"solutions":[{"from":["commentary"],"labels":["precompute","bit-dp"]}]}
+{"contest":"icpc-domestic2026","id":"1698","letter":"I","title":"制限速度","difficulty":null,"solutions":[{"from":["commentary"],"labels":["binary-search-answer","divide-and-conquer","greedy","segment-tree"]},{"from":[],"labels":["binary-search-answer","greedy","monotonic-stack"]}]}
+{"contest":"icpc-domestic2026","id":"1699","letter":"J","title":"最大の倍率","difficulty":null,"solutions":[{"from":["commentary"],"labels":["binary-search-answer","polygon","advanced-geometry"]},{"from":[],"labels":["ternary-search","polygon"]}]}
 {"contest":"abc465","id":"abc465_a","letter":"A","title":"Supermajority","difficulty":12,"solutions":[{"from":[22565],"labels":["arithmetic","floating-point"]}]}
 {"contest":"abc465","id":"abc465_b","letter":"B","title":"Parking 2","difficulty":56,"solutions":[{"from":[22564],"labels":["case-work","simulation"]},{"from":[],"labels":["arithmetic"]}]}
 {"contest":"abc465","id":"abc465_c","letter":"C","title":"Reverse Permutation","difficulty":443,"solutions":[{"from":[22418],"labels":["deque","incremental-update"]},{"from":[],"labels":["reverse-order","parity"]}]}

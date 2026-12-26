@@ -2,5 +2,8 @@
 # キーは、コンテストの ID から回の番号を除いたもの（abc）。1回だけのコンテストでは、ID の全体（dp）。
 # URL に使うので、公開した後は変えない。
 #   name：画面に出す名前
+#   short：回の番号の前に付ける短い名前。無ければ name を使う
+#   site：問題を載せているサイト（atcoder か icpc）。無ければ atcoder
 abc: {name: ABC}
 arc: {name: ARC}
+icpc-domestic: {name: ICPC 国内予選, short: ICPC, site: icpc}

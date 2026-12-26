@@ -1,7 +1,10 @@
+/** 解法が書いてある解説。数は AtCoder の解説のページの番号、pdf は回ごとの PDF、commentary は ICPC の審判団の講評。 */
+export type Source = number | "pdf" | "commentary";
+
 /** 問題の解法の1つ。 */
 export type Solution = {
-	/** 解法が書いてある解説。数は解説のページの番号、pdf は回ごとの PDF。解説に無い解法なら空。 */
-	readonly from: readonly (number | "pdf")[];
+	/** 解法が書いてある解説。解説に無い解法なら空。 */
+	readonly from: readonly Source[];
 	/** 使う技法とデータ構造の id。先祖は書かない。 */
 	readonly labels: readonly string[];
 };
@@ -15,7 +18,7 @@ export type Place = {
 };
 
 export type Problem = Place & {
-	/** 問題の ID。2つのコンテストに共通の問題では、もう一方のコンテストの名前で始まることがある。 */
+	/** 問題の ID。AOJ の問題では、問題番号（1611）。2つのコンテストに共通の問題では、もう一方のコンテストの名前で始まることがある。 */
 	readonly id: string;
 	readonly title: string;
 	/** AtCoder Problems の難易度。値が無ければ null。 */

@@ -42,5 +42,5 @@ test("対応範囲を狭めると、外れた問題を除き、共通の問題�
 });
 
 test("一覧に無い問題があれば、付けたラベルを消さずに止める", () => {
-	expect(() => mergeProblems([problemOf("300 F")], ABC_ONLY, {contests: [], pairs: [], names: [], models: {}})).toThrow("abc300_f is not in AtCoder Problems");
+	expect(() => mergeProblems([problemOf("300 F")], ABC_ONLY, {contests: [], pairs: [], names: [], models: {}})).toThrow("abc300_f is not in the problem list");
 });

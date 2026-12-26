@@ -10,7 +10,7 @@ afterEach(() => GlobalRegistrator.unregister());
 /** 最初の回の欄に value を入れたときに、変わる条件。 */
 function changesBy(series: readonly Series[], value: string): unknown {
 	let changes: unknown;
-	const {element} = createFilters({series, letters: [], lastRound: 300}, next => {
+	const {element} = createFilters({series, letters: [], rounds: new Map([["abc", {first: 1, last: 300}]])}, next => {
 		changes = next;
 	});
 	const input = element.querySelector<HTMLInputElement>(".range input")!;

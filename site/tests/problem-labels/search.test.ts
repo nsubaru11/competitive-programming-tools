@@ -58,7 +58,7 @@ test("ほかのコンテストを加えても、種類で絞り込め、開催�
 	expect(namesIn({text: "arc058 c"})).toEqual(["arc058_a"]);
 	expect(namesIn({text: "edpc z"})).toEqual(["dp_z"]);
 	// 記号の欄には、回のあるコンテストの記号だけを出す
-	expect(scopeOf(mixed, SERIES)).toEqual({series: SERIES, letters: [{id: "A", name: "A"}, {id: "C", name: "C"}, {id: "F", name: "F/F2"}, {id: "H", name: "Ex"}], lastRound: 300});
+	expect(scopeOf(mixed, SERIES)).toEqual({series: SERIES, letters: [{id: "A", name: "A"}, {id: "C", name: "C"}, {id: "F", name: "F/F2"}, {id: "H", name: "Ex"}], rounds: new Map([["abc", {first: 42, last: 300}], ["arc", {first: 58, last: 160}]])});
 });
 
 test("難易度、記号、回の範囲で絞り込む", () => {

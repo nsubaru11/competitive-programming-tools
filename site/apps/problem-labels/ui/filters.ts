@@ -1,6 +1,6 @@
 import type {Conditions} from "../domain/conditions";
 import {COLORS} from "../domain/difficulty";
-import type {Scope} from "../domain/scope";
+import {roundRangeOf, type Scope} from "../domain/scope";
 import {createChoices} from "./choices";
 import {colorMark} from "./difficulty-mark";
 import {h} from "./dom";
@@ -25,9 +25,9 @@ export function createFilters(scope: Scope, onChange: (changes: Partial<Conditio
 	const colors = createChoices("難易度", COLORS.map(({id, name}) => ({value: id, content: [colorMark(id), name]})), selected => onChange({colors: selected}));
 	const contests = createChoices("コンテスト", scope.series.map(({id, name}) => ({value: id, content: [name]})), selected => onChange({contests: selected}));
 	const letters = createChoices("問題", scope.letters.map(({id, name}) => ({value: id, content: [name]})), selected => onChange({letters: selected}));
-	const roundInput = (label: string, placeholder: number): HTMLInputElement => h("input", {type: "number", min: 1, max: scope.lastRound, inputmode: "numeric", placeholder, "aria-label": label});
-	const first = roundInput("最初の回", 1);
-	const last = roundInput("最後の回", scope.lastRound);
+	const roundInput = (label: string): HTMLInputElement => h("input", {type: "number", min: 1, max: roundRangeOf(scope, []).last, inputmode: "numeric", "aria-label": label});
+	const first = roundInput("最初の回");
+	const last = roundInput("最後の回");
 	const valueOf = (input: HTMLInputElement): number | null => input.value === "" ? null : input.valueAsNumber;
 	const changeRange = (): void => {
 		const range = {first: valueOf(first), last: valueOf(last)};
@@ -47,6 +47,10 @@ export function createFilters(scope: Scope, onChange: (changes: Partial<Conditio
 			colors.update(conditions.colors);
 			contests.update(conditions.contests);
 			letters.update(conditions.letters);
+			// 入力欄の例は、選んだ種類の回に合わせる。ICPC の回は年なので、ABC と大きく違う
+			const range = roundRangeOf(scope, conditions.contests);
+			first.placeholder = String(range.first);
+			last.placeholder = String(range.last);
 			setValue(first, String(conditions.first ?? ""));
 			setValue(last, String(conditions.last ?? ""));
 		},

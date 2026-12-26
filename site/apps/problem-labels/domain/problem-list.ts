@@ -1,7 +1,7 @@
 import {contestOf, type Series} from "./contest";
 import {compareLetters, placesOf, type Place, type Problem} from "./problem";
 
-/** AtCoder Problems の一覧のうち、使う部分。 */
+/** AtCoder Problems の一覧のうち、使う部分。ほかのサイトの一覧も、この形にそろえる。 */
 export type ProblemList = {
 	readonly contests: readonly {readonly id: string; readonly start_epoch_second: number}[];
 	readonly pairs: readonly {readonly contest_id: string; readonly problem_id: string; readonly problem_index: string}[];
@@ -45,6 +45,6 @@ export function mergeProblems(problems: readonly Problem[], series: readonly Ser
 		else merged.set(id, {contest, id, letter, title, difficulty: difficultyOf(list.models[id]), solutions: known.get(id)?.solutions ?? []});
 	}
 	const lost = problems.find(problem => !merged.has(problem.id) && placesOf(problem).some(({contest}) => contestOf(contest, series)));
-	if (lost) throw new Error(`${lost.id} is not in AtCoder Problems`);
+	if (lost) throw new Error(`${lost.id} is not in the problem list`);
 	return [...merged.values()];
 }

@@ -39,7 +39,7 @@
     - id: problem-labels
       name: problem-labels
       kind: Web
-      summary: ABC と ARC の問題を、解法やデータ構造のラベルで探せます。
+      summary: ABC、ARC、ICPC 国内予選の問題を、解法やデータ構造のラベルで探せます。
       image: {src: site/data/images/problem-labels.png, alt: ラベルの階層から「ダイクストラ法」を選び、当てはまる問題を並べた画面}
       links:
         - {label: 開く, href: site/apps/problem-labels}

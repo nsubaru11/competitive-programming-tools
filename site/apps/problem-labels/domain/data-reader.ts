@@ -1,6 +1,7 @@
 import {contestOf, type Series} from "./contest";
 import type {Label} from "./label";
 import {compareLetters, placesOf, type Problem, type Solution} from "./problem";
+import {isSiteId, siteOf} from "./site";
 
 /** 画面が読むデータ。 */
 export type LabelData = {
@@ -32,9 +33,11 @@ function check(condition: unknown, message: string): asserts condition {
 
 /** contests.yaml の中身を、書いた順の一覧にする。 */
 export function readSeries(source: unknown): readonly Series[] {
-	return Object.entries(source as Readonly<Record<string, {readonly name?: unknown}>>).map(([id, {name}]) => {
+	return Object.entries(source as Readonly<Record<string, {readonly name?: unknown; readonly short?: unknown; readonly site?: unknown}>>).map(([id, {name, short, site}]) => {
 		check(typeof name === "string" && name !== "", `Contest series ${id} needs a name`);
-		return {id, name};
+		check(short === undefined || (typeof short === "string" && short !== ""), `Invalid short name of contest series ${id}`);
+		check(site === undefined || isSiteId(site), `Unknown site of contest series ${id}: ${String(site)}`);
+		return {id, name, ...short === undefined ? {} : {short}, ...site === undefined ? {} : {site}};
 	});
 }
 
@@ -86,9 +89,11 @@ function checkOrder(problems: readonly Problem[], series: readonly Series[]): vo
 export function readProblems(text: string, series: readonly Series[], {labels, headings}: ReturnType<typeof readLabels>): readonly Problem[] {
 	const byId = new Map(labels.map(label => [label.id, label]));
 	const ancestorsOf = (id: string): readonly string[] => byId.get(id)!.parents.flatMap(parent => [parent, ...ancestorsOf(parent)]);
-	const checkSolution = (place: string, {from, labels: ids}: Solution): void => {
+	const checkSolution = (problem: Problem, {from, labels: ids}: Solution): void => {
+		const place = problem.id;
+		const site = siteOf(contestOf(problem.contest, series)!.series);
 		check(ids.length > 0, `${place} has a solution without labels`);
-		check(from.every(source => source === "pdf" || Number.isInteger(source)), `${place} has an invalid editorial: ${from.join(", ")}`);
+		check(from.every(source => site.sourceUrl(problem, source) !== undefined), `${place} has an invalid editorial: ${from.join(", ")}`);
 		for (const id of ids) {
 			check(byId.has(id), `${place} has an unknown label: ${id}`);
 			check(!headings.has(id), `${place} has a label that is only a heading: ${id}`);
@@ -106,7 +111,7 @@ export function readProblems(text: string, series: readonly Series[], {labels, h
 		}
 		check(typeof title === "string" && title !== "", `${id} needs a title`);
 		check(difficulty === null || (Number.isInteger(difficulty) && difficulty >= 0), `Invalid difficulty of ${id}: ${difficulty}`);
-		for (const solution of solutions) checkSolution(id, solution);
+		for (const solution of solutions) checkSolution(problem, solution);
 		return problem;
 	});
 	checkOrder(problems, series);

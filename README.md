@@ -8,7 +8,7 @@
 | [AtCoder Rival AC Notifier](./userscripts/AtCoderRivalACNotifier/README.md)                 | お気に入りの人が問題を AC すると通知する UserScript       | [Greasy Fork からインストール](https://greasyfork.org/scripts/612352-atcoder-rival-ac-notifier) |
 | [AtCoder Editor Font](./userscripts/AtCoderEditorFont/README.md)                            | AtCoder のエディタのフォントを選べるようにする UserScript | [Greasy Fork からインストール](https://greasyfork.org/scripts/612848-atcoder-editor-font)       |
 | [Local Runner](./local-runner/README.md)                                                    | 解答を手元で実行・判定・提出する CLI とサーバー           | [導入方法](./local-runner/README.md#導入)                                                       |
-| [problem-labels](https://nsubaru11.github.io/competitive-programming-tools/problem-labels/) | ABC と ARC の問題を解法のラベルで探す Web ツール           | インストール不要                                                                                |
+| [problem-labels](https://nsubaru11.github.io/competitive-programming-tools/problem-labels/) | ABC、ARC、ICPC の問題を解法のラベルで探す Web ツール      | インストール不要                                                                                |
 | [solve-times](https://nsubaru11.github.io/competitive-programming-tools/solve-times/)       | AtCoder で AC するまでの時間の推移を表示する Web ツール   | インストール不要                                                                                |
 
 CP Toolkit は単体で使えます。Java のライブラリを展開したり、問題ページから手元の環境で解答を実行したりする場合は、Local Runner を併用します。Java 以外の言語を実行するには、その言語の処理系も必要です。

@@ -102,3 +102,18 @@ test("当てはまる問題が無いときと、データを読めないとき�
 	await open("", new Response("", {status: 500}));
 	expect(statusText()).toBe("問題を読み込めませんでした。ページを再読み込みしてください。（HTTP 500）");
 });
+
+test("ICPC の問題では、AOJ と審判団の講評へのリンクを出す", async () => {
+	const series = [...ABC_ONLY, {id: "icpc-domestic", name: "ICPC 国内予選", short: "ICPC", site: "icpc"}];
+	const problems = [problemOf("icpc-domestic2013 A", {id: "1186", title: "Old", solutions: [solution(["lca"])]}), problemOf("icpc-domestic2025 A", {id: "1681", title: "New", solutions: [solution(["lca"], "commentary")]})];
+	await open("#contest=icpc-domestic", new Response(JSON.stringify({...DATA, series, problems: [...problems, ...DATA.problems]})));
+	expect(textsOf(".problem .name span")).toEqual(["ICPC2025 A", "ICPC2013 A"]);
+	expect([...document.querySelectorAll<HTMLInputElement>(".range input")].map(({placeholder}) => placeholder)).toEqual(["2013", "2025"]);
+	for (const row of document.querySelectorAll<HTMLDetailsElement>("details.problem")) {
+		row.open = true;
+		row.dispatchEvent(new Event("toggle"));
+	}
+	expect(textsOf(".source")).toEqual(["講評", "講評に無い解法"]);
+	expect(textsOf(".links")).toEqual(["問題審判団の講評", "問題"]);
+	expect(document.querySelector<HTMLAnchorElement>(".problem .title a")!.href).toBe("https://onlinejudge.u-aizu.ac.jp/problems/1681");
+});
