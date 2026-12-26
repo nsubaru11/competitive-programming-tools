@@ -59,10 +59,10 @@ export function createSolved({reader, store, readable, onChange}: SolvedOptions)
 		const saved = stored?.user.toLowerCase() === user.toLowerCase() ? stored : null;
 		account.update(record?.user ?? null, `${user} さんの提出を読んでいます…`);
 		try {
-			const loaded = await loadSolved(user, {reader, saved, signal, onProgress: partial => {
+			const loaded = await loadSolved(user, {reader, saved, signal, onProgress: (partial, ratio) => {
 				// 途中で閉じても、次は続きから読めるようにする。別の人の記録は、読み終えるまで消さない
 				if ((stored === null || saved !== null) && partial.ids.length > 0) store.setRecord(partial);
-				account.update(record?.user ?? null, `${user} さんの提出を、${new Date(partial.readUntil * 1000).getFullYear()}年まで読みました…`);
+				account.progress(ratio);
 			}});
 			if (loaded.ids.length === 0) {
 				show(`${user} さんの AC は見つかりませんでした。ID を確かめてください。`, true);

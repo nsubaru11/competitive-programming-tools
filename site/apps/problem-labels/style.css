@@ -64,6 +64,11 @@
 .account .button { flex: none; padding: 4px 12px; font-size: 14px; font-weight: 400; }
 .account p { margin: 0; font-size: 14px; }
 .account .error { color: var(--error); }
+.account .loading { display: flex; flex: 1 1 200px; align-items: center; gap: 10px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.account progress { appearance: none; flex: 1; min-width: 0; height: 10px; background: var(--rule); border: 0; border-radius: 99px; overflow: hidden; }
+.account progress::-webkit-progress-bar { background: var(--rule); }
+.account progress::-webkit-progress-value { background: var(--link); border-radius: 99px; transition: width .4s; }
+.account progress::-moz-progress-bar { background: var(--link); border-radius: 99px; }
 
 /* ラベルのほかの条件 */
 .filters { display: flex; flex-wrap: wrap; gap: 10px 18px; }

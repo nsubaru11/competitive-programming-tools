@@ -199,7 +199,12 @@ test("別の人の記録を最後まで読めなければ、前の人の記録�
 	};
 	const page = (count: number): Response => Response.json(Array.from({length: count}, (_, id) => ({id, epoch_second: id, problem_id: "abc300_c", contest_id: "abc300", result: "AC"})));
 	await load("first", page(1));
-	await load("second", page(500), new Response("", {status: 503}));
+	const loading = document.querySelector<HTMLElement>(".account .loading")!;
+	const second = load("second", page(500), new Response("", {status: 503}));
+	await Bun.sleep(100);
+	expect([loading.hidden, loading.textContent]).toEqual([false, "0%"]);
+	await second;
+	expect(loading.hidden).toBeTrue();
 	expect(document.querySelector(".account p")!.textContent).toContain("前に読んだ記録を使っています。");
 	expect(JSON.parse(localStorage.getItem("problem-labels:atcoder:1")!).user).toBe("first");
 });

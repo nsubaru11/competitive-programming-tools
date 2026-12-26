@@ -21,8 +21,13 @@ function readerOf(submissions: readonly ProblemsSubmission[], size: number) {
 test("AC した問題を最後まで読み、途中の記録も渡す", async () => {
 	const reader = readerOf([submission(1, 10, "a"), submission(2, 20, "b", "WA"), submission(3, 20, "c"), submission(4, 30, "a")], 3);
 	const partial: SolvedRecord[] = [];
-	const record = await loadSolved("someone", {reader, saved: null, signal, onProgress: value => partial.push(value)});
+	const ratios: number[] = [];
+	const record = await loadSolved("someone", {reader, saved: null, signal, onProgress: (value, ratio) => {
+		partial.push(value);
+		ratios.push(ratio);
+	}});
 	expect(reader.requests).toEqual([0, 20, 30]);
+	expect(ratios.every((ratio, i) => ratio > (ratios[i - 1] ?? 0) && ratio <= 1)).toBeTrue();
 	expect(record.ids).toEqual(["a", "c"]);
 	expect(partial.map(({fetchedAt, readUntil}) => [fetchedAt, readUntil])).toEqual([[0, 20], [0, 30]]);
 	expect(record.fetchedAt).toBeGreaterThan(record.readUntil);
