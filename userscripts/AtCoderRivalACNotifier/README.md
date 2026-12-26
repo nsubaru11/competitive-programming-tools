@@ -5,11 +5,9 @@
 <p><a href="https://greasyfork.org/scripts/612352-atcoder-rival-ac-notifier"><strong>インストール</strong></a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/AtCoderRivalACNotifier/CHANGELOG.md">変更履歴</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/issues">不具合と要望</a></p>
 </div>
 
-## 1. インストール
+## 1. 必要なもの
 
-1. ブラウザに [Tampermonkey](https://www.tampermonkey.net/) を入れます。
-2. Chrome などの Chromium 系のブラウザでは、Tampermonkey の拡張機能の詳細で「ユーザー スクリプトを許可する」をオンにします。
-3. [Greasy Fork のページ](https://greasyfork.org/scripts/612352-atcoder-rival-ac-notifier)からインストールします。
+[Tampermonkey](https://www.tampermonkey.net/) が必要です。Chrome などの Chromium 系のブラウザでは、Tampermonkey の拡張機能の詳細で「ユーザー スクリプトを許可する」をオンにしてください。
 
 ## 2. 使い方
 
@@ -146,7 +144,3 @@ AtCoder にログインし、参加中のコンテストのページを開いて
 - [ac-predictor](https://greasyfork.org/scripts/369954)（keymoon、MIT）：コンテスト中の順位表から、参加者のレートを読む方法
 
 開発の情報は [DEVELOPMENT.md](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/AtCoderRivalACNotifier/DEVELOPMENT.md) にまとめています。
-
-## 8. 不具合と要望
-
-[GitHub の Issue](https://github.com/nsubaru11/competitive-programming-tools/issues) へお寄せください。

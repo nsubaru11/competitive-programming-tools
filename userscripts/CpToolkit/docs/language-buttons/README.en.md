@@ -8,8 +8,7 @@
 
 ## How it works
 
-- Click the gear below the language selector and choose the languages to pin.
-- The buttons appear on each supported page wherever those languages are available.
+- A button appears only on pages where its language is available.
 - The pinned languages are saved per site.
 - On AOJ, CP Toolkit remembers the last submission language you chose with a button or the site's language selector. It selects that language when you open a problem if the language is available.
 

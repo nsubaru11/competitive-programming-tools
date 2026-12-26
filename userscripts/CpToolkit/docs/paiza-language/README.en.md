@@ -4,10 +4,6 @@
 
 > Automatically select your preferred language on paiza submission pages.
 
-## How it works
-
-- Enter a language such as `c++`, `java` or `python3` in the detailed settings to select it automatically on submission pages. Leave the field blank to keep the current selection.
-
 ## Detailed settings
 
 | Setting                            | Default |

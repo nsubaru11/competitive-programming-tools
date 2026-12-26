@@ -8,7 +8,7 @@
 
 ## How it works
 
-- It hides the site's own verdict notifications and shows the same content in the design of [Submission notifications](../result-notifier/README.en.md). It is off by default.
+- It is off by default. It uses the same designs as [Submission notifications](../result-notifier/README.en.md).
 - Notifications appear when the site's own notification does. Nothing appears where the site shows none. For example, yukicoder reloads the page instead of notifying you while the submission's own page is open.
 - Notifications it cannot read, such as announcements, are left as the site shows them.
 - If the site shows the same notification in several tabs, a tab you are not using may send a desktop notification.

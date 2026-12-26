@@ -4,7 +4,7 @@
 <p>View samples side by side, get verdict notifications and jump between tasks on AtCoder. Turn on just the features you want.</p>
 <p><a href="https://greasyfork.org/scripts/603262-cp-toolkit"><img src="https://img.shields.io/greasyfork/v/603262?label=Greasy%20Fork&color=670000" alt="Greasy Fork version"></a>
 <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/THIRD_PARTY_NOTICES.md"><img src="https://img.shields.io/greasyfork/l/603262" alt="License"></a></p>
-<p><a href="https://greasyfork.org/scripts/603262-cp-toolkit"><strong>Install</strong></a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/CHANGELOG.en.md">Changelog</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/COMPATIBILITY.md">Using other scripts</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/issues">Bugs and requests</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/README.md">日本語</a></p>
+<p><a href="https://greasyfork.org/scripts/603262-cp-toolkit"><strong>Install</strong></a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/CHANGELOG.en.md">Changelog</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/COMPATIBILITY.md">Using other scripts</a> ・ Bugs and requests (<a href="https://github.com/nsubaru11/competitive-programming-tools/issues">GitHub</a>, <a href="https://greasyfork.org/scripts/603262-cp-toolkit/feedback">Greasy Fork</a>) ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/README.md">日本語</a></p>
 </div>
 
 **Performance benchmark (3.6.0)**
@@ -17,11 +17,9 @@ We compared 26 separate public userscripts with CP Toolkit with its public featu
 
 [Setup and per-page results (Japanese)](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/bench/reports/3.6.0.md)
 
-## 1. Installation
+## 1. Requirements
 
-1. Install [Tampermonkey](https://www.tampermonkey.net/) in your browser
-2. In Chrome and other Chromium-based browsers, turn on "Allow User Scripts" in the Tampermonkey extension details
-3. Install the script from its [Greasy Fork page](https://greasyfork.org/scripts/603262-cp-toolkit)
+[Tampermonkey](https://www.tampermonkey.net/) is required. In Chrome and other Chromium-based browsers, turn on "Allow User Scripts" in the Tampermonkey extension details.
 
 ## 2. Usage
 
@@ -375,7 +373,3 @@ The bundle includes third-party code and turndown, so its license is `MIT AND Ap
 For development information, see the [development guide (Japanese)](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/DEVELOPMENT.md).
 
 For performance measurements compared with separate userscripts, see the [performance report (Japanese)](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/PERFORMANCE.md).
-
-## 9. Bugs and requests
-
-Please use [GitHub Issues](https://github.com/nsubaru11/competitive-programming-tools/issues) or the Greasy Fork feedback page.

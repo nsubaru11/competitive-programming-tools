@@ -7,7 +7,7 @@
 ## How it works
 
 - After registering for a virtual contest, open the virtual participation page once to record your start time.
-- The lower-right clock counts down to the start and then to the end. Click it to switch between this timer and the standard clock.
+- Click the lower-right clock to switch between this timer and the standard clock.
 
 ## Pages
 

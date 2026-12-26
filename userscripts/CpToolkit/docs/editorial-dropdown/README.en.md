@@ -6,10 +6,6 @@
 
 <p><img src="editorial-dropdown.png" alt="Editorial dropdown"><br><sub>The dropdown of the Editorial tab. Tasks with editorials are listed below the link to all editorials.</sub></p>
 
-## How it works
-
-- Hover over the Editorial tab to open the menu. Clicking the tab opens the list of every editorial.
-
 ## Pages
 
 - AtCoder contest pages with an Editorial tab (after the contest)

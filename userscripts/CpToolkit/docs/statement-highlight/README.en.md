@@ -6,10 +6,6 @@
 
 <p><img src="statement-highlight.png" alt="Statement highlighting"><br><sub>Numbers in blue, variables in reddish brown, the time limit in orange and the memory limit in green.</sub></p>
 
-## How it works
-
-- Limits of 2 sec and 1024 MiB are not emphasized by default.
-
 ## Detailed settings
 
 | Setting                                     | Default   |

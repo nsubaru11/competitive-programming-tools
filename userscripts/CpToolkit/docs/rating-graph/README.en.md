@@ -6,10 +6,6 @@
 
 <p><img src="rating-graph.png" alt="Performance on the rating graph"><br><sub>The red line is performance and the gray line is rating. “perf” in the box at the top is the performance of that contest.</sub></p>
 
-## How it works
-
-- “recent” shows the last 20 contests by default. In the detailed settings, enter a count such as `20` or a percentage such as `50%`.
-
 ## Detailed settings
 
 | Setting                                                                  | Default |

@@ -8,7 +8,6 @@
 
 - This feature adds notifications to sites that have none. Codeforces and yukicoder show their own, so use [Submission notification design](../notification-design/README.en.md) to change how those look.
 - Tracking starts when the script finds a submission waiting for judgement. How it finds one depends on the site (see [Supported sites](#supported-sites)). Keep at least one tab of that site open to receive the verdict.
-- Results appear on the site's page. If you switch tabs or apps, you can also receive a desktop notification.
 - Tracking stops after 30 minutes.
 
 ## Supported sites

@@ -6,8 +6,7 @@
 
 ## How it works
 
-- A title such as "C - Mixture" becomes "ABC415 C - Mixture".
-- ABC, ARC, AGC, AHC, AWC and PAST are added with their number, ADT, JOI and JAG without it.
+- ABC, ARC, AGC, AHC, AWC and PAST are added with their number, as in "ABC415 C - Mixture"; ADT, JOI and JAG without it.
 
 ## Detailed settings
 

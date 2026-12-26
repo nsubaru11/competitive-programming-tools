@@ -7,7 +7,6 @@
 ## How it works
 
 - Checks once a minute starting five minutes into the contest.
-- By default, you also receive a desktop notification while you are away from AtCoder.
 
 ## Detailed settings
 

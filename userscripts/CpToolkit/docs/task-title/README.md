@@ -6,8 +6,7 @@
 
 ## 使い方
 
-- 「C - Mixture」のようなタイトルを「ABC415 C - Mixture」にします。
-- ABC・ARC・AGC・AHC・AWC・PAST は番号まで、ADT・JOI・JAG はシリーズ名だけを追加します。
+- ABC・ARC・AGC・AHC・AWC・PAST は「ABC415 C - Mixture」のように番号まで、ADT・JOI・JAG はシリーズ名だけを追加します。
 
 ## 詳細設定
 

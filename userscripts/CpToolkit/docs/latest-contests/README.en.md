@@ -8,7 +8,7 @@
 
 ## How it works
 
-Hover over “Next contests” in the header to open the list. Its contents can be up to one hour old.
+The list can be up to one hour old.
 
 ## Pages
 

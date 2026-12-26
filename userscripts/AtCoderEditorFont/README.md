@@ -5,11 +5,9 @@
 <p><a href="https://greasyfork.org/scripts/612848-atcoder-editor-font"><strong>インストール</strong></a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/AtCoderEditorFont/CHANGELOG.md">変更履歴</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/issues">不具合と要望</a></p>
 </div>
 
-## 1. インストール
+## 1. 必要なもの
 
-1. ブラウザに [Tampermonkey](https://www.tampermonkey.net/) を入れます。
-2. Chrome などの Chromium 系のブラウザでは、Tampermonkey の拡張機能の詳細で「ユーザー スクリプトを許可する」をオンにします。
-3. [Greasy Fork のページ](https://greasyfork.org/scripts/612848-atcoder-editor-font)からインストールします。
+[Tampermonkey](https://www.tampermonkey.net/) が必要です。Chrome などの Chromium 系のブラウザでは、Tampermonkey の拡張機能の詳細で「ユーザー スクリプトを許可する」をオンにしてください。
 
 ## 2. 使い方
 
