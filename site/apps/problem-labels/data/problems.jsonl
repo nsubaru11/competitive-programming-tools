@@ -2,7 +2,7 @@
 {"contest":"arc001","id":"arc001_2","letter":"B","title":"リモコン","difficulty":null,"solutions":[{"from":["pdf"],"labels":["bfs"]},{"from":["pdf"],"labels":["precompute","greedy"]},{"from":["pdf"],"labels":["floyd-warshall"]}]}
 {"contest":"arc001","id":"arc001_3","letter":"C","title":"パズルのお手伝い","difficulty":null,"solutions":[{"from":["pdf"],"labels":["grid","permutation-search","backtracking"]}]}
 {"contest":"arc001","id":"arc001_4","letter":"D","title":"レースゲーム","difficulty":null,"solutions":[{"from":["pdf"],"labels":["deque","cross-product","convex-hull","amortized"]}]}
-{"contest":"arc002","id":"arc002_1","letter":"A","title":"うるう年","difficulty":57,"solutions":[{"from":["pdf"],"labels":["case-work"]}]}
+{"contest":"arc002","id":"arc002_1","letter":"A","title":"うるう年","difficulty":57,"solutions":[{"from":["pdf"],"labels":["case-work","date-time"]}]}
 {"contest":"arc002","id":"arc002_2","letter":"B","title":"割り切れる日付","difficulty":778,"solutions":[{"from":["pdf"],"labels":["simulation","date-time"]}]}
 {"contest":"arc002","id":"arc002_3","letter":"C","title":"コマンド入力","difficulty":1164,"solutions":[{"from":["pdf"],"labels":["brute-force","linear-dp"]},{"from":[],"labels":["brute-force","greedy"]}]}
 {"contest":"arc002","id":"arc002_4","letter":"D","title":"ボードゲーム","difficulty":2728,"solutions":[{"from":["pdf"],"labels":["sort","greedy","winning-strategy"]}]}
@@ -42,7 +42,7 @@
 {"contest":"arc011","id":"arc011_2","letter":"B","title":"ルイス・キャロルの記憶術","difficulty":917,"solutions":[{"from":[],"labels":["string-ops"]}]}
 {"contest":"arc011","id":"arc011_3","letter":"C","title":"ダブレット","difficulty":1488,"solutions":[{"from":[6567],"labels":["restore","bfs","model-as-graph"]},{"from":[6567],"labels":["restore","bfs","virtual-node"]}]}
 {"contest":"arc011","id":"arc011_4","letter":"D","title":"きつねさんからの挑戦状","difficulty":2808,"solutions":[{"from":[6547],"labels":["bound-candidates","distance"]}]}
-{"contest":"arc012","id":"arc012_1","letter":"A","title":"週末","difficulty":55,"solutions":[{"from":[],"labels":["case-work"]}]}
+{"contest":"arc012","id":"arc012_1","letter":"A","title":"週末","difficulty":55,"solutions":[{"from":[],"labels":["case-work","date-time"]}]}
 {"contest":"arc012","id":"arc012_2","letter":"B","title":"アキレスと亀","difficulty":219,"solutions":[{"from":[],"labels":["arithmetic","simulation"]}]}
 {"contest":"arc012","id":"arc012_3","letter":"C","title":"五目並べチェッカー","difficulty":1873,"solutions":[{"from":[],"labels":["case-work","grid","brute-force"]}]}
 {"contest":"arc012","id":"arc012_4","letter":"D","title":"Don't worry. Be Together","difficulty":3046,"solutions":[{"from":[645],"labels":["combinatorics","fps","manhattan"]},{"from":[],"labels":["difference-array","fast-power","factorization","combinatorics","manhattan"]}]}
@@ -54,7 +54,7 @@
 {"contest":"arc014","id":"arc014_2","letter":"B","title":"あの日したしりとりの結果を僕達はまだ知らない。","difficulty":606,"solutions":[{"from":[],"labels":["simulation","set","string-ops"]}]}
 {"contest":"arc014","id":"arc014_3","letter":"C","title":"魂の還る場所","difficulty":1266,"solutions":[{"from":[],"labels":["bucket","parity","invariant"]}]}
 {"contest":"arc014","id":"arc014_4","letter":"D","title":"grepマスター","difficulty":1904,"solutions":[{"from":[446],"labels":["sorted-search","sort","prefix-sum"]}]}
-{"contest":"arc015","id":"arc015_1","letter":"A","title":"Celsius と Fahrenheit","difficulty":190,"solutions":[{"from":["pdf"],"labels":["arithmetic","floating-point"]}]}
+{"contest":"arc015","id":"arc015_1","letter":"A","title":"Celsius と Fahrenheit","difficulty":190,"solutions":[{"from":["pdf"],"labels":["arithmetic"]}]}
 {"contest":"arc015","id":"arc015_2","letter":"B","title":"真冬日？真夏日？","difficulty":464,"solutions":[{"from":["pdf"],"labels":["case-work","scan"]}]}
 {"contest":"arc015","id":"arc015_3","letter":"C","title":"変わった単位","difficulty":2185,"solutions":[{"from":["pdf"],"labels":["floating-point","dfs","bfs","map"]},{"from":["pdf"],"labels":["floating-point","floyd-warshall","map"]}]}
 {"contest":"arc015","id":"arc015_4","letter":"D","title":"きんいろクッキー","difficulty":2688,"solutions":[{"from":[],"labels":["prefix-sum","linearity-of-expectation"]}]}
@@ -82,11 +82,11 @@
 {"contest":"abc004","id":"abc004_2","letter":"B","title":"回転","difficulty":368,"solutions":[{"from":["pdf"],"labels":["grid-transform"]}]}
 {"contest":"abc004","id":"abc004_3","letter":"C","title":"入れ替え","difficulty":685,"solutions":[{"from":["pdf"],"labels":["simulation","periodicity","experiment"]}]}
 {"contest":"abc004","id":"abc004_4","letter":"D","title":"マーブル","difficulty":1861,"solutions":[{"from":["pdf"],"labels":["fix-variable","greedy","series-sum"]},{"from":["pdf"],"labels":["linear-dp"]},{"from":["pdf"],"labels":["min-cost-flow"]},{"from":[],"labels":["fix-variable","ternary-search"]}]}
-{"contest":"arc018","id":"arc018_1","letter":"A","title":"BMI","difficulty":119,"solutions":[{"from":["pdf"],"labels":["arithmetic","floating-point"]}]}
+{"contest":"arc018","id":"arc018_1","letter":"A","title":"BMI","difficulty":119,"solutions":[{"from":["pdf"],"labels":["arithmetic"]}]}
 {"contest":"arc018","id":"arc018_2","letter":"B","title":"格子点と整数","difficulty":1330,"solutions":[{"from":["pdf"],"labels":["brute-force","cross-product"]},{"from":["pdf"],"labels":["map","combinatorics","cross-product","parity"]}]}
 {"contest":"arc018","id":"arc018_3","letter":"C","title":"席替え","difficulty":1979,"solutions":[{"from":["pdf"],"labels":["sort","exchange-argument","independent-parts"]}]}
 {"contest":"arc018","id":"arc018_4","letter":"D","title":"僕は友達が少ない","difficulty":2644,"solutions":[{"from":["pdf"],"labels":["mst","matrix-tree","union-find","gaussian-elimination"]}]}
-{"contest":"arc019","id":"arc019_1","letter":"A","title":"お買い物クライシス","difficulty":254,"solutions":[{"from":["pdf"],"labels":["string-ops"]}]}
+{"contest":"arc019","id":"arc019_1","letter":"A","title":"お買い物クライシス","difficulty":254,"solutions":[{"from":["pdf"],"labels":["map","string-ops"]}]}
 {"contest":"arc019","id":"arc019_2","letter":"B","title":"こだわりの名前","difficulty":1209,"solutions":[{"from":["pdf"],"labels":["case-work","palindrome"]}]}
 {"contest":"arc019","id":"arc019_3","letter":"C","title":"最後の森","difficulty":2881,"solutions":[{"from":[2045,"pdf"],"labels":["grid","fix-variable","bfs","state-graph"]}]}
 {"contest":"arc019","id":"arc019_4","letter":"D","title":"ほんとうのたたかい","difficulty":2730,"solutions":[{"from":["pdf"],"labels":["grid","construction","modular"]}]}
@@ -102,7 +102,7 @@
 {"contest":"abc006","id":"abc006_2","letter":"B","title":"トリボナッチ数列","difficulty":813,"solutions":[{"from":["pdf"],"labels":["linear-dp"]},{"from":["pdf"],"labels":["memoization"]},{"from":[],"labels":["linear-recurrence","matrix-power"]}]}
 {"contest":"abc006","id":"abc006_3","letter":"C","title":"スフィンクスのなぞなぞ","difficulty":1158,"solutions":[{"from":["pdf"],"labels":["arithmetic","fix-variable"]},{"from":["pdf"],"labels":["bound-candidates"]},{"from":[],"labels":["arithmetic","construction"]}]}
 {"contest":"abc006","id":"abc006_4","letter":"D","title":"トランプ挿入ソート","difficulty":1696,"solutions":[{"from":["pdf"],"labels":["lis"]}]}
-{"contest":"arc021","id":"arc021_1","letter":"A","title":"DEAD END","difficulty":240,"solutions":[{"from":["pdf"],"labels":["grid"]}]}
+{"contest":"arc021","id":"arc021_1","letter":"A","title":"DEAD END","difficulty":240,"solutions":[{"from":["pdf"],"labels":["scan","grid"]}]}
 {"contest":"arc021","id":"arc021_2","letter":"B","title":"Your Numbers are XORed...","difficulty":1327,"solutions":[{"from":["pdf"],"labels":["lexicographic","construction","xor-property"]}]}
 {"contest":"arc021","id":"arc021_3","letter":"C","title":"増築王高橋君","difficulty":2164,"solutions":[{"from":["pdf"],"labels":["binary-search-answer","greedy","series-sum"]}]}
 {"contest":"arc021","id":"arc021_4","letter":"D","title":"だいたい最小全域木","difficulty":3152,"solutions":[{"from":["pdf"],"labels":["randomized","mst","hashing","bit"]}]}
@@ -110,7 +110,7 @@
 {"contest":"abc007","id":"abc007_2","letter":"B","title":"辞書式順序","difficulty":240,"solutions":[{"from":["pdf"],"labels":["case-work","lexicographic"]},{"from":["pdf"],"labels":["case-work","brute-force","string-ops"]}]}
 {"contest":"abc007","id":"abc007_3","letter":"C","title":"幅優先探索","difficulty":1024,"solutions":[{"from":["pdf"],"labels":["grid","bfs"]}]}
 {"contest":"abc007","id":"abc007_4","letter":"D","title":"禁止された数字","difficulty":1718,"solutions":[{"from":["pdf"],"labels":["digit-dp"]},{"from":[10236],"labels":["digits","complement"]}]}
-{"contest":"arc022","id":"arc022_1","letter":"A","title":"スーパーICT高校生","difficulty":343,"solutions":[{"from":["pdf"],"labels":["greedy"]}]}
+{"contest":"arc022","id":"arc022_1","letter":"A","title":"スーパーICT高校生","difficulty":343,"solutions":[{"from":["pdf"],"labels":["greedy","next-occurrence"]},{"from":["pdf"],"labels":["string-search"]},{"from":["pdf"],"labels":["brute-force"]}]}
 {"contest":"arc022","id":"arc022_2","letter":"B","title":"細長いお菓子","difficulty":1395,"solutions":[{"from":["pdf"],"labels":["two-pointers","bucket"]}]}
 {"contest":"arc022","id":"arc022_3","letter":"C","title":"ロミオとジュリエット","difficulty":1694,"solutions":[{"from":["pdf"],"labels":["tree-dp","tree-diameter"]},{"from":["pdf"],"labels":["bfs","tree-diameter"]}]}
 {"contest":"arc022","id":"arc022_4","letter":"D","title":"スプリンクラー","difficulty":null,"solutions":[{"from":["pdf"],"labels":["cross-product","circle","convex-hull","lattice"]}]}
@@ -118,7 +118,7 @@
 {"contest":"abc008","id":"abc008_2","letter":"B","title":"投票","difficulty":601,"solutions":[{"from":["pdf"],"labels":["scan","brute-force"]},{"from":[],"labels":["map"]}]}
 {"contest":"abc008","id":"abc008_3","letter":"C","title":"コイン","difficulty":1836,"solutions":[{"from":["pdf"],"labels":["contribution","linearity-of-expectation","parity"]}]}
 {"contest":"abc008","id":"abc008_4","letter":"D","title":"金塊ゲーム","difficulty":2203,"solutions":[{"from":["pdf"],"labels":["grid","coordinate-compression","interval-dp","independent-parts"]},{"from":["pdf"],"labels":["grid","memoization","independent-parts"]}]}
-{"contest":"arc023","id":"arc023_1","letter":"A","title":"経過日数","difficulty":267,"solutions":[{"from":["pdf"],"labels":["arithmetic","date-time"]}]}
+{"contest":"arc023","id":"arc023_1","letter":"A","title":"経過日数","difficulty":267,"solutions":[{"from":["pdf"],"labels":["arithmetic","date-time"]},{"from":[],"labels":["simulation","date-time"]}]}
 {"contest":"arc023","id":"arc023_2","letter":"B","title":"謎の人物X","difficulty":1111,"solutions":[{"from":["pdf"],"labels":["grid","manhattan","parity"]}]}
 {"contest":"arc023","id":"arc023_3","letter":"C","title":"タコヤ木","difficulty":1833,"solutions":[{"from":["pdf"],"labels":["mod-inverse","combinatorics","independent-parts"]}]}
 {"contest":"arc023","id":"arc023_4","letter":"D","title":"GCD区間","difficulty":2511,"solutions":[{"from":["pdf"],"labels":["map","gcd-lcm","amortized"]},{"from":["pdf"],"labels":["sparse-table","doubling","gcd-lcm"]}]}
@@ -126,7 +126,7 @@
 {"contest":"abc009","id":"abc009_2","letter":"B","title":"心配性な富豪、ファミリーレストランに行く。","difficulty":363,"solutions":[{"from":["pdf"],"labels":["scan","sort"]},{"from":["pdf"],"labels":["sort","set"]}]}
 {"contest":"abc009","id":"abc009_3","letter":"C","title":"辞書式順序ふたたび","difficulty":1915,"solutions":[{"from":[1887],"labels":["lexicographic","bucket"]}]}
 {"contest":"abc009","id":"abc009_4","letter":"D","title":"漸化式","difficulty":2213,"solutions":[{"from":["pdf"],"labels":["matrix-power","bit"]},{"from":[],"labels":["linear-recurrence","bit"]}]}
-{"contest":"arc024","id":"arc024_1","letter":"A","title":"くつがくっつく","difficulty":280,"solutions":[{"from":["pdf"],"labels":["arithmetic","bucket"]}]}
+{"contest":"arc024","id":"arc024_1","letter":"A","title":"くつがくっつく","difficulty":280,"solutions":[{"from":["pdf"],"labels":["arithmetic","bucket"]},{"from":[],"labels":["two-pointers","sort"]}]}
 {"contest":"arc024","id":"arc024_2","letter":"B","title":"赤と黒の木","difficulty":1293,"solutions":[{"from":["pdf"],"labels":["case-work","run-length"]}]}
 {"contest":"arc024","id":"arc024_3","letter":"C","title":"だれじゃ","difficulty":1844,"solutions":[{"from":["pdf"],"labels":["sliding-window","set"]},{"from":["pdf"],"labels":["sliding-window","map","hashing"]}]}
 {"contest":"arc024","id":"arc024_4","letter":"D","title":"バス停","difficulty":2496,"solutions":[{"from":["pdf"],"labels":["divide-and-conquer","construction","median"]}]}
@@ -134,7 +134,7 @@
 {"contest":"abc010","id":"abc010_2","letter":"B","title":"花占い","difficulty":261,"solutions":[{"from":["pdf"],"labels":["simulation"]},{"from":["pdf"],"labels":["case-work","modular"]},{"from":["pdf"],"labels":["precompute"]}]}
 {"contest":"abc010","id":"abc010_3","letter":"C","title":"浮気調査","difficulty":615,"solutions":[{"from":["pdf"],"labels":["brute-force","distance"]}]}
 {"contest":"abc010","id":"abc010_4","letter":"D","title":"浮気予防","difficulty":1777,"solutions":[{"from":["pdf"],"labels":["virtual-node","min-cut"]}]}
-{"contest":"arc025","id":"arc025_1","letter":"A","title":"ゴールドラッシュ","difficulty":120,"solutions":[{"from":["pdf"],"labels":["greedy"]}]}
+{"contest":"arc025","id":"arc025_1","letter":"A","title":"ゴールドラッシュ","difficulty":120,"solutions":[{"from":["pdf"],"labels":["greedy"]},{"from":["pdf"],"labels":["bit-brute-force"]}]}
 {"contest":"arc025","id":"arc025_2","letter":"B","title":"チョコレート","difficulty":1369,"solutions":[{"from":["pdf"],"labels":["brute-force","prefix-sum-2d"]},{"from":[],"labels":["map","prefix-sum-2d","zero-sum-ranges"]}]}
 {"contest":"arc025","id":"arc025_3","letter":"C","title":"ウサギとカメ","difficulty":1954,"solutions":[{"from":["pdf"],"labels":["fix-variable","two-pointers","sort","dijkstra"]}]}
 {"contest":"arc025","id":"arc025_4","letter":"D","title":"コンセント","difficulty":2863,"solutions":[{"from":["pdf"],"labels":["precompute","profile-dp","advanced-segment-tree"]},{"from":[],"labels":["offline-queries","coordinate-compression","segment-tree","matrix-power"]}]}
@@ -150,7 +150,7 @@
 {"contest":"abc012","id":"abc012_2","letter":"B","title":"入浴時間","difficulty":272,"solutions":[{"from":["pdf"],"labels":["digits","date-time","string-ops"]}]}
 {"contest":"abc012","id":"abc012_3","letter":"C","title":"九九足し算","difficulty":299,"solutions":[{"from":["pdf"],"labels":["fix-variable"]},{"from":["pdf"],"labels":["brute-force"]}]}
 {"contest":"abc012","id":"abc012_4","letter":"D","title":"バスと避けられない運命","difficulty":1166,"solutions":[{"from":["pdf"],"labels":["floyd-warshall"]},{"from":["pdf"],"labels":["dijkstra"]}]}
-{"contest":"arc027","id":"arc027_1","letter":"A","title":"門限","difficulty":96,"solutions":[{"from":["pdf"],"labels":["arithmetic"]}]}
+{"contest":"arc027","id":"arc027_1","letter":"A","title":"門限","difficulty":96,"solutions":[{"from":["pdf"],"labels":["arithmetic","date-time"]},{"from":["pdf"],"labels":["simulation","date-time"]}]}
 {"contest":"arc027","id":"arc027_2","letter":"B","title":"大事な数なのでZ回書きまLた。","difficulty":1432,"solutions":[{"from":["pdf"],"labels":["union-find","combinatorics","independent-parts"]}]}
 {"contest":"arc027","id":"arc027_3","letter":"C","title":"最高のトッピングにしような","difficulty":1692,"solutions":[{"from":["pdf"],"labels":["knapsack"]}]}
 {"contest":"arc027","id":"arc027_4","letter":"D","title":"ぴょんぴょんトレーニング","difficulty":2474,"solutions":[{"from":[987],"labels":["linear-dp","difference-array"]},{"from":["pdf"],"labels":["linear-dp","sqrt-decomposition","linear-algebra"]},{"from":[],"labels":["linear-dp","segment-tree","linear-algebra"]},{"from":[],"labels":["divide-and-conquer","offline-queries","linear-dp"]}]}
@@ -158,7 +158,7 @@
 {"contest":"abc013","id":"abc013_2","letter":"B","title":"錠","difficulty":293,"solutions":[{"from":["pdf"],"labels":["arithmetic"]},{"from":["pdf"],"labels":["simulation"]}]}
 {"contest":"abc013","id":"abc013_3","letter":"C","title":"節制","difficulty":1692,"solutions":[{"from":["pdf"],"labels":["arithmetic","fix-variable","exchange-argument"]}]}
 {"contest":"abc013","id":"abc013_4","letter":"D","title":"阿弥陀","difficulty":1730,"solutions":[{"from":["pdf"],"labels":["permutation-composition","doubling"]},{"from":["pdf"],"labels":["permutation-cycle"]}]}
-{"contest":"arc028","id":"arc028_1","letter":"A","title":"小石を取るゲーム","difficulty":244,"solutions":[{"from":["pdf"],"labels":["simulation"]}]}
+{"contest":"arc028","id":"arc028_1","letter":"A","title":"小石を取るゲーム","difficulty":244,"solutions":[{"from":["pdf"],"labels":["simulation"]},{"from":[],"labels":["case-work","modular","periodicity"]}]}
 {"contest":"arc028","id":"arc028_2","letter":"B","title":"特別賞","difficulty":1507,"solutions":[{"from":["pdf"],"labels":["priority-queue"]},{"from":[],"labels":["linked-list","reverse-order"]}]}
 {"contest":"arc028","id":"arc028_3","letter":"C","title":"高橋王国の分割統治","difficulty":1748,"solutions":[{"from":["pdf"],"labels":["tree-dp"]}]}
 {"contest":"arc028","id":"arc028_4","letter":"D","title":"注文の多い高橋商店","difficulty":2997,"solutions":[{"from":["pdf"],"labels":["undo-dp","dp-speedup-sum"]},{"from":[],"labels":["divide-and-conquer","offline-queries","knapsack","dp-speedup-sum"]}]}
@@ -186,7 +186,7 @@
 {"contest":"arc031","id":"arc031_2","letter":"B","title":"埋め立て","difficulty":1106,"solutions":[{"from":["pdf"],"labels":["grid","brute-force","dfs","connected-components"]}]}
 {"contest":"arc031","id":"arc031_3","letter":"C","title":"積み木","difficulty":1880,"solutions":[{"from":["pdf"],"labels":["inversion","greedy","fenwick-tree"]}]}
 {"contest":"arc031","id":"arc031_4","letter":"D","title":"買い物上手","difficulty":2825,"solutions":[{"from":["pdf"],"labels":["binary-search-answer","min-cut","lp-duality"]}]}
-{"contest":"arc032","id":"arc032_1","letter":"A","title":"ホリドッグ","difficulty":178,"solutions":[{"from":["pdf"],"labels":["arithmetic","prime-test"]}]}
+{"contest":"arc032","id":"arc032_1","letter":"A","title":"ホリドッグ","difficulty":178,"solutions":[{"from":["pdf"],"labels":["prime-test","series-sum"]},{"from":["pdf"],"labels":["case-work","series-sum"]}]}
 {"contest":"arc032","id":"arc032_2","letter":"B","title":"道路工事","difficulty":1169,"solutions":[{"from":["pdf"],"labels":["connected-components","union-find"]},{"from":["pdf"],"labels":["dfs","connected-components"]}]}
 {"contest":"arc032","id":"arc032_3","letter":"C","title":"仕事計画","difficulty":2014,"solutions":[{"from":["pdf"],"labels":["interval-scheduling","lexicographic","linear-dp","restore"]}]}
 {"contest":"arc032","id":"arc032_4","letter":"D","title":"アットコーダーモンスターズ","difficulty":2861,"solutions":[{"from":["pdf"],"labels":["binary-search-answer","prefix-sum-2d","combinatorics","inclusion-exclusion"]}]}
@@ -194,7 +194,7 @@
 {"contest":"abc017","id":"abc017_2","letter":"B","title":"choku語","difficulty":547,"solutions":[{"from":["pdf"],"labels":["case-work","string-ops"]}]}
 {"contest":"abc017","id":"abc017_3","letter":"C","title":"ハイスコア","difficulty":1607,"solutions":[{"from":["pdf"],"labels":["fix-variable","difference-array","complement"]}]}
 {"contest":"abc017","id":"abc017_4","letter":"D","title":"サプリメント","difficulty":1956,"solutions":[{"from":["pdf"],"labels":["two-pointers","dp-speedup-sum"]}]}
-{"contest":"arc033","id":"arc033_1","letter":"A","title":"隠れた言葉","difficulty":137,"solutions":[{"from":["pdf"],"labels":["series-sum"]}]}
+{"contest":"arc033","id":"arc033_1","letter":"A","title":"隠れた言葉","difficulty":137,"solutions":[{"from":["pdf"],"labels":["series-sum"]},{"from":["pdf"],"labels":["brute-force"]}]}
 {"contest":"arc033","id":"arc033_2","letter":"B","title":"メタ構文変数","difficulty":789,"solutions":[{"from":["pdf"],"labels":["set"]},{"from":["pdf"],"labels":["sorted-search","sort"]}]}
 {"contest":"arc033","id":"arc033_3","letter":"C","title":"データ構造","difficulty":1641,"solutions":[{"from":["pdf"],"labels":["fenwick-tree","segment-tree-descent"]},{"from":["pdf"],"labels":["sqrt-decomposition"]},{"from":[],"labels":["ordered-set"]}]}
 {"contest":"arc033","id":"arc033_4","letter":"D","title":"見たことのない多項式","difficulty":2470,"solutions":[{"from":["pdf"],"labels":["mod-inverse","interpolation"]}]}
@@ -202,7 +202,7 @@
 {"contest":"abc018","id":"abc018_2","letter":"B","title":"文字列の反転","difficulty":469,"solutions":[{"from":["pdf"],"labels":["simulation","string-ops"]}]}
 {"contest":"abc018","id":"abc018_3","letter":"C","title":"菱型カウント","difficulty":1553,"solutions":[{"from":[1852],"labels":["simulation","grid"]},{"from":["pdf"],"labels":["grid","grid-dp","manhattan"]},{"from":[],"labels":["grid","bfs","multi-source"]}]}
 {"contest":"abc018","id":"abc018_4","letter":"D","title":"バレンタインデー","difficulty":1711,"solutions":[{"from":["pdf"],"labels":["bit-brute-force","meet-in-the-middle","sort","greedy"]}]}
-{"contest":"arc034","id":"arc034_1","letter":"A","title":"首席","difficulty":203,"solutions":[{"from":["pdf"],"labels":["scan","floating-point"]}]}
+{"contest":"arc034","id":"arc034_1","letter":"A","title":"首席","difficulty":203,"solutions":[{"from":["pdf"],"labels":["arithmetic","scan","floating-point"]}]}
 {"contest":"arc034","id":"arc034_2","letter":"B","title":"方程式","difficulty":1132,"solutions":[{"from":["pdf"],"labels":["digits","bound-candidates"]}]}
 {"contest":"arc034","id":"arc034_3","letter":"C","title":"約数かつ倍数","difficulty":1584,"solutions":[{"from":["pdf"],"labels":["map","divisors","factorization"]},{"from":[],"labels":["divisors","factorization","sieve"]}]}
 {"contest":"arc034","id":"arc034_4","letter":"D","title":"インフレゲーム","difficulty":2570,"solutions":[{"from":["pdf"],"labels":["knapsack","probability-dp","combinatorics","linearity-of-expectation"]},{"from":[],"labels":["knapsack","contribution","linearity-of-expectation","formula-transform"]}]}
@@ -234,7 +234,7 @@
 {"contest":"abc022","id":"abc022_b","letter":"B","title":"Bumble Bee","difficulty":621,"solutions":[{"from":["pdf"],"labels":["bucket"]},{"from":["pdf"],"labels":["set"]}]}
 {"contest":"abc022","id":"abc022_c","letter":"C","title":"Blue Bird","difficulty":1505,"solutions":[{"from":["pdf"],"labels":["fix-variable","floyd-warshall"]},{"from":["pdf"],"labels":["dijkstra","shortest-path-dag"]},{"from":[],"labels":["fix-variable","dijkstra"]},{"from":[],"labels":["multi-source","dijkstra","per-bit"]}]}
 {"contest":"abc022","id":"abc022_d","letter":"D","title":"Big Bang","difficulty":1857,"solutions":[{"from":["pdf"],"labels":["distance","invariant"]},{"from":["pdf"],"labels":["polygon","convex-hull","invariant"]},{"from":["pdf"],"labels":["divide-and-conquer","advanced-geometry","invariant"]}]}
-{"contest":"arc038","id":"arc038_a","letter":"A","title":"カードと兄妹","difficulty":140,"solutions":[{"from":["pdf"],"labels":["sort","greedy"]}]}
+{"contest":"arc038","id":"arc038_a","letter":"A","title":"カードと兄妹","difficulty":140,"solutions":[{"from":["pdf"],"labels":["sort","greedy","game"]}]}
 {"contest":"arc038","id":"arc038_b","letter":"B","title":"マス目と駒","difficulty":1378,"solutions":[{"from":["pdf"],"labels":["grid","game-dp","memoization"]}]}
 {"contest":"arc038","id":"arc038_c","letter":"C","title":"茶碗と豆","difficulty":2531,"solutions":[{"from":["pdf"],"labels":["mex","segment-tree-descent","grundy","parity"]}]}
 {"contest":"arc038","id":"arc038_d","letter":"D","title":"有向グラフと数","difficulty":3009,"solutions":[{"from":["pdf"],"labels":["binary-search-answer","game-dp","state-graph","reverse-graph","threshold"]}]}
@@ -250,7 +250,7 @@
 {"contest":"abc024","id":"abc024_b","letter":"B","title":"自動ドア","difficulty":366,"solutions":[{"from":["pdf"],"labels":["scan"]},{"from":["pdf"],"labels":["simulation"]}]}
 {"contest":"abc024","id":"abc024_c","letter":"C","title":"民族大移動","difficulty":1007,"solutions":[{"from":["pdf"],"labels":["simulation","greedy"]}]}
 {"contest":"abc024","id":"abc024_d","letter":"D","title":"動的計画法","difficulty":2050,"solutions":[{"from":["pdf"],"labels":["mod-inverse","combinatorics","formula-transform"]}]}
-{"contest":"arc040","id":"arc040_a","letter":"A","title":"床塗り","difficulty":168,"solutions":[{"from":["pdf"],"labels":["scan"]}]}
+{"contest":"arc040","id":"arc040_a","letter":"A","title":"床塗り","difficulty":168,"solutions":[{"from":["pdf"],"labels":["scan","grid"]}]}
 {"contest":"arc040","id":"arc040_b","letter":"B","title":"直線塗り","difficulty":1113,"solutions":[{"from":["pdf"],"labels":["simulation","greedy"]}]}
 {"contest":"arc040","id":"arc040_c","letter":"C","title":"Z塗り","difficulty":1269,"solutions":[{"from":["pdf"],"labels":["simulation","grid","greedy"]}]}
 {"contest":"arc040","id":"arc040_d","letter":"D","title":"カクカク塗り","difficulty":3166,"solutions":[{"from":["pdf"],"labels":["grid","bound-candidates","parity"]}]}
@@ -258,7 +258,7 @@
 {"contest":"abc025","id":"abc025_b","letter":"B","title":"双子とスイカ割り","difficulty":360,"solutions":[{"from":["pdf"],"labels":["case-work","simulation"]}]}
 {"contest":"abc025","id":"abc025_c","letter":"C","title":"双子と○×ゲーム","difficulty":1640,"solutions":[{"from":["pdf"],"labels":["grid","backtracking","game-dp","memoization"]}]}
 {"contest":"abc025","id":"abc025_d","letter":"D","title":"25個の整数","difficulty":3006,"solutions":[{"from":["pdf"],"labels":["grid","bit-dp"]}]}
-{"contest":"arc041","id":"arc041_a","letter":"A","title":"コインの反転","difficulty":160,"solutions":[{"from":["pdf"],"labels":["arithmetic","case-work"]}]}
+{"contest":"arc041","id":"arc041_a","letter":"A","title":"コインの反転","difficulty":160,"solutions":[{"from":["pdf"],"labels":["arithmetic","greedy"]},{"from":["pdf"],"labels":["fix-variable"]}]}
 {"contest":"arc041","id":"arc041_b","letter":"B","title":"アメーバ","difficulty":1044,"solutions":[{"from":["pdf"],"labels":["grid","greedy"]}]}
 {"contest":"arc041","id":"arc041_c","letter":"C","title":"ウサギ跳び","difficulty":1808,"solutions":[{"from":["pdf"],"labels":["greedy","independent-parts"]}]}
 {"contest":"arc041","id":"arc041_d","letter":"D","title":"辺彩色","difficulty":2958,"solutions":[{"from":["pdf"],"labels":["brute-force","dfs","bipartite","reverse-order"]}]}
@@ -302,7 +302,7 @@
 {"contest":"abc031","id":"abc031_b","letter":"B","title":"運動管理","difficulty":238,"solutions":[{"from":["pdf"],"labels":["case-work"]}]}
 {"contest":"abc031","id":"abc031_c","letter":"C","title":"数列ゲーム","difficulty":1106,"solutions":[{"from":["pdf"],"labels":["brute-force"]}]}
 {"contest":"abc031","id":"abc031_d","letter":"D","title":"語呂合わせ","difficulty":1688,"solutions":[{"from":["pdf"],"labels":["backtracking"]}]}
-{"contest":"arc046","id":"arc046_a","letter":"A","title":"ゾロ目数","difficulty":222,"solutions":[{"from":["pdf"],"labels":["arithmetic","digits"]}]}
+{"contest":"arc046","id":"arc046_a","letter":"A","title":"ゾロ目数","difficulty":222,"solutions":[{"from":["pdf"],"labels":["arithmetic","digits","modular"]},{"from":["pdf"],"labels":["digits","brute-force"]},{"from":["pdf"],"labels":["precompute"]}]}
 {"contest":"arc046","id":"arc046_b","letter":"B","title":"石取り大作戦","difficulty":1260,"solutions":[{"from":["pdf"],"labels":["case-work","winning-strategy"]}]}
 {"contest":"arc046","id":"arc046_c","letter":"C","title":"合コン大作戦","difficulty":2203,"solutions":[{"from":["pdf"],"labels":["event-sort","greedy","bipartite-matching","ordered-set"]}]}
 {"contest":"arc046","id":"arc046_d","letter":"D","title":"うさぎとマス目","difficulty":2852,"solutions":[{"from":["pdf"],"labels":["brute-force","gcd-lcm","combinatorics","periodicity"]}]}
@@ -326,7 +326,7 @@
 {"contest":"abc034","id":"abc034_b","letter":"B","title":"ペア","difficulty":125,"solutions":[{"from":["pdf"],"labels":["arithmetic","parity"]},{"from":["pdf"],"labels":["bit"]}]}
 {"contest":"abc034","id":"abc034_c","letter":"C","title":"経路","difficulty":1440,"solutions":[{"from":["pdf"],"labels":["grid","mod-inverse","combinatorics"]}]}
 {"contest":"abc034","id":"abc034_d","letter":"D","title":"食塩水","difficulty":1549,"solutions":[{"from":["pdf"],"labels":["binary-search-answer","sort"]}]}
-{"contest":"arc049","id":"arc049_a","letter":"A","title":"\"強調\"","difficulty":259,"solutions":[{"from":["pdf"],"labels":["string-ops"]}]}
+{"contest":"arc049","id":"arc049_a","letter":"A","title":"\"強調\"","difficulty":259,"solutions":[{"from":["pdf"],"labels":["string-ops"]},{"from":["pdf"],"labels":["string-ops","reverse-order"]}]}
 {"contest":"arc049","id":"arc049_b","letter":"B","title":"高橋ノルム君","difficulty":1511,"solutions":[{"from":["pdf"],"labels":["binary-search-answer","interval-union","independent-parts"]},{"from":[],"labels":["ternary-search","independent-parts"]}]}
 {"contest":"arc049","id":"arc049_c","letter":"C","title":"ぬりまーす","difficulty":2308,"solutions":[{"from":["pdf"],"labels":["bit-brute-force","topological-sort"]},{"from":["pdf"],"labels":["simulation","bit-brute-force"]}]}
 {"contest":"arc049","id":"arc049_d","letter":"D","title":"すわっぷしまーす","difficulty":2988,"solutions":[{"from":["pdf"],"labels":["tree","lazy-segment-tree","independent-parts"]}]}
@@ -346,7 +346,7 @@
 {"contest":"arc051","id":"arc051_b","letter":"B","title":"互除法","difficulty":1032,"solutions":[{"from":["pdf"],"labels":["construction","gcd-lcm","special-numbers"]}]}
 {"contest":"arc051","id":"arc051_c","letter":"C","title":"掛け算","difficulty":1898,"solutions":[{"from":["pdf"],"labels":["simulation","priority-queue","fast-power","periodicity"]}]}
 {"contest":"arc051","id":"arc051_d","letter":"D","title":"長方形","difficulty":2779,"solutions":[{"from":["pdf"],"labels":["precompute","fix-variable","convex-hull-trick"]}]}
-{"contest":"arc052","id":"arc052_a","letter":"A","title":"何期生？","difficulty":210,"solutions":[{"from":["pdf"],"labels":["scan","string-ops"]}]}
+{"contest":"arc052","id":"arc052_a","letter":"A","title":"何期生？","difficulty":210,"solutions":[{"from":["pdf"],"labels":["scan","string-ops"]},{"from":["pdf"],"labels":["brute-force","string-ops"]}]}
 {"contest":"arc052","id":"arc052_b","letter":"B","title":"円錐","difficulty":1278,"solutions":[{"from":["pdf"],"labels":["precompute","prefix-sum","geometry"]},{"from":["pdf"],"labels":["brute-force","geometry"]}]}
 {"contest":"arc052","id":"arc052_c","letter":"C","title":" 高橋くんと不思議な道","difficulty":2277,"solutions":[{"from":["pdf"],"labels":["bound-candidates","state-graph","dijkstra"]}]}
 {"contest":"arc052","id":"arc052_d","letter":"D","title":"9","difficulty":2436,"solutions":[{"from":["pdf"],"labels":["digits","meet-in-the-middle","map","modular"]},{"from":[9426],"labels":["brute-force","digit-dp","sqrt-decomposition","modular"]}]}
@@ -354,7 +354,7 @@
 {"contest":"abc037","id":"abc037_b","letter":"B","title":"編集","difficulty":238,"solutions":[{"from":["pdf"],"labels":["simulation"]}]}
 {"contest":"abc037","id":"abc037_c","letter":"C","title":"総和","difficulty":915,"solutions":[{"from":["pdf"],"labels":["prefix-sum"]},{"from":["pdf"],"labels":["contribution"]}]}
 {"contest":"abc037","id":"abc037_d","letter":"D","title":"経路","difficulty":1377,"solutions":[{"from":["pdf"],"labels":["grid","dag-dp","memoization"]},{"from":[],"labels":["grid","sort","dag-dp"]}]}
-{"contest":"arc053","id":"arc053_a","letter":"A","title":"ドミノ色塗り","difficulty":89,"solutions":[{"from":["pdf"],"labels":["arithmetic","case-work"]}]}
+{"contest":"arc053","id":"arc053_a","letter":"A","title":"ドミノ色塗り","difficulty":89,"solutions":[{"from":["pdf"],"labels":["arithmetic","grid"]}]}
 {"contest":"arc053","id":"arc053_b","letter":"B","title":"回文分割","difficulty":984,"solutions":[{"from":["pdf"],"labels":["bucket","palindrome","parity"]}]}
 {"contest":"arc053","id":"arc053_c","letter":"C","title":"魔法使い高橋君","difficulty":1901,"solutions":[{"from":["pdf"],"labels":["sort","exchange-argument"]}]}
 {"contest":"arc053","id":"arc053_d","letter":"D","title":"2 つの山札","difficulty":3043,"solutions":[{"from":["pdf"],"labels":["state-dp","grid-dp"]}]}
@@ -366,7 +366,7 @@
 {"contest":"abc038","id":"abc038_b","letter":"B","title":"ディスプレイ","difficulty":136,"solutions":[{"from":["pdf"],"labels":["case-work"]}]}
 {"contest":"abc038","id":"abc038_c","letter":"C","title":"単調増加","difficulty":894,"solutions":[{"from":["pdf"],"labels":["two-pointers"]}]}
 {"contest":"abc038","id":"abc038_d","letter":"D","title":"プレゼント","difficulty":1804,"solutions":[{"from":[25791],"labels":["sort","lis"]},{"from":["pdf"],"labels":["sort","lis","dp-speedup-structure","fenwick-tree"]}]}
-{"contest":"arc055","id":"arc055_a","letter":"A","title":"数え上げ","difficulty":125,"solutions":[{"from":["pdf"],"labels":["arithmetic"]}]}
+{"contest":"arc055","id":"arc055_a","letter":"A","title":"数え上げ","difficulty":125,"solutions":[{"from":["pdf"],"labels":["big-integer","string-ops"]}]}
 {"contest":"arc055","id":"arc055_b","letter":"B","title":"せんべい","difficulty":2675,"solutions":[{"from":["pdf"],"labels":["state-dp","probability-dp"]}]}
 {"contest":"arc055","id":"arc055_c","letter":"C","title":"ABCAC","difficulty":2392,"solutions":[{"from":["pdf"],"labels":["fix-variable","z-algorithm"]},{"from":["pdf"],"labels":["fix-variable","sparse-table","suffix-array"]},{"from":["pdf"],"labels":["fix-variable","binary-search","rolling-hash"]}]}
 {"contest":"arc055","id":"arc055_d","letter":"D","title":"隠された等差数列","difficulty":null,"solutions":[{"from":["pdf"],"labels":["digits","two-pointers","convex-hull","formula-transform"]}]}
@@ -1148,7 +1148,7 @@
 {"contest":"arc104","id":"arc104_d","letter":"D","title":"Multiset Mean","difficulty":2251,"solutions":[{"from":[155,163],"labels":["precompute","knapsack","dp-speedup-sum","formula-transform"]},{"from":[155,163],"labels":["undo-dp","fps","formula-transform"]}]}
 {"contest":"arc104","id":"arc104_e","letter":"E","title":"Random LIS","difficulty":2824,"solutions":[{"from":[159,164],"labels":["backtracking","coordinate-compression","lis","combinatorics"]}]}
 {"contest":"arc104","id":"arc104_f","letter":"F","title":"Visibility Sequence","difficulty":3213,"solutions":[{"from":[153,165],"labels":["greedy","interval-dp","dp-speedup-sum","tree"]}]}
-{"contest":"arc105","id":"arc105_a","letter":"A","title":"Fourtune Cookies","difficulty":34,"solutions":[{"from":[168,199],"labels":["case-work","sort"]}]}
+{"contest":"arc105","id":"arc105_a","letter":"A","title":"Fourtune Cookies","difficulty":34,"solutions":[{"from":[168,199],"labels":["case-work","sort"]},{"from":[],"labels":["bit-brute-force"]}]}
 {"contest":"arc105","id":"arc105_b","letter":"B","title":"MAX-=min","difficulty":366,"solutions":[{"from":[169,200],"labels":["gcd-lcm","invariant"]}]}
 {"contest":"arc105","id":"arc105_c","letter":"C","title":"Camels and Bridge","difficulty":1964,"solutions":[{"from":[170,201],"labels":["permutation-search","sorted-search","dag-dp"]}]}
 {"contest":"arc105","id":"arc105_d","letter":"D","title":"Let's Play Nim","difficulty":1871,"solutions":[{"from":[171,202],"labels":["greedy","winning-strategy","nim","parity"]}]}
@@ -1166,7 +1166,7 @@
 {"contest":"arc106","id":"arc106_d","letter":"D","title":"Powers","difficulty":1988,"solutions":[{"from":[238,276],"labels":["mod-inverse","combinatorics","formula-transform"]},{"from":[238,276],"labels":["convolution","formula-transform"]}]}
 {"contest":"arc106","id":"arc106_e","letter":"E","title":"Medals","difficulty":2825,"solutions":[{"from":[239,278],"labels":["bound-candidates","binary-search-answer","hall-theorem","subset-transform"]}]}
 {"contest":"arc106","id":"arc106_f","letter":"F","title":"Figures","difficulty":2755,"solutions":[{"from":[244,277],"labels":["tree","combinatorics"]},{"from":[],"labels":["prufer-code"]}]}
-{"contest":"arc107","id":"arc107_a","letter":"A","title":"Simple Math","difficulty":137,"solutions":[{"from":[260,269],"labels":["arithmetic","series-sum"]}]}
+{"contest":"arc107","id":"arc107_a","letter":"A","title":"Simple Math","difficulty":137,"solutions":[{"from":[260,269],"labels":["modular","series-sum","formula-transform"]}]}
 {"contest":"arc107","id":"arc107_b","letter":"B","title":"Quadruple","difficulty":633,"solutions":[{"from":[262,270],"labels":["arithmetic","fix-variable"]},{"from":[262,270],"labels":["combinatorics","inclusion-exclusion"]}]}
 {"contest":"arc107","id":"arc107_c","letter":"C","title":"Shuffle Permutation","difficulty":1223,"solutions":[{"from":[266,271],"labels":["union-find","combinatorics","independent-parts"]}]}
 {"contest":"arc107","id":"arc107_d","letter":"D","title":"Number of Multisets","difficulty":2099,"solutions":[{"from":[264,272],"labels":["case-work","linear-dp"]}]}
@@ -1190,7 +1190,7 @@
 {"contest":"abc183","id":"abc183_d","letter":"D","title":"Water Heater","difficulty":662,"solutions":[{"from":[284,343],"labels":["difference-array"]},{"from":[284,343],"labels":["event-sort"]}]}
 {"contest":"abc183","id":"abc183_e","letter":"E","title":"Queen on Grid","difficulty":1288,"solutions":[{"from":[179,344],"labels":["grid-dp","dp-speedup-sum"]}]}
 {"contest":"abc183","id":"abc183_f","letter":"F","title":"Confluence","difficulty":1586,"solutions":[{"from":[282,345],"labels":["map","union-find","small-to-large"]},{"from":[],"labels":["sorted-search","offline-queries","union-find"]}]}
-{"contest":"arc108","id":"arc108_a","letter":"A","title":"Sum and Product","difficulty":146,"solutions":[{"from":[353,361],"labels":["bound-candidates"]}]}
+{"contest":"arc108","id":"arc108_a","letter":"A","title":"Sum and Product","difficulty":146,"solutions":[{"from":[353,361],"labels":["bound-candidates"]},{"from":[],"labels":["big-integer","perfect-powers","formula-transform"]}]}
 {"contest":"arc108","id":"arc108_b","letter":"B","title":"Abbreviate Fox","difficulty":681,"solutions":[{"from":[351,362],"labels":["stack","string-ops"]}]}
 {"contest":"arc108","id":"arc108_c","letter":"C","title":"Keep Graph Connected","difficulty":1460,"solutions":[{"from":[348,363],"labels":["construction","dfs"]}]}
 {"contest":"arc108","id":"arc108_d","letter":"D","title":"AB","difficulty":1987,"solutions":[{"from":[347,364],"labels":["case-work","special-numbers","experiment"]}]}
@@ -1202,13 +1202,13 @@
 {"contest":"abc184","id":"abc184_d","letter":"D","title":"increment of coins","difficulty":1276,"solutions":[{"from":[152,371],"labels":["probability-dp","memoization"]}]}
 {"contest":"abc184","id":"abc184_e","letter":"E","title":"Third Avenue","difficulty":1418,"solutions":[{"from":[352,375],"labels":["grid","bfs","amortized"]},{"from":[352,375],"labels":["grid","zero-one-bfs","virtual-node"]}]}
 {"contest":"abc184","id":"abc184_f","letter":"F","title":"Programming Contest","difficulty":1423,"solutions":[{"from":[354,376],"labels":["meet-in-the-middle","sorted-search"]},{"from":[354,376],"labels":["meet-in-the-middle","two-pointers"]}]}
-{"contest":"arc109","id":"arc109_a","letter":"A","title":"Hands","difficulty":119,"solutions":[{"from":[377,396],"labels":["arithmetic","dijkstra"]}]}
+{"contest":"arc109","id":"arc109_a","letter":"A","title":"Hands","difficulty":119,"solutions":[{"from":[377,396],"labels":["dijkstra","model-as-graph"]},{"from":[377,396],"labels":["floyd-warshall","model-as-graph"]},{"from":[377,396],"labels":["arithmetic","greedy"]}]}
 {"contest":"arc109","id":"arc109_b","letter":"B","title":"log","difficulty":524,"solutions":[{"from":[378,394],"labels":["binary-search-answer"]}]}
 {"contest":"arc109","id":"arc109_c","letter":"C","title":"Large RPS Tournament","difficulty":1157,"solutions":[{"from":[379,395],"labels":["simulation","periodicity"]}]}
 {"contest":"arc109","id":"arc109_d","letter":"D","title":"L","difficulty":2394,"solutions":[{"from":[380,397],"labels":["case-work","bfs","formula-transform","experiment"]}]}
 {"contest":"arc109","id":"arc109_e","letter":"E","title":"1D Reversi Builder","difficulty":2661,"solutions":[{"from":[370,398],"labels":["precompute","probability","series-sum","winning-strategy"]}]}
 {"contest":"arc109","id":"arc109_f","letter":"F","title":"1D Kingdom  Builder","difficulty":3625,"solutions":[{"from":[369,399],"labels":["case-work","implementation","state-dp"]}]}
-{"contest":"arc110","id":"arc110_a","letter":"A","title":"Redundant Redundancy","difficulty":120,"solutions":[{"from":[382],"labels":["modular","gcd-lcm"]}]}
+{"contest":"arc110","id":"arc110_a","letter":"A","title":"Redundant Redundancy","difficulty":120,"solutions":[{"from":[382],"labels":["construction","modular","gcd-lcm"]}]}
 {"contest":"arc110","id":"arc110_b","letter":"B","title":"Many 110","difficulty":655,"solutions":[{"from":[383],"labels":["case-work","periodicity"]}]}
 {"contest":"arc110","id":"arc110_c","letter":"C","title":"Exoswap","difficulty":1100,"solutions":[{"from":[387],"labels":["simulation","greedy","construction"]}]}
 {"contest":"arc110","id":"arc110_d","letter":"D","title":"Binomial Coefficient is Fun","difficulty":2078,"solutions":[{"from":[385],"labels":["combinatorics","formula-transform"]},{"from":[],"labels":["combinatorics","fps"]}]}
@@ -1262,7 +1262,7 @@
 {"contest":"abc191","id":"abc191_d","letter":"D","title":"Circle Lattice Points","difficulty":1953,"solutions":[{"from":[611],"labels":["floating-point","fix-variable","perfect-powers","circle","lattice"]}]}
 {"contest":"abc191","id":"abc191_e","letter":"E","title":"Come Back Quickly","difficulty":1323,"solutions":[{"from":[610,947],"labels":["dijkstra"]},{"from":[610],"labels":["reverse-graph","dijkstra"]}]}
 {"contest":"abc191","id":"abc191_f","letter":"F","title":"GCD or MIN","difficulty":2333,"solutions":[{"from":[586,713],"labels":["map","divisors","gcd-lcm"]}]}
-{"contest":"arc112","id":"arc112_a","letter":"A","title":"B = C","difficulty":108,"solutions":[{"from":[726,744],"labels":["arithmetic","series-sum"]}]}
+{"contest":"arc112","id":"arc112_a","letter":"A","title":"B = C","difficulty":108,"solutions":[{"from":[726,744],"labels":["fix-variable","series-sum"]}]}
 {"contest":"arc112","id":"arc112_b","letter":"B","title":"-- - B","difficulty":822,"solutions":[{"from":[725,745],"labels":["case-work","interval-union"]}]}
 {"contest":"arc112","id":"arc112_c","letter":"C","title":"DFS Game","difficulty":1913,"solutions":[{"from":[724,746],"labels":["greedy","tree-dp","game-dp","parity"]}]}
 {"contest":"arc112","id":"arc112_d","letter":"D","title":"Skate","difficulty":2028,"solutions":[{"from":[719,747],"labels":["grid","connected-components","union-find","model-as-graph"]}]}
@@ -1274,7 +1274,7 @@
 {"contest":"abc192","id":"abc192_d","letter":"D","title":"Base n","difficulty":1425,"solutions":[{"from":[721,782],"labels":["digits","big-integer","binary-search-answer"]}]}
 {"contest":"abc192","id":"abc192_e","letter":"E","title":"Train","difficulty":1135,"solutions":[{"from":[723],"labels":["dijkstra"]}]}
 {"contest":"abc192","id":"abc192_f","letter":"F","title":"Potion","difficulty":1783,"solutions":[{"from":[705],"labels":["fix-variable","knapsack","modular"]}]}
-{"contest":"arc113","id":"arc113_a","letter":"A","title":"A*B*C","difficulty":237,"solutions":[{"from":[716,783],"labels":["brute-force","harmonic"]}]}
+{"contest":"arc113","id":"arc113_a","letter":"A","title":"A*B*C","difficulty":237,"solutions":[{"from":[716,783],"labels":["fix-variable","harmonic"]},{"from":[716,783],"labels":["pruning","harmonic"]}]}
 {"contest":"arc113","id":"arc113_b","letter":"B","title":"A^B^C","difficulty":573,"solutions":[{"from":[715,784],"labels":["fast-power","periodicity"]}]}
 {"contest":"arc113","id":"arc113_c","letter":"C","title":"String Invasion","difficulty":829,"solutions":[{"from":[710,787],"labels":["greedy","bucket","reverse-order"]}]}
 {"contest":"arc113","id":"arc113_d","letter":"D","title":"Sky Reflector","difficulty":1389,"solutions":[{"from":[709,788],"labels":["fix-variable","fast-power","combinatorics"]}]}
@@ -1322,7 +1322,7 @@
 {"contest":"abc197","id":"abc197_d","letter":"D","title":"Opposite","difficulty":831,"solutions":[{"from":[996,1025,1030],"labels":["rotation"]}]}
 {"contest":"abc197","id":"abc197_e","letter":"E","title":"Traveler","difficulty":1379,"solutions":[{"from":[995],"labels":["state-dp","extreme-element"]}]}
 {"contest":"abc197","id":"abc197_f","letter":"F","title":"Construct a Palindrome","difficulty":1945,"solutions":[{"from":[994],"labels":["bfs","state-graph","palindrome"]}]}
-{"contest":"arc116","id":"arc116_a","letter":"A","title":"Odd vs Even","difficulty":155,"solutions":[{"from":[890,1032],"labels":["case-work","divisors"]}]}
+{"contest":"arc116","id":"arc116_a","letter":"A","title":"Odd vs Even","difficulty":155,"solutions":[{"from":[890,1032],"labels":["case-work","divisors","parity"]}]}
 {"contest":"arc116","id":"arc116_b","letter":"B","title":"Products of Min-Max","difficulty":816,"solutions":[{"from":[891,1033],"labels":["sort","contribution"]}]}
 {"contest":"arc116","id":"arc116_c","letter":"C","title":"Multiple Sequences","difficulty":1468,"solutions":[{"from":[892,1034],"labels":["factorization","combinatorics"]},{"from":[1040],"labels":["multiplicative-sum","combinatorics"]},{"from":[1041],"labels":["linear-dp","harmonic","combinatorics"]}]}
 {"contest":"arc116","id":"arc116_d","letter":"D","title":"I Wanna Win The Game","difficulty":1718,"solutions":[{"from":[893,1035],"labels":["linear-dp","combinatorics","per-bit"]},{"from":[1039],"labels":["convolution","per-bit"]}]}
@@ -1334,7 +1334,7 @@
 {"contest":"abc198","id":"abc198_d","letter":"D","title":"Send More Money","difficulty":1224,"solutions":[{"from":[1050],"labels":["permutation-search"]},{"from":[],"labels":["backtracking","pruning"]}]}
 {"contest":"abc198","id":"abc198_e","letter":"E","title":"Unique Color","difficulty":1161,"solutions":[{"from":[540],"labels":["dfs","tree","bucket"]}]}
 {"contest":"abc198","id":"abc198_f","letter":"F","title":"Cube","difficulty":2769,"solutions":[{"from":[986],"labels":["digit-dp","burnside"]},{"from":[986],"labels":["burnside","matrix-power"]},{"from":[986],"labels":["case-work","digit-dp"]},{"from":[986],"labels":["linear-recurrence","fps"]},{"from":[1090],"labels":["bit-dp","matrix-power"]},{"from":[],"labels":["mod-inverse","combinatorics","burnside","series-sum"]}]}
-{"contest":"arc117","id":"arc117_a","letter":"A","title":"God Sequence","difficulty":54,"solutions":[{"from":[1109,1134],"labels":["arithmetic","construction"]}]}
+{"contest":"arc117","id":"arc117_a","letter":"A","title":"God Sequence","difficulty":54,"solutions":[{"from":[1109,1134],"labels":["case-work","construction"]}]}
 {"contest":"arc117","id":"arc117_b","letter":"B","title":"ARC Wrecker","difficulty":609,"solutions":[{"from":[1111,1135],"labels":["sort","combinatorics"]}]}
 {"contest":"arc117","id":"arc117_c","letter":"C","title":"Tricolor Pyramid","difficulty":1768,"solutions":[{"from":[1113,1136],"labels":["modular","combinatorics"]}]}
 {"contest":"arc117","id":"arc117_d","letter":"D","title":"Miracle Tree","difficulty":2115,"solutions":[{"from":[1129,1138],"labels":["construction","dfs","tree-diameter","formula-transform"]}]}
@@ -1364,7 +1364,7 @@
 {"contest":"abc201","id":"abc201_d","letter":"D","title":"Game in Momotetsu World","difficulty":1317,"solutions":[{"from":[480],"labels":["grid","grid-dp","game-dp"]}]}
 {"contest":"abc201","id":"abc201_e","letter":"E","title":"Xor Distances","difficulty":1694,"solutions":[{"from":[1827,1849],"labels":["tree","contribution","per-bit","xor-property"]},{"from":[1848],"labels":["tree-dp","per-bit"]}]}
 {"contest":"abc201","id":"abc201_f","letter":"F","title":"Insertion Sort","difficulty":2484,"solutions":[{"from":[1829],"labels":["lis","dp-speedup-structure","prefix-sum","segment-tree"]}]}
-{"contest":"arc119","id":"arc119_a","letter":"A","title":"119 × 2^23 + 1","difficulty":69,"solutions":[{"from":[1831,1855],"labels":["bound-candidates"]}]}
+{"contest":"arc119","id":"arc119_a","letter":"A","title":"119 × 2^23 + 1","difficulty":69,"solutions":[{"from":[1831,1855],"labels":["fix-variable","bound-candidates"]}]}
 {"contest":"arc119","id":"arc119_b","letter":"B","title":"Electric Board","difficulty":1196,"solutions":[{"from":[1841,1866],"labels":["scan","invariant"]}]}
 {"contest":"arc119","id":"arc119_c","letter":"C","title":"ARC Wrecker 2","difficulty":1354,"solutions":[{"from":[1850,1867],"labels":["map","zero-sum-ranges","invariant"]}]}
 {"contest":"arc119","id":"arc119_d","letter":"D","title":"Grid Repainting 3","difficulty":2713,"solutions":[{"from":[1853,1881],"labels":["construction","tree","union-find","model-as-graph"]}]}
@@ -1376,7 +1376,7 @@
 {"contest":"abc202","id":"abc202_d","letter":"D","title":"aab aba baa","difficulty":966,"solutions":[{"from":[1860],"labels":["lexicographic","combinatorics"]}]}
 {"contest":"abc202","id":"abc202_e","letter":"E","title":"Count Descendants","difficulty":1638,"solutions":[{"from":[1864],"labels":["sorted-search","euler-tour"]},{"from":[1906],"labels":["euler-tour","wavelet-matrix"]},{"from":[1926],"labels":["offline-queries","dfs","tree","bucket"]},{"from":[],"labels":["offline-queries","small-to-large-tree"]}]}
 {"contest":"abc202","id":"abc202_f","letter":"F","title":"Integer Convex Hull","difficulty":2905,"solutions":[{"from":[1868],"labels":["fix-variable","dp","polygon","convex-hull","parity"]},{"from":[1868],"labels":["dp","polygon","angle-sort","convex-hull","parity"]},{"from":[7980],"labels":["dp","angle-sort","convex-hull","parity"]}]}
-{"contest":"arc120","id":"arc120_a","letter":"A","title":"Max Add","difficulty":233,"solutions":[{"from":[1924,1937],"labels":["prefix-sum","incremental-update"]}]}
+{"contest":"arc120","id":"arc120_a","letter":"A","title":"Max Add","difficulty":233,"solutions":[{"from":[1924,1937],"labels":["prefix-sum","formula-transform","incremental-update"]}]}
 {"contest":"arc120","id":"arc120_b","letter":"B","title":"Uniformly Distributed","difficulty":835,"solutions":[{"from":[1923,1936],"labels":["grid","independent-parts"]}]}
 {"contest":"arc120","id":"arc120_c","letter":"C","title":"Swaps 2","difficulty":1478,"solutions":[{"from":[1921,1935],"labels":["inversion","formula-transform"]}]}
 {"contest":"arc120","id":"arc120_d","letter":"D","title":"Bracket Score 2","difficulty":1996,"solutions":[{"from":[1567,1934],"labels":["sort","greedy","stack","brackets"]}]}
@@ -1443,8 +1443,8 @@
 {"contest":"abc210","id":"abc210_d","letter":"D","title":"National Railway","difficulty":1507,"solutions":[{"from":[2298],"labels":["grid","grid-dp"]}]}
 {"contest":"abc210","id":"abc210_e","letter":"E","title":"Ring MST","difficulty":1618,"solutions":[{"from":[2299],"labels":["sort","mst","gcd-lcm"]}]}
 {"contest":"abc210","id":"abc210_f","letter":"F","title":"Coprime Solitaire","difficulty":2632,"solutions":[{"from":[2300,2301],"labels":["virtual-node","two-sat","factorization"]},{"from":[2306],"labels":["dfs","two-sat","factorization","amortized"]}]}
-{"contest":"arc123","id":"arc123_a","letter":"A","title":"Arithmetic Sequence","difficulty":177,"solutions":[{"from":[2238,2315],"labels":["arithmetic","formula-transform"]}]}
-{"contest":"arc123","id":"arc123_b","letter":"B","title":"Increasing Triples","difficulty":351,"solutions":[{"from":[2256,2316],"labels":["sort","greedy"]}]}
+{"contest":"arc123","id":"arc123_a","letter":"A","title":"Arithmetic Sequence","difficulty":177,"solutions":[{"from":[2238,2315],"labels":["arithmetic","case-work","formula-transform"]}]}
+{"contest":"arc123","id":"arc123_b","letter":"B","title":"Increasing Triples","difficulty":351,"solutions":[{"from":[2256,2316],"labels":["two-pointers","sort","greedy"]},{"from":[2256,2316],"labels":["greedy","priority-queue"]}]}
 {"contest":"arc123","id":"arc123_c","letter":"C","title":"1, 2, 3 - Decomposition","difficulty":1827,"solutions":[{"from":[2255,2317],"labels":["digits","memoization"]}]}
 {"contest":"arc123","id":"arc123_d","letter":"D","title":"Inc, Dec - Decomposition","difficulty":2143,"solutions":[{"from":[2254,2318],"labels":["slope-trick","priority-queue"]},{"from":[2292,2321],"labels":["greedy","median"]}]}
 {"contest":"arc123","id":"arc123_e","letter":"E","title":"Training","difficulty":2828,"solutions":[{"from":[2291,2319],"labels":["case-work","floor-sum","series-sum"]}]}
@@ -1455,7 +1455,7 @@
 {"contest":"abc211","id":"abc211_d","letter":"D","title":"Number of Shortest paths","difficulty":755,"solutions":[{"from":[2003],"labels":["bfs","shortest-path-dag"]}]}
 {"contest":"abc211","id":"abc211_e","letter":"E","title":"Red Polyomino","difficulty":1823,"solutions":[{"from":[2288],"labels":["grid","backtracking","bound-candidates"]},{"from":[7892],"labels":["precompute","grid","brute-force"]}]}
 {"contest":"abc211","id":"abc211_f","letter":"F","title":"Rectilinear Polygons","difficulty":2350,"solutions":[{"from":[2290,2339],"labels":["event-sort","offline-queries","lazy-segment-tree","polygon"]},{"from":[2339],"labels":["event-sort","offline-queries","difference-array-2d","fenwick-tree"]}]}
-{"contest":"arc124","id":"arc124_a","letter":"A","title":"LR Constraints","difficulty":214,"solutions":[{"from":[2338,2344],"labels":["case-work","scan"]}]}
+{"contest":"arc124","id":"arc124_a","letter":"A","title":"LR Constraints","difficulty":214,"solutions":[{"from":[2338,2344],"labels":["brute-force","combinatorics","independent-parts"]},{"from":[],"labels":["difference-array","independent-parts"]}]}
 {"contest":"arc124","id":"arc124_b","letter":"B","title":"XOR Matching 2","difficulty":788,"solutions":[{"from":[2329,2345],"labels":["brute-force","sort","xor-property"]}]}
 {"contest":"arc124","id":"arc124_c","letter":"C","title":"LCM of GCDs","difficulty":1495,"solutions":[{"from":[2328,2346],"labels":["brute-force","divisors","gcd-lcm"]}]}
 {"contest":"arc124","id":"arc124_d","letter":"D","title":"Yet Another Sorting Problem","difficulty":2008,"solutions":[{"from":[2337,2351],"labels":["greedy","permutation-cycle","invariant"]}]}
@@ -1494,7 +1494,7 @@
 {"contest":"abc215","id":"abc215_g","letter":"G","title":"Colorful Candies 2","difficulty":2276,"solutions":[{"from":[2497],"labels":["bucket","mod-inverse","combinatorics","complement","linearity-of-expectation","distinct-sqrt"]},{"from":[2531,2529,2530],"labels":["mod-inverse","combinatorics","linearity-of-expectation","convolution","fps"]},{"from":[2533,2532],"labels":["divide-and-conquer","priority-queue","mod-inverse","combinatorics","convolution"]}]}
 {"contest":"abc215","id":"abc215_h","letter":"H","title":"Cabbage Master","difficulty":3101,"solutions":[{"from":[2505],"labels":["hall-theorem","combinatorics","subset-transform"]}]}
 {"contest":"arc125","id":"arc125_a","letter":"A","title":"Dial Up","difficulty":442,"solutions":[{"from":[2490,2537],"labels":["case-work","greedy"]}]}
-{"contest":"arc125","id":"arc125_b","letter":"B","title":"Squares","difficulty":1273,"solutions":[{"from":[2498,2536],"labels":["brute-force","perfect-powers","formula-transform"]}]}
+{"contest":"arc125","id":"arc125_b","letter":"B","title":"Squares","difficulty":1273,"solutions":[{"from":[2498,2536],"labels":["brute-force","perfect-powers","formula-transform","parity"]}]}
 {"contest":"arc125","id":"arc125_c","letter":"C","title":"LIS to Original Sequence","difficulty":1896,"solutions":[{"from":[2499,2541],"labels":["lexicographic","construction"]}]}
 {"contest":"arc125","id":"arc125_d","letter":"D","title":"Unique Subsequence","difficulty":2187,"solutions":[{"from":[2500,2538],"labels":["subsequence-dp","dp-speedup-structure","fenwick-tree"]}]}
 {"contest":"arc125","id":"arc125_e","letter":"E","title":"Snack","difficulty":2874,"solutions":[{"from":[2501,2540],"labels":["sort","min-cut","prefix-sum"]}]}
@@ -1532,8 +1532,8 @@
 {"contest":"abc219","id":"abc219_g","letter":"G","title":"Propagation","difficulty":2287,"solutions":[{"from":[2653],"labels":["graph","sqrt-decomposition","incremental-update"]},{"from":[2670],"labels":["offline-queries","graph","sqrt-decomposition"]}]}
 {"contest":"abc219","id":"abc219_h","letter":"H","title":"Candles","difficulty":3297,"solutions":[{"from":[2601,2662],"labels":["interval-dp","contribution"]},{"from":[2669],"labels":["interval-dp","slope-trick"]}]}
 {"contest":"arc126","id":"arc126_a","letter":"A","title":"Make 10","difficulty":465,"solutions":[{"from":[2623,2672],"labels":["greedy","parity"]}]}
-{"contest":"arc126","id":"arc126_b","letter":"B","title":"Cross-free Matching","difficulty":1370,"solutions":[{"from":[2626,2671],"labels":["sort","lis"]},{"from":[2626,2671],"labels":["lis","dp-speedup-structure","segment-tree"]}]}
-{"contest":"arc126","id":"arc126_c","letter":"C","title":"Maximize GCD","difficulty":1824,"solutions":[{"from":[2635,2673],"labels":["bucket","prefix-sum","harmonic"]}]}
+{"contest":"arc126","id":"arc126_b","letter":"B","title":"Cross-free Matching","difficulty":1370,"solutions":[{"from":[2626,2671],"labels":["sorted-search","sort","lis"]},{"from":[2626,2671],"labels":["lis","dp-speedup-structure","segment-tree"]}]}
+{"contest":"arc126","id":"arc126_c","letter":"C","title":"Maximize GCD","difficulty":1824,"solutions":[{"from":[2635,2673],"labels":["bucket","prefix-sum","gcd-lcm","harmonic"]}]}
 {"contest":"arc126","id":"arc126_d","letter":"D","title":"Pure Straight","difficulty":2332,"solutions":[{"from":[2645,2677],"labels":["inversion","bit-dp","median"]}]}
 {"contest":"arc126","id":"arc126_e","letter":"E","title":"Infinite Operations","difficulty":2766,"solutions":[{"from":[2639,2674],"labels":["offline-queries","coordinate-compression","fenwick-tree","invariant"]},{"from":[2639,2674],"labels":["offline-queries","coordinate-compression","segment-tree","invariant"]}]}
 {"contest":"arc126","id":"arc126_f","letter":"F","title":"Affine Sort","difficulty":3488,"solutions":[{"from":[2640,2678],"labels":["event-sort","mod-inverse","formula-transform"]}]}
@@ -1569,7 +1569,7 @@
 {"contest":"abc222","id":"abc222_h","letter":"H","title":"Beautiful Binary Tree","difficulty":3477,"solutions":[{"from":[2742],"labels":["combinatorics","fps-composition"]}]}
 {"contest":"arc128","id":"arc128_a","letter":"A","title":"Gold and Silver","difficulty":650,"solutions":[{"from":[2787,2789],"labels":["greedy","formula-transform"]}]}
 {"contest":"arc128","id":"arc128_b","letter":"B","title":"Balls of Three Colors","difficulty":941,"solutions":[{"from":[2786,2790],"labels":["modular","invariant"]}]}
-{"contest":"arc128","id":"arc128_c","letter":"C","title":"Max Dot","difficulty":1810,"solutions":[{"from":[2785,2791],"labels":["greedy","prefix-sum"]},{"from":[2796],"labels":["fix-variable","greedy","monotonic-stack"]}]}
+{"contest":"arc128","id":"arc128_c","letter":"C","title":"Max Dot","difficulty":1810,"solutions":[{"from":[2785,2791],"labels":["greedy","prefix-sum"]},{"from":[2796],"labels":["fix-variable","greedy","monotonic-stack"]},{"from":[],"labels":["prefix-sum","lp-duality","convex-hull","formula-transform"]}]}
 {"contest":"arc128","id":"arc128_d","letter":"D","title":"Neq Neq","difficulty":2554,"solutions":[{"from":[2783,2792],"labels":["two-pointers","linear-dp","dp-speedup-sum","independent-parts"]}]}
 {"contest":"arc128","id":"arc128_e","letter":"E","title":"K Different Values","difficulty":3049,"solutions":[{"from":[2782,2793],"labels":["lexicographic","construction"]}]}
 {"contest":"arc128","id":"arc128_f","letter":"F","title":"Game against Robot","difficulty":3671,"solutions":[{"from":[2780,2794],"labels":["regret-greedy","prefix-sum","combinatorics","threshold"]}]}
@@ -1636,7 +1636,7 @@
 {"contest":"abc229","id":"abc229_g","letter":"G","title":"Longest Y","difficulty":2121,"solutions":[{"from":[2963],"labels":["binary-search-answer","prefix-sum","formula-transform","median"]},{"from":[22288],"labels":["two-pointers","median","incremental-update"]}]}
 {"contest":"abc229","id":"abc229_h","letter":"H","title":"Advance or Eat","difficulty":3308,"solutions":[{"from":[2977],"labels":["grid","game-dp","surreal-number","independent-parts"]}]}
 {"contest":"arc130","id":"arc130_a","letter":"A","title":"Remove One Character","difficulty":124,"solutions":[{"from":[2974,2993],"labels":["scan","run-length"]}]}
-{"contest":"arc130","id":"arc130_b","letter":"B","title":"Colorful Lines","difficulty":576,"solutions":[{"from":[2975,2994],"labels":["set","reverse-order"]}]}
+{"contest":"arc130","id":"arc130_b","letter":"B","title":"Colorful Lines","difficulty":576,"solutions":[{"from":[2975,2994],"labels":["set","contribution","reverse-order"]}]}
 {"contest":"arc130","id":"arc130_c","letter":"C","title":"Digit Sum Minimization","difficulty":1814,"solutions":[{"from":[2976,2995],"labels":["digits","fix-variable","greedy","bucket"]}]}
 {"contest":"arc130","id":"arc130_d","letter":"D","title":"Zigzag Tree","difficulty":2437,"solutions":[{"from":[2980,2996],"labels":["insertion-dp","tree-dp","dp-speedup-sum","combinatorics"]}]}
 {"contest":"arc130","id":"arc130_e","letter":"E","title":"Increasing Minimum","difficulty":3188,"solutions":[{"from":[2978,2997],"labels":["bound-candidates","lexicographic","reverse-order"]}]}
@@ -1650,7 +1650,7 @@
 {"contest":"abc230","id":"abc230_g","letter":"G","title":"GCD Permutation","difficulty":2516,"solutions":[{"from":[3020],"labels":["divisors","harmonic","divisor-transform"]},{"from":[3037],"labels":["brute-force","sqrt-decomposition","divisor-transform"]}]}
 {"contest":"abc230","id":"abc230_h","letter":"H","title":"Bullion","difficulty":3528,"solutions":[{"from":[3003,3036],"labels":["harmonic","relaxed-convolution","fps"]},{"from":[3038],"labels":["harmonic","convolution","fps"]},{"from":[3044],"labels":["harmonic","fps"]}]}
 {"contest":"arc131","id":"arc131_a","letter":"A","title":"Two Lucky Numbers","difficulty":39,"solutions":[{"from":[3040,3055],"labels":["digits","construction"]}]}
-{"contest":"arc131","id":"arc131_b","letter":"B","title":"Grid Repainting 4","difficulty":99,"solutions":[{"from":[3042,3056],"labels":["grid","greedy"]}]}
+{"contest":"arc131","id":"arc131_b","letter":"B","title":"Grid Repainting 4","difficulty":99,"solutions":[{"from":[3042,3056],"labels":["grid","greedy","coloring","pigeonhole"]}]}
 {"contest":"arc131","id":"arc131_c","letter":"C","title":"Zero XOR","difficulty":1162,"solutions":[{"from":[3049,3057],"labels":["xor-property","winning-strategy","parity"]}]}
 {"contest":"arc131","id":"arc131_d","letter":"D","title":"AtArcher","difficulty":2271,"solutions":[{"from":[3054,3066],"labels":["bound-candidates","greedy","difference-array","contribution"]}]}
 {"contest":"arc131","id":"arc131_e","letter":"E","title":"Christmas Wreath","difficulty":2314,"solutions":[{"from":[3053,3067],"labels":["construction","knapsack","restore"]},{"from":[3053,3067],"labels":["randomized","construction"]},{"from":[3053,3067],"labels":["construction","periodicity"]},{"from":[3053,3067],"labels":["iterative-approximation","randomized","incremental-update"]}]}
@@ -1679,7 +1679,7 @@
 {"contest":"abc233","id":"abc233_f","letter":"F","title":"Swap and Sort","difficulty":2038,"solutions":[{"from":[3164],"labels":["construction","tree","graph-reduction","union-find","model-as-graph"]}]}
 {"contest":"abc233","id":"abc233_g","letter":"G","title":"Strongest Takahashi","difficulty":2438,"solutions":[{"from":[3184],"labels":["grid","interval-dp","memoization"]}]}
 {"contest":"abc233","id":"abc233_h","letter":"Ex","title":"Manhattan Christmas Tree ","difficulty":2530,"solutions":[{"from":[3168],"labels":["parallel-binary-search","event-sort","fenwick-tree","manhattan"]},{"from":[10634,3198],"labels":["sorted-search","binary-search-answer","wavelet-matrix","manhattan"]},{"from":[],"labels":["binary-search-answer","advanced-segment-tree","persistent","manhattan"]}]}
-{"contest":"arc132","id":"arc132_a","letter":"A","title":"Permutation Grid","difficulty":350,"solutions":[{"from":[3136,3199],"labels":["threshold","independent-parts"]}]}
+{"contest":"arc132","id":"arc132_a","letter":"A","title":"Permutation Grid","difficulty":350,"solutions":[{"from":[3136,3199],"labels":["grid","construction","extreme-element","experiment"]}]}
 {"contest":"arc132","id":"arc132_b","letter":"B","title":"Shift and Reverse","difficulty":753,"solutions":[{"from":[3135,3200],"labels":["bfs","state-graph"]},{"from":[3135,3200],"labels":["case-work"]}]}
 {"contest":"arc132","id":"arc132_c","letter":"C","title":"Almost Sorted","difficulty":1616,"solutions":[{"from":[3133,3201],"labels":["bit-dp"]}]}
 {"contest":"arc132","id":"arc132_d","letter":"D","title":"Between Two Binary Strings","difficulty":2221,"solutions":[{"from":[3132,3205],"labels":["brute-force","greedy","prefix-sum"]},{"from":[3197,3207],"labels":["case-work","interval-scheduling"]}]}
@@ -1701,7 +1701,7 @@
 {"contest":"abc235","id":"abc235_f","letter":"F","title":"Variety of Digits","difficulty":2129,"solutions":[{"from":[3247],"labels":["bit-dp","digit-dp"]},{"from":[3269],"labels":["fix-variable","digit-dp","contribution"]},{"from":[],"labels":["bit-brute-force","digit-dp","inclusion-exclusion"]}]}
 {"contest":"abc235","id":"abc235_g","letter":"G","title":"Gardens","difficulty":2462,"solutions":[{"from":[3252],"labels":["combinatorics","inclusion-exclusion","incremental-update"]}]}
 {"contest":"abc235","id":"abc235_h","letter":"Ex","title":"Painting Weighted Graph","difficulty":2967,"solutions":[{"from":[3250],"labels":["tree-dp","mst","union-find"]}]}
-{"contest":"arc133","id":"arc133_a","letter":"A","title":"Erase by Value","difficulty":265,"solutions":[{"from":[3284,3290],"labels":["lexicographic","monotonicity"]}]}
+{"contest":"arc133","id":"arc133_a","letter":"A","title":"Erase by Value","difficulty":265,"solutions":[{"from":[3284,3290],"labels":["scan","lexicographic"]}]}
 {"contest":"arc133","id":"arc133_b","letter":"B","title":"Dividing Subsequence","difficulty":1317,"solutions":[{"from":[3283,3291],"labels":["lis","harmonic"]}]}
 {"contest":"arc133","id":"arc133_c","letter":"C","title":"Row Column Sums","difficulty":1583,"solutions":[{"from":[3282,3292],"labels":["construction","modular"]}]}
 {"contest":"arc133","id":"arc133_d","letter":"D","title":"Range XOR","difficulty":2658,"solutions":[{"from":[3281,3293],"labels":["case-work","digit-dp","xor-property","periodicity"]}]}
@@ -1715,7 +1715,7 @@
 {"contest":"abc236","id":"abc236_f","letter":"F","title":"Spices","difficulty":1943,"solutions":[{"from":[3287],"labels":["sort","greedy"]},{"from":[3312,3418],"labels":["sort","greedy","xor-basis"]}]}
 {"contest":"abc236","id":"abc236_g","letter":"G","title":"Good Vertices","difficulty":2438,"solutions":[{"from":[3286],"labels":["graph","matrix-power"]},{"from":[3310],"labels":["binary-search-answer","graph","bitset","matrix-power"]}]}
 {"contest":"abc236","id":"abc236_h","letter":"Ex","title":"Distinct Multiples","difficulty":2898,"solutions":[{"from":[3289,3314,3309],"labels":["big-integer","bit-dp","gcd-lcm","inclusion-exclusion","submask-enumeration"]},{"from":[3910],"labels":["big-integer","gcd-lcm","inclusion-exclusion","fps","subset-transform"]}]}
-{"contest":"arc134","id":"arc134_a","letter":"A","title":"Bridge and Sheets","difficulty":247,"solutions":[{"from":[3329,3331],"labels":["arithmetic","interval-union"]}]}
+{"contest":"arc134","id":"arc134_a","letter":"A","title":"Bridge and Sheets","difficulty":247,"solutions":[{"from":[3329,3331],"labels":["arithmetic","interval-union","independent-parts"]}]}
 {"contest":"arc134","id":"arc134_b","letter":"B","title":"Reserve or Reverse","difficulty":934,"solutions":[{"from":[3326,3332],"labels":["two-pointers","lexicographic","prefix-suffix"]}]}
 {"contest":"arc134","id":"arc134_c","letter":"C","title":"The Majority","difficulty":1560,"solutions":[{"from":[3328,3333],"labels":["combinatorics"]}]}
 {"contest":"arc134","id":"arc134_d","letter":"D","title":"Concatenate Subsequences","difficulty":1998,"solutions":[{"from":[3325,3334],"labels":["case-work","lexicographic"]}]}
@@ -1767,7 +1767,7 @@
 {"contest":"abc241","id":"abc241_f","letter":"F","title":"Skate","difficulty":1888,"solutions":[{"from":[3451],"labels":["grid","bound-candidates","sorted-search","bfs","map"]}]}
 {"contest":"abc241","id":"abc241_g","letter":"G","title":"Round Robin","difficulty":2422,"solutions":[{"from":[3452],"labels":["max-flow"]}]}
 {"contest":"abc241","id":"abc241_h","letter":"Ex","title":"Card Deck Score","difficulty":2881,"solutions":[{"from":[3473],"labels":["bit-brute-force","mod-inverse","fast-power","fps"]},{"from":[3502],"labels":["bit-brute-force","mod-inverse","fast-power","inclusion-exclusion"]},{"from":[],"labels":["bit-brute-force","fast-power","linear-recurrence","fps"]}]}
-{"contest":"arc136","id":"arc136_a","letter":"A","title":"A ↔ BB","difficulty":111,"solutions":[{"from":[3468,3491],"labels":["lexicographic","invariant"]}]}
+{"contest":"arc136","id":"arc136_a","letter":"A","title":"A ↔ BB","difficulty":111,"solutions":[{"from":[3468,3491],"labels":["lexicographic","string-ops","invariant"]}]}
 {"contest":"arc136","id":"arc136_b","letter":"B","title":"Triple Shift","difficulty":1358,"solutions":[{"from":[3467,3492],"labels":["inversion","parity","invariant"]}]}
 {"contest":"arc136","id":"arc136_c","letter":"C","title":"Circular Addition","difficulty":2137,"solutions":[{"from":[3466,3493],"labels":["scan","reverse-order","extreme-element"]}]}
 {"contest":"arc136","id":"arc136_d","letter":"D","title":"Without Carry","difficulty":1908,"solutions":[{"from":[3465,3494],"labels":["digits","subset-transform"]}]}
@@ -1937,7 +1937,7 @@
 {"contest":"abc257","id":"abc257_f","letter":"F","title":"Teleporter Setting ","difficulty":1775,"solutions":[{"from":[4183,4204],"labels":["case-work","bfs","virtual-node"]}]}
 {"contest":"abc257","id":"abc257_g","letter":"G","title":"Prefix Concatenation","difficulty":2078,"solutions":[{"from":[4185],"labels":["linear-dp","z-algorithm","monotonicity"]},{"from":[4197,4203],"labels":["greedy","linear-dp","kmp","monotonicity"]},{"from":[4192],"labels":["binary-search-answer","dp-speedup-structure","advanced-segment-tree","rolling-hash"]},{"from":[5073],"labels":["zero-one-bfs","z-algorithm","model-as-graph"]}]}
 {"contest":"abc257","id":"abc257_h","letter":"Ex","title":"Dice Sum 2","difficulty":3461,"solutions":[{"from":[4168,4175,4213],"labels":["event-sort","angle-sort","convex-hull","formula-transform","incremental-update"]},{"from":[],"labels":["divide-and-conquer","convex-hull"]}]}
-{"contest":"arc143","id":"arc143_a","letter":"A","title":"Three Integers","difficulty":132,"solutions":[{"from":[4182,4199],"labels":["arithmetic","formula-transform"]}]}
+{"contest":"arc143","id":"arc143_a","letter":"A","title":"Three Integers","difficulty":132,"solutions":[{"from":[4182,4199],"labels":["case-work","formula-transform","extreme-element"]}]}
 {"contest":"arc143","id":"arc143_b","letter":"B","title":"Counting Grids","difficulty":1433,"solutions":[{"from":[4193,4201],"labels":["combinatorics","complement"]}]}
 {"contest":"arc143","id":"arc143_c","letter":"C","title":"Piles of Pebbles","difficulty":1805,"solutions":[{"from":[4194,4202],"labels":["modular","winning-strategy"]}]}
 {"contest":"arc143","id":"arc143_d","letter":"D","title":"Bridges","difficulty":2229,"solutions":[{"from":[4195,4210],"labels":["construction","dfs","lowlink"]}]}
@@ -1959,7 +1959,7 @@
 {"contest":"abc259","id":"abc259_f","letter":"F","title":"Select Edges","difficulty":1961,"solutions":[{"from":[4287],"labels":["sort","greedy","tree-dp"]}]}
 {"contest":"abc259","id":"abc259_g","letter":"G","title":"Grid Card Game","difficulty":2428,"solutions":[{"from":[4284,4286],"labels":["grid","min-cut"]}]}
 {"contest":"abc259","id":"abc259_h","letter":"Ex","title":"Yet Another Path Counting","difficulty":2406,"solutions":[{"from":[4269],"labels":["grid","grid-dp","sqrt-decomposition","combinatorics"]},{"from":[4303],"labels":["grid","combinatorics","fps","formula-transform"]}]}
-{"contest":"arc144","id":"arc144_a","letter":"A","title":"Digit Sum of 2x","difficulty":105,"solutions":[{"from":[4436,4445],"labels":["digits","construction"]}]}
+{"contest":"arc144","id":"arc144_a","letter":"A","title":"Digit Sum of 2x","difficulty":105,"solutions":[{"from":[4436,4445],"labels":["digits","greedy","construction"]}]}
 {"contest":"arc144","id":"arc144_b","letter":"B","title":"Gift Tax","difficulty":895,"solutions":[{"from":[4438,4446],"labels":["binary-search-answer"]}]}
 {"contest":"arc144","id":"arc144_c","letter":"C","title":"K Derangement","difficulty":1622,"solutions":[{"from":[4440,4447],"labels":["lexicographic","construction"]}]}
 {"contest":"arc144","id":"arc144_d","letter":"D","title":"AND OR Equation","difficulty":2468,"solutions":[{"from":[4307,4448],"labels":["combinatorics","bit","formula-transform"]},{"from":[4307,4448],"labels":["combinatorics","fps"]}]}
@@ -2011,7 +2011,7 @@
 {"contest":"abc264","id":"abc264_f","letter":"F","title":"Monochromatic Path","difficulty":1878,"solutions":[{"from":[4588,4601],"labels":["state-dp","grid-dp"]}]}
 {"contest":"abc264","id":"abc264_g","letter":"G","title":"String Fair","difficulty":2348,"solutions":[{"from":[4580],"labels":["state-graph","bellman-ford"]},{"from":[7888],"labels":["state-graph","floyd-warshall"]}]}
 {"contest":"abc264","id":"abc264_h","letter":"Ex","title":"Perfect Binary Tree","difficulty":2660,"solutions":[{"from":[4584],"labels":["bound-candidates","tree-dp","incremental-update"]}]}
-{"contest":"arc146","id":"arc146_a","letter":"A","title":"Three Cards","difficulty":159,"solutions":[{"from":[4590,4674],"labels":["permutation-search","sort"]}]}
+{"contest":"arc146","id":"arc146_a","letter":"A","title":"Three Cards","difficulty":159,"solutions":[{"from":[4590,4674],"labels":["permutation-search","sort","greedy"]}]}
 {"contest":"arc146","id":"arc146_b","letter":"B","title":"Plus and AND","difficulty":1335,"solutions":[{"from":[4634,4675],"labels":["sort","greedy","per-bit"]}]}
 {"contest":"arc146","id":"arc146_c","letter":"C","title":"Even XOR","difficulty":2428,"solutions":[{"from":[4635,4676],"labels":["linear-dp","mod-inverse","xor-property"]},{"from":[27226],"labels":["combinatorics","xor-basis"]}]}
 {"contest":"arc146","id":"arc146_d","letter":"D","title":">=<","difficulty":2663,"solutions":[{"from":[4636,4677],"labels":["bfs","model-as-graph","amortized"]}]}
@@ -2041,7 +2041,7 @@
 {"contest":"abc267","id":"abc267_f","letter":"F","title":"Exactly K Steps","difficulty":1939,"solutions":[{"from":[4714],"labels":["offline-queries","dfs","tree-diameter"]},{"from":[11227],"labels":["tree-diameter","lca","doubling"]}]}
 {"contest":"abc267","id":"abc267_g","letter":"G","title":"Increasing K Times","difficulty":2561,"solutions":[{"from":[4733],"labels":["sort","insertion-dp"]},{"from":[4734],"labels":["insertion-dp","bucket","combinatorics"]},{"from":[4769],"labels":["bucket","combinatorics","inclusion-exclusion"]}]}
 {"contest":"abc267","id":"abc267_h","letter":"Ex","title":"Odd Sum","difficulty":2422,"solutions":[{"from":[4736],"labels":["divide-and-conquer","knapsack","convolution","parity"]},{"from":[4737],"labels":["divide-and-conquer","convolution","fps","parity"]},{"from":[4737],"labels":["bucket","fps"]},{"from":[4738,4761],"labels":["bucket","combinatorics","convolution","parity"]},{"from":[],"labels":["mod-inverse","fps","parity"]}]}
-{"contest":"arc147","id":"arc147_a","letter":"A","title":"Max Mod Min","difficulty":350,"solutions":[{"from":[4744,4762],"labels":["deque","amortized"]}]}
+{"contest":"arc147","id":"arc147_a","letter":"A","title":"Max Mod Min","difficulty":350,"solutions":[{"from":[4744,4762],"labels":["simulation","sort","deque","amortized"]}]}
 {"contest":"arc147","id":"arc147_b","letter":"B","title":"Swap to Sort","difficulty":1167,"solutions":[{"from":[4668,4763],"labels":["sort","construction","parity"]}]}
 {"contest":"arc147","id":"arc147_c","letter":"C","title":"Min Diff Sum","difficulty":1704,"solutions":[{"from":[4667,4764],"labels":["sort","greedy","extreme-element"]}]}
 {"contest":"arc147","id":"arc147_d","letter":"D","title":"Sets Scores","difficulty":2145,"solutions":[{"from":[4746,4766],"labels":["fast-power","combinatorics","independent-parts"]}]}
@@ -2113,7 +2113,7 @@
 {"contest":"abc273","id":"abc273_f","letter":"F","title":"Hammer 2","difficulty":2277,"solutions":[{"from":[5034],"labels":["coordinate-compression","interval-dp"]},{"from":[5080],"labels":["sort","reverse-order","extreme-element"]}]}
 {"contest":"abc273","id":"abc273_g","letter":"G","title":"Row Column Sums 2","difficulty":2521,"solutions":[{"from":[5014],"labels":["dp","combinatorics"]},{"from":[5063],"labels":["memoization","combinatorics"]},{"from":[5057],"labels":["mod-inverse","combinatorics","burnside"]},{"from":[5057],"labels":["mod-inverse","combinatorics","inclusion-exclusion"]}]}
 {"contest":"abc273","id":"abc273_h","letter":"Ex","title":"Inv(0,1)ving Insert(1,0)n","difficulty":3598,"solutions":[{"from":[5032],"labels":["binary-search","small-to-large-tree","ordered-set","stern-brocot","contribution"]},{"from":[5041],"labels":["lca","small-to-large-tree","auxiliary-tree","ordered-set","stern-brocot"]},{"from":[7887],"labels":["hld","auxiliary-tree","stack","stern-brocot","amortized"]}]}
-{"contest":"arc151","id":"arc151_a","letter":"A","title":"Equal Hamming Distances","difficulty":357,"solutions":[{"from":[5028,5062],"labels":["lexicographic","parity"]}]}
+{"contest":"arc151","id":"arc151_a","letter":"A","title":"Equal Hamming Distances","difficulty":357,"solutions":[{"from":[5028,5062],"labels":["lexicographic","construction","parity"]}]}
 {"contest":"arc151","id":"arc151_b","letter":"B","title":"A < AP","difficulty":1333,"solutions":[{"from":[5010,5064],"labels":["permutation-cycle","combinatorics","complement"]},{"from":[5067],"labels":["union-find","combinatorics"]}]}
 {"contest":"arc151","id":"arc151_c","letter":"C","title":"01 Game","difficulty":1940,"solutions":[{"from":[5027,5065],"labels":["case-work","grundy"]}]}
 {"contest":"arc151","id":"arc151_d","letter":"D","title":"Binary Representations and Queries","difficulty":2282,"solutions":[{"from":[5029,5066],"labels":["offline-queries","linear-algebra","per-bit","independent-parts"]}]}
@@ -2159,7 +2159,7 @@
 {"contest":"abc278","id":"abc278_f","letter":"F","title":"Shiritori","difficulty":1452,"solutions":[{"from":[5232,5250],"labels":["bit-dp","game-dp"]}]}
 {"contest":"abc278","id":"abc278_g","letter":"G","title":"Generalized Subtraction Game","difficulty":2533,"solutions":[{"from":[5237],"labels":["interactive","winning-strategy","grundy"]},{"from":[5253],"labels":["interactive","sliding-window","mex","segment-tree-descent","grundy"]},{"from":[5253,5257],"labels":["interactive","sorted-search","sliding-window","mex","grundy"]},{"from":[5258],"labels":["interactive","sorted-search","mex","grundy"]}]}
 {"contest":"abc278","id":"abc278_h","letter":"Ex","title":"make 1","difficulty":3768,"solutions":[{"from":[5210,5867],"labels":["combinatorics","inclusion-exclusion","special-numbers","linear-algebra","convolution"]},{"from":[5252],"labels":["combinatorics","linear-algebra","fps","multipoint-evaluation"]}]}
-{"contest":"arc152","id":"arc152_a","letter":"A","title":"Seat Occupation","difficulty":288,"solutions":[{"from":[5100,5261],"labels":["case-work","greedy"]}]}
+{"contest":"arc152","id":"arc152_a","letter":"A","title":"Seat Occupation","difficulty":288,"solutions":[{"from":[5100,5261],"labels":["simulation","greedy"]}]}
 {"contest":"arc152","id":"arc152_b","letter":"B","title":"Pass on Path","difficulty":1628,"solutions":[{"from":[5101,5262],"labels":["two-pointers","sort"]},{"from":[],"labels":["sorted-search"]}]}
 {"contest":"arc152","id":"arc152_c","letter":"C","title":"Pivot","difficulty":2081,"solutions":[{"from":[5118,5263],"labels":["modular","gcd-lcm","invariant"]}]}
 {"contest":"arc152","id":"arc152_d","letter":"D","title":"Halftree","difficulty":2381,"solutions":[{"from":[5119,5264],"labels":["construction","tree","gcd-lcm","parity"]}]}
@@ -2213,7 +2213,7 @@
 {"contest":"abc284","id":"abc284_f","letter":"F","title":"ABCBAC","difficulty":1575,"solutions":[{"from":[5469],"labels":["z-algorithm"]},{"from":[5469],"labels":["rolling-hash"]},{"from":[5469],"labels":["kmp"]},{"from":[5469],"labels":["suffix-array"]}]}
 {"contest":"abc284","id":"abc284_g","letter":"G","title":"Only Once","difficulty":2218,"solutions":[{"from":[5468],"labels":["fix-variable","functional-graph","combinatorics"]},{"from":[5504],"labels":["fix-variable","linear-dp","functional-graph","combinatorics"]}]}
 {"contest":"abc284","id":"abc284_h","letter":"Ex","title":"Count Unlabeled Graphs","difficulty":3125,"solutions":[{"from":[5481],"labels":["backtracking","graph","gcd-lcm","inclusion-exclusion","burnside"]}]}
-{"contest":"arc153","id":"arc153_a","letter":"A","title":"AABCDDEFE","difficulty":77,"solutions":[{"from":[5483,5520],"labels":["digits","brute-force"]}]}
+{"contest":"arc153","id":"arc153_a","letter":"A","title":"AABCDDEFE","difficulty":77,"solutions":[{"from":[5483,5520],"labels":["digits","brute-force"]},{"from":[5483,5520],"labels":["digits"]}]}
 {"contest":"arc153","id":"arc153_b","letter":"B","title":"Grid Rotations","difficulty":1369,"solutions":[{"from":[5484,5522],"labels":["independent-parts","invariant"]},{"from":[],"labels":["balanced-bst","independent-parts"]}]}
 {"contest":"arc153","id":"arc153_c","letter":"C","title":"± Increasing Sequence","difficulty":1960,"solutions":[{"from":[5485,5523],"labels":["construction","prefix-suffix","formula-transform"]}]}
 {"contest":"arc153","id":"arc153_d","letter":"D","title":"Sum of Sum of Digits","difficulty":2664,"solutions":[{"from":[5486,5525],"labels":["sort","digit-dp","incremental-update"]},{"from":[5534],"labels":["digits","meet-in-the-middle","event-sort","lazy-segment-tree"]}]}
@@ -2235,7 +2235,7 @@
 {"contest":"abc286","id":"abc286_f","letter":"F","title":"Guess The Number 2","difficulty":1841,"solutions":[{"from":[5588,5612],"labels":["interactive","construction","permutation-cycle","crt"]}]}
 {"contest":"abc286","id":"abc286_g","letter":"G","title":"Unique Walk","difficulty":2135,"solutions":[{"from":[5573,5617],"labels":["connected-components","euler-path","graph-reduction","union-find"]}]}
 {"contest":"abc286","id":"abc286_h","letter":"Ex","title":"Don't Swim","difficulty":2526,"solutions":[{"from":[5568],"labels":["distance","segment-intersection","convex-hull"]},{"from":[5613],"labels":["distance","convex-hull"]},{"from":[5591],"labels":["dijkstra","distance","segment-intersection","model-as-graph"]}]}
-{"contest":"arc154","id":"arc154_a","letter":"A","title":"Swap Digit","difficulty":366,"solutions":[{"from":[5532,5592],"labels":["digits","exchange-argument"]}]}
+{"contest":"arc154","id":"arc154_a","letter":"A","title":"Swap Digit","difficulty":366,"solutions":[{"from":[5532,5592],"labels":["digits","exchange-argument","modular"]}]}
 {"contest":"arc154","id":"arc154_b","letter":"B","title":"New Place","difficulty":1027,"solutions":[{"from":[5533,5593],"labels":["binary-search-answer","next-occurrence"]},{"from":[5533,5593],"labels":["two-pointers","greedy"]}]}
 {"contest":"arc154","id":"arc154_c","letter":"C","title":"Roller","difficulty":1881,"solutions":[{"from":[5548,5597],"labels":["brute-force","two-pointers","invariant"]}]}
 {"contest":"arc154","id":"arc154_d","letter":"D","title":"A + B > C ?","difficulty":2265,"solutions":[{"from":[5549,5598],"labels":["interactive","sort","extreme-element"]}]}
@@ -2285,7 +2285,7 @@
 {"contest":"abc290","id":"abc290_f","letter":"F","title":"Maximum Diameter","difficulty":2300,"solutions":[{"from":[5768],"labels":["tree","combinatorics","contribution"]},{"from":[5796],"labels":["precompute","tree","combinatorics","convolution"]},{"from":[5803],"labels":["tree","combinatorics","linearity-of-expectation"]},{"from":[5799],"labels":["tree","combinatorics","formula-transform"]},{"from":[6951],"labels":["tree","combinatorics","fps"]}]}
 {"contest":"abc290","id":"abc290_g","letter":"G","title":"Edge Elimination","difficulty":2407,"solutions":[{"from":[5758],"labels":["brute-force","greedy","tree"]},{"from":[5774],"labels":["binary-search-answer","tree","formula-transform"]}]}
 {"contest":"abc290","id":"abc290_h","letter":"Ex","title":"Bow Meow Optimization","difficulty":3569,"solutions":[{"from":[5769,5800],"labels":["sort","exchange-argument","dp"]},{"from":[5800,5802],"labels":["sort","greedy"]},{"from":[5798],"labels":["iterative-approximation","randomized","sort"]}]}
-{"contest":"arc157","id":"arc157_a","letter":"A","title":"XXYYX","difficulty":348,"solutions":[{"from":[5781,5845],"labels":["case-work","invariant"]}]}
+{"contest":"arc157","id":"arc157_a","letter":"A","title":"XXYYX","difficulty":348,"solutions":[{"from":[5781,5845],"labels":["case-work","construction"]},{"from":[],"labels":["euler-path","model-as-graph"]}]}
 {"contest":"arc157","id":"arc157_b","letter":"B","title":"XYYYX","difficulty":1529,"solutions":[{"from":[5789,5847],"labels":["case-work","greedy","run-length"]}]}
 {"contest":"arc157","id":"arc157_c","letter":"C","title":"YY Square","difficulty":1802,"solutions":[{"from":[5828,5841,5848],"labels":["grid-dp","combinatorics","contribution"]},{"from":[5841],"labels":["grid-dp","formula-transform"]}]}
 {"contest":"arc157","id":"arc157_d","letter":"D","title":"YY Garden","difficulty":2435,"solutions":[{"from":[5829,5849],"labels":["brute-force","prefix-sum-2d","divisors","combinatorics"]}]}
@@ -2413,7 +2413,7 @@
 {"contest":"abc303","id":"abc303_f","letter":"F","title":"Damage over Time","difficulty":2381,"solutions":[{"from":[6443],"labels":["binary-search-answer","sort","prefix-suffix","series-sum","reverse-order"]}]}
 {"contest":"abc303","id":"abc303_g","letter":"G","title":"Bags Game","difficulty":2736,"solutions":[{"from":[6444],"labels":["interval-dp","game-dp","dp-speedup-structure","sliding-window-min","prefix-sum"]},{"from":[6444],"labels":["interval-dp","game-dp","dp-speedup-structure","prefix-sum","segment-tree"]}]}
 {"contest":"abc303","id":"abc303_h","letter":"Ex","title":"Constrained Tree Degree","difficulty":2501,"solutions":[{"from":[6425,6438],"labels":["tree","prufer-code","fps"]},{"from":[6425],"labels":["tree","fast-power","prufer-code","convolution","fps"]},{"from":[],"labels":["tree","prufer-code","relaxed-convolution","fps"]}]}
-{"contest":"arc161","id":"arc161_a","letter":"A","title":"Make M","difficulty":285,"solutions":[{"from":[6384,6476],"labels":["majority-vote","sort"]}]}
+{"contest":"arc161","id":"arc161_a","letter":"A","title":"Make M","difficulty":285,"solutions":[{"from":[6384,6476],"labels":["sort","greedy","construction"]},{"from":[6384,6476],"labels":["majority-vote","sort","median"]}]}
 {"contest":"arc161","id":"arc161_b","letter":"B","title":"Exactly Three Bits","difficulty":563,"solutions":[{"from":[6386,6477],"labels":["precompute","brute-force","sorted-search"]},{"from":[6386,6477],"labels":["case-work","bit"]},{"from":[6386,6477],"labels":["recursion","greedy","bit"]}]}
 {"contest":"arc161","id":"arc161_c","letter":"C","title":"Dyed by Majority (Odd Tree)","difficulty":1746,"solutions":[{"from":[6416,6478],"labels":["greedy","tree"]}]}
 {"contest":"arc161","id":"arc161_d","letter":"D","title":"Everywhere is Sparser than Whole (Construction)","difficulty":1379,"solutions":[{"from":[6400,6483],"labels":["construction","graph"]}]}
@@ -2465,7 +2465,7 @@
 {"contest":"abc308","id":"abc308_f","letter":"F","title":"Vouchers","difficulty":1284,"solutions":[{"from":[6706],"labels":["sort","greedy","priority-queue"]},{"from":[6724],"labels":["sort","greedy","ordered-set"]}]}
 {"contest":"abc308","id":"abc308_g","letter":"G","title":"Minimum Xor Pair Query","difficulty":2008,"solutions":[{"from":[6707],"labels":["ordered-set","xor-property"]},{"from":[6700],"labels":["ordered-set","binary-trie"]},{"from":[],"labels":["offline-queries","coordinate-compression","segment-tree","xor-property"]}]}
 {"contest":"abc308","id":"abc308_h","letter":"Ex","title":"Make Q","difficulty":2861,"solutions":[{"from":[6709,6719],"labels":["fix-variable","dijkstra","shortest-path-dag"]},{"from":[6735],"labels":["fix-variable","multi-source","dijkstra","per-bit"]},{"from":[],"labels":["fix-variable","divide-and-conquer","floyd-warshall"]}]}
-{"contest":"arc163","id":"arc163_a","letter":"A","title":"Divide String","difficulty":374,"solutions":[{"from":[6693,6726],"labels":["brute-force","string-ops"]}]}
+{"contest":"arc163","id":"arc163_a","letter":"A","title":"Divide String","difficulty":374,"solutions":[{"from":[6693,6726],"labels":["bound-candidates","string"]},{"from":[],"labels":["z-algorithm"]}]}
 {"contest":"arc163","id":"arc163_b","letter":"B","title":"Favorite Game","difficulty":936,"solutions":[{"from":[6699,6727],"labels":["sliding-window","sort"]}]}
 {"contest":"arc163","id":"arc163_c","letter":"C","title":"Harmonic Mean","difficulty":1711,"solutions":[{"from":[6695,6732,6728],"labels":["construction"]},{"from":[6734],"labels":["greedy","construction","divisors"]}]}
 {"contest":"arc163","id":"arc163_d","letter":"D","title":"Sum of SCC","difficulty":2581,"solutions":[{"from":[6696,6729],"labels":["linear-dp","scc","combinatorics"]},{"from":[6733],"labels":["linear-dp","scc","combinatorics","contribution"]},{"from":[11295],"labels":["inversion","scc","combinatorics","fps"]}]}
@@ -2563,7 +2563,7 @@
 {"contest":"abc320","id":"abc320_e","letter":"E","title":"Somen Nagashi","difficulty":1096,"solutions":[{"from":[7125],"labels":["simulation","ordered-set","priority-queue"]},{"from":[7172],"labels":["simulation","segment-tree-descent"]}]}
 {"contest":"abc320","id":"abc320_f","letter":"F","title":"Fuel Round Trip","difficulty":2042,"solutions":[{"from":[7167],"labels":["dp","reverse-order"]}]}
 {"contest":"abc320","id":"abc320_g","letter":"G","title":"Slot Strategy 2 (Hard)","difficulty":2575,"solutions":[{"from":[7135],"labels":["bound-candidates","binary-search-answer","bipartite-matching"]},{"from":[7171],"labels":["bound-candidates","bipartite-matching","incremental-update","amortized"]}]}
-{"contest":"arc165","id":"arc165_a","letter":"A","title":"Sum equals LCM","difficulty":293,"solutions":[{"from":[7130,7173],"labels":["construction","factorization"]}]}
+{"contest":"arc165","id":"arc165_a","letter":"A","title":"Sum equals LCM","difficulty":293,"solutions":[{"from":[7130,7173],"labels":["construction","gcd-lcm","factorization"]}]}
 {"contest":"arc165","id":"arc165_b","letter":"B","title":"Sliding Window Sort 2","difficulty":1364,"solutions":[{"from":[7136,7174],"labels":["sort","lexicographic","prefix-sum"]}]}
 {"contest":"arc165","id":"arc165_c","letter":"C","title":"Social Distance on Graph","difficulty":1743,"solutions":[{"from":[7137,7175],"labels":["binary-search-answer","bipartite"]},{"from":[7137,7175],"labels":["sort","bipartite","union-find"]}]}
 {"contest":"arc165","id":"arc165_d","letter":"D","title":"Substring Comparison","difficulty":2589,"solutions":[{"from":[7142,7179],"labels":["scc","topological-sort","model-as-graph"]}]}
@@ -2644,7 +2644,7 @@
 {"contest":"abc329","id":"abc329_e","letter":"E","title":"Stamp","difficulty":1539,"solutions":[{"from":[7724,7745],"labels":["greedy","queue","string-ops","reverse-order"]},{"from":[16140],"labels":["greedy","string-ops","reverse-order"]},{"from":[7734],"labels":["state-dp","string-ops"]}]}
 {"contest":"abc329","id":"abc329_f","letter":"F","title":"Colored Ball","difficulty":1207,"solutions":[{"from":[7729,7746],"labels":["set","small-to-large"]}]}
 {"contest":"abc329","id":"abc329_g","letter":"G","title":"Delivery on Tree","difficulty":2995,"solutions":[{"from":[7725],"labels":["implementation","tree-dp","memoization","lca"]}]}
-{"contest":"arc168","id":"arc168_a","letter":"A","title":"<Inversion>","difficulty":173,"solutions":[{"from":[7718,7735],"labels":["inversion","construction"]}]}
+{"contest":"arc168","id":"arc168_a","letter":"A","title":"<Inversion>","difficulty":173,"solutions":[{"from":[7718,7735],"labels":["inversion","construction","run-length","series-sum"]}]}
 {"contest":"arc168","id":"arc168_b","letter":"B","title":"Arbitrary Nim","difficulty":1289,"solutions":[{"from":[7717,7736],"labels":["case-work","xor-property","grundy"]}]}
 {"contest":"arc168","id":"arc168_c","letter":"C","title":"Swap Characters","difficulty":2071,"solutions":[{"from":[7716,7737],"labels":["brute-force","greedy","combinatorics"]}]}
 {"contest":"arc168","id":"arc168_d","letter":"D","title":"Maximize Update","difficulty":2440,"solutions":[{"from":[7715,7738],"labels":["interval-dp","prefix-sum-2d","reverse-order"]}]}
@@ -2926,7 +2926,7 @@
 {"contest":"abc359","id":"abc359_e","letter":"E","title":"Water Tank","difficulty":1275,"solutions":[{"from":[10262],"labels":["linear-dp","monotonic-stack","experiment"]},{"from":[10262],"labels":["binary-search","lazy-segment-tree"]},{"from":[10262],"labels":["advanced-segment-tree"]}]}
 {"contest":"abc359","id":"abc359_f","letter":"F","title":"Tree Degree Optimization","difficulty":1792,"solutions":[{"from":[10260],"labels":["greedy","tree","priority-queue"]},{"from":[],"labels":["binary-search-answer","greedy","tree"]}]}
 {"contest":"abc359","id":"abc359_g","letter":"G","title":"Sum of Tree Distance","difficulty":2099,"solutions":[{"from":[10255],"labels":["centroid","bucket","contribution"]},{"from":[10259],"labels":["tree-dp","auxiliary-tree"]},{"from":[10261],"labels":["small-to-large-tree","map","contribution"]},{"from":[10266,10267],"labels":["tree-dp","lca","sparse-table","sqrt-decomposition"]},{"from":[],"labels":["lca","euler-tour","monotonic-stack","contribution"]},{"from":[],"labels":["lca","hld","fenwick-tree"]}]}
-{"contest":"arc180","id":"arc180_a","letter":"A","title":"ABA and BAB","difficulty":329,"solutions":[{"from":[10295,10312],"labels":["run-length","parity"]}]}
+{"contest":"arc180","id":"arc180_a","letter":"A","title":"ABA and BAB","difficulty":329,"solutions":[{"from":[10295,10312],"labels":["run-length","independent-parts","parity"]}]}
 {"contest":"arc180","id":"arc180_b","letter":"B","title":"Improve Inversions","difficulty":1797,"solutions":[{"from":[10296,10318,10313],"labels":["inversion","construction"]}]}
 {"contest":"arc180","id":"arc180_c","letter":"C","title":"Subsequence and Prefix Sum","difficulty":2221,"solutions":[{"from":[10297,10314],"labels":["subsequence-dp"]},{"from":[10320],"labels":["subsequence-dp","inclusion-exclusion"]}]}
 {"contest":"arc180","id":"arc180_d","letter":"D","title":"Division into 3","difficulty":2694,"solutions":[{"from":[10298,10315],"labels":["offline-queries","monotonic-stack","lazy-segment-tree","extreme-element"]},{"from":[10298,10315],"labels":["offline-queries","monotonic-stack","segment-tree","extreme-element"]}]}
@@ -3485,7 +3485,7 @@
 {"contest":"abc421","id":"abc421_e","letter":"E","title":"Yacht","difficulty":2122,"solutions":[{"from":[13731],"labels":["bit-brute-force","backtracking","probability-dp","memoization"]}]}
 {"contest":"abc421","id":"abc421_f","letter":"F","title":"Erase between X and Y","difficulty":1805,"solutions":[{"from":[13787],"labels":["linked-list","amortized"]},{"from":[13802],"labels":["offline-queries","linked-list","lazy-segment-tree"]},{"from":[13802],"labels":["offline-queries","ordered-set","linked-list","amortized"]},{"from":[13802],"labels":["offline-queries","linked-list","segment-tree","amortized"]}]}
 {"contest":"abc421","id":"abc421_g","letter":"G","title":"Increase to make it Increasing ","difficulty":2410,"solutions":[{"from":[13788],"labels":["min-cost-flow","difference-array","model-as-graph"]}]}
-{"contest":"arc205","id":"arc205_a","letter":"A","title":"2x2 Erasing","difficulty":283,"solutions":[{"from":[13659,13825],"labels":["greedy","prefix-sum-2d"]}]}
+{"contest":"arc205","id":"arc205_a","letter":"A","title":"2x2 Erasing","difficulty":283,"solutions":[{"from":[13659,13825],"labels":["grid","greedy","prefix-sum-2d"]}]}
 {"contest":"arc205","id":"arc205_b","letter":"B","title":"Triangle Toggle","difficulty":1361,"solutions":[{"from":[13651,13826],"labels":["graph","parity","invariant"]}]}
 {"contest":"arc205","id":"arc205_c","letter":"C","title":"No Collision Moves","difficulty":1381,"solutions":[{"from":[13775,13827],"labels":["sort","greedy","independent-parts"]}]}
 {"contest":"arc205","id":"arc205_d","letter":"D","title":"Non-Ancestor Matching","difficulty":1853,"solutions":[{"from":[13776,13828],"labels":["greedy","tree","pigeonhole"]},{"from":[13772],"labels":["brute-force","tree","advanced-matching"]}]}
@@ -3904,7 +3904,7 @@
 {"contest":"abc466","id":"abc466_e","letter":"E","title":"Range Flip","difficulty":1027,"solutions":[{"from":[22629],"labels":["state-dp"]},{"from":[22693],"labels":["regret-greedy","linear-dp"]}]}
 {"contest":"abc466","id":"abc466_f","letter":"F","title":"Many Mod Calculation","difficulty":1887,"solutions":[{"from":[22630],"labels":["priority-queue","modular","periodicity","amortized"]},{"from":[22638],"labels":["sorted-search","memoization","modular","periodicity"]}]}
 {"contest":"abc466","id":"abc466_g","letter":"G","title":"Segment Sum Constraints","difficulty":3347,"solutions":[{"from":[22603,22602],"labels":["digit-dp","weighted-union-find","prefix-sum"]},{"from":[22636],"labels":["digit-dp","map"]}]}
-{"contest":"arc224","id":"arc224_a","letter":"A","title":"Attach 00","difficulty":213,"solutions":[{"from":[22614,22641],"labels":["bound-candidates"]}]}
+{"contest":"arc224","id":"arc224_a","letter":"A","title":"Attach 00","difficulty":213,"solutions":[{"from":[22614,22641],"labels":["digits","bound-candidates"]}]}
 {"contest":"arc224","id":"arc224_b","letter":"B","title":"Adjacent Tiles","difficulty":630,"solutions":[{"from":[22290,22291,22642,22643],"labels":["arithmetic","perfect-powers"]}]}
 {"contest":"arc224","id":"arc224_c","letter":"C","title":"Ascending Labels","difficulty":969,"solutions":[{"from":[22368,22644],"labels":["dfs"]}]}
 {"contest":"arc224","id":"arc224_d","letter":"D","title":"Angst for All Pairs","difficulty":1573,"solutions":[{"from":[22618,22645],"labels":["digits","greedy","combinatorics"]}]}
@@ -3943,7 +3943,7 @@
 {"contest":"abc470","id":"abc470_e","letter":"E","title":"Concentration","difficulty":2096,"solutions":[{"from":[23855],"labels":["probability-dp","linearity-of-expectation"]}]}
 {"contest":"abc470","id":"abc470_f","letter":"F","title":"Googol Swaps","difficulty":1604,"solutions":[{"from":[23854],"labels":["union-find","combinatorics","parity"]}]}
 {"contest":"abc470","id":"abc470_g","letter":"G","title":"Σex","difficulty":2097,"solutions":[{"from":[23879],"labels":["mex","segment-tree-descent","lazy-segment-tree","contribution","monotonicity"]},{"from":[23879],"labels":["mex","interval-set","contribution","monotonicity","amortized"]},{"from":[24840],"labels":["mex","ordered-set","contribution","reverse-order","amortized"]}]}
-{"contest":"arc226","id":"arc226_a","letter":"A","title":"Meeting Division","difficulty":322,"solutions":[{"from":[23862,23904],"labels":["connected-components","bipartite","difference-array"]}]}
+{"contest":"arc226","id":"arc226_a","letter":"A","title":"Meeting Division","difficulty":322,"solutions":[{"from":[23862,23904],"labels":["connected-components","bipartite","difference-array","model-as-graph"]}]}
 {"contest":"arc226","id":"arc226_b","letter":"B","title":"Bin-ary Packing","difficulty":1207,"solutions":[{"from":[23863,23905],"labels":["binary-search-answer","greedy"]},{"from":[24131],"labels":["arithmetic","greedy"]},{"from":[23902],"labels":["simulation","greedy"]}]}
 {"contest":"arc226","id":"arc226_c","letter":"C","title":"Square Corner Packing","difficulty":2070,"solutions":[{"from":[23877,23906],"labels":["case-work","recursion","grid","construction","parity"]}]}
 {"contest":"arc226","id":"arc226_d","letter":"D","title":"Penta-Queue","difficulty":2642,"solutions":[{"from":[23801,23907],"labels":["interactive","construction","queue","amortized"]},{"from":[23903],"labels":["precompute","interactive","iterative-approximation","queue"]},{"from":[23909],"labels":["interactive","randomized","queue"]}]}
