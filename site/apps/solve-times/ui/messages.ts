@@ -7,11 +7,11 @@ import {contestName, dateOf, monthOf} from "./format";
 /** 終わってからこの時間（秒）が過ぎるまでは、提出が AtCoder Problems にまだ反映されていないことがある。 */
 const REFLECTION = 24 * 60 * 60;
 
-export const INVALID_USER = "AtCoder の ID は、英数字と _ で入れてください。";
+export const INVALID_USER = "AtCoder の ID ではありません。";
 export const NO_MATCH = "条件に合う記録がありません。";
 
 function summaryOf({user, records}: UserRecords): string {
-	if (records.length === 0) return `${user} さんの記録は見つかりませんでした。ID を確かめてください。`;
+	if (records.length === 0) return `${user} さんの記録は見つかりませんでした。`;
 	const solved = records.filter(({solves}) => solves.length > 0);
 	const [first, last] = [solved[0], solved.at(-1)];
 	if (!first || !last) return `${user} さんが解いた記録は見つかりませんでした。ID を変えた直後は、AtCoder Problems に反映されるまで時間がかかります。`;

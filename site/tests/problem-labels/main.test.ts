@@ -122,10 +122,10 @@ test("名前でラベルを探して選ぶ", async () => {
 
 test("当てはまる問題が無いときと、データを読めないときは、画面で伝える", async () => {
 	await open("#q=nothing");
-	expect(statusText()).toBe("当てはまる問題がありません。条件を減らしてください。");
+	expect(statusText()).toBe("当てはまる問題がありません。");
 	await GlobalRegistrator.unregister();
 	await open("", new Response("", {status: 500}));
-	expect(statusText()).toBe("問題を読み込めませんでした。ページを再読み込みしてください。（HTTP 500）");
+	expect(statusText()).toBe("問題を読み込めませんでした。（HTTP 500）");
 });
 
 test("ICPC の問題では、AOJ と審判団の講評へのリンクを出す", async () => {

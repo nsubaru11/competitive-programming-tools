@@ -98,7 +98,7 @@ function start({series, labels, problems}: LabelData): void {
 
 app.replaceChildren(notice);
 const data = await loadData().catch((error: unknown) => {
-	showError("問題を読み込めませんでした。ページを再読み込みしてください。", error);
+	showError("問題を読み込めませんでした。", error);
 	return null;
 });
 try {

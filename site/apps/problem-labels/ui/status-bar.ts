@@ -23,7 +23,7 @@ export function createStatusBar(onOrder: (order: OrderId) => void, onReveal: () 
 			return reveal.checked;
 		},
 		update: (conditions, count) => {
-			status.textContent = count === 0 ? "当てはまる問題がありません。条件を減らしてください。" : `${count.toLocaleString()}問`;
+			status.textContent = count === 0 ? "当てはまる問題がありません。" : `${count.toLocaleString()}問`;
 			clear.hidden = isEmpty(conditions);
 			order.replaceChildren(...ordersFor(conditions).map(({id, name}) => h("option", {value: id}, name)));
 			order.value = conditions.order;

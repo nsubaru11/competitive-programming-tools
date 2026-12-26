@@ -66,7 +66,7 @@ export function createSolved({reader, histories, store, readable, onChange}: Sol
 				account.progress(ratio);
 			}}));
 			if (history!.submissions.length === 0) {
-				account.show("提出が見つかりませんでした。ID を確かめてください。", true);
+				account.show("提出が見つかりませんでした。", true);
 				return;
 			}
 			store.setUser(user);

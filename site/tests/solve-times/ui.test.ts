@@ -55,7 +55,7 @@ test("終わったばかりで AC が無い回は、反映を待っている可�
 });
 
 test("記録が無いときは、理由に合わせて案内する", () => {
-	expect(resultText(user())).toContain("ID を確かめてください");
+	expect(resultText(user())).toContain("記録は見つかりませんでした");
 	expect(resultText(user(record("abc300", at("2023-04-29T21:00"), false)))).toContain("ID を変えた直後は");
 });
 
