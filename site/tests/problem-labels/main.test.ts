@@ -76,30 +76,48 @@ test("URL にあるラベルは、枝を開いて見えるようにする", asyn
 	expect(boxOf("木とグラフの DP").closest("ul[hidden]")).not.toBeNull();
 });
 
-test("問題のラベルは、行を開くと分野から順に見せ、表示に切り替えるとすべて見せる", async () => {
+test("問題のラベルは、行を開くと分野から1枚ずつめくれ、表示に切り替えるとすべて見せる", async () => {
 	await open("#label=union-find&label=graph");
 	expect(textsOf(".problems h2")).toEqual(["1つの解法に、ラベルがそろう問題（1問）", "ラベルが別々の解法にある問題（1問）"]);
 	expect(textsOf(".problem .labels")).toEqual([]);
 
 	openRow(document.querySelector("details.problem")!);
-	const labels = (): readonly string[] => textsOf(".solutions .labels a");
-	const [next, all] = document.querySelectorAll<HTMLButtonElement>(".hints button");
-	const fresh = (): readonly string[] => textsOf(".solutions .fresh");
-	expect(labels()).toEqual(["グラフ", "Union-Find"]);
-	expect([next!.textContent, fresh()]).toEqual(["次のヒント（残り2）", []]);
-	next!.click();
-	expect(labels()).toEqual(["木", "Union-Find"]);
-	// 新しく出たラベルだけを目立たせる
-	expect([next!.textContent, fresh()]).toEqual(["次のヒント（残り1）", ["木"]]);
-	expect(document.querySelector<HTMLElement>(".hints")!.hidden).toBeFalse();
-	all!.click();
-	expect(labels()).toEqual(["木 DP", "Union-Find"]);
-	expect(fresh()).toEqual(["木 DP"]);
-	expect(document.querySelector<HTMLElement>(".hints")!.hidden).toBeTrue();
+	const labels = (): readonly string[] => textsOf(".solutions .face");
+	// まだめくれるラベルだけが、押せるボタンになる
+	const closed = (): readonly string[] => textsOf(".solutions button.face");
+	const all = document.querySelector<HTMLButtonElement>(".open-all")!;
+	expect([labels(), closed()]).toEqual([["グラフ", "Union-Find"], ["グラフ"]]);
+	document.querySelector<HTMLElement>(".solutions button.face")!.click();
+	expect([labels(), closed(), all.hidden]).toEqual([["木", "Union-Find"], ["木"], false]);
+	document.querySelector<HTMLElement>(".solutions button.face")!.click();
+	expect([labels(), closed(), all.hidden]).toEqual([["木 DP", "Union-Find"], [], true]);
 	expect([...document.querySelectorAll<HTMLAnchorElement>(".source a")].map(({href}) => href)).toEqual(["https://atcoder.jp/contests/abc300/editorial/3", "https://atcoder.jp/contests/abc300/editorial/4"]);
 
 	document.querySelector<HTMLInputElement>(".reveal input")!.click();
-	expect(textsOf(".heading .labels")).toEqual(["木 DPUnion-Find", "Union-Find最小共通祖先"]);
+	expect([...document.querySelectorAll(".heading .labels")].map(row => [...row.querySelectorAll(".face")].map(({textContent}) => textContent))).toEqual([["木 DP", "Union-Find"], ["Union-Find", "最小共通祖先"]]);
+});
+
+test("めくる途中のラベルも、ほかの条件を残したまま検索条件に加え、外せる", async () => {
+	await open("#label=union-find&q=abc300");
+	openRow(document.querySelectorAll<HTMLDetailsElement>("details.problem")[1]!);
+	const links = (): readonly (readonly [string, string])[] => [...document.querySelectorAll<HTMLAnchorElement>(".solutions .label-card a")].map(link => [link.getAttribute("aria-label")!, link.hash]);
+	expect(links()).toEqual([
+		["動的計画法を検索条件に追加", "#label=union-find&label=dp&q=abc300"],
+		["Union-Findを検索条件から外す", "#q=abc300"],
+	]);
+	document.querySelector<HTMLElement>(".solutions button.face")!.click();
+	expect(links()[0]).toEqual(["木とグラフの DPを検索条件に追加", "#label=union-find&label=graph-dp&q=abc300"]);
+	document.querySelector<HTMLElement>(".open-all")!.click();
+	expect(textsOf(".solutions .face")).toEqual(["木 DP", "Union-Find"]);
+	await GlobalRegistrator.unregister();
+
+	// 選んだラベルより広いラベルを加えると条件が広がるので、加えられないようにする
+	const problem = problemOf("300 C", {title: "Cross", solutions: [solution(["tree-dp"]), solution(["lca"])]});
+	await open("#label=tree-dp", new Response(JSON.stringify({...DATA, problems: [problem]})));
+	openRow(document.querySelector("details.problem")!);
+	expect(textsOf(".solutions .label-card")).toEqual(["木 DP×", "グラフ"]);
+	document.querySelector<HTMLElement>(".open-all")!.click();
+	expect(textsOf(".solutions .label-card")).toEqual(["木 DP×", "最小共通祖先＋"]);
 });
 
 test("コンテストの種類が2つ以上あれば、種類で絞り込める", async () => {

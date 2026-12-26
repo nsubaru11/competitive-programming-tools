@@ -80,7 +80,7 @@ function start({series, labels, problems}: LabelData): void {
 		renderCounts();
 		selection.update(conditions);
 		statusBar.update(conditions, found.together.length + found.apart.length);
-		list.show(found, {tree, selected: conditions.labels, isRevealed: statusBar.isRevealed, isSolved: id => solved.ids.has(id), onReport: report});
+		list.show(found, {tree, selected: conditions.labels, hrefOf: labels => hashOf({...conditions, labels}) || "#", isRevealed: statusBar.isRevealed, isSolved: id => solved.ids.has(id), onReport: report});
 	};
 	const results = h("div", {class: "results"}, solved.element, filters.element, selection.element, statusBar.element, list.element);
 
