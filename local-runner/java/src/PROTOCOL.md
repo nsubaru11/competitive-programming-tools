@@ -8,11 +8,11 @@ daemon（Bun/Node 側、`local-runner/src/daemon/dispatcherProcess.ts`）と常�
 
 | ストリーム           | 向き         | 用途                                                                                             |
 |----------------------|--------------|--------------------------------------------------------------------------------------------------|
-| 標準入力（stdin）    | daemon → JVM | 要求（Request）                                                                                  |
+| 標準入力（stdin）    | daemon → JVM | リクエスト（Request）                                                                            |
 | 標準出力（stdout）   | JVM → daemon | 応答（Response）                                                                                 |
 | 標準エラー（stderr） | JVM → daemon | ログだけです。daemon は `[Java]` を付けて `debug` で記録します。プロトコルの一部ではありません。 |
 
-要求と応答はこの1本の双方向チャネルを共有します。**1つの JVM が同時に処理する要求は常に1件だけ**で、daemon 側が直列化します（次の要求は前の応答を受け取ってから送ります）。
+リクエストと応答はこの1本の双方向チャネルを共有します。**1つの JVM が同時に処理するリクエストは常に1件だけ**で、daemon 側が直列化します（次のリクエストは前の応答を受け取ってから送ります）。
 
 daemon は同じ `Dispatcher` を2つ起動し、一方へ `TRANSFORM` と `COMPILE` を、もう一方へ `RUN` を送ります。プロトコルはどちらも同じです。
 
@@ -27,29 +27,29 @@ daemon は同じ `Dispatcher` を2つ起動し、一方へ `TRANSFORM` と `COMP
 
 ### 相関 ID
 
-要求と応答は `id` で突き合わせます。
+リクエストと応答は `id` で突き合わせます。
 
-- daemon は要求ごとに **単調増加の整数を文字列化**して採番します（`"1"`, `"2"`, …）。
-- 応答には対応する要求と同じ `id` が載ります。daemon は `id` 不一致を検出するとその要求を失敗扱いにし、通信を信頼できないので JVM を止めます。要求を待っていないときに行が届いた場合や、応答の種類が要求と違う場合、診断の JSON を読めない場合も同様です。次の要求で新しい JVM を起動します。
+- daemon はリクエストごとに **単調増加の整数を文字列化**して採番します（`"1"`, `"2"`, …）。
+- 応答には対応するリクエストと同じ `id` が載ります。daemon は `id` 不一致を検出するとそのリクエストを失敗扱いにし、通信を信頼できないので JVM を止めます。リクエストを待っていないときに行が届いた場合や、応答の種類がリクエストと違う場合、診断の JSON を読めない場合も同様です。次のリクエストで新しい JVM を起動します。
 - プロトコル違反（不正・未知コマンド）に対する `ERROR` 応答だけは、JVM 側が固定値 `protocol` を `id` として用います。
 
 ## 3. メッセージ一覧
 
 ### 3.1 ハンドシェイク：`READY`
 
-JVM は起動して準備が完了すると、要求を待たずに次の1行を出力します。
+JVM は起動して準備が完了すると、リクエストを待たずに次の1行を出力します。
 
 ```
 READY
 ```
 
-daemon はこの `READY` を受け取ってから要求の送信を開始します。起動が既定10秒以内に `READY` に至らなければ、daemon は JVM を強制終了して起動失敗とみなします。
+daemon はこの `READY` を受け取ってからリクエストの送信を開始します。起動が既定10秒以内に `READY` に至らなければ、daemon は JVM を強制終了して起動失敗とみなします。
 
 ### 3.2 `PING` / `PONG`
 
 死活確認に使います。
 
-要求：
+リクエスト：
 
 ```
 PING
@@ -63,7 +63,7 @@ PONG
 
 ### 3.3 `RUN`：コンパイル済みクラスの実行
 
-要求：
+リクエスト：
 
 ```
 RUN \t <id> \t b64(classDir) \t b64(mainClass) \t b64(stdin)
@@ -100,7 +100,7 @@ RESULT \t <id> \t <exitCode> \t <timeMillis> \t b64(stdout) \t b64(stderr) \t <s
 
 常駐 JVM 内の Java コンパイラ（`ToolProvider` 経由）でコンパイルします。
 
-要求：
+リクエスト：
 
 ```
 COMPILE \t <id> \t b64(sourceFile) \t b64(outDir)
@@ -126,7 +126,7 @@ COMPILED \t <id> \t <exitCode> \t <requiresIsolation> \t b64(diagnostics) \t b64
 
 ### 3.5 `TRANSFORM`：Compiler APIによる提出ソース変換
 
-要求：
+リクエスト：
 
 ```text
 TRANSFORM \t <id> \t b64(sourceCode) \t b64(librarySourceRoot) \t <debug> \t b64(debugFlag) \t <validate>
@@ -148,14 +148,14 @@ TRANSFORMED \t <id> \t <exitCode> \t b64(sourceCode) \t b64(diagnostics) \t b64(
 
 ### 3.6 `ERROR`：エラー応答
 
-不正・未知の要求、または要求処理中に例外が起きた場合に返ります。
+不正・未知のリクエスト、またはリクエスト処理中に例外が起きた場合に返ります。
 
 ```
 ERROR \t <id> \t b64(message)
 ```
 
-- `id` には対象の要求と同じ値を使います。要求の形式が不正な場合など、プロトコル違反では `protocol` を使います。
-- daemon はこれを受けて当該要求を失敗（reject）にします。
+- `id` には対象のリクエストと同じ値を使います。リクエストの形式が不正な場合など、プロトコル違反では `protocol` を使います。
+- daemon はこれを受けて当該リクエストを失敗（reject）にします。
 
 ## 4. 文法（BNF 風）
 
@@ -187,9 +187,9 @@ TAB          = %x09
 行区切り      = LF (%x0A)
 ```
 
-## 5. 有効な要求と境界ケース
+## 5. 有効なリクエストと境界ケース
 
-- daemon → JVM へ送ってよい要求コマンドは **`PING` / `RUN` / `COMPILE` / `TRANSFORM`** です。応答系トークン（`RESULT` 等）を要求として送ってはいけません。
+- daemon → JVM へ送ってよいリクエストコマンドは **`PING` / `RUN` / `COMPILE` / `TRANSFORM`** です。応答系トークン（`RESULT` 等）をリクエストとして送ってはいけません。
 - `RUN` のフィールドが 5 未満 → `ERROR  protocol  b64("Malformed RUN command.")`
 - `COMPILE` のフィールドが 4 未満 → `ERROR  protocol  b64("Malformed COMPILE command.")`
 - `TRANSFORM` のフィールドが 7 未満 → `ERROR  protocol  b64("Malformed TRANSFORM command.")`
@@ -229,11 +229,11 @@ TAB          = %x09
 
 以下はワイヤ上のメッセージではなく、daemon 側の運用ルールです。
 
-| 対象                    | 既定タイムアウト                      | 超過時の挙動                                                                                  |
-|-------------------------|---------------------------------------|-----------------------------------------------------------------------------------------------|
-| 起動（`READY` まで）    | 10秒                                  | JVM を SIGKILL し、起動失敗として扱います。                                                   |
-| `RUN`                   | 10秒（設定の `run.timeoutMs`）        | JVM を SIGKILL し、当該要求を `timeLimitExceeded` として扱います。すぐに JVM を再起動します。 |
-| `COMPILE` / `TRANSFORM` | 30秒（設定の `run.compileTimeoutMs`） | 同上（コンパイル・変換のタイムアウト）                                                        |
+| 対象                    | 既定タイムアウト                      | 超過時の挙動                                                                                        |
+|-------------------------|---------------------------------------|-----------------------------------------------------------------------------------------------------|
+| 起動（`READY` まで）    | 10秒                                  | JVM を SIGKILL し、起動失敗として扱います。                                                         |
+| `RUN`                   | 10秒（設定の `run.timeoutMs`）        | JVM を SIGKILL し、当該リクエストを `timeLimitExceeded` として扱います。すぐに JVM を再起動します。 |
+| `COMPILE` / `TRANSFORM` | 30秒（設定の `run.compileTimeoutMs`） | 同上（コンパイル・変換のタイムアウト）                                                              |
 
 無限ループ等で停止しない実行対象は、同一 JVM 内のスレッドとして動くため、daemon がプロセスごと強制終了します。
 
@@ -241,7 +241,7 @@ TAB          = %x09
 
 クラスディレクトリ `classes`、メインクラス `Main`、標準入力 `3 5\n` で実行する例です（`id = 7`）。
 
-要求：
+リクエスト：
 
 ```
 RUN	7	Y2xhc3Nlcw==	TWFpbg==	MyA1Cg==
@@ -263,7 +263,7 @@ RESULT	7	0	12	OAo=		0	0	262144	0
 
 ソース `Main.java` を `classes` へコンパイルする例です（`id = 1`、成功・診断なし・隔離不要）。
 
-要求：
+リクエスト：
 
 ```
 COMPILE	1	TWFpbi5qYXZh	Y2xhc3Nlcw==
@@ -280,12 +280,12 @@ COMPILED	1	0	0		W10=
 
 ## 9. 実装上の対応箇所
 
-| 役割           | Java（`Dispatcher.java`）               | TypeScript（`dispatcherProcess.ts`） |
-|----------------|-----------------------------------------|--------------------------------------|
-| 起動通知       | `Ready` を `MessageChannel.send` で送る | `start`（`READY` 行を待機）          |
-| 要求の符号化   | —                                       | `encodeField`（Base64）＋タブ連結    |
-| 要求の解析     | `ProtocolCodec`                         | —                                    |
-| 応答の組み立て | `ProtocolCodec`                         | —                                    |
-| ソース変換     | `JavaSourceTransformer`                 | `request("transform", …)`            |
-| 応答の解析     | —                                       | `receive` / `parseResponse`          |
-| 相関 ID        | 受信した `id` をそのまま応答へ          | `nextRequestId` を採番               |
+| 役割               | Java（`Dispatcher.java`）               | TypeScript（`dispatcherProcess.ts`） |
+|--------------------|-----------------------------------------|--------------------------------------|
+| 起動通知           | `Ready` を `MessageChannel.send` で送る | `start`（`READY` 行を待機）          |
+| リクエストの符号化 | —                                       | `encodeField`（Base64）＋タブ連結    |
+| リクエストの解析   | `ProtocolCodec`                         | —                                    |
+| 応答の組み立て     | `ProtocolCodec`                         | —                                    |
+| ソース変換         | `JavaSourceTransformer`                 | `request("transform", …)`            |
+| 応答の解析         | —                                       | `receive` / `parseResponse`          |
+| 相関 ID            | 受信した `id` をそのまま応答へ          | `nextRequestId` を採番               |

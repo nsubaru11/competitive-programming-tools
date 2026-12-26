@@ -3,7 +3,7 @@ import java.nio.file.*;
 import java.util.*;
 
 /**
- * {@link ProtocolCodec#parse(String)} の結果。正しい要求か、プロトコル違反かのいずれか。
+ * {@link ProtocolCodec#parse(String)} の結果。正しいリクエストか、プロトコル違反かのいずれか。
  */
 sealed interface ParseOutcome permits ValidRequest, ProtocolError {}
 
@@ -19,7 +19,7 @@ final class ProtocolCodec {
 	 */
 	static final String SEPARATOR = "\t";
 	/**
-	 * プロトコル違反時の固定要求ID。
+	 * プロトコル違反時の固定リクエストID。
 	 */
 	static final String PROTOCOL_ERROR_ID = "protocol";
 
@@ -173,14 +173,14 @@ final class ProtocolCodec {
 }
 
 /**
- * 正しく受理できた要求。
+ * 正しく受理できたリクエスト。
  *
- * @param request 受理した要求
+ * @param request 受理したリクエスト
  */
 record ValidRequest(Request request) implements ParseOutcome {}
 
 /**
- * プロトコル違反。要求ID {@link ProtocolCodec#PROTOCOL_ERROR_ID} の {@link ErrorResponse} に変換される。
+ * プロトコル違反。リクエストID {@link ProtocolCodec#PROTOCOL_ERROR_ID} の {@link ErrorResponse} に変換される。
  *
  * @param reason 違反理由
  */

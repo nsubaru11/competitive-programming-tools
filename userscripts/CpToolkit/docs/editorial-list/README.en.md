@@ -8,7 +8,7 @@
 
 ## How it works
 
-As you scroll, editorials that come into view are fetched one by one at half-second intervals. External links and editorials marked as spoilers stay collapsed.
+External links and editorials marked as spoilers stay collapsed.
 
 ## Pages
 

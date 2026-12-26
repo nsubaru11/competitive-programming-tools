@@ -89,6 +89,15 @@ describe("制約と入力形式の対応", () => {
 		}
 	});
 
+	test("添字の範囲がいくつも並ぶ注記を、閉じていなくてもすぐに読み終える", () => {
+		const note = `(${Array.from({length: 24}, () => "1 <= i <= N").join(", ")}`;
+		const unreflected = (text: string) => read("N\nA_1 ... A_N", ["$1 <= N <= 5$", `$1 <= A_i <= 9$ $${text}$`], "2\n3 4").unreflected;
+		expect(unreflected(`${note})`)).toEqual([]);
+		const startedAt = performance.now();
+		expect(unreflected(note)).not.toEqual([]);
+		expect(performance.now() - startedAt).toBeLessThan(1000);
+	});
+
 	test("逆順の配列は末尾を添字 1 とする", () => {
 		const spec = read("N\nA_N A_{N-1} ... A_1", ["$3 <= N <= 5$", "$0 <= A_i <= i$", "$A_1 = 0$"], "3\n3 2 0");
 		invalid(spec, "3\n0 1 1");

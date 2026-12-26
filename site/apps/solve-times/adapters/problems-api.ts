@@ -4,7 +4,7 @@ import {DISCONNECTED, type ProblemsApi} from "../load-user";
 
 const BASE = "https://kenkoooo.com/atcoder";
 
-/** 1秒より長く空けるという API の決まりに合わせた、要求の間隔（ミリ秒）。 */
+/** 1秒より長く空けるという API の決まりに合わせた、リクエストの間隔（ミリ秒）。 */
 const INTERVAL = 1100;
 
 /** 提出の API が1回に返す件数の上限。 */
@@ -35,12 +35,12 @@ async function readArray<T>(path: string, signal: AbortSignal): Promise<readonly
 	return body as T[];
 }
 
-/** AtCoder Problems から読む。要求は1つずつ、間隔を空けて送る。 */
+/** AtCoder Problems から読む。リクエストは1つずつ、間隔を空けて送る。 */
 export function createProblemsApi(interval = INTERVAL): ProblemsApi {
 	let previous: Promise<unknown> = Promise.resolve();
 	const getArray = <T>(path: string, signal: AbortSignal): Promise<readonly T[]> => {
 		const result = previous.then(() => readArray<T>(path, signal));
-		// 失敗や中止の後も、次の要求までの間隔は空ける
+		// 失敗や中止の後も、次のリクエストまでの間隔は空ける
 		previous = result.catch(() => null).then(() => sleep(interval));
 		return result;
 	};

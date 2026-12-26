@@ -8,7 +8,7 @@
 
 ## How it works
 
-- For submissions with at least two test cases, the first row shows the number accepted out of the total, average runtime and average memory usage.
+- Shown for submissions with at least two test cases.
 - A “+” marks a lower bound when the average includes a case that timed out.
 
 ## Pages

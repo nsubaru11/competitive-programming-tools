@@ -4,10 +4,10 @@ import type {RunnerStatusInfo} from "./types";
 
 type ServerStatus = RunnerStatusInfo | {status: "starting"};
 
-/** サーバーの状態確認と終了要求。 */
+/** サーバーの状態確認と終了リクエスト。 */
 type ManagementRequest = {mode: "status"} | {mode: "shutdown"};
 
-/** Local Runner のサーバーへ要求を送る。timeoutMs を省くと応答まで待つ。接続できなければ例外になる。 */
+/** Local Runner のサーバーへリクエストを送る。timeoutMs を省くと応答まで待つ。接続できなければ例外になる。 */
 export function postToRunner(request: LocalRunnerRequest | ManagementRequest, timeoutMs?: number): Promise<Response> {
 	return fetch(CLI_CONFIG.defaultLocalRunnerUrl, {
 		method: "POST",
@@ -31,7 +31,7 @@ export async function getRunnerStatus(timeoutMs: number): Promise<ServerStatus |
 	}
 }
 
-/** 要求を送り、2xx 以外なら例外にして JSON を返す。サーバーが理由を返していれば、それを例外のメッセージにする。 */
+/** リクエストを送り、2xx 以外なら例外にして JSON を返す。サーバーが理由を返していれば、それを例外のメッセージにする。 */
 export async function requestRunner<T>(request: LocalRunnerRequest): Promise<T> {
 	let response: Response;
 	let text: string;

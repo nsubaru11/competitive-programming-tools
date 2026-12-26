@@ -8,10 +8,8 @@
 
 ## How it works
 
-- Choose a button beside the task name to sort accepted submissions by that field. Runtime, code size and memory are sorted from lowest to highest. Submission time is sorted from oldest to newest.
-- Other people's submissions are hidden during a contest, so the buttons appear only after the contest ends.
-- Choose the buttons to show with the checkboxes in the detailed settings. Nothing is shown when none is checked.
-- Setting a language in the detailed settings narrows the list to that language.
+- Runtime, code size and memory are sorted from lowest to highest. Submission time is sorted from oldest to newest.
+- The buttons appear only after the contest ends.
 - [Keyboard shortcuts](../keyboard-shortcuts/README.en.md) can also open the same lists in a new tab.
 
 ## Detailed settings

@@ -38,7 +38,7 @@ test("提出が上限の件数に届いたら、続きがあるとみなす", as
 	expect(requests.map(({url}) => url)).toEqual([1000, 2000].map(from => `https://kenkoooo.com/atcoder/atcoder-api/v3/user/submissions?user=someone&from_second=${from}`));
 });
 
-test("要求は、前の応答が届いてから間隔を空けて1つずつ送る", async () => {
+test("リクエストは、前の応答が届いてから間隔を空けて1つずつ送る", async () => {
 	const finished: number[] = [];
 	const requests = stubFetch(async () => {
 		await Bun.sleep(30);
@@ -53,7 +53,7 @@ test("要求は、前の応答が届いてから間隔を空けて1つずつ送�
 	expect(requests[2]!.time - finished[1]!).toBeGreaterThanOrEqual(49);
 });
 
-test("やめた取得の要求は送らず、次の取得はそのまま続ける", async () => {
+test("やめた取得のリクエストは送らず、次の取得はそのまま続ける", async () => {
 	const requests = stubFetch(() => Response.json([]));
 	const api = createProblemsApi(0);
 	const controller = new AbortController();

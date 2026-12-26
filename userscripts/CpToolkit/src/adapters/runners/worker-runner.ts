@@ -53,7 +53,7 @@ export class WorkerThread {
 	}
 
 	preload(): Promise<RunnerWorker> {
-		// 読み込みに失敗したら覚えずに、次の実行で読み込み直す。一時的な通信の失敗から戻れるようにする。
+		// 読み込みに失敗したらキャッシュせずに、次の実行で読み込み直す。一時的な通信の失敗から戻れるようにする。
 		const loading = this.worker ??= this.load().catch((error: unknown) => {
 			if (this.worker === loading) this.worker = null;
 			throw error;

@@ -11,6 +11,7 @@ export type Choice<T> = {
 /** 1つだけ選ぶ、横並びの選択肢。中身はラジオボタンなので、キーボードでも選べる。 */
 export interface Choices<T> {
 	readonly element: HTMLFieldSetElement;
+
 	/** 選択肢をそろえ、current を選んだ状態にする。 */
 	update(choices: readonly Choice<T>[], current: T): void;
 }

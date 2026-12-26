@@ -181,7 +181,7 @@ export type LocalRunnerRunResponse = {
 	error?: ErrorInfo;
 };
 
-/** 要求を処理できず、HTTP の状態が 400 か 500 のときの応答。 */
+/** リクエストを処理できず、HTTP の状態が 400 か 500 のときの応答。 */
 export type LocalRunnerFailureResponse = {
 	status: "internalError" | "badRequest";
 	/** error の message と hint をつないだ文。 */

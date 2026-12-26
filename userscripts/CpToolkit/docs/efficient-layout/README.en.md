@@ -6,12 +6,6 @@
 
 <p><img src="efficient-layout.png" alt="Side-by-side samples"><br><sub>Two sample pairs. In each pair the output follows below the input, and the next pair sits to its right.</sub></p>
 
-## How it works
-
-- The input and output formats appear side by side. Each sample input stays with its output, and the pairs sit in a row.
-- **By default, each pair adjusts to its longest line.** Pairs share any spare space. Scroll horizontally if the row does not fit.
-- For equal widths, select “Fixed” and enter a percentage of the viewport width.
-
 ## Detailed settings
 
 | Setting                                            | Default |

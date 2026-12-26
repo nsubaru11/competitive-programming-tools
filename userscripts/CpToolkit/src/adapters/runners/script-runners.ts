@@ -35,7 +35,7 @@ export class ScriptRunnerProvider implements RunnerProvider {
 			wasmUrl: ruby.wasmUrl, wasmIntegrity: ruby.wasmIntegrity,
 		});
 
-		// 同じソースの変換は全サンプルで共有する。失敗した通信や時間切れは保持しない。
+		// 同じソースの変換は全サンプルで共有する。失敗した通信やタイムアウトは保持しない。
 		let last: {source: string; result: Promise<RunResult>} | undefined;
 		const compile = (source: string) => {
 			if (last?.source === source) return last.result;

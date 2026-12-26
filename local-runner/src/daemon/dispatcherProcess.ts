@@ -49,7 +49,7 @@ type RequestOptions<K extends DispatcherKind> = {
 	/** {@link encodeField} で符号化した値か、数字のフラグ。 */
 	readonly fields: readonly string[];
 	readonly timeoutMs: number;
-	/** 時間切れのときに返す結果。 */
+	/** タイムアウトのときに返す結果。 */
 	readonly timedOut: () => DispatcherResultOf<K>;
 	/** 順番待ちを終え、JVM へ送る直前に呼ぶ。 */
 	readonly onSend?: () => void;
@@ -118,7 +118,7 @@ function parseResponse(parts: readonly string[]): DispatcherResponse {
 	}
 }
 
-/** 動いていた JVM が終わった。次の要求で起動し直すので、もう一度試せば動く。 */
+/** 動いていた JVM が終わった。次のリクエストで起動し直すので、もう一度試せば動く。 */
 function stopped(message: string): AppError {
 	return new AppError("environment", message, {hint: "Run it again.", retryable: true});
 }
@@ -127,7 +127,7 @@ function startupFailed(message: string): AppError {
 	return new AppError("environment", message, {hint: STARTUP_HINT});
 }
 
-/** 常駐 JVM 1つ。最初の要求で起動し、要求を1件ずつ処理する。 */
+/** 常駐 JVM 1つ。最初のリクエストで起動し、リクエストを1件ずつ処理する。 */
 export class DispatcherProcess {
 	private readonly options: DispatcherProcessOptions;
 	private proc: ChildProcessWithoutNullStreams | null = null;
@@ -144,7 +144,7 @@ export class DispatcherProcess {
 		return this.proc !== null;
 	}
 
-	/** JVM が要求を受け付けられるまで待つ。止まっていれば起動する。 */
+	/** JVM がリクエストを受け付けられるまで待つ。止まっていれば起動する。 */
 	async ensureReady(): Promise<void> {
 		if (this.startup === null) {
 			if (this.proc !== null) return;
@@ -155,7 +155,7 @@ export class DispatcherProcess {
 		await this.startup;
 	}
 
-	/** JVM を止める。処理中の要求は reason で終わる。 */
+	/** JVM を止める。処理中のリクエストは reason で終わる。 */
 	stop(reason: Error = stopped("The Java process was stopped while a request was running.")): void {
 		const {proc, pending} = this;
 		// 先に切り離し、止めた JVM から遅れて届く行や exit を、次の JVM のものと取り違えないようにする
@@ -165,7 +165,7 @@ export class DispatcherProcess {
 		pending?.reject(reason);
 	}
 
-	/** 要求を順番に1件ずつ JVM へ送り、応答を待つ。時間切れなら JVM を作り直し、timedOut の結果を返す。 */
+	/** リクエストを順番に1件ずつ JVM へ送り、応答を待つ。タイムアウトしたら JVM を作り直し、timedOut の結果を返す。 */
 	request<K extends DispatcherKind>(kind: K, options: RequestOptions<K>): Promise<DispatcherResultOf<K>> {
 		const result = this.queue.then(async () => {
 			if (options.signal?.aborted) throw new CanceledError();
@@ -205,7 +205,7 @@ export class DispatcherProcess {
 		}
 	}
 
-	/** 次の要求を起動の分だけ待たせないよう、止めたらすぐに起動しておく。失敗したら、次の要求が起動し直す。 */
+	/** 次のリクエストを起動の分だけ待たせないよう、止めたらすぐに起動しておく。失敗したら、次のリクエストが起動し直す。 */
 	private restart(): void {
 		this.stop();
 		this.ensureReady().catch((error: unknown) => logger.error("[Java] Could not restart the Java process", error));
@@ -219,7 +219,7 @@ export class DispatcherProcess {
 		let started = false;
 		const fail = (error: Error): void => {
 			ready.reject(error);
-			// 起動に失敗した JVM を残すと、次の要求が準備済みとみなしてしまう
+			// 起動に失敗した JVM を残すと、次のリクエストが準備済みとみなしてしまう
 			if (this.proc === proc) this.stop(error);
 		};
 		proc.on("error", fail);
@@ -258,7 +258,7 @@ export class DispatcherProcess {
 		const [type, id] = parts;
 		if (type === "PONG" || type === "RUN") return;
 		const {pending} = this;
-		// 応答以外の行が混ざった JVM は通信を信頼できないので、止めて以降の要求を巻き込まない
+		// 応答以外の行が混ざった JVM は通信を信頼できないので、止めて以降のリクエストを巻き込まない
 		if (pending === null) {
 			logger.error(`[Dispatcher] Unexpected response without a pending request: ${line}`);
 			this.stop();
@@ -283,7 +283,7 @@ export class DispatcherProcess {
 		}
 		this.pending = null;
 		pending.resolve(response);
-		// 解答のスレッドが残った JVM は、RESULT の直後に自ら終了する。次の要求が終了中の JVM に届かないようにする
+		// 解答のスレッドが残った JVM は、RESULT の直後に自ら終了する。次のリクエストが終了中の JVM に届かないようにする
 		if (type === "RESULT" && isSet(parts[9])) this.restart();
 	}
 }

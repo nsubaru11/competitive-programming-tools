@@ -33,7 +33,7 @@ import * as javaTools from "./javaTools";
 import {isAllowedOrigin} from "./origin";
 import {failureResponse, missingProgramResponse} from "./runResponse";
 
-// HTTP の受け口。要求を確かめて mode ごとに振り分け、処理は execution.ts に任せる。
+// HTTP の受け口。リクエストを確かめて mode ごとに振り分け、処理は execution.ts に任せる。
 
 const serverStartedAt = Date.now();
 
@@ -46,8 +46,8 @@ type RunnerRequest = {
 
 /**
  * 応答のヘッダーだけを先に返す。本文の JSON は、あとから続けて送る（JSON は先頭の空白を読み飛ばす）。
- * Tampermonkey は応答のヘッダーが届くまで次の要求を送らないので、実行がコンパイルを待つ間に、
- * CP Toolkit のほかの要求（実行の候補の取得など）が止まらないようにする。
+ * Tampermonkey は応答のヘッダーが届くまで次のリクエストを送らないので、実行がコンパイルを待つ間に、
+ * CP Toolkit のほかのリクエスト（実行の候補の取得など）が止まらないようにする。
  */
 function sendHeadersEarly(res: http.ServerResponse): void {
 	res.writeHead(200, {"Content-Type": "application/json"});
@@ -86,23 +86,23 @@ function statusResponse(): RunnerStatusInfo {
 	};
 }
 
-/** 失敗を返す。実行の要求では、先に 200 のヘッダーを送っているので、本文だけで伝わるようにする。 */
+/** 失敗を返す。実行のリクエストでは、先に 200 のヘッダーを送っているので、本文だけで伝わるようにする。 */
 function sendFailure(res: http.ServerResponse, error: unknown): void {
 	const failure = failureResponse(error);
 	if (!res.headersSent) res.writeHead(failure.status === "badRequest" ? 400 : 500, {"Content-Type": "application/json"});
 	res.end(JSON.stringify(failure));
 }
 
-/** HTTP のサーバーを作る。requestShutdown は、shutdown の要求を受けたときに呼ぶ。 */
+/** HTTP のサーバーを作る。requestShutdown は、shutdown のリクエストを受けたときに呼ぶ。 */
 export function createRunnerServer(requestShutdown: () => void, isReady = () => true): http.Server {
 	return http.createServer(async (req, res) => {
 		// 実行の記録の Wait は、この時刻から数える
 		const receivedAt = Date.now();
-		// CORS/Origin ゲート。ブラウザからの要求は Origin ヘッダーを必ず伴うため、
+		// CORS/Origin ゲート。ブラウザからのリクエストは Origin ヘッダーを必ず伴うため、
 		// 許可した競プロジャッジのサイト以外からの実行を「実処理の前に」拒否する。
 		// （悪意あるサイトの単純 POST は応答を読めないだけで副作用＝任意コード実行は起きてしまうため、
 		//   CORS 応答ヘッダーだけでなくサーバー側で 403 を返して実行そのものを止める必要がある。）
-		// Origin ヘッダーの無い要求（CLI/bun の fetch 等、非ブラウザ）は従来どおり許可する。
+		// Origin ヘッダーの無いリクエスト（CLI/bun の fetch 等、非ブラウザ）は従来どおり許可する。
 		const origin = typeof req.headers.origin === "string" ? req.headers.origin : undefined;
 		const originAllowed = isAllowedOrigin(origin, EXTRA_ORIGINS);
 		if (origin && originAllowed) {
@@ -170,7 +170,7 @@ export function createRunnerServer(requestShutdown: () => void, isReady = () => 
 					return {language: displayName, compilerName: name, label, family, match: [...match]};
 				}) satisfies LocalRunnerCompilerInfo[];
 			} else if (request.mode === "precompile" && typeof request.sourceCode === "string") {
-				// 結果は待たずに受け付けだけを返す。コンパイルは順番待ちにし、実行の要求が来たら結果を使う。
+				// 結果は待たずに受け付けだけを返す。コンパイルは順番待ちにし、実行のリクエストが来たら結果を使う。
 				schedulePrecompile(requireLanguage(request.compilerName), request.sourceCode, request.debug !== false);
 				response = {status: "accepted"};
 			} else if (request.mode === "header") {

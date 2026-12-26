@@ -9,6 +9,7 @@ const CHOICES: readonly Choice<number | null>[] = [
 
 export interface RecentControl {
 	readonly element: HTMLElement;
+
 	update(recent: number | null): void;
 }
 

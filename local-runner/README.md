@@ -120,8 +120,8 @@ lr update
 サーバーは受け取ったコードを実行するので、次の点に注意してください。
 
 - サーバーは `127.0.0.1` にだけ接続を許します。同じネットワークのほかの端末からは接続できません。
-- ブラウザからの要求は、対応するジャッジサイトからのものだけを受け付けます。設定の `server.extraOrigins` に書いたオリジンは、追加で受け付けます。
-- 同じ PC で動くプログラムからの要求は拒否できません。
+- ブラウザからのリクエストは、対応するジャッジサイトからのものだけを受け付けます。設定の `server.extraOrigins` に書いたオリジンは、追加で受け付けます。
+- 同じ PC で動くプログラムからのリクエストは拒否できません。
 - Local Runner 自身が外部と通信するのは、AtCoder（`lr test`、`lr submit`）、`lr gen` で指定した問題のサイト（AtCoder、yukicoder、Codeforces、AOJ、Library Checker の問題を置く GitHub）、更新の確認とダウンロードのための GitHub だけです。実行する解答が行う通信は制限しません。
 - 実行するコードはサンドボックスに入らず、起動したユーザーの権限で動きます。内容を確認していないコードは実行しないでください。
 - `REVEL_SESSION` は AtCoder のログイン情報です。他人に渡さないでください。
@@ -154,7 +154,7 @@ lr update
 | `lr cacheclear --all`、`lr cacheclear --task <taskScreenName>`    | サンプルのキャッシュをすべて、または指定した問題の分だけ削除します。                                     |
 | `lr completion <powershell\|bash>`                                | [タブ補完](#タブ補完)のスクリプトを出力します。                                                          |
 
-**同じ実行環境では1台のサーバーを共用してください。** 実行・変換コマンドと `lr serve` は、同じポートで起動中のサーバーの準備完了を待ちます。`lr status` は準備中に `starting`、実行できるようになると `running` と表示します。
+**同じ実行環境では1台のサーバーを共用してください。** 実行・変換コマンドと `lr serve` は、同じポートで起動中のサーバーの準備完了を待ちます。
 
 `taskScreenName` は URL の `/tasks/` より後ろの部分です（例：`abc448_d`）。`sourceFile` の拡張子は省けます（`D` で `D.java` や `D.cpp` を探す）。
 
@@ -237,7 +237,7 @@ lr test abc448_d D.cpp
 lr test --lang=pypy abc448_d D.py
 ```
 
-`lr test`、`lr localtest`、`lr submit` のサンプル判定と `lr crosscheck` は、C++ や Python などのケースを並列に実行し、結果をケース番号順に表示します。既定では利用可能な論理 CPU 数と8の小さい方まで同時に実行します。Java の CLI 実行は解答ごとに1件ずつです。`Summary` の `total` は表示したケースの実行時間の合計、`wall` は準備が終わってから全ケースの判定・表示を終えるまでの実時間です。並列数は [実行設定](docs/SETTINGS.md#run) で変更できます。
+`lr test`、`lr localtest`、`lr submit` のサンプル判定と `lr crosscheck` は、C++ や Python などのケースを並列に実行します。同時に実行するのは、既定では利用可能な論理 CPU 数と8の小さい方までで、[実行設定](docs/SETTINGS.md#run) で変更できます。Java は1件ずつ実行します。`Summary` の `total` は表示したケースの実行時間の合計、`wall` は準備が終わってから全ケースの判定・表示を終えるまでの実時間です。
 
 ## ランダムテスト
 

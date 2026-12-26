@@ -6,7 +6,7 @@ import {GmHttpClient} from "@adapters/userscript/gm-services";
 
 type Details = Parameters<typeof GM_xmlhttpRequest>[0];
 
-/** 送った要求を記録し、応答を手で返す代役。 */
+/** 送ったリクエストを記録し、応答を手で返す代役。 */
 function installRequest() {
 	const sent: Details[] = [];
 	let aborted = 0;
@@ -48,7 +48,7 @@ describe("GmHttpClient", () => {
 		expect(stop.listeners.size).toBe(0);
 	});
 
-	test("時間切れは、送り直さない失敗として区別できる", async () => {
+	test("タイムアウトは、送り直さない失敗として区別できる", async () => {
 		const request = installRequest();
 		const sending = new GmHttpClient().send({url: "http://localhost:8080"}).catch((error: unknown) => error);
 		request.sent.at(-1)!.ontimeout!.call(undefined as never);

@@ -8,8 +8,8 @@
 
 ## How it works
 
-- For each participant, solved tasks are ordered by time and the time since the previous AC is shown as "48:33 (12:05)". The first one counts from the start.
-- “Lap time position” in the advanced settings puts it beside the solve time (default) or below it. Beside widens the columns, so the standings may overflow horizontally depending on the window width. Below keeps the column width and makes the rows taller.
+- The first solved task shows the time from the start.
+- “Lap time position” in the advanced settings puts it beside the solve time (default) or below it. Beside may make the standings overflow horizontally, depending on the window width.
 - It includes time spent on other tasks, so it is not necessarily the time spent on that task. Tasks with partial scores count as well.
 - Nothing is shown for contests whose ID starts with `ahc`.
 

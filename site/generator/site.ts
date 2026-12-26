@@ -1,4 +1,3 @@
-import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import {appPage} from "./app-page";
 import {Assets, type Content} from "./assets";
@@ -53,7 +52,7 @@ export async function buildSite(root: string): Promise<Site> {
 		frame: {
 			info,
 			home: base,
-			style: assets.add("style.css", readFileSync(join(import.meta.dir, "style.css"), "utf8")),
+			style: assets.addStyle(join(import.meta.dir, "style.css")),
 			icon: assets.add("icon.svg", repository.read(`${DATA}/icon.svg`)),
 			footer: info.footer.map(({label, href}) => ({label, href: links.from("").link(href)})),
 		},
@@ -77,12 +76,14 @@ export async function buildSite(root: string): Promise<Site> {
 	const documents = itemDocs.flatMap(group => group.documents);
 	const paths = pages.map(([path]) => path);
 	const files = new Map<string, Content>([...pages, ...assets.files]);
-	return {base, files, problems: [
-		...links.problems,
-		...[{source: notesPath, document: notes}, ...documents].flatMap(({source, document}) => document.problems.map(problem => `${source}: ${problem}`)),
-		// 題が無いと、一覧とタブに出す名前が空になる
-		...documents.filter(({document}) => document.title.text === "").map(({source}) => `${source}: has no heading`),
-		...paths.filter((path, i) => paths.indexOf(path) !== i).map(path => `${path}: more than one page has this path`),
-		...findBrokenLinks(files, base),
-	]};
+	return {
+		base, files, problems: [
+			...links.problems,
+			...[{source: notesPath, document: notes}, ...documents].flatMap(({source, document}) => document.problems.map(problem => `${source}: ${problem}`)),
+			// 題が無いと、一覧とタブに出す名前が空になる
+			...documents.filter(({document}) => document.title.text === "").map(({source}) => `${source}: has no heading`),
+			...paths.filter((path, i) => paths.indexOf(path) !== i).map(path => `${path}: more than one page has this path`),
+			...findBrokenLinks(files, base),
+		]
+	};
 }

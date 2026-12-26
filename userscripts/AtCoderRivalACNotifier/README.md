@@ -5,11 +5,9 @@
 <p><a href="https://greasyfork.org/scripts/612352-atcoder-rival-ac-notifier"><strong>インストール</strong></a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/AtCoderRivalACNotifier/CHANGELOG.md">変更履歴</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/issues">不具合と要望</a></p>
 </div>
 
-## 1. インストール
+## 1. 必要なもの
 
-1. ブラウザに [Tampermonkey](https://www.tampermonkey.net/) を入れます。
-2. Chrome などの Chromium 系のブラウザでは、Tampermonkey の拡張機能の詳細で「ユーザー スクリプトを許可する」をオンにします。
-3. [Greasy Fork のページ](https://greasyfork.org/scripts/612352-atcoder-rival-ac-notifier)からインストールします。
+[Tampermonkey](https://www.tampermonkey.net/) が必要です。Chrome などの Chromium 系のブラウザでは、Tampermonkey の拡張機能の詳細で「ユーザー スクリプトを許可する」をオンにしてください。
 
 ## 2. 使い方
 
@@ -33,11 +31,8 @@ AtCoder にログインし、参加中のコンテストのページを開いて
 
 自分とレートの近い参加者の AC を、まとめて1人の相手のように扱います。自分のレートは自動で調べるので、設定は要りません。
 
-- **通知**は、対象の人の 1/4、半数、3/4 が AC した時刻に「レート1200±100の半数がAC」のように出ます。どの段階を知らせるかは設定で選べます。1/4 に満たない問題では出ません。
-- **メーター**は、問題のページの問題名の上に出ます。対象の人のうち AC した人数を示し、3本の線が、通知を出す段階です。色は、1/4 から緑、半数から橙、3/4 から赤に変わります。
-    - コンテスト中は、順位表を読むたびに増えます。
-    - バーチャル参加中は、参加の開始で0に戻り、自分の経過時間に合わせて増えます。
-    - 終わったコンテストでは、最終の人数を表示します。参加していないコンテストでも表示します。
+- **通知**は、対象の人の 1/4、半数、3/4 が AC した時刻に出ます。
+- **メーター**は、対象の人のうち AC した人数を示し、問題のページの問題名の上に出ます。3本の線は、通知を出す段階です。バーチャル参加中は、自分の経過時間までの人数を示します。終わったコンテストでは、参加していなくても、最終の人数を表示します。
 
 <p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderRivalACNotifier/docs/meter.png" alt="問題名の上のメーター" width="520"><br><sub>レートが 1200±200 の908人のうち、479人が AC したときのメーター。半数を超えたので橙になっています。</sub></p>
 
@@ -46,28 +41,25 @@ AtCoder にログインし、参加中のコンテストのページを開いて
 - 別のレートの人を対象にするときは、設定の「レート」に入力します。対象の幅は「±」で変えられます。
 - 自分のレートが変わると、次の参加から新しいレートに合わせます。
 - まだ自分のレートが無いときは、「レート」に入力すると使えます。
-- 対象の人が10人に満たないと、相手を作れません。画面の右上でお知らせするので、「±」を広げてみてください。
+- 対象の人が10人に満たないと、相手を作れません。「±」を広げてください。
 - レートの付かないコンテストでは、バーチャル参加中と終了後に、相手を作れません。
 - コンテスト中は、バーチャル参加中より通知が遅めになり、メーターも伸びにくくなります。登録だけして参加しない人も、対象に含まれるためです。終了後に開いたページでは、1回も提出しなかった人を除いて数え直します。
 
 ## 3. 通知
 
-- **画面内の通知**は右上に出ます。問題の記号、名前、開始からの時間を並べ、ペナルティは順位表と同じ `(1)` の形で赤く表示します。レートの近い人の通知には、メーターが付きます。記号を押すと問題を開き、それ以外を押すと閉じます。何もしなければ10秒で消えます。
+- **画面内の通知**は、問題の記号を押すと問題を開き、それ以外を押すと閉じます。
 - **問題の記号の色**は、おおよその難しさを表します。ABC と AWC は A から順に、黒、灰、茶、緑、水、青、黄、橙、赤、銅、銀、金です。ARC は F が赤、AGC は F が金になるように、同じ順でずらします。ほかのコンテストは青の濃淡で、後ろの問題ほど濃くなります。
 - **デスクトップ通知**は、コンテストのページを操作していないときに出ます。押すと問題を開きます。複数の AC をまとめた通知では、問題の一覧を開きます。
-- **4件以上の AC** が重なったときは、画面内の通知を1つにまとめ、問題ごとに全員を並べます。
 
 <p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderRivalACNotifier/docs/notifications.png" alt="画面内の通知" width="380"><br><sub>上から順に、お気に入りの人の AC、レートの近い人の 1/4、半数、3/4 の AC、4件以上をまとめた通知。名前と時間は見本です。</sub></p>
 
 <p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderRivalACNotifier/docs/colors.png" alt="コンテストごとの、問題の記号の色" width="520"><br><sub>問題の記号の色。</sub></p>
 
-複数のタブを開いていても、同じ AC の通知は1回だけです。操作中のタブと、画面に出ているタブを優先します。
-
-順位表を続けて読めないときは、「順位表を読めません」というお知らせに、ログアウト、通信の切断、AtCoder の混雑や障害などの原因を表示します。読めるようになると、通知を再開します。
+複数のタブを開いていても、同じ AC の通知は1回だけです。
 
 ## 4. 設定
 
-コンテストのページを開き、Tampermonkey のメニューの「設定を開く」から変更します。変更はすぐに保存します。
+コンテストのページを開き、Tampermonkey のメニューの「設定を開く」から変更します。
 
 <p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderRivalACNotifier/docs/settings.png" alt="設定画面" width="500"><br><sub>設定画面。名前は見本です。</sub></p>
 
@@ -152,7 +144,3 @@ AtCoder にログインし、参加中のコンテストのページを開いて
 - [ac-predictor](https://greasyfork.org/scripts/369954)（keymoon、MIT）：コンテスト中の順位表から、参加者のレートを読む方法
 
 開発の情報は [DEVELOPMENT.md](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/AtCoderRivalACNotifier/DEVELOPMENT.md) にまとめています。
-
-## 8. 不具合と要望
-
-[GitHub の Issue](https://github.com/nsubaru11/competitive-programming-tools/issues) へお寄せください。

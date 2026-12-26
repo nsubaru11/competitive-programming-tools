@@ -16,7 +16,7 @@ import {isProgramId, ProgramCache} from "./programCache";
 /** コンパイルと実行をコマンドで行う言語。設定の languages から作る。 */
 export type CommandLanguage = {
 	readonly family: string;
-	/** 設定での名前。要求の compilerName と --lang で使う。 */
+	/** 設定での名前。リクエストの compilerName と --lang で使う。 */
 	readonly name: string;
 	/** 処理系の実体。PATH から探した結果か、設定に書かれたパス。 */
 	readonly command: string;
@@ -108,7 +108,7 @@ export class CommandEngine {
 		this.setup = new CompilerSetup(options);
 		this.programs = new ProgramCache<Program>({
 			limit: () => options.maxPrograms,
-			// 作業フォルダが消えていれば、覚えていてもコンパイルし直す
+			// 作業フォルダが消えていれば、キャッシュがあってもコンパイルし直す
 			usable: ({dir, result}) => result.status !== "success" || fs.existsSync(path.join(dir, COMPILED_MARKER)),
 			evict: ({dir}) => fs.rmSync(dir, {recursive: true, force: true}),
 		});
@@ -118,7 +118,7 @@ export class CommandEngine {
 		return this.programs.size;
 	}
 
-	/** bundle と DEBUG の書き換えを行う。実行の前と、提出物を作るときの両方で通す。時間切れなら {@link PreparationTimeoutError} を投げる。 */
+	/** bundle と DEBUG の書き換えを行う。実行の前と、提出物を作るときの両方で通す。タイムアウトしたら {@link PreparationTimeoutError} を投げる。 */
 	async transformSource(
 		language: CommandLanguage,
 		sourceCode: string,
@@ -158,7 +158,7 @@ export class CommandEngine {
 	}
 
 	/**
-	 * ソースを変換してコンパイルし、実行に使う programId を返す。中断されたら {@link CanceledError} を、時間切れなら {@link PreparationTimeoutError} を投げる。
+	 * ソースを変換してコンパイルし、実行に使う programId を返す。中断されたら {@link CanceledError} を、タイムアウトしたら {@link PreparationTimeoutError} を投げる。
 	 * finish は、変換したソースをコンパイルの前に仕上げる（ヘッダーを付けるなど）。
 	 */
 	async prepare(
@@ -174,7 +174,7 @@ export class CommandEngine {
 
 		const compileTemplate = this.compileTemplate(language, debug);
 		const programId = this.programId(language, compileTemplate, transformed.sourceCode);
-		// 中断、時間切れや、作業フォルダを作れないなどで失敗した結果は残さず、次の要求でやり直す。
+		// 中断、タイムアウトや、作業フォルダを作れないなどで失敗した結果は残さず、次のリクエストでやり直す。
 		const program = await this.programs.get(
 			programId,
 			() => this.compile(language, compileTemplate, programId, transformed.sourceCode, signal),
@@ -183,7 +183,7 @@ export class CommandEngine {
 		return program.result;
 	}
 
-	/** その programId のプログラムを覚えていて、作業フォルダも残っているか。 */
+	/** その programId のプログラムがキャッシュにあり、作業フォルダも残っているか。 */
 	has(programId: string): boolean {
 		return this.programs.has(programId) && isProgramId(programId) && fs.existsSync(path.join(this.options.rootDir, programId, COMPILED_MARKER));
 	}
@@ -278,7 +278,7 @@ export class CommandEngine {
 			return success;
 		}
 		this.options.logger.info(formatCompileSummary(language.name, "NG", programId, elapsed));
-		// 端末でなくても色を付ける処理系があるので、色の指定を除く
+		// ターミナルでなくても色を付ける処理系があるので、色の指定を除く
 		const diagnostics = stripAnsi(hideDirectory(describeFailure(outcome, "Compilation", this.options.compileTimeoutMs), dir));
 		if (outcome.timedOut) {
 			fs.rmSync(dir, {recursive: true, force: true});

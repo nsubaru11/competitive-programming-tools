@@ -18,6 +18,15 @@ test("設定と Markdown から、すべてのページを作る", async () => {
 	expect(nail).toContain(`<a href="/tools/hammer/nail/" aria-current="page">釘</a>`);
 });
 
+test("コードのフォントを、サイトのファイルとして配る", async () => {
+	const {base, files} = await build();
+	const style = String([...files].find(([path]) => path.startsWith("assets/style-"))?.[1]);
+	const fonts = [...style.matchAll(/url\("([^"]+)"\)/g)].map(([, url]) => url!);
+	expect(fonts).toEqual([expect.stringMatching(/^\/tools\/assets\/jetbrains-mono-latin-400-normal-[0-9a-f]{10}\.woff2$/)]);
+	expect(files.has(fonts[0]!.slice(base.length))).toBe(true);
+	expect(String(files.get("index.html"))).toContain("; font-src &#x27;self&#x27;;");
+});
+
 test("フォルダの文書を、入れ子の一覧と、途中の階層を含む道のりでつなぐ", async () => {
 	const {files, problems} = await build({
 		"site/data/pages.yaml": "- item: hammer\n  lang: ja\n  pages:\n    - {folder: hammer, path: hammer/, except: [draft.md]}\n",

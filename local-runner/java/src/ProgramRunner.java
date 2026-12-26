@@ -60,7 +60,7 @@ final class ProgramRunner {
 
 	/**
 	 * 大スタックのスレッドへ処理を移すイディオムがあるので、実行スレッドだけでなく全スレッドの合計を測る。
-	 * 実行中は他の要求を処理しないため、差分はほぼ提出コードの分になる。
+	 * 実行中は他のリクエストを処理しないため、差分はほぼ提出コードの分になる。
 	 */
 	private static long totalAllocatedBytes() {
 		return THREAD_MX != null ? THREAD_MX.getTotalThreadAllocatedBytes() : -1L;

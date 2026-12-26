@@ -30,7 +30,7 @@ public final class Dispatcher {
 	/**
 	 * 解析済みの受信メッセージに応じて応答を書き戻す。
 	 *
-	 * @param incoming 解析結果（正しい要求かプロトコル違反）
+	 * @param incoming 解析結果（正しいリクエストかプロトコル違反）
 	 * @param executor 実行本体
 	 * @param channel  型付きチャネル
 	 * @throws IOException 応答の書き込みに失敗した場合

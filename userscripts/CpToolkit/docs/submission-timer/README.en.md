@@ -10,8 +10,8 @@
 
 ## How it works
 
-- Open “Delayed submission” beside the submit button, enter the delay in minutes and choose “Schedule”.
-- Keep the task page open. When the timer expires, the code currently in the editor is submitted. Choose “Cancel”, close the page or reload it to clear the timer.
+- The code in the editor when the timer expires is submitted, not the code at the time of scheduling.
+- Keep the task page open. Closing or reloading the page clears the timer.
 
 ## Pages
 

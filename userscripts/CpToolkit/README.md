@@ -4,7 +4,7 @@
 <p>AtCoder の入出力例を横に並べる、提出結果を通知する、「問題」タブから各問題へ移動するなど、使いたい機能だけを有効にできます。</p>
 <p><a href="https://greasyfork.org/scripts/603262-cp-toolkit"><img src="https://img.shields.io/greasyfork/v/603262?label=Greasy%20Fork&color=670000" alt="Greasy Fork のバージョン"></a>
 <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/THIRD_PARTY_NOTICES.md"><img src="https://img.shields.io/greasyfork/l/603262" alt="ライセンス"></a></p>
-<p><a href="https://greasyfork.org/scripts/603262-cp-toolkit"><strong>インストール</strong></a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/CHANGELOG.md">変更履歴</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/COMPATIBILITY.md">他のスクリプトとの併用</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/issues">不具合と要望</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/README.en.md">English</a></p>
+<p><a href="https://greasyfork.org/scripts/603262-cp-toolkit"><strong>インストール</strong></a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/CHANGELOG.md">変更履歴</a> ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/COMPATIBILITY.md">他のスクリプトとの併用</a> ・ 不具合と要望（<a href="https://github.com/nsubaru11/competitive-programming-tools/issues">GitHub</a>、<a href="https://greasyfork.org/scripts/603262-cp-toolkit/feedback">Greasy Fork</a>） ・ <a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/README.en.md">English</a></p>
 </div>
 
 **性能計測（3.6.0）**
@@ -17,36 +17,30 @@
 
 [比較条件とページごとの結果](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/bench/reports/3.6.0.md)
 
-## 1. インストール
+## 1. 必要なもの
 
-1. ブラウザに [Tampermonkey](https://www.tampermonkey.net/) を入れます。
-2. Chrome などの Chromium 系のブラウザでは、Tampermonkey の拡張機能の詳細で「ユーザー スクリプトを許可する」をオンにします。
-3. [Greasy Fork のページ](https://greasyfork.org/scripts/603262-cp-toolkit)からインストールします。
+[Tampermonkey](https://www.tampermonkey.net/) が必要です。Chrome などの Chromium 系のブラウザでは、Tampermonkey の拡張機能の詳細で「ユーザー スクリプトを許可する」をオンにしてください。
 
 ## 2. 使い方
 
 ### 2.1 設定画面
 
-Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolkit」から開きます。上部のタブでサイトを選び、各機能のスイッチや「詳細設定」を変更します。連携サーバーの URL など、一部の設定は全サイトで共通です。画面は日本語と英語に対応しています。
-
-現在のサイトのタブでは、スイッチの横に機能の状態が表示されます。「このページは対象外」は別のページで使える機能、「待機中」はページの読み込み待ち、「起動に失敗」は機能を開始できなかったことを示します。「再読み込みで反映」と表示されたら、下部の「ページを再読み込み」を押してください。
+Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolkit」から開きます。連携サーバーの URL など、一部の設定は全サイトで共通です。画面は日本語と英語に対応しています。
 
 <p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/settings-panel/settings.png" alt="CP Toolkit の設定画面" width="640"><br><sub>AtCoder の問題ページで開いた設定画面。</sub></p>
 
 ### 2.2 通知
 
-設定画面下部の「通知」で、サイトごとに画面内の通知の位置とサイズを選べます。サイズの既定値は「標準」です。表示秒数は1〜60秒の整数で指定でき、既定は5秒です。変換エラー、更新のお知らせ、Clar などは設定の2倍の長さで表示します。コピーなどの短い通知は設定にかかわらず2秒です。
+設定画面下部の「通知」で、サイトごとに画面内の通知の位置とサイズを選べます。表示秒数の既定は5秒です。変換エラー、更新のお知らせ、Clar などは、設定の2倍の長さで表示します。
 
-機能ごとの位置は、その機能の「詳細設定」で変えられます。通知はクリックまたは中クリックで閉じます。非表示にすると、実行や提出が始まらなかった理由を知らせるエラー通知も表示されません。
+機能ごとの位置は、その機能の「詳細設定」で変えられます。通知は、中クリックでも閉じられます。非表示にすると、実行や提出が始まらなかった理由を知らせるエラー通知も表示されません。
 
-画面内の成功通知とエラー通知には、別々に音を付けられます。既定ではどちらもオフです。ブラウザの自動再生設定によっては、ページを操作した後に音が鳴るようになります。
+画面内の成功通知とエラー通知には、別々に音を付けられます。既定ではどちらもオフです。ブラウザの自動再生設定によっては、ページを操作するまで音が鳴りません。
 
 ### 2.3 バックアップと更新
 
 - 「設定をファイルにバックアップ」で、機能の ON/OFF と詳細設定を保存します。「ファイルから設定を復元」で読み込めます。
-- 「初期設定に戻す」は、確認の後、全サイトの設定を初期化します。
-- 設定画面下部の「変更履歴を開く」で、使用中のバージョンの変更点を確かめられます。
-- 「更新を確認」は、結果をボタンの上に表示します。新しいバージョンがある場合は、「更新する」から Tampermonkey の更新画面を開けます。
+- 「初期設定に戻す」は、表示中のサイトだけでなく、全サイトの設定を初期化します。
 
 <p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/settings-panel/settings-backup.png" alt="通知とバックアップの設定" width="640"><br><sub>通知の位置・サイズ・表示秒数・音と、設定のバックアップ。</sub></p>
 
@@ -83,7 +77,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 
 ## 4. 機能一覧
 
-機能名の横に <sub>既定で OFF</sub> とあるもの以外は、最初から有効です。機能名を押すと、詳しい説明のページを開きます。
+機能名の横に <sub>既定で OFF</sub> とあるもの以外は、最初から有効です。
 
 ### 4.1 表示
 
@@ -377,7 +371,3 @@ AtCoder Custom Default Submissions、AtCoder Easy Test for Java、AtCoder Highli
 配布物には第三者のコードと turndown を含むので、ライセンスは `MIT AND Apache-2.0 AND 0BSD` です。各機能の出典は [SOURCES.md](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/SOURCES.md)、第三者のコードのライセンスは [THIRD_PARTY_NOTICES.md](https://github.com/nsubaru11/competitive-programming-tools/blob/main/THIRD_PARTY_NOTICES.md) にあります。
 
 開発の情報は [DEVELOPMENT.md](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/DEVELOPMENT.md)、個別の UserScript と比べた性能の計測結果は [PERFORMANCE.md](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/PERFORMANCE.md) にまとめています。
-
-## 9. 不具合と要望
-
-[GitHub の Issue](https://github.com/nsubaru11/competitive-programming-tools/issues) か、Greasy Fork のフィードバックへお寄せください。

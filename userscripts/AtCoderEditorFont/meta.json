@@ -1,0 +1,14 @@
+{
+	"name": "AtCoder Editor Font",
+	"version": "1.0.1",
+	"description": "AtCoder のエディタの設定画面（カスタマイズ）に、フォントを選ぶ欄を足します。PC にインストールされているフォントを、優先する順に並べて指定できます。",
+	"author": "nsubaru",
+	"match": [
+		"https://atcoder.jp/contests/*"
+	],
+	"grant": [
+		"none"
+	],
+	"run-at": "document-idle",
+	"noframes": ""
+}

@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 describe("CLI の色", () => {
-	test("指定がなければ端末かどうかで決める", () => {
+	test("指定がなければターミナルかどうかで決める", () => {
 		delete process.env.FORCE_COLOR;
 		delete process.env.NO_COLOR;
 		tty.mockReturnValue(false);
@@ -26,14 +26,14 @@ describe("CLI の色", () => {
 		expect(colorizeStatus("AC")).toBe(`${ANSI.GREEN}AC${ANSI.RESET}`);
 	});
 
-	test("FORCE_COLOR で端末ではない出力先にも色を付ける", () => {
+	test("FORCE_COLOR でターミナルではない出力先にも色を付ける", () => {
 		delete process.env.NO_COLOR;
 		process.env.FORCE_COLOR = "1";
 		tty.mockReturnValue(false);
 		expect(colorizeStatus("AC")).toBe(`${ANSI.GREEN}AC${ANSI.RESET}`);
 	});
 
-	test("FORCE_COLOR=0 なら端末でも色を付けない", () => {
+	test("FORCE_COLOR=0 ならターミナルでも色を付けない", () => {
 		delete process.env.NO_COLOR;
 		process.env.FORCE_COLOR = "0";
 		tty.mockReturnValue(true);

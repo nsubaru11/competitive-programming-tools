@@ -37,6 +37,7 @@ function contentSecurityPolicy(program: Program | null): string {
 	return [
 		"default-src 'none'",
 		"style-src 'self'",
+		"font-src 'self'",
 		"img-src 'self'",
 		...(program ? ["script-src 'self'"] : []),
 		...(connect.length > 0 ? [`connect-src ${connect.join(" ")}`] : []),

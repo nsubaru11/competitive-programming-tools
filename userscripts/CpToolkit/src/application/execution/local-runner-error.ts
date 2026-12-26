@@ -5,7 +5,7 @@ import type {MessageKey, Translate} from "@catalog/messages";
 const MESSAGES = {
 	/** 未設定か、接続できない。知らせずに、代わりの処理へ進む。 */
 	UNREACHABLE: null,
-	/** 変換かヘッダーの要求の途中で切れた。サーバーが動いているかもしれないので、代わりの変換はしない。 */
+	/** 変換かヘッダーのリクエストの途中で切れた。サーバーが動いているかもしれないので、代わりの変換はしない。 */
 	CONNECTION_LOST: "localRunner.connectionLost",
 	/** 処理の間に、設定の URL が変わった。 */
 	URL_CHANGED: "localRunner.urlChanged",

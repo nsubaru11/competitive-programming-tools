@@ -8,7 +8,7 @@
 
 ## How it works
 
-On an upcoming or ongoing contest page, click “Add to calendar” beside the contest dates. Review the event in the Google Calendar screen that opens, then save it.
+“Add to calendar” is shown for upcoming and ongoing contests. The event is not added until you save it in the Google Calendar screen that opens.
 
 ## Pages
 

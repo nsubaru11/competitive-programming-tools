@@ -15,8 +15,11 @@ const literal = (text: string) => text.replace(/\\mathrm|\\texttt|[{}`"'「」 ]
 
 /** 添字を含む範囲の式。 */
 const INDEX_RANGE = /(^|[^A-Za-z_{])[ij]([^A-Za-z]|$)|^\s*\(?\s*1\s*<=\s*k\s*<=?\s*[A-Za-z]\s*\)?\s*$/;
-/** かっこで囲んだ式だけの注記。 */
-const INDEX_NOTE = /^\s*\(\s*1\s*<=?\s*[ijk]\s*<=?[^<]*(,\s*1\s*<=?\s*[ijk]\s*<=?[^<]*)*\)\s*$/;
+/**
+ * かっこで囲んだ式だけの注記。
+ * 上限の前の `=` は `[^<]*` で読む。`=?` でも読めるようにすると、一致しない式で、範囲が1つ増えるごとに時間が2倍になる。
+ */
+const INDEX_NOTE = /^\s*\(\s*1\s*<=?\s*[ijk]\s*<[^<]*(,\s*1\s*<=?\s*[ijk]\s*<[^<]*)*\)\s*$/;
 
 /** "(u_1,v_1), ..., (u_M,v_M)" や "(L_i,R_i)" のような、同じ組の並び。 */
 function pairOf(math: string): [string, string] | null {

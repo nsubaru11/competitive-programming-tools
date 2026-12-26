@@ -4,10 +4,6 @@
 
 > ページ本文の表示幅を指定できます。
 
-## 使い方
-
-- 表示幅を `75%` や `1200px` のように指定します。空欄では AtCoder 標準の幅を使います。
-
 <p><img src="wide-layout-before.png" alt="拡張前の問題ページ"><br><sub>拡張前。標準の幅（1170px）です。</sub></p>
 
 <p><img src="wide-layout-after.png" alt="拡張後の問題ページ"><br><sub>拡張後。表示幅に <code>75%</code> を指定した例（画面幅 1920px で 1440px）です。</sub></p>

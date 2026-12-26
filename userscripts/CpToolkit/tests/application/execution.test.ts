@@ -52,7 +52,7 @@ describe("LocalRunnerClient", () => {
 		});
 	});
 
-	test("実行は1回の要求で、ソースと入力を送る", async () => {
+	test("実行は1回のリクエストで、ソースと入力を送る", async () => {
 		const http = new FakeHttpClient(() => JSON_OK(output));
 		const client = new LocalRunnerClient(http, () => "http://localhost:8080");
 		expect(await client.run("code", "in", "python3")).toEqual(output as never);
@@ -90,7 +90,7 @@ describe("LocalRunnerClient", () => {
 		expect(isUnreachable(failure)).toBe(false);
 	});
 
-	test("言語の一覧は覚えておき、通信に失敗したら取り直す", async () => {
+	test("言語の一覧はキャッシュし、通信に失敗したら取り直す", async () => {
 		let fail = false;
 		const http = new FakeHttpClient(() => (fail ? {status: 500, text: ""} : JSON_OK([])));
 		const client = new LocalRunnerClient(http, () => "http://localhost:8080");
@@ -109,7 +109,7 @@ describe("LocalRunnerClient", () => {
 		const client = new LocalRunnerClient(http, () => "http://localhost:8080");
 		expect(await client.run("code", "")).toEqual(output as never);
 	});
-	test("壊れた一覧のあとは次の要求で取り直す", async () => {
+	test("壊れた一覧のあとは次のリクエストで取り直す", async () => {
 		let calls = 0;
 		const http = new FakeHttpClient(() => ++calls === 1 ? {status: 200, text: "{"} : JSON_OK([]));
 		const client = new LocalRunnerClient(http, () => "http://localhost");
@@ -118,7 +118,7 @@ describe("LocalRunnerClient", () => {
 		expect(calls).toBe(2);
 	});
 
-	test("準備要求を送ったあとの切断はオフラインの簡易変換へ戻さない", async () => {
+	test("準備リクエストを送ったあとの切断はオフラインの簡易変換へ戻さない", async () => {
 		const http = new FakeHttpClient(({body}) => {
 			if (JSON.parse(String(body)).mode === "status") return JSON_OK({status: "running", version: "2.0.0"});
 			return {status: 0, text: ""};
@@ -219,7 +219,7 @@ describe("RunnerCatalogService", () => {
 		expect(result.status).toBe("IE");
 	});
 
-	test("回数の制限と通信の時間切れでは、同じ実行先に続けて送らない", async () => {
+	test("回数の制限と通信のタイムアウトでは、同じ実行先に続けて送らない", async () => {
 		const attempts = async (error: unknown) => {
 			const failing = mock(() => Promise.reject(error));
 			await catalog([]).test([runner("a", "judge0", failing)], "a", "code", {title: "t", input: "", output: "1"}, {});

@@ -279,7 +279,7 @@ function findEditor(target: SubmissionTarget, signal: AbortSignal): CodeEditor |
 	});
 }
 
-/** ページのエディタを探す。まだ無ければ、現れるか時間切れになるまで待つ。 */
+/** ページのエディタを探す。まだ無ければ、現れるかタイムアウトするまで待つ。 */
 export class PageCodeEditorLocator implements CodeEditorLocator {
 	private readonly judgeId: string | undefined;
 	/** 同じ条件の探索は1本にまとめ、ページ全体の監視を重ねない。見つからなかった結果は残さない。 */

@@ -16,7 +16,7 @@ async function read<T>(name: string): Promise<readonly T[]> {
 const timeOf = (seconds: number): string => new Date(seconds * 1000).toLocaleString("ja-JP", {timeZone: "Asia/Tokyo"});
 
 const contests = (await read<ListedContest>("contests.json")).filter(({id}) => contestKind(id) === "AWC");
-// 続けて要求するときは、1秒より長く空ける
+// 続けてリクエストするときは、1秒より長く空ける
 await sleep(1100);
 const problems = (await read<ListedProblem>("contest-problem.json")).filter(({contest_id: id}) => contestKind(id) !== null);
 

@@ -8,9 +8,7 @@
 
 ## How it works
 
-- “Copy” beside a section heading copies that section.
 - “Copy All” next to the task title copies the title, the URL and all sections before the first sample, in the displayed language. You can also run it with [Keyboard shortcuts](../keyboard-shortcuts/README.en.md).
-- Choose Markdown or plain text in the detailed settings.
 
 ## Detailed settings
 

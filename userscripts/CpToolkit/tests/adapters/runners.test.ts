@@ -308,7 +308,7 @@ describe("実行環境", () => {
 		expect(result.allocatedMemory).toBeUndefined();
 	});
 
-	test("Local Runner の計測値は累積の割り当て量として返し、計測できないときは返さない", async () => {
+	test("Local Runner の計測値は累積メモリの割り当て量として返し、計測できないときは返さない", async () => {
 		const runWith = async (memory: number) => {
 			const client = new LocalRunnerClient(new FakeHttpClient(({body}) => {
 				if (body?.includes('"list"')) {
@@ -386,7 +386,7 @@ describe("実行環境", () => {
 		expect(await runner!.run("code", "", {})).toMatchObject({status: "CE", lineOffset: -1});
 	});
 
-	test("中止したら Local Runner との通信を切って CANCEL を返し、言語の一覧は覚えたままにする", async () => {
+	test("中止したら Local Runner との通信を切って CANCEL を返し、言語の一覧のキャッシュは残す", async () => {
 		const listeners = new Set<() => void>();
 		const modes: string[] = [];
 		const http: HttpClient = {
@@ -648,7 +648,7 @@ describe("URL で追加した実行先", () => {
 		expect(JSON.parse(http.requests[0]!.body!)).toMatchObject({source: "code", options: {userArguments: "-std=gnu++23 -O2", executeParameters: {stdin: "in"}}});
 	});
 
-	test("Compiler Explorer の時間切れと、コンパイルの診断を読む", async () => {
+	test("Compiler Explorer のタイムアウトと、コンパイルの診断を読む", async () => {
 		const cpp = {id: "1", label: "C++", family: "cpp"};
 		const run = async (body: object) => (await createEndpointRunner(new FakeHttpClient(() => ({status: 200, text: JSON.stringify(body)})),
 			{api: "godbolt", url, compiler: "g152"}, cpp))!.run("code", "", {});

@@ -12,19 +12,8 @@ Easy Test+ is based on [AtCoder Easy Test v2](https://greasyfork.org/scripts/433
 
 ## Running and submitting
 
-| Action           | What it does                                       |
-|------------------|----------------------------------------------------|
-| Run              | Runs that sample                                   |
-| Test All Samples | Runs all samples                                   |
-| Test & Submit    | Runs all samples and submits the code if they pass |
-
-- Besides samples, you can run [your own input](#running-your-own-input).
-- While tests run, the button you pressed becomes a stop button: “Stop tests” for “Test All Samples”, or “Cancel Submission” for “Test & Submit”. Both stop the tests, and “Cancel Submission” also cancels the automatic submission.
 - If the code, task, language or environment differs between the start of the tests and the submission, the submission is canceled and the results are kept.
-- If no samples are found, nothing is tested or submitted.
 - <kbd>Ctrl</kbd>+<kbd>Enter</kbd> tests and submits, and <kbd>Alt</kbd>+<kbd>Enter</kbd> tests all samples. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>D</kbd> toggles the bottom panel. You can change the keys in the detailed settings of [Keyboard shortcuts](../keyboard-shortcuts/README.en.md).
-
-<p><img src="easy-test-stop-tests.png" alt="Stop tests button">&emsp;<img src="easy-test-cancel-submit.png" alt="Cancel Submission button"><br><sub>Buttons while tests run: after pressing “Test All Samples” (left) and “Test &amp; Submit” (right). The labels follow the language setting.</sub></p>
 
 <p><img src="easy-test-results.png" alt="List of run results"><br><sub>Results below the buttons. Newer runs are listed first, with the time taken and the start time on the right. The upper run was stopped partway, so samples without a result show <code>CANCEL</code>.</sub></p>
 
@@ -32,23 +21,21 @@ Easy Test+ is based on [AtCoder Easy Test v2](https://greasyfork.org/scripts/433
 
 ## Running your own input
 
-Open the bottom panel with “▲” at the bottom of the screen and use the “Custom input” tab. Type the standard input and press “Run with this input” to run your code with it. If you also fill in “Expected output”, the output is checked against it.
+Open the bottom panel with “▲” at the bottom of the screen and use the “Custom input” tab. If you also fill in “Expected output”, the output is checked against it.
 
 <p><img src="easy-test-input.png" alt="The Custom input tab"><br><sub>The “Custom input” tab. The button at the bottom left opens the Easy Test+ settings and is shown on every tab.</sub></p>
 
-Results appear in tabs such as “#1 Run”. Close a result tab with “×” or the middle mouse button.
+You can also close a result tab with the middle mouse button.
 
 ## Reading the results
 
-- The results for all samples show milliseconds from the action to the final verdict. This excludes preloading completed before the action.
 - When Local Runner truncates the output at its limit, the result is `OLE` even if the beginning matches.
 - When Local Runner transforms the code and line numbers in errors are shifted from the editor (for example, by imports added for a Java library), the error field starts with the number of shifted lines. This also applies to compile errors.
 
 ### Comparing output
 
-- Enter a positive tolerance such as `1e-6` or `0.001`. An invalid value such as `10^-6` turns the field red and blocks testing and submission.
+- Enter the tolerance in a form such as `1e-6` or `0.001`. The form `10^-6` is not accepted.
 - Tolerance applies when both values are written as integers or decimals and at least one is a decimal. Exponential notation such as `1e3` is compared as text.
-- The tolerance and its checkbox are fixed when you press a run button. You can change them again once all pending tests have finished.
 
 ## Execution environments
 
@@ -59,24 +46,18 @@ Depending on the site and language, you can choose the linked server, AtCoder cu
 
 <p><img src="easy-test-runners.png" alt="List of execution environments"><br><sub>The open environment list, with columns for the language, compiler version and runner. <code>localhost:8080</code> in this example is the linked server.</sub></p>
 
-- The closed list shows the language version and the runner name. The open list separates language, compiler version and runner into columns. For the linked server, it shows the name the server returns.
-- Tests reuse the list. It refreshes when you change languages or return to the window in automatic mode. Choose “Refresh runners” to check again after starting the linked server.
+- After starting the linked server, choose “Refresh runners” to list its compilers.
 - A manual choice is saved per site and language. It alone is used, whatever the result. When it lacks a library your code uses, the compile error is shown and it is not replaced. If it is not available, for example because it cannot be reached, nothing runs and you are told. Removing an added URL from the priority list clears that choice and returns to “Automatic”.
 - To use Wandbox manually, choose “Load Wandbox compilers” and then select a compiler.
 - After “Stop tests” or “Cancel Submission”, samples without a result show `CANCEL`. The connection to the linked server is closed, so Local Runner 3.1.0 or later also stops the running code. On other runners, work already sent may continue.
-- Tests using the same browser runtime run in sequence. After cancellation, the runtime may need to reload.
-- AtCoder custom tests run one at a time. In browsers with Web Locks, tests started in other tabs also wait their turn.
-- Each public service handles up to two concurrent runs per page, including overlapping tests. After a rate limit or network timeout, pending samples in the same group skip that runner.
+- Each public service handles up to two concurrent runs. After a rate limit or network timeout, the remaining samples skip that runner.
 
 ### How “Automatic” picks a runner
 
 “Automatic” picks the first available runner in [priority order](#runner-order-for-automatic).
 
-- A runner in the browser starts loading its runtime as soon as it is selected.
-- When a higher-priority runner is available, the Wandbox list is not loaded until Wandbox is needed, including during retries.
 - When a runner returns an internal error (such as a failed connection), the run is retried on the other runners on that language’s list until one works. If a different runner supplies the result, “Test & Submit” cancels submission.
-- For 10 minutes after an internal error, that runner is tried only when every other one fails. The list shows how long it will stay at lower priority. Choose “Refresh runners” to restore the order right away.
-- Turn off “Try another automatic runner after an internal error” in the detailed settings to limit retries to the same runner.
+- For 10 minutes after an internal error, that runner is tried only when every other one fails. Choose “Refresh runners” to restore the order right away.
 - A compile error (CE) does not trigger a switch. Check standard error and choose a different runner if needed.
 - Code using AtCoder Library (ACL) prefers compatible runners. If only Judge0 or PaizaIO, which show “No ACL”, is available, you can still run the code.
 - C++ that uses Boost runs on the AtCoder custom test or the linked server. On sites where neither is available, it may fail to compile.
@@ -157,20 +138,18 @@ The default order puts runners with the same or a newer version than the judge f
 <p><img src="easy-test-settings.png" alt="Easy Test+ settings"><br><sub>The Easy Test+ settings with Java selected. Reorder with ↑ and ↓, disable a runner with “Remove”, and add your own server in the field below. The labels follow the language setting.</sub></p>
 
 1. Choose “Easy Test+ settings” at the bottom left of the panel, or open the feature’s options under the relevant site in CP Toolkit settings.
-2. Select a language. Numbered runners are tried in order. Use ↑ and ↓ to reorder them. Languages you have not set use the default order based on the [judge site’s versions](#judge-versions-and-default-order).
-3. Compiler Explorer, Judge0, PaizaIO and Wandbox are already in the list for supported languages. Their public server URLs and compilers are configured.
-4. To use your own server, enter a URL such as `localhost:8081` under “Add your own execution server” and choose “Add”.
-5. “Remove” disables a runner and keeps its URL. Use “Enable for automatic runs” to put it back at the end. You can edit or delete URLs. Keep at least one runner. “Use defaults” also deletes this language’s registered URLs.
-6. With “Automatic” selected as the runner, the next run uses the new order.
-7. For servers using the linked server protocol, “Check connection” looks up matching compilers without sending code or input. Use “+” to reuse a URL from another language.
+2. Select a language and set the order. Numbered runners are tried from the top. Languages you have not set use the default order based on the [judge site’s versions](#judge-versions-and-default-order).
+3. To use your own server, enter a URL such as `localhost:8081` under “Add your own execution server” and choose “Add”.
+4. “Remove” disables a runner and keeps its URL. Use “Enable for automatic runs” to put it back. “Use defaults” also deletes this language’s registered URLs.
+5. For servers using the linked server protocol, “Check connection” looks up matching compilers without sending code or input. Use “+” to reuse a URL from another language.
 
 Runners in the priority list receive code and input during execution and retries after internal errors. Add only servers you trust. Tampermonkey may request permission on first use. Problem pages and APIs requiring authentication are unsupported.
 
 Custom servers use the [Local Runner protocol](../local-runner/README.en.md). Easy Test+ selects a matching compiler from `list` and executes with `run`. For self-hosted Judge0 and Compiler Explorer, include the compiler in the URL, such as `https://example.org/languages/91` or `https://example.org/api/compiler/g152/compile`, respectively.
 
-Servers you added that answer `list` are contacted when loading the runner list or when needed. Easy Test+ contacts Judge0 and Compiler Explorer URLs only when code runs. Added URLs are never used for precompilation. Wandbox saves Java as `prog.java`, so the copy sent there omits `public` on top-level types. The editor and submission source stay unchanged.
+Servers using the Local Runner protocol are also contacted before a run, to look up their compilers. Added URLs are never used for precompilation.
 
-The configured server appears as a host and port, such as `localhost:8080`. AtCoder custom tests appear only on AtCoder. Pyodide, Browser and ruby.wasm run on this device. Text treats the source as literal output.
+The Text runner treats the source as literal output.
 
 Variants share an order. For example, Python3 covers CPython, PyPy and Codon. Select a runner manually to match your submission environment.
 
@@ -187,7 +166,6 @@ The last code you ran is kept for each task, for the latest 10 tasks by default.
 ## AOJ and Library Checker
 
 - Open the settings screen from the Tampermonkey menu and turn the feature on.
-- The buttons are placed again when you move to another problem without reloading the page.
 - AOJ samples come from AOJ's sample API. For problems the API has no samples for, they are read from the statement, below headings such as "Sample Input". They are not available on pages whose URL has no problem number, such as the Arena.
 - On Library Checker, choose a language first.
 - Output is compared as text with the allowable error, so a correct answer can show `WA` on problems that accept several outputs.

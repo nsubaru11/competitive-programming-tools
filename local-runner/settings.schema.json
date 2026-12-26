@@ -45,7 +45,7 @@
 					"default": 60000
 				},
 				"extraOrigins": {
-					"description": "対応するジャッジサイトのほかに、ブラウザからの要求を許すオリジン(例: http://localhost:4173)。",
+					"description": "対応するジャッジサイトのほかに、ブラウザからのリクエストを許すオリジン(例: http://localhost:4173)。",
 					"type": "array",
 					"items": {
 						"type": "string",

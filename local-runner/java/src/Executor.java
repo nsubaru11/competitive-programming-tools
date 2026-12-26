@@ -1,5 +1,5 @@
 /**
- * 要求を対応するサービスへ振り分け、{@link Response} を返す薄いルーター。
+ * リクエストを対応するサービスへ振り分け、{@link Response} を返す薄いルーター。
  * <p>
  * コンパイルは {@link JavaCompilerService}、実行は {@link ProgramRunner} に委譲する。
  * 文字列・Base64・タブといったワイヤ形式は扱わない。
@@ -11,9 +11,9 @@ final class Executor {
 	private final JavaSourceTransformer sourceTransformer = new JavaSourceTransformer();
 
 	/**
-	 * 要求種別ごとに処理を振り分ける（Ping/Compile/Run/Transform を網羅）。
+	 * リクエスト種別ごとに処理を振り分ける（Ping/Compile/Run/Transform を網羅）。
 	 *
-	 * @param request 受理済みの要求
+	 * @param request 受理済みのリクエスト
 	 * @return 応答
 	 */
 	Response handle(final Request request) {

@@ -32,11 +32,11 @@ export type RunResult = {
 	readonly execTime?: number;
 	/** 判定サーバーが測った使用量（KB）。 */
 	readonly memory?: number;
-	/** Local Runner が測った累積の割り当て量（KB）。ピークの使用量ではない。 */
+	/** Local Runner が測った累積メモリの割り当て量（KB）。ピークの使用量ではない。 */
 	readonly allocatedMemory?: number;
 	readonly output?: string;
 	readonly error?: string;
-	/** 内部エラーのうち、同じ実行先に送り直しても負荷が増えるだけのもの（回数の制限、時間切れ）。 */
+	/** 内部エラーのうち、同じ実行先に送り直しても負荷が増えるだけのもの（回数の制限、タイムアウト）。 */
 	readonly cannotRetry?: boolean;
 	readonly expectedOutput?: string;
 	/** 実行したソースが、エディタのコードより増えた行数（Local Runner の変換）。エラーの行番号からこれを引くとエディタの行になる。 */

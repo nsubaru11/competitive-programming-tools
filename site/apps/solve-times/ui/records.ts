@@ -13,6 +13,7 @@ const FASTEST: Readonly<Record<Measure, string>> = {lap: "ラップの速い順"
 /** 問題1つ分の、記録の一覧。 */
 export interface Records {
 	readonly element: HTMLDetailsElement;
+
 	update(points: readonly Point[], measure: Measure): void;
 }
 

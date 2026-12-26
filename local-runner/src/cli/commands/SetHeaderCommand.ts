@@ -5,7 +5,7 @@ import {SETTINGS_FILE, updateUserSettings} from "../../config";
 import {deleteSetting, invalidHeaderName, isHeaderName, loadSettings, setSetting} from "../../settings/settings";
 import {type Command, CliUsageError} from "./Command";
 
-/** 提出物の先頭に付けるヘッダーのファイルを、言語ごとに設定する。サーバーは要求ごとに読むので再起動はいらない。 */
+/** 提出物の先頭に付けるヘッダーのファイルを、言語ごとに設定する。サーバーはリクエストごとに読むので再起動はいらない。 */
 export class SetHeaderCommand implements Command {
 	readonly name = "setheader";
 	readonly summary = "set the header files added to submissions";

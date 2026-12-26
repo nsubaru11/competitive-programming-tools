@@ -27,7 +27,7 @@ describe("SameOriginHttpClient", () => {
 		}
 	}
 
-	test("時間切れと、つながらない失敗を区別して、送り先を示す", async () => {
+	test("タイムアウトと、つながらない失敗を区別して、送り先を示す", async () => {
 		const timedOut = await failureOf(({signal}) => new Promise((_resolve, reject) => {
 			signal!.addEventListener("abort", () => reject(signal!.reason));
 		}), 1);

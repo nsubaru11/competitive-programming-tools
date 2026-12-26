@@ -1,7 +1,7 @@
-/** 数値と変数の強調で太字になる KaTeX の書体。数値は立体、変数は斜体。 */
+/** 数値と変数の強調で太字になる KaTeX のフォント。数値は立体、変数は斜体。 */
 const BOLD_FACES = new Set(["KaTeX_Main normal", "KaTeX_Math italic"]);
 
-/** 最初の配置の後に書体が届くと、配置の計算がもう一度走るので、その前に読み始める。 */
+/** 最初の配置の後にフォントが届くと、配置の計算がもう一度走るので、その前に読み始める。 */
 export function preloadBoldMathFonts(): void {
 	// テストの DOM には document.fonts がない
 	for (const face of document.fonts ?? []) {

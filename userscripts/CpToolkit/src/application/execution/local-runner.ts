@@ -44,7 +44,7 @@ function refusal({status, text}: HttpResponse): LocalRunnerError {
 	const cause = httpFailure(`The server returned ${status}.`, status);
 	// error は任意の項目なので、無ければ stderr を理由にする
 	const {kind, message, hint} = fromErrorInfo(body?.error)
-		?? new AppError("external", typeof body?.stderr === "string" && body.stderr ? body.stderr : cause.message);
+	?? new AppError("external", typeof body?.stderr === "string" && body.stderr ? body.stderr : cause.message);
 	return new LocalRunnerError(kind, message, {hint, cause});
 }
 
@@ -53,7 +53,7 @@ export class LocalRunnerClient {
 	private readonly http: HttpClient;
 	private readonly endpoint: () => string | null;
 	/**
-	 * 言語の一覧。提出補助、ヘッダー、Easy Test+ が同じページで何度も使うので、接続先ごとに覚えておく。
+	 * 言語の一覧。提出補助、ヘッダー、Easy Test+ が同じページで何度も使うので、接続先ごとにキャッシュする。
 	 * 通信に失敗したら捨て、Local Runner を起動し直したあとは取り直す。
 	 */
 	private compilers: {readonly url: string; readonly list: Promise<LocalRunnerCompilerInfo[]>; settled: boolean} | null = null;
@@ -147,7 +147,7 @@ export class LocalRunnerClient {
 		return url;
 	}
 
-	/** 接続先から受け取って覚えたことを捨て、次に使うときに取り直す。 */
+	/** 接続先から受け取ってキャッシュしたものを捨て、次に使うときに取り直す。 */
 	private forget(url: string): void {
 		if (this.compilers?.url === url) this.compilers = null;
 		if (this.version?.url === url) this.version = null;

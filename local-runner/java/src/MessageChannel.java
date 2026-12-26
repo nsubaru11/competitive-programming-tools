@@ -21,7 +21,7 @@ final class MessageChannel implements AutoCloseable {
 	}
 
 	/**
-	 * 次の要求を受信して解析する。空行は読み飛ばし、ストリーム終端なら {@code null} を返す。
+	 * 次のリクエストを受信して解析する。空行は読み飛ばし、ストリーム終端なら {@code null} を返す。
 	 *
 	 * @return 解析結果。終端なら {@code null}
 	 * @throws IOException 読み込みに失敗した場合

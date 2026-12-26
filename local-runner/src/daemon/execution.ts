@@ -22,7 +22,7 @@ import {compileErrorResponse, missingProgramResponse, toRunResponse} from "./run
 // 言語ごとの経路の振り分け。Java は javaEngine.ts へ、それ以外は commandEngine.ts へ渡し、
 // 変換とコンパイルは言語によらずコンパイルの順番待ち（preparationQueue.ts）を通す。
 
-// 覚えておくコンパイルの結果の数。言語ごとの実行環境が持つコンパイル結果の数と揃える。
+// キャッシュするコンパイルの結果の数。言語ごとの実行環境が持つコンパイル結果の数と揃える。
 const PREPARE_CACHE_MAX = 10;
 // 事前コンパイルと、実行の前のコンパイルは、言語によらず同じ条件で行う。CLI の prepare と同じ条件にして結果を共有する。
 // ブラウザから届くコードは、ヘッダーがあればすでに入っているので、付けない。
@@ -60,7 +60,7 @@ function findLanguage(name: string): RunnerLanguage | undefined {
 	return runnerLanguages.find(candidate => candidate.name === name);
 }
 
-/** 要求の compilerName から言語を決める。省略されていれば Java にする。 */
+/** リクエストの compilerName から言語を決める。省略されていれば Java にする。 */
 export function requireLanguage(compilerName: unknown): RunnerLanguage {
 	const name = typeof compilerName === "string" && compilerName !== "" ? compilerName : "java";
 	const language = findLanguage(name);
@@ -131,7 +131,7 @@ async function prepareCommandCode(
 
 /**
  * コマンドで動かす言語のプログラムを実行する。programId がその言語のものでなければ null を返す。
- * receivedAt は、サーバーが実行の要求を受け取った時刻。
+ * receivedAt は、サーバーが実行のリクエストを受け取った時刻。
  */
 async function runCommandProgram(programId: string, stdin: string, receivedAt: number, signal?: AbortSignal): Promise<LocalRunnerRunResponse | null> {
 	if (commandEngine === null) return null;
@@ -163,7 +163,7 @@ const prepareInQueue: PrepareFunction = async (name, sourceCode, {debug, validat
 
 const preparations = new PreparationQueue(prepareInQueue, PREPARE_CACHE_MAX);
 
-/** 時間切れを、コンパイルエラーの応答にする。覚える前に応答へ変えると、同じソースの次の要求でやり直せない。 */
+/** タイムアウトを、コンパイルエラーの応答にする。キャッシュする前に応答へ変えると、同じソースの次のリクエストでやり直せない。 */
 function reportTimeout(sourceCode: string): (error: unknown) => LocalRunnerTransformResponse {
 	return error => {
 		if (!(error instanceof PreparationTimeoutError)) throw error;
@@ -188,7 +188,7 @@ export function transformSource(
 	return transformed.then(response => withLineOffset(language, sourceCode, response)).catch(reportTimeout(sourceCode));
 }
 
-/** 事前コンパイルを順番待ちに入れる。結果は、実行の要求が来たときに使う。 */
+/** 事前コンパイルを順番待ちに入れる。結果は、実行のリクエストが来たときに使う。 */
 export function schedulePrecompile(language: RunnerLanguage, sourceCode: string, debug: boolean): void {
 	preparations.schedule(language.name, sourceCode, {...RUN_PREPARE_OPTIONS, debug}, error => {
 		if (error instanceof CanceledError || error instanceof PreparationTimeoutError) return;
@@ -196,13 +196,13 @@ export function schedulePrecompile(language: RunnerLanguage, sourceCode: string,
 	});
 }
 
-/** 覚えていた結果のプログラムが、実行環境に残っているか。Java はコンパイル済みのクラスを、ほかの言語は実行環境の記憶を見る。 */
+/** キャッシュした結果のプログラムが、実行環境に残っているか。Java はコンパイル済みのクラスを、ほかの言語は実行環境のキャッシュを見る。 */
 function programExists(language: RunnerLanguage, programId: string): boolean {
 	return language.command === null ? hasJavaProgram(programId) : commandEngine?.has(programId) !== false;
 }
 
 /**
- * 変換とコンパイルの結果を待つ。覚えていた結果のプログラムが実行環境から追い出されていたら、作り直して返す。
+ * 変換とコンパイルの結果を待つ。キャッシュした結果のプログラムが実行環境から追い出されていたら、作り直して返す。
  * CLI はプログラムが消えたときに同じソースで prepare し直すので、消えた programId をもう一度返さない。
  */
 export async function prepareSource(language: RunnerLanguage, sourceCode: string, options: PrepareOptions): Promise<LocalRunnerPrepareResponse> {

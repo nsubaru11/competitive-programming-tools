@@ -8,8 +8,7 @@
 
 ## How it works
 
-- Hover over your username in the header to open your account options, including settings.
-- On contest pages, hover over the language selector to switch languages or over Results to open a submissions list.
+- The username menu opens on every supported page. The language and Results menus open on contest pages.
 
 ## Pages
 

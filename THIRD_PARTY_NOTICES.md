@@ -18,9 +18,21 @@
 | [turndown](https://github.com/mixmark-io/turndown)                       | Dom Christie | MIT        |
 | [turndown-plugin-gfm](https://github.com/mixmark-io/turndown-plugin-gfm) | Dom Christie | MIT        |
 
+案内サイトと、`build-site` で作るほかのリポジトリのサイトは、次のフォントを含みます。
+
+| フォント                                                     | 作者                               | ライセンス |
+|--------------------------------------------------------------|------------------------------------|------------|
+| [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | The JetBrains Mono Project Authors | OFL-1.1    |
+
+ファイルは `site/generator/jetbrains-mono-latin-400-normal.woff2` で、[@fontsource/jetbrains-mono](https://www.npmjs.com/package/@fontsource/jetbrains-mono) 5.3.1 から取得しました。
+
 ## Apache License 2.0
 
 `AtCoderListingTasks` と、`CpToolkit` のうちそこから派生した部分に適用されます。全文は [LICENSES/Apache-2.0.txt](./LICENSES/Apache-2.0.txt) を参照してください。
+
+## SIL Open Font License 1.1
+
+JetBrains Mono に適用されます。全文は [LICENSES/OFL-1.1.txt](./LICENSES/OFL-1.1.txt) を参照してください。
 
 ## MIT License
 

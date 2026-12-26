@@ -116,7 +116,7 @@ export function getCompileCacheSize(): number {
 	return compileCache.size;
 }
 
-/** ソースのコンパイル結果。覚えていても、作業フォルダのクラスが消えていればコンパイルし直す。 */
+/** ソースのコンパイル結果。キャッシュにあっても、作業フォルダのクラスが消えていればコンパイルし直す。 */
 export function getCompiledEntry(sourceCode: string): Promise<CompileEntry> {
 	const hash = hashCode(sourceCode);
 	return compileCache.get(hash, () => compileSource(sourceCode, hash), () => logger.debug(formatter.formatCompileSummary("java", "CACHED", hash)));

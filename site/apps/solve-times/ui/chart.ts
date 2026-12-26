@@ -16,8 +16,10 @@ export type ChartOptions = {
 
 export interface Chart {
 	readonly element: SVGSVGElement;
+
 	/** 指定した回に縦線を引く。null なら消す。 */
 	select(order: number | null): void;
+
 	/** 画面での横の位置に、いちばん近い点の回。 */
 	orderAt(clientX: number): number;
 }

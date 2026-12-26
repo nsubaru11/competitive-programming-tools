@@ -4,8 +4,8 @@ import {logger} from "../utils/logging";
 import {type DispatcherCompileResult, DispatcherProcess, type DispatcherTransformResult, encodeField} from "./dispatcherProcess";
 import * as javaTools from "./javaTools";
 
-// 常駐 JVM への要求。変換とコンパイルの JVM と、解答を実行する JVM を分ける。
-// 実行は時間切れや中止で JVM ごと止めるので、同じ JVM にすると、作り直しに数秒以上かかるライブラリの索引まで失う。
+// 常駐 JVM へのリクエスト。変換とコンパイルの JVM と、解答を実行する JVM を分ける。
+// 実行はタイムアウトや中止で JVM ごと止めるので、同じ JVM にすると、作り直しに数秒以上かかるライブラリの索引まで失う。
 
 let classpath: Promise<string> | null = null;
 

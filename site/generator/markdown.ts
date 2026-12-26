@@ -21,6 +21,7 @@ export type MarkdownDocument = {
 /** 文書に書かれた場所を、サイトでの URL に直す。 */
 export interface LinkResolver {
 	link(href: string): string;
+
 	/** ほかのサイトの画像なら null。 */
 	image(src: string): Image | null;
 }

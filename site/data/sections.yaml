@@ -18,6 +18,14 @@
       links:
         - {label: Greasy Fork からインストール, href: https://greasyfork.org/scripts/612352-atcoder-rival-ac-notifier}
         - {label: 説明, href: userscripts/AtCoderRivalACNotifier/README.md}
+    - id: atcoder-editor-font
+      name: AtCoder Editor Font
+      kind: UserScript
+      summary: AtCoder のエディタのフォントを選べるようにする UserScript です。
+      image: {src: userscripts/AtCoderEditorFont/docs/settings.png, alt: フォントの欄を足した、エディタの設定画面}
+      links:
+        - {label: Greasy Fork からインストール, href: https://greasyfork.org/scripts/612848-atcoder-editor-font}
+        - {label: 説明, href: userscripts/AtCoderEditorFont/README.md}
     - id: local-runner
       name: Local Runner
       kind: コマンドライン
