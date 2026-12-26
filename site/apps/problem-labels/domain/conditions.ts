@@ -11,6 +11,14 @@ const ORDERS = [
 
 export type OrderId = typeof ORDERS[number]["id"];
 
+/** AC したかどうかの選択肢。 */
+export const STATES = [
+	{id: "unsolved", name: "未 AC"},
+	{id: "solved", name: "AC 済み"},
+] as const;
+
+export type StateId = typeof STATES[number]["id"];
+
 /** 検索の条件。空の一覧、空の文字列、null は、条件が無いことを表す。 */
 export type Conditions = {
 	/** すべて含むラベルの id。 */
@@ -25,17 +33,19 @@ export type Conditions = {
 	readonly contests: readonly string[];
 	/** 問題の記号（letterGroup の値）。どれかに当てはまればよい。 */
 	readonly letters: readonly string[];
+	/** AC したかどうか。どれかに当てはまればよい。 */
+	readonly states: readonly StateId[];
 	/** 回の番号の範囲。両端を含む。 */
 	readonly first: number | null;
 	readonly last: number | null;
 	readonly order: OrderId;
 };
 
-export const NO_CONDITIONS: Conditions = {labels: [], similar: null, text: "", colors: [], contests: [], letters: [], first: null, last: null, order: "new"};
+export const NO_CONDITIONS: Conditions = {labels: [], similar: null, text: "", colors: [], contests: [], letters: [], states: [], first: null, last: null, order: "new"};
 
 /** 問題を絞り込む条件が無いか。並べ方は見ない。 */
-export function isEmpty({labels, similar, text, colors, contests, letters, first, last}: Conditions): boolean {
-	return [labels, colors, contests, letters].every(({length}) => length === 0) && similar === null && text.trim() === "" && first === null && last === null;
+export function isEmpty({labels, similar, text, colors, contests, letters, states, first, last}: Conditions): boolean {
+	return [labels, colors, contests, letters, states].every(({length}) => length === 0) && similar === null && text.trim() === "" && first === null && last === null;
 }
 
 /** 今の条件で選べる並べ方。先頭は、選んでいないときの並べ方。 */

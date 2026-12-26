@@ -27,9 +27,9 @@ export class MemoryStorage implements Storage {
 	}
 }
 
-/** ブラウザの保存領域。設定などで使えないときは、開いている間だけ覚えておくものを返す。 */
-export function openStorage(): Storage {
-	const key = "solve-times:test";
+/** ブラウザの保存領域。設定などで使えないときは、開いている間だけ覚えておくものを返す。name は、書き込めるかを試すキーに使うツールの名前。 */
+export function openStorage(name: string): Storage {
+	const key = `${name}:test`;
 	try {
 		localStorage.setItem(key, "");
 		localStorage.removeItem(key);

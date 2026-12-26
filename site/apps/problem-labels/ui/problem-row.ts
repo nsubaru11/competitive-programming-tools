@@ -13,6 +13,9 @@ export type RowOptions = {
 	readonly selected: readonly string[];
 	/** 行を開かなくても、ラベルを見せるか。 */
 	readonly isRevealed: boolean;
+	readonly isSolved: (id: string) => boolean;
+	/** AC の記録を読まないサイトの問題に、利用者が印を付けたか外したとき。 */
+	readonly onReport: (id: string, isSolved: boolean) => void;
 };
 
 /** ラベルの名前。押すと、そのラベルの問題を探す。 */
@@ -57,6 +60,15 @@ function solutionsOf(problem: Problem, site: Site, options: RowOptions): HTMLEle
 		h("p", {class: "links"}, h("a", {href: site.problemUrl(problem)}, "問題"), sourcesUrl === undefined ? null : h("a", {href: sourcesUrl}, site.sourcesName), h("a", {href: hashOf({similar: problem.id})}, "似た問題")));
 }
 
+/** AC した問題の印。記録を読まないサイトでは、自分で付けるチェックボックスにする。 */
+function solvedMark({id, title}: Problem, {isSelfReported}: Site, {isSolved, onReport}: RowOptions): HTMLElement | null {
+	if (!isSelfReported) return isSolved(id) ? h("span", {class: "solved"}, "AC") : null;
+	const box = h("input", {type: "checkbox", "aria-label": `${title}を AC した`});
+	box.checked = isSolved(id);
+	box.addEventListener("change", () => onReport(id, box.checked));
+	return h("label", {class: "solved"}, box, "AC");
+}
+
 /** 問題の一覧の1行。開くと、解法ごとのラベルを分野から順に表示する。 */
 export function problemRow({problem, places}: Entry, options: RowOptions): HTMLElement {
 	const {title, difficulty, solutions} = problem;
@@ -65,9 +77,10 @@ export function problemRow({problem, places}: Entry, options: RowOptions): HTMLE
 		h("span", {class: "name"}, ...places.map(({contest, letter}) => h("span", {}, `${contest.name} `, h("b", {}, letter)))),
 		h("span", {class: "title"}, difficulty === null ? null : difficultyMark(difficulty), h("a", {href: site.problemUrl(problem)}, title)),
 	];
-	if (solutions.length === 0) return h("div", {class: "problem"}, h("div", {class: "heading"}, ...heading, h("span", {class: "hint"}, "ラベルなし")));
+	const marks = (hint: string | null): HTMLElement => h("span", {class: "marks"}, solvedMark(problem, site, options), h("span", {class: "hint"}, hint));
+	if (solutions.length === 0) return h("div", {class: "problem"}, h("div", {class: "heading"}, ...heading, marks("ラベルなし")));
 	const all = [...new Set(solutions.flatMap(({labels}) => labels))];
-	const summary = h("summary", {class: "heading"}, ...heading, h("span", {class: "hint"}), options.isRevealed ? h("span", {class: "labels"}, ...all.map(id => labelLink(id, options))) : null);
+	const summary = h("summary", {class: "heading"}, ...heading, marks(null), options.isRevealed ? h("span", {class: "labels"}, ...all.map(id => labelLink(id, options))) : null);
 	const row = h("details", {class: "problem"}, summary);
 	// 中身は、開いたときに作る
 	row.addEventListener("toggle", () => row.append(solutionsOf(problem, site, options)), {once: true});

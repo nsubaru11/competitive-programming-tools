@@ -84,12 +84,12 @@ test("問題のラベルは、行を開くと分野から順に見せ、表示�
 
 test("コンテストの種類が2つ以上あれば、種類で絞り込める", async () => {
 	await open();
-	expect(textsOf(".filters legend")).toEqual(["難易度", "問題", "回"]);
+	expect(textsOf(".filters legend")).toEqual(["難易度", "問題", "回", "AC"]);
 	await GlobalRegistrator.unregister();
 
 	const shared = problemOf("042 C", {id: "arc058_a", title: "Shared", also: [{contest: "arc058", letter: "C"}]});
 	await open("", new Response(JSON.stringify({...DATA, series: SERIES, problems: [shared, ...DATA.problems]})));
-	expect(textsOf(".filters legend")).toEqual(["難易度", "コンテスト", "問題", "回"]);
+	expect(textsOf(".filters legend")).toEqual(["難易度", "コンテスト", "問題", "回", "AC"]);
 	[...document.querySelectorAll<HTMLElement>(".filters label")].find(({textContent}) => textContent === "ARC")!.click();
 	expect(titles()).toEqual(["Shared"]);
 	expect(textsOf(".problem .name span")).toEqual(["ABC042 C", "ARC058 C"]);
@@ -139,4 +139,67 @@ test("似た問題を探し、並べ方を変え、やめる", async () => {
 	document.querySelector<HTMLElement>(".selection button")!.click();
 	expect(statusText()).toBe("4問");
 	expect([order.value, ...orders()]).toEqual(["new", "新しい順", "古い順", "やさしい順", "難しい順"]);
+});
+
+test("ID を入れると AC した問題に印を付け、AC していない問題だけに絞り込める", async () => {
+	await open();
+	expect(document.querySelector<HTMLElement>(".filters fieldset:last-child")!.hidden).toBeTrue();
+	const requests: string[] = [];
+	globalThis.fetch = ((url: string) => {
+		requests.push(url);
+		return Promise.resolve(Response.json([
+			{id: 1, epoch_second: 10, problem_id: "abc300_c", contest_id: "abc300", result: "AC"},
+			{id: 2, epoch_second: 20, problem_id: "abc300_f", contest_id: "abc300", result: "WA"},
+		]));
+	}) as unknown as typeof fetch;
+	document.querySelector<HTMLInputElement>(".account input")!.value = "someone";
+	document.querySelector<HTMLElement>(".account button")!.click();
+	await Bun.sleep(20);
+	expect(requests).toEqual(["https://kenkoooo.com/atcoder/atcoder-api/v3/user/submissions?user=someone&from_second=0"]);
+	expect(document.querySelector(".account p")!.textContent).toBe("someone さん：AtCoder の3問のうち、1問を AC");
+	expect(textsOf(".problem .solved")).toEqual(["AC"]);
+	expect(labelRow("グラフ").querySelector(".count")!.textContent).toBe("1 / 2");
+
+	const [unsolved] = document.querySelectorAll<HTMLInputElement>(".filters fieldset:last-child input");
+	unsolved!.click();
+	expect(titles()).toEqual(["Overall Winner", "More Holidays"]);
+	// 絞り込んでも、解いた数は数え続ける
+	expect(labelRow("グラフ").querySelector(".count")!.textContent).toBe("1 / 2");
+
+	document.querySelectorAll<HTMLElement>(".account button")[1]!.click();
+	expect(titles()).toHaveLength(3);
+	expect(localStorage.getItem("problem-labels:atcoder:1")).toBeNull();
+});
+
+test("ICPC の問題には、自分で AC の印を付けて残せる", async () => {
+	const icpc: LabelData = {
+		series: [{id: "icpc", name: "ICPC", site: "icpc"}],
+		labels: LABELS,
+		problems: [problemOf("icpc2024 A", {id: "1680", solutions: [solution(["lca"])]}), problemOf("icpc2024 B", {id: "1681", solutions: [solution(["lca"])]})],
+	};
+	await open("", Response.json(icpc));
+	const box = document.querySelector<HTMLInputElement>(".problem .solved input")!;
+	box.click();
+	expect(box.isConnected).toBeTrue();
+	expect(labelRow("最小共通祖先").querySelector(".count")!.textContent).toBe("1 / 2");
+	expect(localStorage.getItem("problem-labels:reported:1")).toMatch(/^\["168[01]"\]$/);
+	box.click();
+	expect(labelRow("最小共通祖先").querySelector(".count")!.textContent).toBe("2");
+	expect(localStorage.getItem("problem-labels:reported:1")).toBe("[]");
+});
+
+test("別の人の記録を最後まで読めなければ、前の人の記録を残す", async () => {
+	await open();
+	const load = async (user: string, ...responses: readonly Response[]): Promise<void> => {
+		const rest = [...responses];
+		globalThis.fetch = (() => Promise.resolve(rest.shift())) as unknown as typeof fetch;
+		document.querySelector<HTMLInputElement>(".account input")!.value = user;
+		document.querySelector<HTMLElement>(".account button")!.click();
+		await Bun.sleep(1300);
+	};
+	const page = (count: number): Response => Response.json(Array.from({length: count}, (_, id) => ({id, epoch_second: id, problem_id: "abc300_c", contest_id: "abc300", result: "AC"})));
+	await load("first", page(1));
+	await load("second", page(500), new Response("", {status: 503}));
+	expect(document.querySelector(".account p")!.textContent).toContain("前に読んだ記録を使っています。");
+	expect(JSON.parse(localStorage.getItem("problem-labels:atcoder:1")!).user).toBe("first");
 });

@@ -1,14 +1,14 @@
-import {ordersFor, type Conditions} from "../domain/conditions";
+import {ordersFor, STATES, type Conditions} from "../domain/conditions";
 import {COLORS} from "../domain/difficulty";
 import type {LabelTree} from "../domain/label";
 import type {Scope} from "../domain/scope";
 
 /** 条件ごとの、URL での名前。公開した URL が使えなくならないように、変えない。 */
-const NAMES = {labels: "label", similar: "similar", text: "q", colors: "color", contests: "contest", letters: "letter", first: "from", last: "to", order: "sort"} as const satisfies Record<keyof Conditions, string>;
+const NAMES = {labels: "label", similar: "similar", text: "q", colors: "color", contests: "contest", letters: "letter", states: "state", first: "from", last: "to", order: "sort"} as const satisfies Record<keyof Conditions, string>;
 
 /** 条件を、URL の # の後ろに書く形にする。# の後ろは、サーバーに送られない。条件が無ければ空にする。 */
 export function hashOf(conditions: Partial<Conditions>): string {
-	const {labels = [], similar = null, text = "", colors = [], contests = [], letters = [], first = null, last = null} = conditions;
+	const {labels = [], similar = null, text = "", colors = [], contests = [], letters = [], states = [], first = null, last = null} = conditions;
 	const usual = ordersFor({similar})[0]!.id;
 	const {order = usual} = conditions;
 	const values: readonly (readonly [string, readonly (string | number)[]])[] = [
@@ -18,6 +18,7 @@ export function hashOf(conditions: Partial<Conditions>): string {
 		[NAMES.colors, colors],
 		[NAMES.contests, contests],
 		[NAMES.letters, letters],
+		[NAMES.states, states],
 		[NAMES.first, first === null ? [] : [first]],
 		[NAMES.last, last === null ? [] : [last]],
 		[NAMES.order, order === usual ? [] : [order]],
@@ -44,6 +45,7 @@ export function conditionsFrom(hash: string, tree: LabelTree, scope: Scope): Con
 		colors: pick(COLORS, NAMES.colors),
 		contests: pick(scope.series, NAMES.contests),
 		letters: pick(scope.letters, NAMES.letters),
+		states: pick(STATES, NAMES.states),
 		first: numberOf(parameters.get(NAMES.first)),
 		last: numberOf(parameters.get(NAMES.last)),
 		order: pick(orders, NAMES.order)[0] ?? orders[0]!.id,

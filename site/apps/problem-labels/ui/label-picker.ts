@@ -4,8 +4,8 @@ import {h} from "./dom";
 /** ラベルを、階層か名前から選ぶ欄。 */
 export interface LabelPicker {
 	readonly element: HTMLElement;
-	/** 選んだラベルに印を付け、今の条件に合う問題の数をラベルごとに書く。 */
-	update(selected: readonly string[], counts: ReadonlyMap<string, number>): void;
+	/** 選んだラベルに印を付け、今の条件に合う問題の数をラベルごとに書く。solved は、そのうち AC した数。AC の記録が無ければ null。 */
+	update(selected: readonly string[], counts: ReadonlyMap<string, number>, solved: ReadonlyMap<string, number> | null): void;
 }
 
 type Row = {readonly id: string; readonly input: HTMLInputElement; readonly count: HTMLElement; readonly element: HTMLElement};
@@ -16,13 +16,14 @@ const WIDE = "(min-width: 960px)";
 export function createLabelPicker(tree: LabelTree, onToggle: (id: string, isSelected: boolean) => void): LabelPicker {
 	let selected: readonly string[] = [];
 	let counts: ReadonlyMap<string, number> = new Map();
+	let solved: ReadonlyMap<string, number> | null = null;
 
 	const showState = ({id, input, count, element}: Row): void => {
 		const number = counts.get(id) ?? 0;
 		input.checked = selected.includes(id);
 		// 閉じた枝の中に選んだラベルがあることを、先祖の印で示す
 		input.indeterminate = !input.checked && selected.some(other => tree.lineageOf(other).has(id));
-		count.textContent = number.toLocaleString();
+		count.textContent = `${solved === null ? "" : `${(solved.get(id) ?? 0).toLocaleString()} / `}${number.toLocaleString()}`;
 		element.classList.toggle("none", number === 0);
 	};
 	const createRow = ({id, name}: Label, path: readonly string[]): Row => {
@@ -88,10 +89,11 @@ export function createLabelPicker(tree: LabelTree, onToggle: (id: string, isSele
 	fit();
 	return {
 		element,
-		update: (nextSelected, nextCounts) => {
+		update: (nextSelected, nextCounts, nextSolved) => {
 			const added = nextSelected.filter(id => !selected.includes(id));
 			selected = nextSelected;
 			counts = nextCounts;
+			solved = nextSolved;
 			[...treeRows, ...matchRows].forEach(showState);
 			added.forEach(reveal);
 		},

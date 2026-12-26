@@ -1,5 +1,5 @@
 import {afterAll, expect, setSystemTime, test} from "bun:test";
-import {MemoryStorage} from "../../apps/solve-times/adapters/storage";
+import {MemoryStorage} from "@cp-tools/shared";
 import {createUserStore} from "../../apps/solve-times/adapters/user-store";
 import {weekdayContests} from "../../apps/solve-times/domain/awc";
 import type {Contest} from "../../apps/solve-times/domain/contest";

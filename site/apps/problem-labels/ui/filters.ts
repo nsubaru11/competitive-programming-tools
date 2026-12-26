@@ -1,4 +1,4 @@
-import type {Conditions} from "../domain/conditions";
+import {STATES, type Conditions} from "../domain/conditions";
 import {COLORS} from "../domain/difficulty";
 import {roundRangeOf, type Scope} from "../domain/scope";
 import {createChoices} from "./choices";
@@ -8,7 +8,8 @@ import {h} from "./dom";
 /** 問題を絞り込む条件のうち、ラベルのほかの欄。 */
 export interface Filters {
 	readonly element: HTMLElement;
-	update(conditions: Conditions): void;
+	/** hasSolved は、AC の記録があるか。無ければ、AC したかどうかを選ぶ欄を出さない。 */
+	update(conditions: Conditions, hasSolved: boolean): void;
 }
 
 /** 欄の中身が条件と同じなら、書き換えない。書き換えると、入力の途中の文字やカーソルの位置が変わるため。 */
@@ -25,6 +26,7 @@ export function createFilters(scope: Scope, onChange: (changes: Partial<Conditio
 	const colors = createChoices("難易度", COLORS.map(({id, name}) => ({value: id, content: [colorMark(id), name]})), selected => onChange({colors: selected}));
 	const contests = createChoices("コンテスト", scope.series.map(({id, name}) => ({value: id, content: [name]})), selected => onChange({contests: selected}));
 	const letters = createChoices("問題", scope.letters.map(({id, name}) => ({value: id, content: [name]})), selected => onChange({letters: selected}));
+	const states = createChoices("AC", STATES.map(({id, name}) => ({value: id, content: [name]})), selected => onChange({states: selected}));
 	const roundInput = (label: string): HTMLInputElement => h("input", {type: "number", min: 1, max: roundRangeOf(scope, []).last, inputmode: "numeric", "aria-label": label});
 	const first = roundInput("最初の回");
 	const last = roundInput("最後の回");
@@ -41,12 +43,15 @@ export function createFilters(scope: Scope, onChange: (changes: Partial<Conditio
 			colors.element,
 			only ? null : contests.element,
 			letters.element,
-			h("fieldset", {class: "choices rounds"}, h("legend", {}, "回"), h("div", {class: "range"}, only?.name ?? null, first, "〜", last))),
-		update: conditions => {
+			h("fieldset", {class: "choices rounds"}, h("legend", {}, "回"), h("div", {class: "range"}, only?.name ?? null, first, "〜", last)),
+			states.element),
+		update: (conditions, hasSolved) => {
 			setValue(text, conditions.text);
 			colors.update(conditions.colors);
 			contests.update(conditions.contests);
 			letters.update(conditions.letters);
+			states.update(conditions.states);
+			states.element.hidden = !hasSolved && conditions.states.length === 0;
 			// 入力欄の例は、選んだ種類の回に合わせる。ICPC の回は年なので、ABC と大きく違う
 			const range = roundRangeOf(scope, conditions.contests);
 			first.placeholder = String(range.first);

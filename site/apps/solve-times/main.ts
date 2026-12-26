@@ -1,5 +1,5 @@
+import {openStorage} from "@cp-tools/shared";
 import {createProblemsApi} from "./adapters/problems-api";
-import {openStorage} from "./adapters/storage";
 import {createUserStore} from "./adapters/user-store";
 import {scheduleEdition} from "./domain/awc";
 import type {UserRecords} from "./domain/record";
@@ -11,7 +11,7 @@ import {createSearchForm} from "./ui/search-form";
 import {createStatus} from "./ui/status";
 
 const api = createProblemsApi();
-const store = createUserStore(openStorage(), scheduleEdition());
+const store = createUserStore(openStorage("solve-times"), scheduleEdition());
 const status = createStatus();
 const results = createResults();
 const form = createSearchForm({onSearch: user => void search(user), onInvalid: () => status.show(INVALID_USER, true)});

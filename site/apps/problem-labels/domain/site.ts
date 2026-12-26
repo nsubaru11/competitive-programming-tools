@@ -4,6 +4,8 @@ import * as icpc from "./icpc";
 import type {Problem, Source} from "./problem";
 
 export type Site = {
+	/** AC の記録を読まず、利用者が自分で印を付けるか。 */
+	readonly isSelfReported: boolean;
 	/** 解法の出典の呼び方。 */
 	readonly sourceName: string;
 	/** 出典の一覧の呼び方。 */
@@ -17,6 +19,7 @@ export type Site = {
 
 const SITES = {
 	atcoder: {
+		isSelfReported: false,
 		sourceName: "解説",
 		sourcesName: "解説の一覧",
 		problemUrl: atcoder.problemUrl,
@@ -24,6 +27,7 @@ const SITES = {
 		sourcesUrl: atcoder.editorialsUrl,
 	},
 	icpc: {
+		isSelfReported: true,
 		sourceName: "講評",
 		sourcesName: "審判団の講評",
 		problemUrl: icpc.problemUrl,

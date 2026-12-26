@@ -1,9 +1,8 @@
 import {expect, test} from "bun:test";
-import {AppError} from "@cp-tools/shared";
+import {AppError, PROBLEMS_DISCONNECTED} from "@cp-tools/shared";
 import {KINDS} from "../../apps/solve-times/domain/contest";
 import type {ContestRecord, UserRecords} from "../../apps/solve-times/domain/record";
 import {isUserId} from "../../apps/solve-times/domain/user-id";
-import {DISCONNECTED} from "../../apps/solve-times/load-user";
 import {dateOf, letterName, monthLabel, monthOf} from "../../apps/solve-times/ui/format";
 import {checkText, failureText, readingText, resultText} from "../../apps/solve-times/ui/messages";
 import {timeScale} from "../../apps/solve-times/ui/scale";
@@ -61,7 +60,7 @@ test("記録が無いときは、理由に合わせて案内する", () => {
 });
 
 test("読めなかったときは、原因ごとに次にすることを伝える", () => {
-	const disconnected = new AppError("external", "Failed to fetch", {code: DISCONNECTED, retryable: true});
+	const disconnected = new AppError("external", "Failed to fetch", {code: PROBLEMS_DISCONNECTED, retryable: true});
 	expect(failureText(disconnected, false)).toBe("AtCoder Problems に接続できませんでした。ネットワークを確かめて、もう一度お試しください。（Failed to fetch）");
 	const busy = new AppError("external", "HTTP 503", {retryable: true});
 	expect(failureText(busy, false)).toBe("AtCoder Problems が混み合っているか、障害が起きています。時間を置いて、もう一度お試しください。（HTTP 503）");

@@ -1,6 +1,6 @@
 import {afterEach, expect, mock, spyOn, test} from "bun:test";
 import {createProblemsApi} from "../../apps/solve-times/adapters/problems-api";
-import {DISCONNECTED} from "../../apps/solve-times/load-user";
+import {PROBLEMS_DISCONNECTED} from "@cp-tools/shared";
 
 const {signal} = new AbortController();
 
@@ -70,7 +70,7 @@ test("読めなかった理由と、もう一度試すと直ることがある�
 	};
 	expect(await failure(() => {
 		throw new TypeError("Failed to fetch");
-	})).toMatchObject({kind: "external", code: DISCONNECTED, retryable: true, message: "Could not connect to AtCoder Problems: Failed to fetch"});
+	})).toMatchObject({kind: "external", code: PROBLEMS_DISCONNECTED, retryable: true, message: "Could not connect to AtCoder Problems: Failed to fetch"});
 	for (const status of [429, 500, 503]) {
 		expect(await failure(() => new Response("", {status}))).toMatchObject({kind: "external", code: undefined, retryable: true, message: `AtCoder Problems responded with ${status}`});
 	}

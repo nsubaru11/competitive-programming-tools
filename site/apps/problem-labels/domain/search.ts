@@ -1,4 +1,4 @@
-import type {Conditions, OrderId} from "./conditions";
+import type {Conditions, OrderId, StateId} from "./conditions";
 import {contestOf, type Contest, type Series} from "./contest";
 import {colorOf} from "./difficulty";
 import {normalize, type LabelTree} from "./label";
@@ -96,7 +96,7 @@ function sortBy(order: OrderId, entries: readonly Entry[], similar: Similar | nu
 	return [RANKS.new, ...ranks].reduce((sorted, rankOf) => sorted.toSorted((a, b) => rankOf(a) - rankOf(b)), entries);
 }
 
-/** 条件に合う問題を探す。entries は、entriesOf が返した順のままにする。 */
+/** 条件に合う問題を探す。entries は、entriesOf が返した順のままにする。AC したかどうかは、filterByState で絞り込む。 */
 export function search(entries: readonly Entry[], conditions: Conditions): Found {
 	const {labels, order} = conditions;
 	const similar = similarOf(entries, conditions.similar);
@@ -104,6 +104,12 @@ export function search(entries: readonly Entry[], conditions: Conditions): Found
 	const found = sortBy(order, candidates.filter(entry => isMatched(entry, conditions)), similar);
 	const {together = [], apart = []} = Object.groupBy(found, ({solutions}) => labels.length === 0 || solutions.some(own => labels.every(id => own.has(id))) ? "together" : "apart");
 	return {together, apart};
+}
+
+/** AC したかどうかで絞り込む。solved は、AC した問題の ID。 */
+export function filterByState({together, apart}: Found, states: readonly StateId[], solved: ReadonlySet<string>): Found {
+	const filter = (entries: readonly Entry[]): readonly Entry[] => states.length === 0 ? entries : entries.filter(({problem: {id}}) => states.includes(solved.has(id) ? "solved" : "unsolved"));
+	return {together: filter(together), apart: filter(apart)};
 }
 
 /** ラベルごとの、そのラベルか下のラベルが付いた問題の数。 */

@@ -1,8 +1,12 @@
+import {createProblemsReader, openStorage} from "@cp-tools/shared";
+import {createSolvedStore} from "./adapters/solved-store";
 import {withoutSimilar, type Conditions} from "./domain/conditions";
 import type {LabelData} from "./domain/data-reader";
 import {createLabelTree} from "./domain/label";
 import {scopeOf} from "./domain/scope";
-import {countLabels, entriesOf, search} from "./domain/search";
+import {countLabels, entriesOf, filterByState, search, type Entry} from "./domain/search";
+import {siteOf} from "./domain/site";
+import {createSolved} from "./solved";
 import {h} from "./ui/dom";
 import {createFilters} from "./ui/filters";
 import {createLabelPicker} from "./ui/label-picker";
@@ -49,17 +53,34 @@ function start({series, labels, problems}: LabelData): void {
 	const filters = createFilters(scope, change);
 	const statusBar = createStatusBar(order => change({order}), () => render());
 	const list = createProblemList();
+	const solved = createSolved({
+		reader: createProblemsReader(),
+		store: createSolvedStore(openStorage("problem-labels")),
+		readable: new Set(entries.filter(({places}) => !siteOf(places[0]!.contest.series).isSelfReported).map(({problem}) => problem.id)),
+		onChange: () => render(),
+	});
+	/** AC したかどうかのほかの条件に合う問題。 */
+	let matched: readonly Entry[] = [];
 
-	const render = (): void => {
-		const found = search(entries, conditions);
-		const all = [...found.together, ...found.apart];
-		filters.update(conditions);
-		selection.update(conditions);
-		picker.update(conditions.labels, countLabels(all));
-		statusBar.update(conditions, all.length);
-		list.show(found, {tree, selected: conditions.labels, isRevealed: statusBar.isRevealed});
+	/** 件数と欄だけを書き直す。印を付けたときに、開いた行や並べた行を閉じないように、一覧はそのままにする。 */
+	const renderCounts = (): void => {
+		filters.update(conditions, solved.hasAny);
+		picker.update(conditions.labels, countLabels(matched), solved.hasAny ? countLabels(matched.filter(({problem}) => solved.ids.has(problem.id))) : null);
 	};
-	const results = h("div", {class: "results"}, filters.element, selection.element, statusBar.element, list.element);
+	const report = (id: string, isSolved: boolean): void => {
+		solved.report(id, isSolved);
+		renderCounts();
+	};
+	const render = (): void => {
+		const candidates = search(entries, conditions);
+		const found = filterByState(candidates, conditions.states, solved.ids);
+		matched = [...candidates.together, ...candidates.apart];
+		renderCounts();
+		selection.update(conditions);
+		statusBar.update(conditions, found.together.length + found.apart.length);
+		list.show(found, {tree, selected: conditions.labels, isRevealed: statusBar.isRevealed, isSolved: id => solved.ids.has(id), onReport: report});
+	};
+	const results = h("div", {class: "results"}, solved.element, filters.element, selection.element, statusBar.element, list.element);
 
 	addEventListener("hashchange", () => {
 		clearTimeout(timer);
@@ -70,6 +91,7 @@ function start({series, labels, problems}: LabelData): void {
 	});
 	app.replaceChildren(picker.element, results);
 	render();
+	solved.start();
 }
 
 app.replaceChildren(notice);

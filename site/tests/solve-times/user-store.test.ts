@@ -1,5 +1,5 @@
 import {expect, test} from "bun:test";
-import {MemoryStorage} from "../../apps/solve-times/adapters/storage";
+import {MemoryStorage} from "@cp-tools/shared";
 import {createUserStore} from "../../apps/solve-times/adapters/user-store";
 import type {UserRecords} from "../../apps/solve-times/domain/record";
 
