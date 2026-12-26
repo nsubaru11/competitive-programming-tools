@@ -60,6 +60,36 @@ describe("efficientLayout", () => {
 		expect(container && getComputedStyle(container).position).toBe("relative");
 	});
 
+	const ioFormat = (...titles: string[]) => `<span class="lang">
+		<div class="io-style">${titles.map(title => `<div class="part"><section><h3>${title}</h3></section></div>`).join("")}</div>
+	</span>`;
+
+	test.each([
+		[["入力", "出力", "入力生成方法", "ツール(入力ジェネレータ・ビジュアライザ)"]],
+		[["Input", "Output", "Input Generation", "Tools (Input generator and visualizer)"]],
+	])("形式の欄にツールまで入る問題では、4つ目以降を横幅いっぱいの段にする（%j）", async titles => {
+		document.body.innerHTML = ioFormat(...titles);
+		await run(efficientLayout);
+
+		const ioStyle = document.querySelector(".io-style");
+		expect(ioStyle && getComputedStyle(ioStyle).display).toBe("grid");
+		const columns = [...(ioStyle?.children ?? [])].map(part => getComputedStyle(part).gridColumn.replaceAll(" ", ""));
+		expect(columns[3]).toBe("1/-1");
+		expect(columns.slice(0, 3)).not.toContain("1/-1");
+	});
+
+	test.each([
+		[["制約", "部分点", "入力", "出力"]],
+		[["入力", "出力", "ジャッジ", "出力例"]],
+		[["入出力", "入力生成方法", "ツール"]],
+	])("ツールが無いか3項目以下の形式の欄は、1段のままにする（%j）", async titles => {
+		document.body.innerHTML = ioFormat(...titles);
+		await run(efficientLayout);
+
+		const ioStyle = document.querySelector(".io-style");
+		expect(ioStyle && getComputedStyle(ioStyle).display).toBe("flex");
+	});
+
 	const twoSamples = `<span class="lang">
 		<div class="io-style"><div class="part">入力</div></div>
 		<div class="part"><h3>入力例 1</h3></div><div class="part"><h3>出力例 1</h3></div>

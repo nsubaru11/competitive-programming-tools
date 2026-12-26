@@ -13,6 +13,12 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 ## 3.x
 
+### 3.7.4
+
+2026-12-27
+
+- In “Side-by-side samples”, problems whose “Input and output” section also contains a tools section, such as AHC problems, had every section squeezed into one row. The first three sections now share the first row and the rest go below. On narrow screens, the number of columns is reduced to fit.
+
 ### 3.7.3
 
 2026-12-25

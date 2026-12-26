@@ -2,7 +2,7 @@
 // @name           CP Toolkit
 // @name:en        CP Toolkit
 // @namespace      https://github.com/nsubaru11
-// @version        3.7.3
+// @version        3.7.4
 // @description    入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
 // @description:en 34 individually configurable features for competitive programming, primarily on AtCoder, including side-by-side samples, verdict notifications and a Tasks dropdown.
 // @description:ja 入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
@@ -2200,6 +2200,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	var statement_default = {
 		targetHeadings: ["問題文", "Problem Statement", "制約", "Constraints"],
 		sampleHeadings: ["入力例", "出力例", "Sample Input", "Sample Output", "Input Example", "Output Example"],
+		toolHeadings: ["ツール", "Tools"],
 		timeLimitKeywords: ["Time Limit", "実行時間制限"],
 		memoryLimitKeywords: ["Memory Limit", "メモリ制限"],
 		commonTimeLimit: 2,
@@ -17204,6 +17205,17 @@ pre code {tab-size: 4;}`;
 	width: 100%;
 }
 
+/* 先頭の3項目を最大3列に並べ、残りは1項目ずつ横幅いっぱいの段にする。1列に 22em を取れない幅では列を減らす */
+.io-style.cp-io-wrapped {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, max(22em, 30%)), 1fr));
+	column-gap: 2em;
+}
+
+.cp-io-wrapped > :nth-child(n + 4) {
+	grid-column: 1 / -1;
+}
+
 /* KaTeX の非表示の MathML は absolute なので、基準を置かないと枠で切られずページごと横に広がる */
 .cp-samples-container {
 	position: relative;
@@ -17265,6 +17277,14 @@ pre code {tab-size: 4;}`;
 		return isSampleTitle(statementCatalog.sampleHeadings, element.querySelector("h3")?.textContent ?? "");
 	}
 
+	function hasToolSection(ioStyle) {
+		if (ioStyle.children.length < 4) return false;
+		return [...ioStyle.querySelectorAll("h3")].some((heading) => {
+			const title = heading.textContent.trim();
+			return statementCatalog.toolHeadings.some((toolHeading) => title.startsWith(toolHeading));
+		});
+	}
+
 	function arrangeSamples(ioStyle, translate) {
 		const parent = ioStyle.parentElement;
 		if (!parent) return;
@@ -17308,6 +17328,7 @@ pre code {tab-size: 4;}`;
 		start({options, translate}) {
 			for (const ioStyle of document.querySelectorAll(".io-style")) {
 				arrangeSamples(ioStyle, translate);
+				ioStyle.classList.toggle("cp-io-wrapped", hasToolSection(ioStyle));
 				const details = createDetails(translate("efficientLayout.ioFormat"));
 				ioStyle.before(details);
 				details.append(ioStyle);

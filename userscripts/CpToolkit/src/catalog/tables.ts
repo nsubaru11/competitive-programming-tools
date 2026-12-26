@@ -68,6 +68,7 @@ export type RunnerCatalog = {
 export type StatementCatalog = {
 	readonly targetHeadings: readonly string[];
 	readonly sampleHeadings: readonly string[];
+	readonly toolHeadings: readonly string[];
 	readonly timeLimitKeywords: readonly string[];
 	readonly memoryLimitKeywords: readonly string[];
 	readonly commonTimeLimit: number;

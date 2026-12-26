@@ -26,6 +26,15 @@ function isSamplePart(element: Element): boolean {
 	return isSampleTitle(statementCatalog.sampleHeadings, element.querySelector("h3")?.textContent ?? "");
 }
 
+/** 形式の欄に生成方法やツールまで入る問題（AHC など）か。項目の数だけで決めると、制約や部分点が入る古い問題で出力が2段目に落ちる。 */
+function hasToolSection(ioStyle: Element): boolean {
+	if (ioStyle.children.length < 4) return false;
+	return [...ioStyle.querySelectorAll("h3")].some(heading => {
+		const title = heading.textContent.trim();
+		return statementCatalog.toolHeadings.some(toolHeading => title.startsWith(toolHeading));
+	});
+}
+
 /** 入出力形式より後の項目のうち、見出しがサンプルのものを並べる。部分点などはその場に残す。入力と出力の組なら2個ずつまとめる。 */
 function arrangeSamples(ioStyle: Element, translate: Translate): void {
 	const parent = ioStyle.parentElement;
@@ -62,6 +71,7 @@ export const efficientLayout = defineFeature({
 	start({options, translate}) {
 		for (const ioStyle of document.querySelectorAll(".io-style")) {
 			arrangeSamples(ioStyle, translate);
+			ioStyle.classList.toggle("cp-io-wrapped", hasToolSection(ioStyle));
 			const details = createDetails(translate("efficientLayout.ioFormat"));
 			ioStyle.before(details);
 			details.append(ioStyle);

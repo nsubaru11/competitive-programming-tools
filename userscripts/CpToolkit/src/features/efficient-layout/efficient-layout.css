@@ -7,6 +7,17 @@
 	width: 100%;
 }
 
+/* 先頭の3項目を最大3列に並べ、残りは1項目ずつ横幅いっぱいの段にする。1列に 22em を取れない幅では列を減らす */
+.io-style.cp-io-wrapped {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, max(22em, 30%)), 1fr));
+	column-gap: 2em;
+}
+
+.cp-io-wrapped > :nth-child(n + 4) {
+	grid-column: 1 / -1;
+}
+
 /* KaTeX の非表示の MathML は absolute なので、基準を置かないと枠で切られずページごと横に広がる */
 .cp-samples-container {
 	position: relative;
