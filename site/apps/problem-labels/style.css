@@ -123,6 +123,9 @@ summary .hint::before { content: "ラベル ▸"; }
 .solutions li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: baseline; gap: 2px 10px; padding: 6px 0; counter-increment: solution; }
 .solutions li::before { content: "解法 " counter(solution); color: var(--sub); font-size: 13px; }
 .source { display: flex; flex-wrap: wrap; gap: 0 10px; margin: 0; color: var(--sub); font-size: 13px; }
+.hints { display: flex; gap: 8px; margin: 6px 0 0; }
+.hints button { padding: 4px 12px; border: 1px solid var(--rule); border-radius: 8px; font-size: 13px; }
+.hints button:hover { border-color: var(--sub); }
 .links { display: flex; gap: 16px; margin: 8px 0 0; font-size: 14px; }
 
 .notes { margin-top: 24px; color: var(--sub); font-size: 13px; }

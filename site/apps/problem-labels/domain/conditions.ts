@@ -1,7 +1,8 @@
 import type {ColorId} from "./difficulty";
 
-/** 選べる並べ方。 */
-export const ORDERS = [
+/** 並べ方。near は、似た問題を探しているときだけ選べる。 */
+const ORDERS = [
+	{id: "near", name: "近い順"},
 	{id: "new", name: "新しい順"},
 	{id: "old", name: "古い順"},
 	{id: "easy", name: "やさしい順"},
@@ -14,6 +15,8 @@ export type OrderId = typeof ORDERS[number]["id"];
 export type Conditions = {
 	/** すべて含むラベルの id。 */
 	readonly labels: readonly string[];
+	/** この ID の問題に似た問題を探す。 */
+	readonly similar: string | null;
 	/** 題名と、回の名前から探す言葉。 */
 	readonly text: string;
 	/** 難易度の色。どれかに当てはまればよい。 */
@@ -28,9 +31,19 @@ export type Conditions = {
 	readonly order: OrderId;
 };
 
-export const NO_CONDITIONS: Conditions = {labels: [], text: "", colors: [], contests: [], letters: [], first: null, last: null, order: "new"};
+export const NO_CONDITIONS: Conditions = {labels: [], similar: null, text: "", colors: [], contests: [], letters: [], first: null, last: null, order: "new"};
 
 /** 問題を絞り込む条件が無いか。並べ方は見ない。 */
-export function isEmpty({labels, text, colors, contests, letters, first, last}: Conditions): boolean {
-	return [labels, colors, contests, letters].every(({length}) => length === 0) && text.trim() === "" && first === null && last === null;
+export function isEmpty({labels, similar, text, colors, contests, letters, first, last}: Conditions): boolean {
+	return [labels, colors, contests, letters].every(({length}) => length === 0) && similar === null && text.trim() === "" && first === null && last === null;
+}
+
+/** 今の条件で選べる並べ方。先頭は、選んでいないときの並べ方。 */
+export function ordersFor({similar}: Pick<Conditions, "similar">): readonly typeof ORDERS[number][] {
+	return ORDERS.filter(({id}) => id !== "near" || similar !== null);
+}
+
+/** 似た問題を探すのをやめる。ほかの条件は残す。 */
+export function withoutSimilar({order}: Conditions): Pick<Conditions, "similar" | "order"> {
+	return {similar: null, order: order === "near" ? NO_CONDITIONS.order : order};
 }

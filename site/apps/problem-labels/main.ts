@@ -1,4 +1,4 @@
-import type {Conditions} from "./domain/conditions";
+import {withoutSimilar, type Conditions} from "./domain/conditions";
 import type {LabelData} from "./domain/data-reader";
 import {createLabelTree} from "./domain/label";
 import {scopeOf} from "./domain/scope";
@@ -45,7 +45,7 @@ function start({series, labels, problems}: LabelData): void {
 	};
 	const remove = (id: string): void => change({labels: conditions.labels.filter(other => other !== id)});
 	const picker = createLabelPicker(tree, (id, isSelected) => isSelected ? change({labels: tree.add(conditions.labels, id)}) : remove(id));
-	const selection = createSelection(tree, remove);
+	const selection = createSelection(tree, scope, remove, () => change(withoutSimilar(conditions)));
 	const filters = createFilters(scope, change);
 	const statusBar = createStatusBar(order => change({order}), () => render());
 	const list = createProblemList();
@@ -54,7 +54,7 @@ function start({series, labels, problems}: LabelData): void {
 		const found = search(entries, conditions);
 		const all = [...found.together, ...found.apart];
 		filters.update(conditions);
-		selection.update(conditions.labels);
+		selection.update(conditions);
 		picker.update(conditions.labels, countLabels(all));
 		statusBar.update(conditions, all.length);
 		list.show(found, {tree, selected: conditions.labels, isRevealed: statusBar.isRevealed});

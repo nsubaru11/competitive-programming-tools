@@ -1,24 +1,32 @@
+import type {Conditions} from "../domain/conditions";
 import type {LabelTree} from "../domain/label";
+import type {Scope} from "../domain/scope";
 import {h} from "./dom";
 
-/** 選んだラベルの一覧。押すと外れる。 */
+/** 選んだラベルと、似た問題を探しているときのもとの問題。押すと外れる。 */
 export interface Selection {
 	readonly element: HTMLElement;
-	update(selected: readonly string[]): void;
+	update(conditions: Conditions): void;
 }
 
-export function createSelection(tree: LabelTree, onRemove: (id: string) => void): Selection {
+function chip(name: string, title: string, onRemove: () => void): HTMLButtonElement {
+	const button = h("button", {type: "button", "aria-label": `${name}を外す`, title}, name);
+	button.addEventListener("click", onRemove);
+	return button;
+}
+
+export function createSelection(tree: LabelTree, {labeled}: Scope, onRemove: (id: string) => void, onRemoveSimilar: () => void): Selection {
 	const element = h("div", {class: "selection"});
+	const similarChip = (id: string): HTMLButtonElement => {
+		const {problem, places} = labeled.get(id)!;
+		const {contest, letter} = places[0]!;
+		return chip(`${contest.name} ${letter} に似た問題`, problem.title, onRemoveSimilar);
+	};
 	return {
 		element,
-		update: selected => {
-			element.hidden = selected.length === 0;
-			element.replaceChildren(...selected.map(id => {
-				const {name} = tree.find(id)!;
-				const button = h("button", {type: "button", "aria-label": `${name}を外す`, title: tree.pathOf(id).join(" › ")}, name);
-				button.addEventListener("click", () => onRemove(id));
-				return button;
-			}));
+		update: ({labels, similar}) => {
+			element.hidden = labels.length === 0 && similar === null;
+			element.replaceChildren(...similar === null ? [] : [similarChip(similar)], ...labels.map(id => chip(tree.find(id)!.name, tree.pathOf(id).join(" › "), () => onRemove(id))));
 		},
 	};
 }

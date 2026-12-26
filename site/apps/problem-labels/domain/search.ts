@@ -3,6 +3,7 @@ import {contestOf, type Contest, type Series} from "./contest";
 import {colorOf} from "./difficulty";
 import {normalize, type LabelTree} from "./label";
 import {letterGroup, placesOf, type Problem} from "./problem";
+import {similarTo} from "./similar";
 
 /** 探しやすい形にした問題。 */
 export type Entry = {
@@ -69,22 +70,38 @@ function isMatched(entry: Entry, conditions: Conditions): boolean {
 const LAST = Number.MAX_SAFE_INTEGER;
 
 /** 小さいほど先に並べる値。値が同じ問題は、新しいコンテストから順に並べる。 */
-const RANKS: Readonly<Record<OrderId, (entry: Entry) => number>> = {
+const RANKS: Readonly<Record<Exclude<OrderId, "near">, (entry: Entry) => number>> = {
 	new: ({order}) => -order,
 	old: ({order}) => order,
 	easy: ({problem: {difficulty}}) => difficulty ?? LAST,
 	hard: ({problem: {difficulty}}) => difficulty === null ? LAST : -difficulty,
 };
 
-function sortBy(order: OrderId, entries: readonly Entry[]): readonly Entry[] {
-	const compare = (rankOf: (entry: Entry) => number) => (a: Entry, b: Entry): number => rankOf(a) - rankOf(b);
-	return entries.toSorted(compare(RANKS.new)).toSorted(compare(RANKS[order]));
+/** 似た問題を探すときの、もとの問題と、似た問題ごとの近さ。 */
+type Similar = {readonly target: Entry; readonly nearness: ReadonlyMap<Entry, number>};
+
+function similarOf(entries: readonly Entry[], id: string | null): Similar | null {
+	const target = id === null ? undefined : entries.find(({problem}) => problem.id === id);
+	return target ? {target, nearness: similarTo(target, entries, countLabels(entries))} : null;
+}
+
+/** 近い順では、近さが同じ問題を、難易度がもとの問題に近い順に並べる。 */
+function nearRanks({target, nearness}: Similar): readonly ((entry: Entry) => number)[] {
+	const {difficulty: base} = target.problem;
+	return [({problem: {difficulty}}) => base === null || difficulty === null ? LAST : Math.abs(difficulty - base), entry => -nearness.get(entry)!];
+}
+
+function sortBy(order: OrderId, entries: readonly Entry[], similar: Similar | null): readonly Entry[] {
+	const ranks = order !== "near" ? [RANKS[order]] : similar === null ? [] : nearRanks(similar);
+	return [RANKS.new, ...ranks].reduce((sorted, rankOf) => sorted.toSorted((a, b) => rankOf(a) - rankOf(b)), entries);
 }
 
 /** 条件に合う問題を探す。entries は、entriesOf が返した順のままにする。 */
 export function search(entries: readonly Entry[], conditions: Conditions): Found {
 	const {labels, order} = conditions;
-	const found = sortBy(order, entries.filter(entry => isMatched(entry, conditions)));
+	const similar = similarOf(entries, conditions.similar);
+	const candidates = similar === null ? entries : [...similar.nearness.keys()];
+	const found = sortBy(order, candidates.filter(entry => isMatched(entry, conditions)), similar);
 	const {together = [], apart = []} = Object.groupBy(found, ({solutions}) => labels.length === 0 || solutions.some(own => labels.every(id => own.has(id))) ? "together" : "apart");
 	return {together, apart};
 }

@@ -1,3 +1,4 @@
+import {hintOf} from "../domain/hint";
 import type {LabelTree} from "../domain/label";
 import type {Problem, Solution} from "../domain/problem";
 import type {Entry} from "../domain/search";
@@ -26,18 +27,37 @@ function sourceOf(problem: Problem, {from}: Solution, {sourceName, sourceUrl}: S
 	return h("p", {class: "source"}, ...links.length === 0 ? [`${sourceName}に無い解法`] : links);
 }
 
+/** 解法ごとの欄（places）に、ラベルを分野から1段ずつ見せるボタン。すべて見せたら隠す。 */
+function hintButtons(solutions: readonly Solution[], places: readonly HTMLElement[], options: RowOptions): HTMLElement {
+	const next = h("button", {type: "button"}, "次のヒント");
+	const all = h("button", {type: "button"}, "すべて表示");
+	const element = h("p", {class: "hints"}, next, all);
+	let step = options.isRevealed ? Infinity : 0;
+	const show = (): void => {
+		const hints = solutions.map(({labels}) => labels.map(id => hintOf(id, step, options.selected, options.tree)));
+		for (const [i, place] of places.entries()) place.replaceChildren(...[...new Set(hints[i])].map(id => labelLink(id, options)));
+		element.hidden = solutions.every(({labels}, i) => labels.every((id, j) => id === hints[i]![j]));
+	};
+	next.addEventListener("click", () => { step++; show(); });
+	all.addEventListener("click", () => { step = Infinity; show(); });
+	show();
+	return element;
+}
+
 function solutionsOf(problem: Problem, site: Site, options: RowOptions): HTMLElement {
 	const sourcesUrl = site.sourcesUrl(problem);
 	const {solutions} = problem;
 	const isMatched = ({labels}: Solution): boolean => options.selected.length > 0 && options.selected.every(id => labels.some(own => options.tree.lineageOf(own).has(id)));
 	// 探しているラベルがそろう解法を、先に見せる
 	const ordered = solutions.toSorted((a, b) => Number(isMatched(b)) - Number(isMatched(a)));
+	const labels = ordered.map(() => h("p", {class: "labels"}));
 	return h("div", {class: "body"},
-		h("ol", {class: "solutions"}, ...ordered.map(solution => h("li", {}, h("p", {class: "labels"}, ...solution.labels.map(id => labelLink(id, options))), sourceOf(problem, solution, site)))),
-		h("p", {class: "links"}, h("a", {href: site.problemUrl(problem)}, "問題"), sourcesUrl === undefined ? null : h("a", {href: sourcesUrl}, site.sourcesName)));
+		h("ol", {class: "solutions"}, ...ordered.map((solution, i) => h("li", {}, labels[i]!, sourceOf(problem, solution, site)))),
+		hintButtons(ordered, labels, options),
+		h("p", {class: "links"}, h("a", {href: site.problemUrl(problem)}, "問題"), sourcesUrl === undefined ? null : h("a", {href: sourcesUrl}, site.sourcesName), h("a", {href: hashOf({similar: problem.id})}, "似た問題")));
 }
 
-/** 問題の一覧の1行。開くと、解法ごとのラベルを表示する。 */
+/** 問題の一覧の1行。開くと、解法ごとのラベルを分野から順に表示する。 */
 export function problemRow({problem, places}: Entry, options: RowOptions): HTMLElement {
 	const {title, difficulty, solutions} = problem;
 	const site = siteOf(places[0]!.contest.series);

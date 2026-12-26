@@ -11,6 +11,8 @@ export type Scope = {
 	readonly letters: readonly {readonly id: string; readonly name: string}[];
 	/** 種類ごとの、最初と最後の回の番号。1回だけのコンテストは入れない。 */
 	readonly rounds: ReadonlyMap<string, RoundRange>;
+	/** 似た問題を探せる、ラベルの付いた問題。 */
+	readonly labeled: ReadonlyMap<string, Entry>;
 };
 
 export function scopeOf(entries: readonly Entry[], series: readonly Series[]): Scope {
@@ -24,6 +26,7 @@ export function scopeOf(entries: readonly Entry[], series: readonly Series[]): S
 			const numbers = places.map(({contest}) => contest.round!);
 			return [id, {first: numbers.reduce((a, b) => Math.min(a, b)), last: numbers.reduce((a, b) => Math.max(a, b))}];
 		})),
+		labeled: new Map(entries.filter(({solutions}) => solutions.length > 0).map(entry => [entry.problem.id, entry])),
 	};
 }
 

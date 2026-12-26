@@ -58,7 +58,7 @@ test("ほかのコンテストを加えても、種類で絞り込め、開催�
 	expect(namesIn({text: "arc058 c"})).toEqual(["arc058_a"]);
 	expect(namesIn({text: "edpc z"})).toEqual(["dp_z"]);
 	// 記号の欄には、回のあるコンテストの記号だけを出す
-	expect(scopeOf(mixed, SERIES)).toEqual({series: SERIES, letters: [{id: "A", name: "A"}, {id: "C", name: "C"}, {id: "F", name: "F/F2"}, {id: "H", name: "Ex"}], rounds: new Map([["abc", {first: 42, last: 300}], ["arc", {first: 58, last: 160}]])});
+	expect(scopeOf(mixed, SERIES)).toMatchObject({series: SERIES, letters: [{id: "A", name: "A"}, {id: "C", name: "C"}, {id: "F", name: "F/F2"}, {id: "H", name: "Ex"}], rounds: new Map([["abc", {first: 42, last: 300}], ["arc", {first: 58, last: 160}]])});
 });
 
 test("難易度、記号、回の範囲で絞り込む", () => {
@@ -79,4 +79,20 @@ test("ラベルごとに、下のラベルを含めた問題の数を数える",
 	const counts = countLabels(entries);
 	expect(["dp", "graph", "lca", "union-find"].map(id => counts.get(id))).toEqual([2, 3, 1, 2]);
 	expect(counts.has("none")).toBeFalse();
+});
+
+test("似た問題を、近い順に並べる", () => {
+	const problems = entriesOf([
+		problemOf("300 A", {difficulty: 1000, solutions: [solution(["lca", "union-find"])]}),
+		problemOf("300 B", {difficulty: 1900, solutions: [solution(["union-find", "lca"])]}),
+		problemOf("300 C", {difficulty: 1100, solutions: [solution(["tree-dp"]), solution(["lca", "union-find"])]}),
+		problemOf("300 D", {difficulty: 1000, solutions: [solution(["lca"])]}),
+		problemOf("300 E", {solutions: [solution(["dp"])]}),
+		problemOf("300 F"),
+	], ABC_ONLY, tree);
+	const similarTo = (conditions: Partial<Conditions>): readonly string[] => namesOf(search(problems, {...NO_CONDITIONS, similar: "abc300_a", ...conditions}).together);
+	// もとの問題と、共通するラベルが無い問題は出さない。近さが同じなら、難易度が近い順に並べる
+	expect(similarTo({order: "near"})).toEqual(["300 C", "300 B", "300 D"]);
+	expect(similarTo({order: "hard"})).toEqual(["300 B", "300 C", "300 D"]);
+	expect(similarTo({order: "near", letters: ["B", "D"]})).toEqual(["300 B", "300 D"]);
 });

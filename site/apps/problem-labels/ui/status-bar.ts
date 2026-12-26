@@ -1,4 +1,4 @@
-import {isEmpty, ORDERS, type Conditions, type OrderId} from "../domain/conditions";
+import {isEmpty, ordersFor, type Conditions, type OrderId} from "../domain/conditions";
 import {h} from "./dom";
 
 /** 件数、条件を消すリンク、並べ方、ラベルをすべて表示する切り替えを、結果の上に並べる。 */
@@ -13,7 +13,7 @@ export interface StatusBar {
 export function createStatusBar(onOrder: (order: OrderId) => void, onReveal: () => void): StatusBar {
 	const status = h("p", {class: "status", role: "status"});
 	const clear = h("a", {href: "#"}, "条件を消す");
-	const order = h("select", {"aria-label": "並べ方"}, ...ORDERS.map(({id, name}) => h("option", {value: id}, name)));
+	const order = h("select", {"aria-label": "並べ方"});
 	order.addEventListener("change", () => onOrder(order.value as OrderId));
 	const reveal = h("input", {type: "checkbox"});
 	reveal.addEventListener("change", onReveal);
@@ -25,6 +25,7 @@ export function createStatusBar(onOrder: (order: OrderId) => void, onReveal: () 
 		update: (conditions, count) => {
 			status.textContent = count === 0 ? "当てはまる問題がありません。条件を減らしてください。" : `${count.toLocaleString()}問`;
 			clear.hidden = isEmpty(conditions);
+			order.replaceChildren(...ordersFor(conditions).map(({id, name}) => h("option", {value: id}, name)));
 			order.value = conditions.order;
 		},
 	};

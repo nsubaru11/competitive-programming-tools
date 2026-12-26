@@ -30,6 +30,10 @@ const titles = (): readonly string[] => [...document.querySelectorAll(".problem 
 const textsOf = (selector: string): readonly string[] => [...document.querySelectorAll(selector)].map(({textContent}) => textContent);
 /** ラベルを選ぶ欄の、name の行。 */
 const labelRow = (name: string): HTMLElement => [...document.querySelectorAll<HTMLElement>(".tree .label")].find(row => row.querySelector("span")!.textContent === name)!;
+const openRow = (row: HTMLDetailsElement): void => {
+	row.open = true;
+	row.dispatchEvent(new Event("toggle"));
+};
 const boxOf = (name: string): HTMLInputElement => labelRow(name).querySelector("input")!;
 
 test("ラベルを選ぶと、そのラベルの問題だけを並べる", async () => {
@@ -57,15 +61,21 @@ test("URL にあるラベルは、枝を開いて見えるようにする", asyn
 	expect(boxOf("木とグラフの DP").closest("ul[hidden]")).not.toBeNull();
 });
 
-test("問題のラベルは、行を開くか、表示に切り替えるまで見せない", async () => {
+test("問題のラベルは、行を開くと分野から順に見せ、表示に切り替えるとすべて見せる", async () => {
 	await open("#label=union-find&label=graph");
 	expect(textsOf(".problems h2")).toEqual(["1つの解法に、ラベルがそろう問題（1問）", "ラベルが別々の解法にある問題（1問）"]);
 	expect(textsOf(".problem .labels")).toEqual([]);
 
-	const row = document.querySelector<HTMLDetailsElement>("details.problem")!;
-	row.open = true;
-	row.dispatchEvent(new Event("toggle"));
-	expect(textsOf(".solutions .labels a")).toEqual(["木 DP", "Union-Find"]);
+	openRow(document.querySelector("details.problem")!);
+	const labels = (): readonly string[] => textsOf(".solutions .labels a");
+	const [next, all] = document.querySelectorAll<HTMLButtonElement>(".hints button");
+	expect(labels()).toEqual(["グラフ", "Union-Find"]);
+	next!.click();
+	expect(labels()).toEqual(["木", "Union-Find"]);
+	expect(document.querySelector<HTMLElement>(".hints")!.hidden).toBeFalse();
+	all!.click();
+	expect(labels()).toEqual(["木 DP", "Union-Find"]);
+	expect(document.querySelector<HTMLElement>(".hints")!.hidden).toBeTrue();
 	expect([...document.querySelectorAll<HTMLAnchorElement>(".source a")].map(({href}) => href)).toEqual(["https://atcoder.jp/contests/abc300/editorial/3", "https://atcoder.jp/contests/abc300/editorial/4"]);
 
 	document.querySelector<HTMLInputElement>(".reveal input")!.click();
@@ -109,11 +119,24 @@ test("ICPC の問題では、AOJ と審判団の講評へのリンクを出す",
 	await open("#contest=icpc-domestic", new Response(JSON.stringify({...DATA, series, problems: [...problems, ...DATA.problems]})));
 	expect(textsOf(".problem .name span")).toEqual(["ICPC2025 A", "ICPC2013 A"]);
 	expect([...document.querySelectorAll<HTMLInputElement>(".range input")].map(({placeholder}) => placeholder)).toEqual(["2013", "2025"]);
-	for (const row of document.querySelectorAll<HTMLDetailsElement>("details.problem")) {
-		row.open = true;
-		row.dispatchEvent(new Event("toggle"));
-	}
+	document.querySelectorAll<HTMLDetailsElement>("details.problem").forEach(openRow);
 	expect(textsOf(".source")).toEqual(["講評", "講評に無い解法"]);
-	expect(textsOf(".links")).toEqual(["問題審判団の講評", "問題"]);
+	expect(textsOf(".links")).toEqual(["問題審判団の講評似た問題", "問題似た問題"]);
 	expect(document.querySelector<HTMLAnchorElement>(".problem .title a")!.href).toBe("https://onlinejudge.u-aizu.ac.jp/problems/1681");
+});
+
+test("似た問題を探し、並べ方を変え、やめる", async () => {
+	const near = problemOf("301 B", {title: "Near", solutions: [solution(["lca"])]});
+	await open("#similar=abc300_c", new Response(JSON.stringify({...DATA, problems: [...DATA.problems, near]})));
+	const order = document.querySelector<HTMLSelectElement>(".view select")!;
+	const orders = (): readonly string[] => [...order.options].map(({textContent}) => textContent);
+	expect(titles()).toEqual(["Near"]);
+	expect(textsOf(".selection button")).toEqual(["ABC300 C に似た問題"]);
+	expect([order.value, ...orders()]).toEqual(["near", "近い順", "新しい順", "古い順", "やさしい順", "難しい順"]);
+	openRow(document.querySelector("details.problem")!);
+	expect([...document.querySelectorAll<HTMLAnchorElement>(".links a")].at(-1)!.hash).toBe("#similar=abc301_b");
+
+	document.querySelector<HTMLElement>(".selection button")!.click();
+	expect(statusText()).toBe("4問");
+	expect([order.value, ...orders()]).toEqual(["new", "新しい順", "古い順", "やさしい順", "難しい順"]);
 });
