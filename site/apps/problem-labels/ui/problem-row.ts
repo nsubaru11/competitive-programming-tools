@@ -1,4 +1,4 @@
-import {hintOf} from "../domain/hint";
+import {hintsOf} from "../domain/hint";
 import type {LabelTree} from "../domain/label";
 import type {Problem, Solution} from "../domain/problem";
 import type {Entry} from "../domain/search";
@@ -32,17 +32,29 @@ function sourceOf(problem: Problem, {from}: Solution, {sourceName, sourceUrl}: S
 
 /** 解法ごとの欄（places）に、ラベルを分野から1段ずつ見せるボタン。すべて見せたら隠す。 */
 function hintButtons(solutions: readonly Solution[], places: readonly HTMLElement[], options: RowOptions): HTMLElement {
-	const next = h("button", {type: "button"}, "次のヒント");
+	const next = h("button", {type: "button"});
 	const all = h("button", {type: "button"}, "すべて表示");
 	const element = h("p", {class: "hints"}, next, all);
-	let step = options.isRevealed ? Infinity : 0;
+	const hints = solutions.map(({labels}) => labels.map(id => hintsOf(id, options.selected, options.tree)));
+	const last = Math.max(...hints.flat().map(({length}) => length - 1));
+	let step = options.isRevealed ? last : 0;
+	let shown: readonly ReadonlySet<string>[] | null = null;
 	const show = (): void => {
-		const hints = solutions.map(({labels}) => labels.map(id => hintOf(id, step, options.selected, options.tree)));
-		for (const [i, place] of places.entries()) place.replaceChildren(...[...new Set(hints[i])].map(id => labelLink(id, options)));
-		element.hidden = solutions.every(({labels}, i) => labels.every((id, j) => id === hints[i]![j]));
+		const ids = hints.map(labels => new Set(labels.map(steps => steps[Math.min(step, steps.length - 1)]!)));
+		for (const [i, place] of places.entries()) {
+			place.replaceChildren(...[...ids[i]!].map(id => {
+				const link = labelLink(id, options);
+				// ボタンを押して新しく出たラベルを目立たせる
+				link.classList.toggle("fresh", shown !== null && !shown[i]!.has(id));
+				return link;
+			}));
+		}
+		shown = ids;
+		next.textContent = `次のヒント（残り${last - step}）`;
+		element.hidden = step === last;
 	};
 	next.addEventListener("click", () => { step++; show(); });
-	all.addEventListener("click", () => { step = Infinity; show(); });
+	all.addEventListener("click", () => { step = last; show(); });
 	show();
 	return element;
 }

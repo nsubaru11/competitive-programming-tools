@@ -17,6 +17,7 @@ function chip(name: string, title: string, onRemove: () => void): HTMLButtonElem
 
 export function createSelection(tree: LabelTree, {labeled}: Scope, onRemove: (id: string) => void, onRemoveSimilar: () => void): Selection {
 	const element = h("div", {class: "selection"});
+	let shown: readonly string[] = [];
 	const similarChip = (id: string): HTMLButtonElement => {
 		const {problem, places} = labeled.get(id)!;
 		const {contest, letter} = places[0]!;
@@ -26,7 +27,14 @@ export function createSelection(tree: LabelTree, {labeled}: Scope, onRemove: (id
 		element,
 		update: ({labels, similar}) => {
 			element.hidden = labels.length === 0 && similar === null;
-			element.replaceChildren(...similar === null ? [] : [similarChip(similar)], ...labels.map(id => chip(tree.find(id)!.name, tree.pathOf(id).join(" › "), () => onRemove(id))));
+			const chips = [
+				...similar === null ? [] : [{key: `similar:${similar}`, button: similarChip(similar)}],
+				...labels.map(id => ({key: id, button: chip(tree.find(id)!.name, tree.pathOf(id).join(" › "), () => onRemove(id))})),
+			];
+			// 条件が変わるたびに作り直すので、新しく選んだものだけを目立たせる
+			for (const {key, button} of chips) button.classList.toggle("fresh", !shown.includes(key));
+			shown = chips.map(({key}) => key);
+			element.replaceChildren(...chips.map(({button}) => button));
 		},
 	};
 }

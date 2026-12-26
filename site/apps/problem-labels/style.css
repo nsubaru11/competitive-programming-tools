@@ -45,8 +45,8 @@
 .tree li > ul { grid-column: 1 / -1; }
 .tree li > .label { grid-column: 2; }
 .tree button { grid-row: 1; padding: 0; background: none; border: 0; color: var(--sub); font-size: 12px; }
-.tree button::before { content: "▸"; }
-.tree button[aria-expanded=true]::before { content: "▾"; }
+.tree button::before { content: "▸"; display: inline-block; transition: rotate .16s; }
+.tree button[aria-expanded=true]::before { rotate: 90deg; }
 .label { display: flex; align-items: center; gap: 7px; min-height: 32px; padding: 2px 6px; border-radius: 6px; font-size: 14px; line-height: 1.4; cursor: pointer; }
 .label:hover { background: var(--soft); }
 .label input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--link); }
@@ -135,6 +135,8 @@ summary .hint::before { content: "ラベル ▸"; }
 .heading .labels { grid-column: 2 / -1; }
 .labels a { padding: 1px 10px; background: var(--surface); border: 1px solid var(--rule); border-radius: 99px; color: inherit; font-size: 13px; text-decoration: none; }
 .labels a:hover { border-color: var(--sub); }
+/* 新しく出たヒント。次に押すまで、色を残す */
+.labels .fresh { background: color-mix(in srgb, var(--link) 16%, var(--surface)); animation: flash .9s ease-out; }
 .labels .selected { border-color: var(--link); color: var(--link); font-weight: 600; }
 
 /* 開いた問題 */
@@ -147,6 +149,18 @@ summary .hint::before { content: "ラベル ▸"; }
 .hints button { padding: 4px 12px; border: 1px solid var(--rule); border-radius: 8px; font-size: 13px; }
 .hints button:hover { border-color: var(--sub); }
 .links { display: flex; gap: 16px; margin: 8px 0 0; font-size: 14px; }
+
+/* 変化を見落としやすいところにだけ付ける動き */
+.tree .fresh, .problem[open] > .body, .states, .selection .fresh { animation: appear .2s ease-out; }
+@keyframes appear { from { opacity: 0; translate: 0 -6px; } }
+@keyframes flash {
+	0% { opacity: 0; translate: 0 8px; }
+	25%, 45% { opacity: 1; background: var(--link); border-color: var(--link); color: var(--page); translate: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.problem-labels *, .problem-labels ::before { animation: none !important; transition: none !important; }
+	.account progress::-webkit-progress-value { transition: none; }
+}
 
 .notes { margin-top: 24px; color: var(--sub); font-size: 13px; }
 .notes p { margin: 4px 0; }

@@ -44,6 +44,7 @@ export function createLabelPicker(tree: LabelTree, onToggle: (id: string, isSele
 		const list = h("ul", {}, ...children.map(createItem));
 		const setOpen = (isOpen: boolean): void => {
 			list.hidden = !isOpen;
+			list.classList.toggle("fresh", isOpen);
 			toggle.ariaExpanded = String(isOpen);
 		};
 		setOpen(false);
@@ -76,6 +77,8 @@ export function createLabelPicker(tree: LabelTree, onToggle: (id: string, isSele
 		matches.replaceChildren(...matchRows.map(({element}) => h("li", {}, element)));
 		matchRows.forEach(showState);
 		whole.hidden = isSearching;
+		// 検索をやめて階層に戻ったときに、開いてあった枝が動かないようにする
+		for (const {list} of branches) list.classList.remove("fresh");
 		matches.hidden = !isSearching;
 		nothing.hidden = !isSearching || matchRows.length > 0;
 	});

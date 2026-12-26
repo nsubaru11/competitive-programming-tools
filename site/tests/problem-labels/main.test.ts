@@ -84,12 +84,17 @@ test("問題のラベルは、行を開くと分野から順に見せ、表示�
 	openRow(document.querySelector("details.problem")!);
 	const labels = (): readonly string[] => textsOf(".solutions .labels a");
 	const [next, all] = document.querySelectorAll<HTMLButtonElement>(".hints button");
+	const fresh = (): readonly string[] => textsOf(".solutions .fresh");
 	expect(labels()).toEqual(["グラフ", "Union-Find"]);
+	expect([next!.textContent, fresh()]).toEqual(["次のヒント（残り2）", []]);
 	next!.click();
 	expect(labels()).toEqual(["木", "Union-Find"]);
+	// 新しく出たラベルだけを目立たせる
+	expect([next!.textContent, fresh()]).toEqual(["次のヒント（残り1）", ["木"]]);
 	expect(document.querySelector<HTMLElement>(".hints")!.hidden).toBeFalse();
 	all!.click();
 	expect(labels()).toEqual(["木 DP", "Union-Find"]);
+	expect(fresh()).toEqual(["木 DP"]);
 	expect(document.querySelector<HTMLElement>(".hints")!.hidden).toBeTrue();
 	expect([...document.querySelectorAll<HTMLAnchorElement>(".source a")].map(({href}) => href)).toEqual(["https://atcoder.jp/contests/abc300/editorial/3", "https://atcoder.jp/contests/abc300/editorial/4"]);
 

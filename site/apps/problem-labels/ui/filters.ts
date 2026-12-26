@@ -27,6 +27,7 @@ export function createFilters(scope: Scope, onChange: (changes: Partial<Conditio
 	const contests = createChoices("コンテスト", scope.series.map(({id, name}) => ({value: id, content: [name]})), selected => onChange({contests: selected}));
 	const letters = createChoices("問題", scope.letters.map(({id, name}) => ({value: id, content: [name]})), selected => onChange({letters: selected}));
 	const states = createChoices("AC", STATES.map(({id, name}) => ({value: id, content: [name]})), selected => onChange({states: selected}));
+	states.element.classList.add("states");
 	const roundInput = (label: string): HTMLInputElement => h("input", {type: "number", min: 1, max: roundRangeOf(scope, []).last, inputmode: "numeric", "aria-label": label});
 	const first = roundInput("最初の回");
 	const last = roundInput("最後の回");
