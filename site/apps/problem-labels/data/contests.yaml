@@ -3,3 +3,4 @@
 # URL に使うので、公開した後は変えない。
 #   name：画面に出す名前
 abc: {name: ABC}
+arc: {name: ARC}
