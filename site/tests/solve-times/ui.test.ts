@@ -1,5 +1,6 @@
 import {expect, test} from "bun:test";
-import {AppError, PROBLEMS_DISCONNECTED} from "@cp-tools/shared";
+import {AppError} from "@cp-tools/shared";
+import {PROBLEMS_DISCONNECTED} from "@cp-tools/shared/site";
 import {KINDS} from "../../apps/solve-times/domain/contest";
 import type {ContestRecord, UserRecords} from "../../apps/solve-times/domain/record";
 import {isUserId} from "../../apps/solve-times/domain/user-id";

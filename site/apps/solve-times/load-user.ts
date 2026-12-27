@@ -1,4 +1,4 @@
-import {readHistory, type CachedUser, type HistoryReading, type ProblemsReader, type SubmissionHistory, type UserCache} from "@cp-tools/shared";
+import {readHistory, type CachedUser, type HistoryReading, type ProblemsReader, type SubmissionHistory, type UserCache} from "@cp-tools/shared/site";
 import {weekdayContests} from "./domain/awc";
 import {contestKind, type Contest} from "./domain/contest";
 import {recordOf, type Submission, type UserRecords} from "./domain/record";

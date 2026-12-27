@@ -2,6 +2,8 @@
 
 `local-runner`、`userscripts`、`site` から使う TypeScript 共通ライブラリです。ワークスペース名は `@cp-tools/shared` です。
 
+`site` のツールだけで使うもの（`atcoder-problems.ts`、`browser-storage.ts`、`user-cache.ts`、`submission-history.ts`）は、`@cp-tools/shared/site` から読み込みます。`index.ts` に入れると、使っていなくても UserScript の配布物が変わるためです。
+
 ## モジュール一覧
 
 | ファイル                | 内容                                                                                      |
@@ -55,7 +57,7 @@ import {
 
 ## 設計方針
 
-- **ここに置くもの**：2つ以上のワークスペースが必要とするロジック（URL、ジャッジ、Local Runner プロトコル、Java 変換、設定 JSON、ラップタイム、記録の振り分け、AtCoder Problems の読み取り）と、`site` の2つ以上のツールが使う処理
+- **ここに置くもの**：2つ以上のワークスペースが必要とするロジック（URL、ジャッジ、Local Runner プロトコル、Java 変換、設定 JSON、ラップタイム、記録の振り分け）と、`site` の2つ以上のツールが使う処理（AtCoder Problems の読み取りなど）
 - **ここに置かないもの**：DOM 操作、Tampermonkey UI、記録の出力先（ファイル、標準エラー出力、console）、JVM 常駐プロセスなど環境依存の処理。`site` のツールが共用する、ブラウザの保存領域の処理だけは例外です。
 
-`userscripts`、`local-runner`、`site` は、どれも workspace 依存の `@cp-tools/shared` として import します。`userscripts` のビルドは、使っているコードを配布物に含めます。`userscripts/CpToolkit` と `site` はプロジェクト参照で利用するので、`tsconfig.json` の `composite` は外さないでください。
+`userscripts`、`local-runner`、`site` は、どれも workspace 依存の `@cp-tools/shared` として import します。`site` は `@cp-tools/shared/site` も使います。`userscripts` のビルドは、使っているコードを配布物に含めます。`userscripts/CpToolkit` と `site` はプロジェクト参照で利用するので、`tsconfig.json` の `composite` は外さないでください。

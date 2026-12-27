@@ -1,4 +1,4 @@
-import {createHistoryCache, createProblemsReader, openStorage} from "@cp-tools/shared";
+import {createHistoryCache, createProblemsReader, openStorage} from "@cp-tools/shared/site";
 import {createSolvedStore} from "./adapters/solved-store";
 import {withoutSimilar, type Conditions} from "./domain/conditions";
 import type {LabelData} from "./domain/data-reader";

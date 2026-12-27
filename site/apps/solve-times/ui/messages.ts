@@ -1,4 +1,5 @@
-import {errorMessage, explainProblemsFailure} from "@cp-tools/shared";
+import {errorMessage} from "@cp-tools/shared";
+import {explainProblemsFailure} from "@cp-tools/shared/site";
 import {KINDS} from "../domain/contest";
 import type {UserRecords} from "../domain/record";
 import {selectRecords} from "../domain/series";

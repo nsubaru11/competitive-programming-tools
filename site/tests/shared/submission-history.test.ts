@@ -1,5 +1,5 @@
 import {expect, test} from "bun:test";
-import {createHistoryCache, MemoryStorage, type ProblemsSubmission, readHistory, type SubmissionHistory} from "@cp-tools/shared";
+import {createHistoryCache, MemoryStorage, type ProblemsSubmission, readHistory, type SubmissionHistory} from "@cp-tools/shared/site";
 
 const {signal} = new AbortController();
 const submission = (id: number, time: number, problem: string, result = "AC", contest = "abc300"): ProblemsSubmission => ({id, epoch_second: time, problem_id: `abc300_${problem}`, contest_id: contest, result});

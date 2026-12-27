@@ -1,4 +1,4 @@
-import {createHistoryCache, openStorage} from "@cp-tools/shared";
+import {createHistoryCache, openStorage} from "@cp-tools/shared/site";
 import {createContestCache} from "./adapters/contest-cache";
 import {createProblemsApi} from "./adapters/problems-api";
 import type {UserRecords} from "./domain/record";

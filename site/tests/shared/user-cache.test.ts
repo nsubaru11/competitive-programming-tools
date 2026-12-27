@@ -1,5 +1,5 @@
 import {expect, test} from "bun:test";
-import {createUserCache, MemoryStorage, type UserCache} from "@cp-tools/shared";
+import {createUserCache, MemoryStorage, type UserCache} from "@cp-tools/shared/site";
 
 type Data = {readonly user: string; readonly until: number; readonly items: readonly string[]};
 const dataOf = (user: string, until: number): Data => ({user, until, items: ["first", "second"]});

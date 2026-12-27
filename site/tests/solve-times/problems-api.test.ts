@@ -1,6 +1,6 @@
 import {afterEach, expect, mock, spyOn, test} from "bun:test";
 import {createProblemsApi} from "../../apps/solve-times/adapters/problems-api";
-import {PROBLEMS_DISCONNECTED} from "@cp-tools/shared";
+import {PROBLEMS_DISCONNECTED} from "@cp-tools/shared/site";
 
 const {signal} = new AbortController();
 

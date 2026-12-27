@@ -6,6 +6,7 @@
 	"main": "./src/index.ts",
 	"exports": {
 		".": "./src/index.ts",
+		"./site": "./src/site.ts",
 		"./task-level": "./src/task-level.ts"
 	},
 	"scripts": {

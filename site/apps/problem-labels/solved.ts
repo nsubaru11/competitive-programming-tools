@@ -1,4 +1,5 @@
-import {errorMessage, explainProblemsFailure, readHistory, type ProblemsReader, type SubmissionHistory, type UserCache} from "@cp-tools/shared";
+import {errorMessage} from "@cp-tools/shared";
+import {explainProblemsFailure, readHistory, type ProblemsReader, type SubmissionHistory, type UserCache} from "@cp-tools/shared/site";
 import type {SolvedStore} from "./adapters/solved-store";
 import {createAccount} from "./ui/account";
 

@@ -1,4 +1,4 @@
-import type {ProblemsSubmission} from "@cp-tools/shared";
+import type {ProblemsSubmission} from "@cp-tools/shared/site";
 import type {Contest} from "../../apps/solve-times/domain/contest";
 import type {ProblemsApi} from "../../apps/solve-times/load-user";
 

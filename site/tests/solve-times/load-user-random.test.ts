@@ -1,5 +1,5 @@
 import {afterAll, expect, setSystemTime, test} from "bun:test";
-import {createHistoryCache, MemoryStorage, type ProblemsSubmission} from "@cp-tools/shared";
+import {createHistoryCache, MemoryStorage, type ProblemsSubmission} from "@cp-tools/shared/site";
 import {createContestCache} from "../../apps/solve-times/adapters/contest-cache";
 import {weekdayContests} from "../../apps/solve-times/domain/awc";
 import type {Contest} from "../../apps/solve-times/domain/contest";

@@ -1,4 +1,4 @@
-import {createProblemsReader} from "@cp-tools/shared";
+import {createProblemsReader} from "@cp-tools/shared/site";
 import type {ProblemsApi} from "../load-user";
 
 /** AtCoder の成績のうち、計算に使う項目。 */

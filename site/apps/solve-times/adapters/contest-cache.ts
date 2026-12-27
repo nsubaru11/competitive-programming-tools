@@ -1,4 +1,4 @@
-import {createUserCache, type UserCache} from "@cp-tools/shared";
+import {createUserCache, type UserCache} from "@cp-tools/shared/site";
 import type {AttendedContests} from "../load-user";
 
 type PackedContest = readonly [id: string, start: number, end: number, rated: 0 | 1];
