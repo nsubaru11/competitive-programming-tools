@@ -131,19 +131,16 @@ label.solved:not(:has(:checked)) { border-color: var(--rule); color: var(--sub);
 .hint { color: var(--sub); font-size: 13px; white-space: nowrap; }
 summary .hint::before { content: "ラベル ▸"; }
 .problem[open] .hint::before { content: "ラベル ▾"; }
-.labels { display: flex; flex-wrap: wrap; gap: 5px 6px; margin: 0; }
+.labels { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0; font-size: 14px; }
 .heading .labels { grid-column: 2 / -1; }
-/* ラベルの札。左を押すとめくれ、右を押すと検索の条件に加わるか、条件から外れる。まだめくれる札は、枠を破線にする */
-.label-card { display: inline-flex; background: var(--surface); border: 1px solid var(--rule); border-radius: 99px; font-size: 13px; overflow: hidden; }
-.label-card:has(button) { border-style: dashed; border-color: var(--sub); }
-.label-card .face { padding: 1px 4px 1px 10px; background: none; border: 0; font-size: inherit; font-weight: inherit; }
-.label-card .face:last-child { padding-right: 10px; }
-.label-card button::after { content: "›"; margin-left: 5px; color: var(--sub); }
-.label-card a { display: grid; place-items: center; min-width: 26px; padding-right: 4px; color: var(--sub); text-decoration: none; }
-.label-card :is(button, a):hover { background: var(--soft); }
-.label-card a:hover { color: var(--link); }
-.label-card :focus-visible { outline: 2px solid var(--link); outline-offset: -2px; border-radius: 99px; }
-.label-card.selected { border-color: var(--link); color: var(--link); font-weight: 600; }
+.labels a { text-decoration-color: var(--sub); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.labels a:not(.selected) { color: var(--ink); }
+.labels a:hover { color: var(--link); text-decoration-thickness: 2px; }
+.labels .selected { color: var(--link); font-weight: 600; }
+/* 分野からラベルまでの道のり。塗った部分は、伏せてある続き */
+.label-trail { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; color: var(--sub); }
+.label-trail button { width: 52px; height: 22px; padding: 0; background: color-mix(in srgb, var(--sub) 60%, var(--surface)); border: 0; border-radius: 5px; }
+.label-trail button:hover { background: var(--link); }
 
 /* 開いた問題 */
 .body { padding: 12px 16px 14px; border-top: 1px solid var(--rule); }
@@ -199,7 +196,6 @@ summary .hint::before { content: "ラベル ▸"; }
 	.solutions li { grid-template-columns: minmax(0, 1fr) auto; }
 	.solutions .labels { grid-column: 1 / -1; grid-row: 2; }
 	/* 指で押し分けられる大きさにする */
-	.body .label-card { min-height: 34px; }
-	.body .label-card .face { display: flex; align-items: center; }
-	.body .label-card a { min-width: 36px; }
+	.label-trail button { width: 56px; height: 30px; }
+	.label-trail a { padding: 5px 0; }
 }

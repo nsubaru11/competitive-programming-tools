@@ -3,10 +3,10 @@ import type {Entry} from "../domain/search";
 import {siteOf, type Site} from "../domain/site";
 import {difficultyMark} from "./difficulty-mark";
 import {h} from "./dom";
-import {createLabelCard, type LabelCardOptions} from "./label-card";
+import {createLabelTrail, labelName, type LabelOptions} from "./label-trail";
 import {hashOf} from "./location";
 
-export type RowOptions = LabelCardOptions & {
+export type RowOptions = LabelOptions & {
 	/** 行を開かなくても、ラベルを見せるか。 */
 	readonly isRevealed: boolean;
 	readonly isSolved: (id: string) => boolean;
@@ -28,13 +28,13 @@ function solutionsOf(problem: Problem, site: Site, options: RowOptions): HTMLEle
 	const ordered = solutions.toSorted((a, b) => Number(isMatched(b)) - Number(isMatched(a)));
 	const all = h("button", {type: "button", class: "open-all"}, "すべて表示");
 	const update = (): void => {
-		all.hidden = cards.flat().every(({isOpen}) => isOpen);
+		all.hidden = trails.flat().every(({isOpen}) => isOpen);
 	};
-	const cards = ordered.map(({labels}) => labels.map(id => createLabelCard(id, options.isRevealed, options, update)));
-	all.addEventListener("click", () => cards.flat().forEach(card => card.open()));
+	const trails = ordered.map(({labels}) => labels.map(id => createLabelTrail(id, options.isRevealed, options, update)));
+	all.addEventListener("click", () => trails.flat().forEach(trail => trail.open()));
 	update();
 	return h("div", {class: "body"},
-		h("ol", {class: "solutions"}, ...ordered.map((solution, i) => h("li", {}, h("p", {class: "labels"}, ...cards[i]!.map(({element}) => element)), sourceOf(problem, solution, site)))),
+		h("ol", {class: "solutions"}, ...ordered.map((solution, i) => h("li", {}, h("p", {class: "labels"}, ...trails[i]!.map(({element}) => element)), sourceOf(problem, solution, site)))),
 		all,
 		h("p", {class: "links"}, h("a", {href: site.problemUrl(problem)}, "問題"), sourcesUrl === undefined ? null : h("a", {href: sourcesUrl}, site.sourcesName), h("a", {href: hashOf({similar: problem.id})}, "似た問題")));
 }
@@ -48,7 +48,7 @@ function solvedMark({id, title}: Problem, {isSelfReported}: Site, {isSolved, onR
 	return h("label", {class: "solved"}, box, "AC");
 }
 
-/** 問題の一覧の1行。開くと、解法ごとのラベルを、分野からめくれるように並べる。 */
+/** 問題の一覧の1行。開くと、解法ごとのラベルを、続きを伏せて、分野から並べる。 */
 export function problemRow({problem, places}: Entry, options: RowOptions): HTMLElement {
 	const {title, difficulty, solutions} = problem;
 	const site = siteOf(places[0]!.contest.series);
@@ -59,7 +59,7 @@ export function problemRow({problem, places}: Entry, options: RowOptions): HTMLE
 	const marks = (hint: string | null): HTMLElement => h("span", {class: "marks"}, solvedMark(problem, site, options), h("span", {class: "hint"}, hint));
 	if (solutions.length === 0) return h("div", {class: "problem"}, h("div", {class: "heading"}, ...heading, marks("ラベルなし")));
 	const all = [...new Set(solutions.flatMap(({labels}) => labels))];
-	const summary = h("summary", {class: "heading"}, ...heading, marks(null), options.isRevealed ? h("span", {class: "labels"}, ...all.map(id => createLabelCard(id, true, options).element)) : null);
+	const summary = h("summary", {class: "heading"}, ...heading, marks(null), options.isRevealed ? h("span", {class: "labels"}, ...all.map(id => labelName(id, options))) : null);
 	const row = h("details", {class: "problem"}, summary);
 	// 中身は、開いたときに作る
 	row.addEventListener("toggle", () => row.append(solutionsOf(problem, site, options)), {once: true});
