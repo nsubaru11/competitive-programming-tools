@@ -38,7 +38,7 @@ test("説明ページの表から、名前の順に並べた索引のページ�
 	expect(String(files.get("index.html"))).toContain(`<a class="button primary" href="/tools/parts/">開く</a>`);
 	const page = String(files.get("parts/index.html"));
 	const source = "https://github.com/someone/tools/blob/main/hammer/src";
-	expect([...page.matchAll(/<li><a class="name" href="([^"]*)">(.*?)<\/a><span>(.*?)<\/span><a class="source" href="([^"]*)">/g)].map(([, ...entry]) => entry)).toEqual([
+	expect([...page.matchAll(/<li><a class="name" href="([^"]*)">(.*?)<\/a><span>(.*?)<\/span><a class="source" href="([^"]*)"[^>]*>/g)].map(([, ...entry]) => entry)).toEqual([
 		["/tools/hammer/#部品", "<code>Bolt</code>", "組で使います。", `${source}/Bolt.java`],
 		// 説明ページのある表の行を選ぶ
 		["/tools/hammer/#使い方", "<code>Nail</code>", "<code>Hammer</code> で打つ。", `${source}/Nail.java`],

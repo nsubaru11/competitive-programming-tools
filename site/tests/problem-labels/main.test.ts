@@ -94,6 +94,10 @@ test("問題のラベルは、行を開くと分野だけを見せ、伏せた�
 	expect([trails(), textsOf(".turned"), all.hidden]).toEqual([["グラフ›木›木 DP", "Union-Find"], ["木 DP"], true]);
 	expect([...document.querySelectorAll<HTMLAnchorElement>(".source a")].map(({href}) => href)).toEqual(["https://atcoder.jp/contests/abc300/editorial/3", "https://atcoder.jp/contests/abc300/editorial/4"]);
 
+	// ほかのサイトへのリンクは、新しいタブで開く
+	const links = [...document.querySelectorAll<HTMLAnchorElement>(".problem[open] a")];
+	expect(links.filter(({target}) => target === "_blank").map(({textContent}) => textContent)).toEqual(links.filter(({href}) => href.startsWith("https://atcoder.jp/")).map(({textContent}) => textContent));
+
 	document.querySelector<HTMLInputElement>(".reveal input")!.click();
 	expect([...document.querySelectorAll(".heading .labels")].map(row => [...row.children].map(({textContent}) => textContent))).toEqual([["木 DP", "Union-Find"], ["Union-Find", "最小共通祖先"]]);
 	openRow(document.querySelector("details.problem")!);

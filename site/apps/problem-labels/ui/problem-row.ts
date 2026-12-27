@@ -2,7 +2,7 @@ import type {Problem, Solution} from "../domain/problem";
 import type {Entry} from "../domain/search";
 import {siteOf, type Site} from "../domain/site";
 import {difficultyMark} from "./difficulty-mark";
-import {h} from "./dom";
+import {h, siteLink} from "./dom";
 import {createLabelTrail, labelName, type LabelOptions} from "./label-trail";
 import {hashOf} from "./location";
 
@@ -16,7 +16,7 @@ export type RowOptions = LabelOptions & {
 
 /** 解法が書いてある解説へのリンク。 */
 function sourceOf(problem: Problem, {from}: Solution, {sourceName, sourceUrl}: Site): HTMLElement {
-	const links = from.map((source, i) => h("a", {href: sourceUrl(problem, source)!}, from.length === 1 ? sourceName : `${sourceName} ${i + 1}`));
+	const links = from.map((source, i) => siteLink(sourceUrl(problem, source)!, from.length === 1 ? sourceName : `${sourceName} ${i + 1}`));
 	return h("p", {class: "source"}, ...links.length === 0 ? [`${sourceName}に無い解法`] : links);
 }
 
@@ -36,7 +36,7 @@ function solutionsOf(problem: Problem, site: Site, options: RowOptions): HTMLEle
 	return h("div", {class: "body"},
 		h("ol", {class: "solutions"}, ...ordered.map((solution, i) => h("li", {}, h("p", {class: "labels"}, ...trails[i]!.map(({element}) => element)), sourceOf(problem, solution, site)))),
 		all,
-		h("p", {class: "links"}, h("a", {href: site.problemUrl(problem)}, "問題"), sourcesUrl === undefined ? null : h("a", {href: sourcesUrl}, site.sourcesName), h("a", {href: hashOf({similar: problem.id})}, "似た問題")));
+		h("p", {class: "links"}, siteLink(site.problemUrl(problem), "問題"), sourcesUrl === undefined ? null : siteLink(sourcesUrl, site.sourcesName), h("a", {href: hashOf({similar: problem.id})}, "似た問題")));
 }
 
 /** AC した問題の印。記録を読まないサイトでは、自分で付けるチェックボックスにする。 */
@@ -54,7 +54,7 @@ export function problemRow({problem, places}: Entry, options: RowOptions): HTMLE
 	const site = siteOf(places[0]!.contest.series);
 	const heading = [
 		h("span", {class: "name"}, ...places.map(({contest, letter}) => h("span", {}, `${contest.name} `, h("b", {}, letter)))),
-		h("span", {class: "title"}, difficulty === null ? null : difficultyMark(difficulty), h("a", {href: site.problemUrl(problem)}, title)),
+		h("span", {class: "title"}, difficulty === null ? null : difficultyMark(difficulty), siteLink(site.problemUrl(problem), title)),
 	];
 	const marks = (hint: string | null): HTMLElement => h("span", {class: "marks"}, solvedMark(problem, site, options), h("span", {class: "hint"}, hint));
 	if (solutions.length === 0) return h("div", {class: "problem"}, h("div", {class: "heading"}, ...heading, marks("ラベルなし")));

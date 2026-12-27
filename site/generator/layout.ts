@@ -46,11 +46,23 @@ function contentSecurityPolicy(program: Program | null): string {
 	].join("; ");
 }
 
+/** ほかのサイトへのリンクを、新しいタブで開くようにする。site は、このサイトの URL。 */
+function openOtherSitesInNewTab(page: string, site: string): string {
+	return new HTMLRewriter().on("a[href]", {
+		element(element) {
+			const url = element.getAttribute("href")!;
+			if (!/^https?:/.test(url) || url.startsWith(site)) return;
+			element.setAttribute("target", "_blank");
+			element.setAttribute("rel", "noopener");
+		},
+	}).transform(page);
+}
+
 /** 共通の枠に、ページの中身を入れる。 */
 export function renderPage({info, home, style, icon, footer}: Frame, {language, trail, description, program, main}: PageContent): string {
 	const messages = messagesOf(language);
 	const title = [...trail.map(step => step.title).toReversed(), html`${info.name}`];
-	return html`<!DOCTYPE html>
+	const page = html`<!DOCTYPE html>
 <html lang="${language}">
 <head>
 <meta charset="utf-8">
@@ -76,5 +88,6 @@ ${main}
 ${footer.map(({label, href}) => html`<a href="${href}">${label}</a>\n`)}</footer>
 </body>
 </html>
-`.text;
+`;
+	return openOtherSitesInNewTab(page.text, info.url);
 }

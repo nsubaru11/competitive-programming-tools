@@ -7,3 +7,8 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attributes: Att
 	element.append(...children.filter(child => child !== null));
 	return element;
 }
+
+/** ほかのサイトを、新しいタブで開くリンク。 */
+export function siteLink(href: string, label: string): HTMLAnchorElement {
+	return h("a", {href, target: "_blank", rel: "noopener"}, label);
+}

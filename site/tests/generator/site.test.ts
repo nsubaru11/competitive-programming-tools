@@ -18,6 +18,12 @@ test("設定と Markdown から、すべてのページを作る", async () => {
 	expect(nail).toContain(`<a href="/tools/hammer/nail/" aria-current="page">釘</a>`);
 });
 
+test("ほかのサイトへのリンクだけを、新しいタブで開く", async () => {
+	const {files} = await build({"hammer/docs/nail/README.md": "# 釘\n\n[外](https://example.com/) [内](../../README.md) [内の URL](https://someone.github.io/tools/clock/) [メール](mailto:a@example.com)\n"});
+	const opened = [...String(files.get("hammer/nail/index.html")).matchAll(/<a [^>]*href="([^"]*)" target="_blank" rel="noopener">/g)].map(([, url]) => url);
+	expect(opened).toEqual(["https://github.com/someone/tools", "https://example.com/"]);
+});
+
 test("コードのフォントを、サイトのファイルとして配る", async () => {
 	const {base, files} = await build();
 	const style = String([...files].find(([path]) => path.startsWith("assets/style-"))?.[1]);
