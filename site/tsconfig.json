@@ -2,8 +2,8 @@
 	"files": [],
 	"references": [
 		{"path": "generator"},
-		{"path": "apps/problem-labels"},
-		{"path": "apps/problem-labels/scripts"},
+		{"path": "apps/problem-atlas"},
+		{"path": "apps/problem-atlas/scripts"},
 		{"path": "apps/solve-times"},
 		{"path": "apps/solve-times/scripts"},
 		{"path": "tests"}

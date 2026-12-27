@@ -4,12 +4,12 @@
 		"lib": ["ES2024", "DOM", "DOM.Iterable"],
 		"types": ["bun-types"]
 	},
-	"include": ["./**/*.ts", "../apps/problem-labels/data.ts"],
+	"include": ["./**/*.ts", "../apps/problem-atlas/data.ts"],
 	"references": [
 		{"path": "../../shared"},
 		{"path": "../generator"},
-		{"path": "../apps/problem-labels"},
-		{"path": "../apps/problem-labels/domain"},
+		{"path": "../apps/problem-atlas"},
+		{"path": "../apps/problem-atlas/domain"},
 		{"path": "../apps/solve-times"},
 		{"path": "../apps/solve-times/domain"}
 	]

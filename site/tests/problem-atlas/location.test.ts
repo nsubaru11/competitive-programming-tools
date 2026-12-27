@@ -1,9 +1,9 @@
 import {expect, test} from "bun:test";
-import {NO_CONDITIONS, type Conditions} from "../../apps/problem-labels/domain/conditions";
-import {createLabelTree} from "../../apps/problem-labels/domain/label";
-import {conditionsFrom, hashOf} from "../../apps/problem-labels/ui/location";
-import {scopeOf} from "../../apps/problem-labels/domain/scope";
-import {entriesOf} from "../../apps/problem-labels/domain/search";
+import {NO_CONDITIONS, type Conditions} from "../../apps/problem-atlas/domain/conditions";
+import {createLabelTree} from "../../apps/problem-atlas/domain/label";
+import {conditionsFrom, hashOf} from "../../apps/problem-atlas/ui/location";
+import {scopeOf} from "../../apps/problem-atlas/domain/scope";
+import {entriesOf} from "../../apps/problem-atlas/domain/search";
 import {LABELS, problemOf, SERIES, solution} from "./sample-data";
 
 const tree = createLabelTree(LABELS);

@@ -21,8 +21,8 @@ competitive-programming-tools/
 | AtCoder Rival AC Notifier | [userscripts/AtCoderRivalACNotifier/DEVELOPMENT.md](../userscripts/AtCoderRivalACNotifier/DEVELOPMENT.md)                              |
 | Local Runner              | [local-runner/docs/DEVELOPMENT.md](../local-runner/docs/DEVELOPMENT.md)、[local-runner/java/README.md](../local-runner/java/README.md) |
 | 案内サイト                | [site/DEVELOPMENT.md](../site/DEVELOPMENT.md)                                                                                          |
-| problem-labels            | [site/apps/problem-labels/DEVELOPMENT.md](../site/apps/problem-labels/DEVELOPMENT.md)                                                  |
-| solve-times               | [site/apps/solve-times/DEVELOPMENT.md](../site/apps/solve-times/DEVELOPMENT.md)                                                        |
+| Problem Atlas             | [site/apps/problem-atlas/DEVELOPMENT.md](../site/apps/problem-atlas/DEVELOPMENT.md)                                                    |
+| Solve Times               | [site/apps/solve-times/DEVELOPMENT.md](../site/apps/solve-times/DEVELOPMENT.md)                                                        |
 | 共通コード                | [shared/README.md](../shared/README.md)                                                                                                |
 
 Easy Test+ の実行先を変更する場合は、[開発メモ](../userscripts/CpToolkit/docs/development/easy-test-handoff.md) に、確認済みの挙動、未検証の項目、検証の手順があります。

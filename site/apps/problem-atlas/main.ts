@@ -53,7 +53,7 @@ function start({series, labels, problems}: LabelData): void {
 	const filters = createFilters(scope, change);
 	const statusBar = createStatusBar(order => change({order}), () => render());
 	const list = createProblemList();
-	const storage = openStorage("problem-labels");
+	const storage = openStorage("problem-atlas");
 	const solved = createSolved({
 		reader: createProblemsReader(),
 		histories: createHistoryCache(storage),

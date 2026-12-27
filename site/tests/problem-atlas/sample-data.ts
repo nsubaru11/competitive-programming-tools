@@ -1,6 +1,6 @@
-import type {Series} from "../../apps/problem-labels/domain/contest";
-import type {Label} from "../../apps/problem-labels/domain/label";
-import type {Problem, Solution} from "../../apps/problem-labels/domain/problem";
+import type {Series} from "../../apps/problem-atlas/domain/contest";
+import type {Label} from "../../apps/problem-atlas/domain/label";
+import type {Problem, Solution} from "../../apps/problem-atlas/domain/problem";
 
 /** 回に番号が付く種類と、1回だけのコンテスト。 */
 export const SERIES: readonly Series[] = [{id: "abc", name: "ABC"}, {id: "arc", name: "ARC"}, {id: "dp", name: "EDPC"}];

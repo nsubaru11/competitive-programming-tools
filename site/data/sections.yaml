@@ -36,16 +36,16 @@
         - {label: 説明, href: local-runner/README.md}
 - title: Web で使えるツール
   items:
-    - id: problem-labels
-      name: problem-labels
+    - id: problem-atlas
+      name: Problem Atlas
       kind: Web
       summary: ABC、ARC、ICPC 国内予選の問題を、解法やデータ構造のラベルで探せます。
-      image: {src: site/data/images/problem-labels.png, alt: ラベルの階層から「ダイクストラ法」を選び、当てはまる問題を並べた画面}
+      image: {src: site/data/images/problem-atlas.png, alt: ラベルの階層から「ダイクストラ法」を選び、当てはまる問題を並べた画面}
       links:
-        - {label: 開く, href: site/apps/problem-labels}
-      app: {folder: site/apps/problem-labels, connect: [https://kenkoooo.com]}
+        - {label: 開く, href: site/apps/problem-atlas}
+      app: {folder: site/apps/problem-atlas, connect: [https://kenkoooo.com]}
     - id: solve-times
-      name: solve-times
+      name: Solve Times
       kind: Web
       summary: AtCoder のコンテストで AC するまでの時間の推移を、問題ごとのグラフで表示します。
       image: {src: site/data/images/solve-times.png, alt: D 問題のラップタイムの推移を表す折れ線グラフ}

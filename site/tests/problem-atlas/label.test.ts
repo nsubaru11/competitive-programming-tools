@@ -1,5 +1,5 @@
 import {expect, test} from "bun:test";
-import {createLabelTree} from "../../apps/problem-labels/domain/label";
+import {createLabelTree} from "../../apps/problem-atlas/domain/label";
 import {LABELS} from "./sample-data";
 
 const tree = createLabelTree(LABELS);

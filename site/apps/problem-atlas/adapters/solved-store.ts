@@ -1,9 +1,9 @@
 import {safeJsonParse} from "@cp-tools/shared";
 
 /** 作者のサイトはどれも同じオリジンで、保存領域を共有する。ほかのツールと混ざらないように、キーの先頭に付ける。 */
-const USER = "problem-labels:user";
+const USER = "problem-atlas:user";
 /** 末尾は、保存する形の番号。 */
-const REPORTED = "problem-labels:reported:1";
+const REPORTED = "problem-atlas:reported:1";
 
 /** 表示している人と、自分で付けた印の保存先。どのメソッドも、保存できなければ何もしない。提出は、ほかのツールと共用の場所に保存する。 */
 export interface SolvedStore {

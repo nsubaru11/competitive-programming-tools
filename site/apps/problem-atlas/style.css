@@ -22,14 +22,14 @@
 	}
 }
 
-.problem-labels { padding-top: 28px; font-size: 15px; line-height: 1.6; }
-.problem-labels h1 { font-size: 26px; }
-.problem-labels .lead { margin: 4px 0 18px; }
+.problem-atlas { padding-top: 28px; font-size: 15px; line-height: 1.6; }
+.problem-atlas h1 { font-size: 26px; }
+.problem-atlas .lead { margin: 4px 0 18px; }
 /* 部品ごとの display より優先する */
-.problem-labels [hidden] { display: none !important; }
-.problem-labels input, .problem-labels select, .problem-labels button { color: inherit; font-family: inherit; line-height: inherit; }
-.problem-labels button { background: var(--surface); cursor: pointer; }
-.problem-labels :is(input[type=search], input[type=number], select) { min-width: 0; height: 40px; padding: 0 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; font-size: 16px; }
+.problem-atlas [hidden] { display: none !important; }
+.problem-atlas input, .problem-atlas select, .problem-atlas button { color: inherit; font-family: inherit; line-height: inherit; }
+.problem-atlas button { background: var(--surface); cursor: pointer; }
+.problem-atlas :is(input[type=search], input[type=number], select) { min-width: 0; height: 40px; padding: 0 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; font-size: 16px; }
 /* 読み込む前後で、下の説明がなるべく動かないようにする */
 #app { min-height: 100vh; }
 
@@ -60,7 +60,7 @@
 /* AC の記録 */
 .account { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 10px; }
 .account form { position: relative; }
-.problem-labels .account input { width: 210px; height: 36px; padding: 0 36px 0 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; font-size: 16px; }
+.problem-atlas .account input { width: 210px; height: 36px; padding: 0 36px 0 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; font-size: 16px; }
 .account button { position: absolute; top: 0; right: 0; width: 36px; height: 36px; padding: 0; background: none; border: 0; color: var(--sub); font-size: 18px; }
 /* 候補の印と × が並ばないようにする */
 .account input::-webkit-calendar-picker-indicator { display: none !important; }
@@ -84,7 +84,7 @@
 .row label:has(:checked) { background: var(--ink); color: var(--page); font-weight: 600; }
 .row label:has(:focus-visible) { outline: 2px solid var(--link); outline-offset: -3px; }
 .range { display: flex; align-items: center; gap: 6px; font-size: 14px; }
-.problem-labels .range input { width: 76px; padding: 0 8px; }
+.problem-atlas .range input { width: 76px; padding: 0 8px; }
 
 /* 選んだラベルと件数 */
 .selection { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
@@ -94,7 +94,7 @@
 .status { margin: 0; font-variant-numeric: tabular-nums; }
 .status.error { color: var(--error); }
 .view { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-left: auto; }
-.problem-labels .view select { height: 34px; padding: 0 8px; font-size: 14px; }
+.problem-atlas .view select { height: 34px; padding: 0 8px; font-size: 14px; }
 .reveal { display: flex; align-items: center; gap: 7px; cursor: pointer; }
 .reveal input { width: 16px; height: 16px; margin: 0; accent-color: var(--link); }
 
@@ -158,7 +158,7 @@ summary .hint::before { content: "ラベル ▸"; }
 .turned { animation: turn .3s ease-out; }
 @keyframes turn { from { transform: perspective(240px) rotateX(-90deg); } }
 @media (prefers-reduced-motion: reduce) {
-	.problem-labels *, .problem-labels ::before { animation: none !important; transition: none !important; }
+	.problem-atlas *, .problem-atlas ::before { animation: none !important; transition: none !important; }
 	.account progress::-webkit-progress-value { transition: none; }
 }
 
@@ -175,9 +175,9 @@ summary .hint::before { content: "ラベル ▸"; }
 	.picker > ul { max-height: none; }
 }
 @media (max-width: 719px) {
-	.problem-labels { padding: 16px 14px 40px; }
-	.problem-labels h1 { font-size: 22px; }
-	.problem-labels .lead { margin-bottom: 14px; font-size: 14px; }
+	.problem-atlas { padding: 16px 14px 40px; }
+	.problem-atlas h1 { font-size: 22px; }
+	.problem-atlas .lead { margin-bottom: 14px; font-size: 14px; }
 	.filters { gap: 8px 12px; }
 	.choices { width: 100%; }
 	.choices.rounds { flex: 1; width: auto; }
@@ -192,7 +192,7 @@ summary .hint::before { content: "ラベル ▸"; }
 	.heading .labels { grid-column: 1 / -1; }
 	.label { min-height: 38px; }
 	/* 文字が 16px より小さいと、iPhone では選ぶときに画面が拡大する */
-	.problem-labels .view select { font-size: 16px; }
+	.problem-atlas .view select { font-size: 16px; }
 	.body { padding: 10px 14px 12px; }
 	.solutions li { grid-template-columns: minmax(0, 1fr) auto; }
 	.solutions .labels { grid-column: 1 / -1; grid-row: 2; }

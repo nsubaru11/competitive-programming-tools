@@ -1,8 +1,8 @@
 import {expect, test} from "bun:test";
-import {readData} from "../../apps/problem-labels/data";
-import {editorialsUrl, editorialUrl, problemUrl} from "../../apps/problem-labels/domain/atcoder";
-import {contestOf} from "../../apps/problem-labels/domain/contest";
-import {readLabels, readProblems, readSeries} from "../../apps/problem-labels/domain/data-reader";
+import {readData} from "../../apps/problem-atlas/data";
+import {editorialsUrl, editorialUrl, problemUrl} from "../../apps/problem-atlas/domain/atcoder";
+import {contestOf} from "../../apps/problem-atlas/domain/contest";
+import {readLabels, readProblems, readSeries} from "../../apps/problem-atlas/domain/data-reader";
 import {problemOf, SERIES, solution} from "./sample-data";
 
 const NODES = {

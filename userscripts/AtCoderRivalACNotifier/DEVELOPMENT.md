@@ -90,7 +90,7 @@ CP Toolkit の[公開の手順](../CpToolkit/DEVELOPMENT.md#公開の手順)と�
 
 ### 問題の記号の色
 
-ABC、ARC、AGC、AWC の色は、`shared` の `taskLevelOf` で決めます。[solve-times](../../site/apps/solve-times/DEVELOPMENT.md) と同じ関数で、色の値も同じものを `ui.css` に書いています。記号は順位表のものを使うので、C から始まる ARC でも、F が赤になります。ほかのコンテストは、`ui.css` で青の明るさを記号の順に下げます。
+ABC、ARC、AGC、AWC の色は、`shared` の `taskLevelOf` で決めます。[Solve Times](../../site/apps/solve-times/DEVELOPMENT.md) と同じ関数で、色の値も同じものを `ui.css` に書いています。記号は順位表のものを使うので、C から始まる ARC でも、F が赤になります。ほかのコンテストは、`ui.css` で青の明るさを記号の順に下げます。
 
 ### 複数のタブ
 

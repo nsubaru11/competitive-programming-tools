@@ -1,5 +1,5 @@
 import {expect, test} from "bun:test";
-import {mergeProblems} from "../../apps/problem-labels/domain/problem-list";
+import {mergeProblems} from "../../apps/problem-atlas/domain/problem-list";
 import {ABC_ONLY, problemOf, SERIES, solution} from "./sample-data";
 
 const pair = (contest: string, id: string, letter: string) => ({contest_id: contest, problem_id: id, problem_index: letter});

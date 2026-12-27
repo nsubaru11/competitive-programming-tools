@@ -1,6 +1,6 @@
 import {afterEach, expect, test} from "bun:test";
 import {GlobalRegistrator} from "@happy-dom/global-registrator";
-import type {LabelData} from "../../apps/problem-labels/domain/data-reader";
+import type {LabelData} from "../../apps/problem-atlas/domain/data-reader";
 import {ABC_ONLY, LABELS, problemOf, SERIES, solution} from "./sample-data";
 
 const DATA: LabelData = {
@@ -16,11 +16,11 @@ let opened = 0;
 
 /** 画面を開き、データを読み終えるまで待つ。 */
 async function open(hash = "", response = new Response(JSON.stringify(DATA))): Promise<void> {
-	GlobalRegistrator.register({url: `https://example.test/problem-labels/${hash}`});
+	GlobalRegistrator.register({url: `https://example.test/problem-atlas/${hash}`});
 	document.body.innerHTML = '<div id="app"></div><script type="text/plain" data-json="data.json"></script>';
 	globalThis.fetch = (() => Promise.resolve(response)) as unknown as typeof fetch;
 	// main.ts は読み込むと動き出すので、テストごとに名前を変えて、初めから動かす
-	await import(`../../apps/problem-labels/main.ts?${++opened}`);
+	await import(`../../apps/problem-atlas/main.ts?${++opened}`);
 }
 
 afterEach(() => GlobalRegistrator.unregister());
@@ -203,7 +203,7 @@ test("ID を入れると AC した問題に印を付け、AC していない問�
 	document.querySelector<HTMLElement>(".account button")!.click();
 	expect(titles()).toHaveLength(3);
 	expect(document.querySelector<HTMLInputElement>(".account input")!.value).toBe("");
-	expect(localStorage.getItem("problem-labels:user")).toBeNull();
+	expect(localStorage.getItem("problem-atlas:user")).toBeNull();
 });
 
 test("ICPC の問題には、自分で AC の印を付けて残せる", async () => {
@@ -217,10 +217,10 @@ test("ICPC の問題には、自分で AC の印を付けて残せる", async ()
 	box.click();
 	expect(box.isConnected).toBeTrue();
 	expect(labelRow("最小共通祖先").querySelector(".count")!.textContent).toBe("1 / 2");
-	expect(localStorage.getItem("problem-labels:reported:1")).toMatch(/^\["168[01]"\]$/);
+	expect(localStorage.getItem("problem-atlas:reported:1")).toMatch(/^\["168[01]"\]$/);
 	box.click();
 	expect(labelRow("最小共通祖先").querySelector(".count")!.textContent).toBe("2");
-	expect(localStorage.getItem("problem-labels:reported:1")).toBe("[]");
+	expect(localStorage.getItem("problem-atlas:reported:1")).toBe("[]");
 });
 
 test("一度読んだ人は、すぐに表示する。別の人を最後まで読めなければ、そこまでの記録を残す", async () => {

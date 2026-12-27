@@ -1,12 +1,12 @@
 import {expect, test} from "bun:test";
-import {contestOf, type Series} from "../../apps/problem-labels/domain/contest";
-import {readLabels, readProblems, readSeries} from "../../apps/problem-labels/domain/data-reader";
-import {icpcList} from "../../apps/problem-labels/domain/icpc";
-import {createLabelTree} from "../../apps/problem-labels/domain/label";
-import {mergeProblems} from "../../apps/problem-labels/domain/problem-list";
-import {roundRangeOf, scopeOf} from "../../apps/problem-labels/domain/scope";
-import {entriesOf} from "../../apps/problem-labels/domain/search";
-import {siteOf} from "../../apps/problem-labels/domain/site";
+import {contestOf, type Series} from "../../apps/problem-atlas/domain/contest";
+import {readLabels, readProblems, readSeries} from "../../apps/problem-atlas/domain/data-reader";
+import {icpcList} from "../../apps/problem-atlas/domain/icpc";
+import {createLabelTree} from "../../apps/problem-atlas/domain/label";
+import {mergeProblems} from "../../apps/problem-atlas/domain/problem-list";
+import {roundRangeOf, scopeOf} from "../../apps/problem-atlas/domain/scope";
+import {entriesOf} from "../../apps/problem-atlas/domain/search";
+import {siteOf} from "../../apps/problem-atlas/domain/site";
 import {LABELS, problemOf, SERIES, solution} from "./sample-data";
 
 const ICPC: Series = {id: "icpc-domestic", name: "ICPC 国内予選", short: "ICPC", site: "icpc"};

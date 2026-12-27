@@ -1,7 +1,7 @@
 import {afterEach, beforeEach, expect, test} from "bun:test";
 import {GlobalRegistrator} from "@happy-dom/global-registrator";
-import type {Series} from "../../apps/problem-labels/domain/contest";
-import {createFilters} from "../../apps/problem-labels/ui/filters";
+import type {Series} from "../../apps/problem-atlas/domain/contest";
+import {createFilters} from "../../apps/problem-atlas/ui/filters";
 import {ABC_ONLY, SERIES} from "./sample-data";
 
 beforeEach(() => GlobalRegistrator.register());
