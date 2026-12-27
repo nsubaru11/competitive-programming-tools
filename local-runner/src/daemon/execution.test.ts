@@ -37,7 +37,10 @@ describe("withLineOffset", () => {
 });
 
 describe("コンパイルのタイムアウト", () => {
-	afterAll(() => setLanguages([], []));
+	afterAll(() => {
+		setLanguages([], []);
+		setCommandEngine(null);
+	});
 
 	const language = command(null);
 	const compiled = {status: "success", programId: `1-${"0".repeat(32)}`, sourceCode: "int main() {}\n"} as const;
