@@ -185,6 +185,7 @@ summary .hint::before { content: "ラベル ▸"; }
 	.choices .row { flex: 1; }
 	/* 4つより少ない欄は、下地の色が余らないように横幅いっぱいに広げる */
 	.choices .row:has(label:nth-child(4)) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+	.choices .row:has(label:nth-child(9)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 	.row label { padding: 0 6px; }
 	.heading { grid-template-columns: minmax(0, 1fr) auto; padding: 9px 14px; }
 	.heading .title { grid-column: 1 / -1; grid-row: 2; }
