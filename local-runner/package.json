@@ -4,7 +4,7 @@
 	"private": true,
 	"type": "module",
 	"engines": {
-		"bun": ">=1.0.0",
+		"bun": ">=1.5.0",
 		"node": ">=18.0.0"
 	},
 	"dependencies": {
@@ -12,9 +12,10 @@
 	},
 	"scripts": {
 		"test": "bun ./src/cli/index.ts test",
-		"build:cli:win": "bun build --compile --target=bun-windows-x64 ./src/cli/index.ts --outfile ./bin/local-runner.exe",
+		"build:cli:win": "bun ./scripts/build-executable.ts ./bin/local-runner.exe",
 		"build": "bun run typecheck && bun run build:cli:win",
 		"package": "bun ./scripts/package.ts",
+		"package:windows": "bun ./scripts/build-executable.ts ../out/windows/local-runner.exe --embed",
 		"typecheck": "bun check",
 		"test:java": "bun ./src/cli/java.smoke.ts",
 		"test:unit": "bun test src"

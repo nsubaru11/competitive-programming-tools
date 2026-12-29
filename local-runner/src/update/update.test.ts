@@ -6,11 +6,10 @@ import path from "node:path";
 import {errorText, Logger} from "@cp-tools/shared";
 import {stripAnsi} from "../utils/color";
 import {checkForUpdate, latestVersion, shouldCheckForUpdate} from "./check";
-import {installPackage, type PackageFile, toPackageFiles} from "./installer";
+import {installPackage} from "./installer";
 import {compareVersions, type FetchFunction, fetchLatestRelease, findPackageAsset, selectLatestRelease} from "./release";
 import {createTestZip} from "./testZip";
 import {findNewerRelease, installRelease} from "./update";
-import {readZip} from "./zip";
 
 let dir: string;
 
@@ -38,45 +37,6 @@ function listFiles(base = dir, prefix = ""): string[] {
 		? listFiles(path.join(base, entry.name), `${prefix}${entry.name}/`)
 		: [`${prefix}${entry.name}`]).sort();
 }
-
-describe("readZip", () => {
-	test("無圧縮と deflate の中身を取り出す", () => {
-		const long = "abc".repeat(5000);
-		const entries = readZip(createTestZip([
-			{name: "top/"},
-			{name: "top/plain.txt", data: "hello", stored: true},
-			{name: "top/日本語.txt", data: long},
-			{name: "top/empty.txt"},
-		]));
-		expect(entries.map(({name, isDirectory}) => ({name, isDirectory}))).toEqual([
-			{name: "top/", isDirectory: true},
-			{name: "top/plain.txt", isDirectory: false},
-			{name: "top/日本語.txt", isDirectory: false},
-			{name: "top/empty.txt", isDirectory: false},
-		]);
-		expect(entries[1]!.read().toString()).toBe("hello");
-		expect(entries[2]!.read().toString()).toBe(long);
-		expect(entries[3]!.read().length).toBe(0);
-	});
-
-	test("Unix で作った zip からは権限を読み、それ以外は null にする", () => {
-		const [executable, plain] = readZip(createTestZip([{name: "bin/tool", data: "x", mode: 0o755}, {name: "bin/tool.cmd", data: "x"}]));
-		expect(executable!.mode).toBe(0o755);
-		expect(plain!.mode).toBeNull();
-	});
-
-	test("末尾にコメントがあっても読める", () => {
-		expect(readZip(createTestZip([{name: "a.txt", data: "a"}], "a comment at the end")).map(({name}) => name)).toEqual(["a.txt"]);
-	});
-
-	test("zip でないものと、中身が壊れたものはエラーにする", () => {
-		expect(() => readZip(Buffer.from("not a zip"))).toThrow("too short");
-		expect(() => readZip(Buffer.alloc(100))).toThrow("end record was not found");
-		const archive = createTestZip([{name: "a.txt", data: "hello hello hello", stored: true}]);
-		archive[30 + "a.txt".length] = archive[30 + "a.txt".length]! ^ 0xff;
-		expect(() => readZip(archive)[0]!.read()).toThrow("does not match its checksum");
-	});
-});
 
 describe("バージョンの比較", () => {
 	test("数として比べ、足りない桁は 0 とみなす", () => {
@@ -209,77 +169,76 @@ describe("checkForUpdate", () => {
 	});
 });
 
-describe("toPackageFiles", () => {
-	test("最上位のフォルダを除き、導入先からの相対パスにする", () => {
-		const files = toPackageFiles(readZip(createTestZip([
-			{name: "any-folder-name/"},
-			{name: "any-folder-name/README.md", data: "readme"},
-			{name: "any-folder-name/local-runner/bin/"},
-			{name: "any-folder-name/local-runner/bin/tool", data: "tool", mode: 0o755},
-		])));
-		expect(files.map(({relativePath, mode}) => ({relativePath, mode}))).toEqual([
-			{relativePath: "README.md", mode: null},
-			{relativePath: "local-runner/bin/tool", mode: 0o755},
-		]);
-	});
-
-	test("導入先の外へ出るパスと、最上位のフォルダが1つでないものは受け付けない", () => {
-		const reject = (names: string[], message: string) => {
-			const archive = createTestZip(names.map(name => ({name, data: "x"})));
-			expect(() => toPackageFiles(readZip(archive))).toThrow(message);
-		};
-		reject(["top/../outside.txt"], "unsafe path");
-		reject(["top/a/../../outside.txt"], "unsafe path");
-		reject(["/etc/passwd"], "unsafe path");
-		reject(["top\\file.txt"], "unsafe path");
-		reject(["C:/Windows/file.txt"], "unsafe path");
-		reject(["top/a.txt", "other/b.txt"], "one top folder");
-		reject(["file-at-the-top.txt"], "outside its top folder");
-		expect(() => toPackageFiles(readZip(createTestZip([{name: "top/"}])))).toThrow("The package is empty.");
-	});
-});
-
-function packageFiles(contents: Record<string, string>): PackageFile[] {
-	return Object.entries(contents).map(([relativePath, content]) => ({relativePath, mode: null, read: () => Buffer.from(content)}));
-}
-
 describe("installPackage", () => {
-	test("パッケージのファイルを入れ替え、ほかのファイルには触れない", () => {
+	/** files の中身を1つのフォルダに入れた配布物を、dir へ入れる。 */
+	const install = (files: Record<string, string>) => installPackage(
+		createTestZip([{name: "any-folder-name/"}, ...Object.entries(files).map(([name, data]) => ({name: `any-folder-name/${name}`, data}))]),
+		dir,
+		async () => undefined,
+	);
+
+	test("パッケージのファイルを入れ替え、ほかのファイルには触れない", async () => {
 		write("README.md", "old readme");
 		write("local-runner/bin/tool.cmd", "old tool");
 		write("local-runner.settings.json", "{\"mine\": true}");
-		installPackage(packageFiles({
+		await install({
 			"README.md": "new readme",
 			"local-runner/bin/tool.cmd": "new tool",
-			"local-runner/bin/added.cmd": "added",
-		}), dir);
+			"local-runner/bin/日本語.txt": "added",
+		});
 		expect(read("README.md")).toBe("new readme");
 		expect(read("local-runner/bin/tool.cmd")).toBe("new tool");
-		expect(read("local-runner/bin/added.cmd")).toBe("added");
+		expect(read("local-runner/bin/日本語.txt")).toBe("added");
 		expect(read("local-runner.settings.json")).toBe("{\"mine\": true}");
-		expect(listFiles()).toEqual(["README.md", "local-runner.settings.json", "local-runner/bin/added.cmd", "local-runner/bin/tool.cmd"]);
+		expect(listFiles()).toEqual(["README.md", "local-runner.settings.json", "local-runner/bin/tool.cmd", "local-runner/bin/日本語.txt"]);
 	});
 
-	test("取り出しに失敗したら、導入先を変えない", () => {
+	test.skipIf(process.platform === "win32")("Unix で作った zip の実行権限を戻す", async () => {
+		await installPackage(createTestZip([{name: "top/tool", data: "x", mode: 0o755}, {name: "top/plain", data: "x", mode: 0o644}]), dir, async () => undefined);
+		expect(fs.statSync(path.join(dir, "tool")).mode & 0o111).toBe(0o111);
+		expect(fs.statSync(path.join(dir, "plain")).mode & 0o111).toBe(0);
+	});
+
+	test("壊れた zip と、最上位のフォルダが1つでない zip では、導入先を変えない", async () => {
 		write("README.md", "old readme");
-		const files = [...packageFiles({"README.md": "new readme"}), {
-			relativePath: "broken.bin",
-			mode: null,
-			read: (): Buffer => {
-				throw new Error("broken entry");
-			},
-		}];
-		expect(() => installPackage(files, dir)).toThrow("broken entry");
+		const reject = async (archive: Uint8Array, message: string) => {
+			let called = false;
+			const installing = installPackage(archive, dir, async () => { called = true; });
+			await expect(installing).rejects.toThrow(message);
+			expect(called).toBe(false);
+			expect(listFiles()).toEqual(["README.md"]);
+			expect(read("README.md")).toBe("old readme");
+		};
+		const names = (...list: string[]) => createTestZip(list.map(name => ({name, data: "x"})));
+		const broken = createTestZip([{name: "top/a.txt", data: "a"}, {name: "top/b.txt", data: "hello hello hello", stored: true}]);
+		broken[broken.indexOf("hello")]! ^= 0xff;
+		await reject(broken, "Could not extract the package");
+		await reject(names("top/a.txt").subarray(0, -30), "Could not extract the package");
+		await reject(Buffer.from("not a zip"), "Could not extract the package");
+		await reject(createTestZip([]), "exactly one top folder");
+		await reject(names("top/a.txt", "other/b.txt"), "exactly one top folder");
+		await reject(names("file-at-the-top.txt"), "exactly one top folder");
+		await reject(names("top/a.txt", "../outside.txt"), "exactly one top folder");
+		await reject(names("top/a.txt", "/outside.txt"), "exactly one top folder");
+		await reject(names("top/a.txt", "..\\outside.txt"), "exactly one top folder");
+		await reject(names("top/a.txt", "C:/outside.txt"), "exactly one top folder");
+		await reject(createTestZip([{name: "top/"}]), "The package is empty.");
+	});
+
+	test("入れ替えの前の処理が失敗したら、導入先を変えない", async () => {
+		write("README.md", "old readme");
+		const installing = installPackage(createTestZip([{name: "top/README.md", data: "new readme"}]), dir, async () => { throw new Error("still running"); });
+		await expect(installing).rejects.toThrow("still running");
 		expect(listFiles()).toEqual(["README.md"]);
 		expect(read("README.md")).toBe("old readme");
 	});
 
-	test("入れ替えの途中で失敗したら、入れ替えたファイルを元に戻す", () => {
+	test("入れ替えの途中で失敗したら、入れ替えたファイルを元に戻す", async () => {
 		write("a.txt", "old a");
 		write("b.txt", "old b");
 		// blocker はファイルなので、その下にフォルダを作れずに失敗する
 		write("blocker", "a file, not a folder");
-		expect(() => installPackage(packageFiles({"a.txt": "new a", "b.txt": "new b", "blocker/c.txt": "new c"}), dir)).toThrow("The previous version was restored");
+		await expect(install({"a.txt": "new a", "b.txt": "new b", "blocker/c.txt": "new c"})).rejects.toThrow("The previous version was restored");
 		expect(listFiles()).toEqual(["a.txt", "b.txt", "blocker"]);
 		expect(read("a.txt")).toBe("old a");
 		expect(read("b.txt")).toBe("old b");

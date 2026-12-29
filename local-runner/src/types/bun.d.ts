@@ -16,8 +16,12 @@ declare const Bun: {
 	readonly version_with_sha: string;
 	/** 実行ファイルに埋め込んだファイル。ソースから動かすときは空。 */
 	readonly embeddedFiles: ReadonlyArray<Blob & {readonly name: string}>;
-	/** tar（gzip も可）の読み出し。scripts/collect-licenses.ts だけが使う。 */
-	readonly Archive: new (data: ArrayBuffer) => {files(): Promise<Map<string, File>>};
+	/** 圧縮ファイル。format を省くと tar（gzip も可）として読む。 */
+	readonly Archive: new (data: ArrayBuffer | Uint8Array, options?: {readonly format: "zip"}) => {
+		files(): Promise<Map<string, File>>;
+		/** folder に展開し、書き出した項目の数を返す。 */
+		extract(folder: string): Promise<number>;
+	};
 	spawn(options: {
 		cmd: string[];
 		cwd?: string;

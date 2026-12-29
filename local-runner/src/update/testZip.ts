@@ -1,6 +1,6 @@
 import zlib from "node:zlib";
 
-// テスト用の zip を作る。読み取り（zip.ts）とは別の実装で書き、読み取りの誤りを同じ誤りで見逃さないようにする。
+// テスト用の zip を作る。導入先の外を指すパスや壊れた中身も入れられるように、手で組み立てる。
 
 export type TestZipEntry = {
 	name: string;
@@ -12,7 +12,7 @@ export type TestZipEntry = {
 };
 
 /** 項目の並びから zip を作る。名前が `/` で終わる項目はフォルダになる。 */
-export function createTestZip(entries: readonly TestZipEntry[], comment = ""): Buffer {
+export function createTestZip(entries: readonly TestZipEntry[]): Buffer {
 	const locals: Buffer[] = [];
 	const centrals: Buffer[] = [];
 	let offset = 0;
@@ -51,13 +51,11 @@ export function createTestZip(entries: readonly TestZipEntry[], comment = ""): B
 		offset += 30 + name.length + body.length;
 	}
 	const centralDirectory = Buffer.concat(centrals);
-	const commentBytes = Buffer.from(comment, "utf8");
 	const end = Buffer.alloc(22);
 	end.writeUInt32LE(0x06054b50, 0);
 	end.writeUInt16LE(entries.length, 8);
 	end.writeUInt16LE(entries.length, 10);
 	end.writeUInt32LE(centralDirectory.length, 12);
 	end.writeUInt32LE(offset, 16);
-	end.writeUInt16LE(commentBytes.length, 20);
-	return Buffer.concat([...locals, centralDirectory, end, commentBytes]);
+	return Buffer.concat([...locals, centralDirectory, end]);
 }

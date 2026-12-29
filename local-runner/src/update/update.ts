@@ -1,7 +1,6 @@
 import {AppError} from "@cp-tools/shared";
-import {installPackage, toPackageFiles} from "./installer";
+import {installPackage} from "./installer";
 import {compareVersions, downloadAsset, type FetchFunction, fetchLatestRelease, findPackageAsset, matchesSha256, type Release} from "./release";
-import {readZip} from "./zip";
 
 // 更新の手順。画面への表示、サーバーの停止、通信は呼び出し側から受け取り、ここでは順番だけを決める。
 
@@ -33,7 +32,5 @@ export async function installRelease(release: Release, options: UpdateOptions): 
 	if (!matchesSha256(archive, asset.sha256)) {
 		throw new AppError("external", `The downloaded ${asset.name} does not match its checksum. Nothing was changed.`, {hint: "Try again.", retryable: true});
 	}
-	const files = toPackageFiles(readZip(archive));
-	await options.beforeInstall(files.length);
-	installPackage(files, options.installRoot);
+	await installPackage(archive, options.installRoot, options.beforeInstall);
 }

@@ -395,6 +395,16 @@ tools で作者が決めた事項と、調べて分かった事実の記録。�
     - CP Toolkit の提出結果の通知（`submission_records/users/<ID>`）：仕様書では移行の対象とされている。移行先の Analytic API（v1.0.2）の `/submissions/users/<ID>` は、必要な項目を持つが、件数を絞る指定が無い。判定中の提出が載るか、載るまでの遅れ、並び順は、実際に提出しないと確かめられない。
 - 再検討の条件：Resource API に2024年からの国内予選が載ったとき。今の経路が応答しなくなったとき。Analytic API で件数を絞れるようになるか、判定中の提出の扱いが仕様書に書かれたとき。
 
+### D-21 Local Runner の実行ファイルは、OS ごとに `bun compile --trim` で作る
+
+- 決定（2026-12-30）：Bun 1.5.0 の `bun compile --trim` で、コードを事前に機械語にし、使わない Bun の機能を除く。Windows 用は Windows で、Linux 用は Linux で作る（`local-runner/scripts/build-executable.ts`）。
+- 理由：それまでの `bun build --compile` より、配布の zip が約 160 MB から 49 MB に、Windows の起動が 102 ms から 57 ms に、WSL での Java の1回の実行が 57 ms から 22 ms になった（Bun はどちらも 1.5.0）。常駐時のメモリも 47 MB から 36 MB に減った。
+- 比べた方式：`--trim` だけでは起動が変わらない。事前に機械語にするだけでは、圧縮後の大きさがあまり減らない。`--bytecode` は起動だけが速くなる。
+- 引き換え：`bun compile` は実験的な機能で、ほかの OS 用には作れない。Bun を上げるときは、配布物を両方の OS で動かして確かめる。
+- LGPL の差し替え：実行ファイルには、`bun compile` を動かした Bun が入る。変更した Bun で同じスクリプトを動かせば差し替えになる（WSL で、文言を変えた Bun を使って確かめた）。
+- zip の展開は `Bun.Archive` を使う。外部のコマンドが要らず、自前の読み取りが不要になった。
+- 再検討の条件：`bun compile` で作った実行ファイルに固有の不具合が出たとき。`--no-aot` を付ければ、JavaScript を埋め込む方式に戻せる。
+
 ## ツールのバージョン
 
 ### B-01 Bun のバージョンは `package.json` の `packageManager` で固定する

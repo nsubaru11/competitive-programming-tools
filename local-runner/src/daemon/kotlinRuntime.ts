@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import type {CommandLanguageSettings} from "../settings/settings";
-import {readZip} from "../update/zip";
 import {findOnPath, isExecutableFile, runCommand} from "./processRunner";
 
 /** 標準の kotlinc 配置で実行用 JAR を共有できるときだけ、ランタイムの埋め込みを省く。 */
@@ -22,15 +21,15 @@ export function kotlinCommands(settings: CommandLanguageSettings, command: strin
 
 /** JAR 仕様の継続行をつなぎ、主セクションから kotlinc が選んだエントリーポイントを読む。 */
 async function jarMainClass(file: string, java: string, timeoutMs: number): Promise<string | undefined> {
-	const entries = readZip(fs.readFileSync(file));
-	const manifest = entries.find(entry => entry.name === "META-INF/MANIFEST.MF");
-	const section = manifest?.read().toString("utf8").replace(/\r\n?/g, "\n").replace(/\n /g, "").split("\n\n", 1)[0];
+	const files = await new Bun.Archive(fs.readFileSync(file), {format: "zip"}).files();
+	const manifest = await files.get("META-INF/MANIFEST.MF")?.text();
+	const section = manifest?.replace(/\r\n?/g, "\n").replace(/\n /g, "").split("\n\n", 1)[0];
 	const main = section?.match(/^Main-Class: ([^\n]+)$/mi)?.[1];
-	if (!main || entries.some(entry => entry.name === main.replaceAll(".", "/") + ".class")) return main;
+	if (!main || files.has(main.replaceAll(".", "/") + ".class")) return main;
 
 	// kotlinc の版によっては @file:JvmName の改名前の名前が記録される。実際の main の署名を一度だけ調べる。
 	const prefix = main.slice(0, main.lastIndexOf(".") + 1).replaceAll(".", "/");
-	const classes = entries.map(({name}) => name).filter(name => name.endsWith(".class") && name.slice(0, name.lastIndexOf("/") + 1) === prefix)
+	const classes = [...files.keys()].filter(name => name.endsWith(".class") && name.slice(0, name.lastIndexOf("/") + 1) === prefix)
 		.map(name => name.slice(0, -6).replaceAll("/", "."));
 	const launcher = path.isAbsolute(java) ? java : findOnPath(java);
 	const sibling = launcher && path.join(path.dirname(fs.realpathSync(launcher)), "javap");

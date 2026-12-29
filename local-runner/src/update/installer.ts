@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import {AppError, errorMessage} from "@cp-tools/shared";
-import type {ZipEntry} from "./zip";
 
 // 配布物の zip の中身を、導入先のフォルダへ入れ替える。
 // 途中で失敗しても壊れた状態を残さないよう、隣のフォルダへ全部を展開してから1つずつ置き換え、失敗したら元に戻す。
@@ -9,35 +8,25 @@ import type {ZipEntry} from "./zip";
 const STAGING_DIRECTORY = ".local-runner-update";
 const OLD_SUFFIX = ".old";
 
-export type PackageFile = {
-	/** 導入先のフォルダからの相対パス。区切りは `/`。 */
-	readonly relativePath: string;
-	readonly mode: number | null;
-	read(): Buffer;
-};
-
 /**
- * zip の中身を、導入先からの相対パスにする。zip は最上位にフォルダを1つだけ持つ。その名前は問わない。
- * 導入先の外へ書き出すパス（`..`、絶対パス、ドライブの指定）があれば、エラーにする。
+ * zip を staging へ展開し、最上位のフォルダと、その中のファイルの相対パスを返す。zip は最上位にフォルダを1つだけ持つ。その名前は問わない。
+ * 展開は staging の外へ書き出さない。`..` などで外を指すパスは staging の直下に来るので、最上位の検査で見つかる。
  */
-export function toPackageFiles(entries: readonly ZipEntry[]): PackageFile[] {
-	const files: PackageFile[] = [];
-	let topFolder: string | null = null;
-	for (const entry of entries) {
-		const segments = entry.name.split("/");
-		if (entry.isDirectory) segments.pop();
-		const unsafe = entry.name.includes("\\") || entry.name.includes(":")
-			|| segments.some(segment => segment === "" || segment === "." || segment === "..");
-		if (unsafe) throw new AppError("external", `The package contains an unsafe path: ${entry.name}`);
-		const [top, ...rest] = segments;
-		if (topFolder !== null && top !== topFolder) throw new AppError("external", `The package must have one top folder, but it has ${topFolder} and ${top}.`);
-		topFolder = top ?? null;
-		if (entry.isDirectory) continue;
-		if (rest.length === 0) throw new AppError("external", `The package has a file outside its top folder: ${entry.name}`);
-		files.push({relativePath: rest.join("/"), mode: entry.mode, read: () => entry.read()});
+async function extractPackage(archive: Uint8Array, staging: string): Promise<{folder: string; files: string[]}> {
+	fs.mkdirSync(staging, {recursive: true});
+	try {
+		await new Bun.Archive(archive, {format: "zip"}).extract(staging);
+	} catch (error) {
+		throw new AppError("external", `Could not extract the package: ${errorMessage(error)}`, {cause: error});
 	}
+	const [top, ...others] = fs.readdirSync(staging, {withFileTypes: true});
+	if (!top?.isDirectory() || others.length > 0) throw new AppError("external", "The package must have exactly one top folder.");
+	const folder = path.join(staging, top.name);
+	const files = fs.readdirSync(folder, {recursive: true, withFileTypes: true})
+		.filter(entry => entry.isFile())
+		.map(entry => path.relative(folder, path.join(entry.parentPath, entry.name)));
 	if (files.length === 0) throw new AppError("external", "The package is empty.");
-	return files;
+	return {folder, files};
 }
 
 /** 前回の入れ替えで消せなかったファイル。実行中の実行ファイルは Windows では消せないので、次の起動で消す。 */
@@ -49,24 +38,13 @@ export function removeStaleFile(file: string): void {
 	}
 }
 
-/**
- * 配布物のファイルを導入先へ入れ替える。導入先にあってパッケージに無いファイル（設定ファイルなど）には触れない。
- * 実行中の実行ファイルは上書きできない OS があるので、名前を変えてから新しいものを置く。
- */
-export function installPackage(files: readonly PackageFile[], installRoot: string): void {
-	const staging = path.join(installRoot, STAGING_DIRECTORY);
-	fs.rmSync(staging, {recursive: true, force: true});
+/** folder のファイルを導入先へ入れ替える。実行中の実行ファイルは上書きできない OS があるので、名前を変えてから新しいものを置く。 */
+function replaceFiles(folder: string, files: readonly string[], installRoot: string): void {
 	const replaced: Array<{target: string; backup: string | null}> = [];
-	let replacing: string | null = null;
+	let replacing = "";
 	try {
-		// 先に全部を取り出す。壊れた zip なら、導入先に触れる前にここで止まる。
 		for (const file of files) {
-			const staged = path.join(staging, file.relativePath);
-			fs.mkdirSync(path.dirname(staged), {recursive: true});
-			fs.writeFileSync(staged, file.read(), file.mode === null ? {} : {mode: file.mode});
-		}
-		for (const file of files) {
-			const target = path.join(installRoot, file.relativePath);
+			const target = path.join(installRoot, file);
 			replacing = target;
 			fs.mkdirSync(path.dirname(target), {recursive: true});
 			let backup: string | null = null;
@@ -76,20 +54,33 @@ export function installPackage(files: readonly PackageFile[], installRoot: strin
 				fs.renameSync(target, backup);
 			}
 			replaced.push({target, backup});
-			fs.renameSync(path.join(staging, file.relativePath), target);
+			fs.renameSync(path.join(folder, file), target);
 		}
 	} catch (error) {
 		for (const {target, backup} of replaced.reverse()) {
 			fs.rmSync(target, {force: true});
 			if (backup !== null) fs.renameSync(backup, target);
 		}
-		fs.rmSync(staging, {recursive: true, force: true});
-		if (replacing === null) throw error;
 		throw new AppError("environment", `Could not replace ${replacing}: ${errorMessage(error)}\n  The previous version was restored.`, {
 			hint: "Close the programs that use it, and run lr update again.",
 			cause: error,
 		});
 	}
-	fs.rmSync(staging, {recursive: true, force: true});
 	for (const {target} of replaced) removeStaleFile(target);
+}
+
+/**
+ * 配布物の zip を導入先へ入れ替える。導入先にあってパッケージに無いファイル（設定ファイルなど）には触れない。
+ * 全部を展開して確かめてから、入れ替える直前に beforeInstall を呼ぶ。そこまでに失敗すれば、導入先は変わらない。
+ */
+export async function installPackage(archive: Uint8Array, installRoot: string, beforeInstall: (fileCount: number) => Promise<void>): Promise<void> {
+	const staging = path.join(installRoot, STAGING_DIRECTORY);
+	fs.rmSync(staging, {recursive: true, force: true});
+	try {
+		const {folder, files} = await extractPackage(archive, staging);
+		await beforeInstall(files.length);
+		replaceFiles(folder, files, installRoot);
+	} finally {
+		fs.rmSync(staging, {recursive: true, force: true});
+	}
 }

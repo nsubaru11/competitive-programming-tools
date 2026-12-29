@@ -20,15 +20,16 @@ This software is based in part on the work of the Independent JPEG Group.
 
 ### 変更したものを組み込む手順
 
-Linux（WSL）で行います。Bun のビルドに要るものは、[Bun の説明](https://github.com/oven-sh/bun/blob/bun-v1.5.0/CONTRIBUTING.md)にあります。Local Runner のビルドには、`licenses/BUILD.txt` のバージョンの Bun、JDK 24、C コンパイラを使います。
+実行ファイルは OS ごとに作ります。`local-runner.exe` は Windows で、`local-runner` は Linux（WSL）で作業します。Bun のビルドに要るものは、[Bun の説明](https://github.com/oven-sh/bun/blob/bun-v1.5.0/CONTRIBUTING.md)にあります。Local Runner のビルドには JDK 24 以降を使い、Linux では C コンパイラも使います。
 
 1. [Bun 1.5.0 のソース](https://github.com/oven-sh/bun/tree/bun-v1.5.0)を取得し、変更した WebKit か TinyCC を使ってビルドします。
     - WebKit：`vendor/WebKit` に `oven-sh/WebKit` を取得し、`bun sync-webkit-source` で上の表のコミットに合わせます。変更してから `bun run build:local` を実行します。
     - TinyCC：変更したソースのフォルダを、`--local-deps=tinycc=<フォルダ>` でビルドに渡します。
 2. [Local Runner のソース](https://github.com/nsubaru11/competitive-programming-tools)を取得し、`local-runner-v<バージョン>` のタグに切り替えて `bun install` を実行します。
-3. 作った Bun を指定して `bun run --cwd local-runner package --bun-linux <Linux 用の Bun> --bun-windows <Windows 用の Bun>` を実行します。Bun は絶対パスで指定し、片方だけでもかまいません。`out/local-runner/competitive-programming-tools` に、この配布物と同じ構成のフォルダができます。
+3. 作った Bun で `<作った Bun> local-runner/scripts/build-executable.ts <出力先のファイル> --embed` を実行します。実行ファイルには、このコマンドを動かした Bun が入ります。
+4. できたファイルで、この配布物の `local-runner/bin` にある同じ名前のファイルを置き換えます。
 
-glibc だけを変えるときは、手順2と3で足ります。起動プログラムのソースは `local-runner/native/launcher.c` で、PATH にある `cc` でビルドします。変更した glibc を使う `cc` を PATH の先頭に置いてください。
+glibc だけを変えるときは、`licenses/BUILD.txt` のバージョンの Bun を使って、手順2から行います。起動プログラムのソースは `local-runner/native/launcher.c` で、PATH にある `cc` でビルドします。変更した glibc を使う `cc` を PATH の先頭に置いてください。
 
 ## MPL-2.0 のソフトウェア
 

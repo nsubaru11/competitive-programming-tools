@@ -25,7 +25,7 @@ local-runner/
 │   ├── settings/      # 設定ファイルの読み込みと検査（settings.ts）、パスの読み替え（settingPath.ts）、既定値（defaults.json）
 │   ├── javaLibrary/   # Java のライブラリのフォルダの検査（folder.ts）と、作業フォルダへの用意（prepare.ts）
 │   ├── migration/     # 以前のバージョンからの後始末：古い環境変数、設定ファイルの形式、ファイル
-│   ├── update/        # 更新：Release の選択（release.ts）、zip の読み取り（zip.ts）、入れ替え（installer.ts）、
+│   ├── update/        # 更新：Release の選択（release.ts）、zip の展開と入れ替え（installer.ts）、
 │   │                  # 起動時の確認（check.ts）、更新の全体の流れ（update.ts）
 │   ├── version.ts     # バージョン（package.json から）
 │   ├── config.ts      # 設定から決めた値と定数
@@ -34,7 +34,7 @@ local-runner/
 ├── settings.schema.json  # 設定ファイルの項目の定義
 ├── data/              # atcoder-task-exceptions.json（タスク ID の復元の例外）
 ├── bin/               # lr、lr.cmd、起動スクリプト
-├── scripts/           # package.ts（配布物を作る）、generate-atcoder-task-exceptions.ts（data/ の JSON を作る）
+├── scripts/           # build-executable.ts（実行ファイルを作る）、package.ts（配布物を作る）、generate-atcoder-task-exceptions.ts（data/ の JSON を作る）
 ├── release/           # README.md（配布物の README）
 ├── docs/              # SETTINGS.md（設定の説明）、SUBMISSION_SOURCE.md（提出用ソースの仕様）、
 │                      # GEN_JSON.md（ランダムテストの入力の形式）、DEVELOPMENT.md（この文書）、
@@ -277,7 +277,7 @@ Easy Test+ は最後のエディタの変更から 180ms 後に `precompile` を
 
 ## ビルド
 
-CLI のソースを変更したら `bun run build`（型チェックと CLI の exe 化）を実行します。`bin/lr.cmd` と、Windows の Git Bash で動かした `bin/lr` は、この exe があれば使い、無ければ `bun src` で実行します。
+CLI のソースを変更したら、Windows で `bun run build`（型チェックと CLI の exe 化）を実行します。`bin/lr.cmd` と、Windows の Git Bash で動かした `bin/lr` は、この exe があれば使い、無ければ `bun src` で実行します。
 
 ```powershell
 bun run --cwd local-runner build
@@ -291,9 +291,9 @@ bun run --cwd local-runner build
 
 - 同じリポジトリにほかの Release があるので、「最新の Release」ではなく、公開済みでタグが `local-runner-v` で始まるものから、バージョンの最も大きいものを選びます。
 - 配布物は `local-runner-<バージョン>.zip` という名前で探し、GitHub の API が返す `digest`（SHA-256）と照合します。`digest` が無い配布物は入れません。
-- zip の展開は自前で持ちます（`zip.ts`）。`unzip`、`tar`、PowerShell の有無に左右されないようにするためです。無圧縮と deflate だけを扱います。
-- zip は最上位にフォルダを1つ持ちます。その名前は見ず、中身を `local-runner` フォルダの親のフォルダへ入れます。導入先の外へ出るパスがあれば中止します。
-- 全部を隣のフォルダへ取り出してから、1つずつ名前を変えて置き換えます。失敗したら元に戻します。パッケージに無いファイル（設定ファイル）には触れません。
+- zip は、Bun の `Bun.Archive` で導入先の中の一時フォルダへ展開します。`unzip`、`tar`、PowerShell の有無に左右されません。`..` や絶対パスで外を指すファイルも、一時フォルダの中に収まります。
+- zip は最上位にフォルダを1つ持ちます。その名前は見ず、中身を `local-runner` フォルダの親のフォルダへ入れます。最上位がフォルダ1つでなければ中止します。
+- 全部を展開して確かめてからサーバーを止め、1つずつ名前を変えて置き換えます。失敗したら元に戻します。パッケージに無いファイル（設定ファイル）には触れません。
 - Windows は実行中の実行ファイルを上書きも削除もできないので、`.old` へ名前を変えてから新しいものを置きます。残った `.old` は、次の起動で消します（`cli/index.ts`）。
 - `bin/lr.cmd` の先頭の3行は変えません。`lr update` は実行中に `lr.cmd` も入れ替え、`cmd` は同じ位置から新しいファイルを読み続けるので、ここまでの長さが変わると違う位置から実行されます。終了コードを返すには、実行ファイルの次の行の `exit /b %errorlevel%` が要ります。`%*` は括弧のブロックに入れません（引数の `)` でブロックが閉じるため）。
 - タブ補完のスクリプト（`src/cli/completionScripts.ts`）は、候補を内部用の `lr __complete` に問い合わせます。候補の決め方は `src/cli/completion.ts` にあります。
@@ -303,9 +303,13 @@ bun run --cwd local-runner build
 
 ## 配布
 
-Release の zip は、`scripts/package.ts` が作る配布用のフォルダをまとめたものです。WSL で `bun run --cwd local-runner package` を実行すると、`out/local-runner/competitive-programming-tools` にできます。起動プログラムを静的リンクするので Linux で実行し、`javac`、`jar`、`cc` が PATH に要ります。
+Release の zip は、`scripts/package.ts` が作る配布用のフォルダをまとめたものです。次の順に実行すると、`out/local-runner/competitive-programming-tools` にできます。`javac` と `jar` が PATH に要り、WSL では `cc` も要ります。
 
-- CLI（サーバーを含む）を、Windows 用の `bin/local-runner.exe` と Linux 用の `bin/local-runner` の実行ファイルにします。
+1. Windows で `bun run --cwd local-runner package:windows` を実行し、`out/windows/local-runner.exe` を作ります。
+2. WSL の `out/windows` に同じファイルを置き、`bun run --cwd local-runner package` を実行します。
+
+- CLI（サーバーを含む）を、Windows 用の `bin/local-runner.exe` と Linux 用の `bin/local-runner` の実行ファイルにします（`scripts/build-executable.ts`）。`bun compile` で事前に機械語にし、使わない Bun の機能を除きます。ほかの OS 用には作れないので、それぞれの OS で作ります。
+- 実行ファイルは、解答のフォルダにある `.env` と `bunfig.toml` を読みません。
 - 常駐 JVM の jar（`javac --release 24`）、静的リンクした起動プログラム、`WarmUp.java` を実行ファイルに埋め込みます。サーバーは起動時にこれらを作業フォルダへ書き出して使い、埋め込みが無ければ（ソースから動かすとき）ソースからコンパイルします（`daemon/embedded.ts`）。
 - 配布物には、実行ファイル、`bin` のスクリプト、`settings.schema.json`、`release/README.md`、ライセンス、[同梱物の表示](#同梱物の表示)を入れます。配布物とリポジトリは、どちらも `local-runner/settings.schema.json` を持つことで見分けます（`config.ts` の `resolveProjectRoot`）。
 - `server.backend` が `native` のときは、Windows の実行ファイルが自分を `daemon` で起動します。
@@ -323,7 +327,7 @@ Bun を上げたときは、次の手順で更新します。バージョンが 
 ### タグの作成から公開まで
 
 1. `local-runner/<バージョン>` のブランチで `package.json` の `version` を上げてコミットし、`local-runner-v<バージョン>` のタグを push します。
-2. [配布ワークフロー](../../.github/workflows/local-runner-release.yml) の結果を確認します。タグと `version` の一致を確認し、通常の CI と同じ検査を済ませてから zip を作ります。書き込み権限を持つ別のジョブが、タグの指すコミットが変わっていないことを確認して、zip を Release の下書きに添付します。
+2. [配布ワークフロー](../../.github/workflows/local-runner-release.yml) の結果を確認します。タグと `version` の一致を確認し、通常の CI と同じ検査を済ませてから、別のジョブで作った Windows 用の実行ファイルと合わせて zip を作ります。書き込み権限を持つ別のジョブが、タグの指すコミットが変わっていないことを確認して、zip を Release の下書きに添付します。
 3. 下書きに添付された zip で[リリース前の確認](#リリース前の確認)を済ませてから、GitHub の Release の画面で公開します。
 4. 公開したら、`main` をブランチの先端まで fast-forward して push します。
 
