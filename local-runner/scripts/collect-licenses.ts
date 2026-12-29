@@ -30,26 +30,12 @@ type Component = {
 /** Bun が固定するコミットのうち、原文を読むファイル。パスは、それぞれのリポジトリのルートから。 */
 const LIBRARIES: Readonly<Record<string, {readonly license: string; readonly files: readonly string[]}>> = {
 	"boringssl": {license: "Apache-2.0 ほか", files: ["LICENSE"]},
-	"brotli": {license: "MIT", files: ["LICENSE"]},
-	"cares": {license: "MIT", files: ["LICENSE.md"]},
-	"hdrhistogram": {license: "CC0-1.0 または BSD-2-Clause", files: ["LICENSE.txt", "COPYING.txt"]},
 	"highway": {license: "BSD-3-Clause または Apache-2.0", files: ["LICENSE"]},
-	"libarchive": {license: "BSD-2-Clause ほか", files: ["COPYING"]},
-	"libdeflate": {license: "MIT", files: ["COPYING"]},
-	"libjpeg-turbo": {license: "IJG、BSD-3-Clause、zlib", files: ["LICENSE.md", "README.ijg"]},
-	"libspng": {license: "BSD-2-Clause", files: ["LICENSE"]},
-	"libuv": {license: "MIT ほか", files: ["LICENSE", "LICENSE-extra"]},
-	"libwebp": {license: "BSD-3-Clause", files: ["COPYING", "PATENTS"]},
 	"lolhtml": {license: "BSD-3-Clause", files: ["LICENSE"]},
-	"lshpack": {license: "MIT", files: ["LICENSE"]},
 	"lsqpack": {license: "MIT", files: ["LICENSE"]},
 	"lsquic": {license: "MIT、BSD-3-Clause", files: ["LICENSE", "LICENSE.chrome"]},
-	"mimalloc": {license: "MIT", files: ["LICENSE"]},
-	"picohttpparser": {license: "MIT", files: ["picohttpparser.c"]},
 	"rust-argon2": {license: "MIT または Apache-2.0", files: ["LICENSE-MIT"]},
 	"tinycc": {license: "LGPL-2.1", files: ["COPYING"]},
-	"zlib": {license: "Zlib", files: ["LICENSE.md"]},
-	"zstd": {license: "BSD-3-Clause", files: ["LICENSE"]},
 };
 
 /** WebKit の原文。JavaScriptCore、WTF、bmalloc と、Bun が写した WebCore の一部が入る。 */
@@ -58,7 +44,7 @@ const WEBKIT_FILES: readonly (readonly [string, string, readonly string[]])[] = 
 	["WebCore", "LGPL-2.0-or-later、LGPL-2.1-or-later、BSD-2-Clause", ["Source/WebCore/LICENSE-LGPL-2", "Source/WebCore/LICENSE-LGPL-2.1", "Source/WebCore/LICENSE-APPLE"]],
 	["WTF と JavaScriptCore に入っている部品", "Apache-2.0 WITH LLVM-exception、MIT、BSD-3-Clause ほか", [
 		"Source/WTF/LICENSE-LLVM.txt",
-		"Source/WTF/LICENSE-dragonbox.txt",
+		"Source/WTF/LICENSE-zmij.txt",
 		"Source/WTF/LICENSE-libc++.txt",
 		"Source/WTF/LICENSE-simde.txt",
 		"Source/WTF/wtf/dtoa/COPYING",
@@ -98,6 +84,14 @@ const TEXT_SOURCES: Readonly<Record<string, string>> = {
 	"postcss-media-query-parser": "https://raw.githubusercontent.com/dryoma/postcss-media-query-parser/HEAD/package.json",
 	// 切り出し元の Handlebars の原文
 	"handlebars-parser": "https://raw.githubusercontent.com/handlebars-lang/handlebars.js/HEAD/LICENSE",
+};
+
+/** 原文が複数のファイルに分かれているか、よくある名前ではない移植元と、その原文のファイル。 */
+const ORIGIN_FILES: Readonly<Record<string, readonly string[]>> = {
+	"libuv/libuv": ["LICENSE", "LICENSE-extra"],
+	"libjpeg-turbo/libjpeg-turbo": ["LICENSE.md", "README.ijg"],
+	"webmproject/libwebp": ["COPYING", "PATENTS"],
+	"h2o/picohttpparser": ["picohttpparser.c"],
 };
 
 /** Bun の LICENSE.md にあるが、固定したバージョンを別に載せるもの。 */
@@ -222,7 +216,7 @@ function run(command: string, args: readonly string[], cwd: string, env: Readonl
 /** Bun のソースのうち、調べるのに要るファイルだけを取り出す。 */
 function checkoutBun(version: string, folder: string): void {
 	run("git", ["clone", "--quiet", "--depth", "1", "--filter=blob:none", "--no-checkout", "--branch", `bun-v${version}`, "https://github.com/oven-sh/bun", folder], path.dirname(folder));
-	run("git", ["sparse-checkout", "set", "--no-cone", "/*", "!/*/", "/scripts/build/deps/", "/src/", "/packages/*/LICENSE"], folder);
+	run("git", ["sparse-checkout", "set", "--no-cone", "/*", "!/*/", "/scripts/build/deps/", "/scripts/build/ci-images/spec.ts", "/src/", "/packages/*/LICENSE"], folder);
 	run("git", ["checkout", "--quiet"], folder);
 }
 
@@ -287,8 +281,8 @@ async function collect(version: string, bun: string): Promise<Component[]> {
 		components.push({group: "Bun", name: `${name}（Bun の改変版）`, version, license: name === "clap" ? "MIT" : "Apache-2.0", source: `https://github.com/oven-sh/bun/tree/bun-v${version}/${folder}`, texts: [read(`${folder}/LICENSE`)]});
 	}
 
-	const webkit = /WEBKIT_VERSION = "([0-9a-f]{40})"/.exec(read("scripts/build/deps/webkit.ts"))![1]!;
-	const node = /NODEJS_VERSION = "([^"]+)"/.exec(read("scripts/build/deps/nodejs-headers.ts"))![1]!;
+	const webkit = /WEBKIT_VERSION = "(?:autobuild-)?([0-9a-f]{40})"/.exec(read("scripts/build/deps/webkit.ts"))![1]!;
+	const node = /\bnodejs: \{\s*version: "([^"]+)"/.exec(read("scripts/build/ci-images/spec.ts"))![1]!;
 	const icu = JSON.parse((await requestText(rawUrl("oven-sh/WebKit", webkit, "icu/source.json")))!) as {version: string};
 	const group = "C、C++";
 	for (const [name, license, files] of WEBKIT_FILES) {
@@ -350,7 +344,8 @@ async function collect(version: string, bun: string): Promise<Component[]> {
 		}
 		const [, owner, repository, folder = ""] = /^https:\/\/github\.com\/([^/]+)\/([^/]+)(?:\/(?:tree|blob)\/[^/]+\/([^#]+))?/.exec(url) ?? [];
 		if (!owner || !repository || pinned.has(repository.toLowerCase()) || LISTED_ELSEWHERE.has(repository.toLowerCase())) return null;
-		return {group: "移植元", name: folder.startsWith("packages/") ? folder.split("/").at(-1)! : repository, version: "", license, source: url, texts: await findRepositoryLicense(`${owner}/${repository}`, folder.replace(/\/[^/]*\.\w+$/, ""))};
+		const files = ORIGIN_FILES[`${owner}/${repository}`];
+		return {group: "移植元", name: folder.startsWith("packages/") ? folder.split("/").at(-1)! : repository, version: "", license, source: url, texts: files ? await readRepositoryFiles(`${owner}/${repository}`, "HEAD", files) : await findRepositoryLicense(`${owner}/${repository}`, folder.replace(/\/[^/]*\.\w+$/, ""))};
 	})).filter(component => component !== null));
 	return mapParallel(components, async component => {
 		const url = component.texts.length === 0 ? TEXT_SOURCES[component.name] : undefined;

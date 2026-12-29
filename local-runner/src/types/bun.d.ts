@@ -12,7 +12,7 @@ type BunSubprocess = {
 };
 
 declare const Bun: {
-	/** バージョンとコミット。例：v1.4.5 (a7733435)。 */
+	/** バージョンとコミット。例：v1.5.0 (9749a871)。 */
 	readonly version_with_sha: string;
 	/** 実行ファイルに埋め込んだファイル。ソースから動かすときは空。 */
 	readonly embeddedFiles: ReadonlyArray<Blob & {readonly name: string}>;

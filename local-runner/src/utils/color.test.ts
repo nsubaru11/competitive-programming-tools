@@ -3,9 +3,15 @@ import {ANSI, colorizeError, colorizeNote, colorizeStatus, colorizeSuccess, colo
 
 const originalForceColor = process.env.FORCE_COLOR;
 const originalNoColor = process.env.NO_COLOR;
+const hasTty = Object.hasOwn(process.stdout, "isTTY");
+// 出力先がターミナルでないときは、この項目が無い。spyOn は無い項目を差し替えられないので、先に足す。
+if (!hasTty) Object.defineProperty(process.stdout, "isTTY", {configurable: true, value: undefined});
 const tty = spyOn(process.stdout, "isTTY", "get");
 
-afterAll(() => tty.mockRestore());
+afterAll(() => {
+	tty.mockRestore();
+	if (!hasTty) Reflect.deleteProperty(process.stdout, "isTTY");
+});
 
 afterEach(() => {
 	if (originalForceColor === undefined) delete process.env.FORCE_COLOR;

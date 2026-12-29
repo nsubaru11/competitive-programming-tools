@@ -28,7 +28,8 @@ type Metrics = {
 	vulnerabilities: number | null;
 };
 
-function run(cwd: string, ...command: string[]): {code: number; output: string} {
+/** code は、シグナルで止まったときに null になる。 */
+function run(cwd: string, ...command: string[]): {code: number | null; output: string} {
 	const result = Bun.spawnSync(command, {cwd: join(ROOT, cwd), stdout: "pipe", stderr: "pipe"});
 	return {code: result.exitCode, output: `${result.stdout.toString()}\n${result.stderr.toString()}`};
 }
