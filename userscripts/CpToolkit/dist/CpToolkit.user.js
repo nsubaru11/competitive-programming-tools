@@ -66,7 +66,7 @@ https://greasyfork.org/scripts/476103-atcoder-perf-graph
 AtCoder Listing Tasks by luuguas (Apache-2.0), modified by nsubaru
 https://github.com/luuguas/AtCoderListingTasks
 
-turndown 7.2.4 by Dom Christie (MIT)
+turndown 7.2.5 by Dom Christie (MIT)
 https://github.com/mixmark-io/turndown
 
 turndown-plugin-gfm 1.0.2 by Dom Christie (MIT)
@@ -1794,16 +1794,16 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	// CpToolkit/data/libraries.yaml
 	var libraries_default = {
 		katexScript: {
-			url: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js",
-			integrity: "sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE",
+			url: "https://cdn.jsdelivr.net/npm/katex@0.19.4/dist/katex.min.js",
+			integrity: "sha384-thazbaCpP+I6tVPDyFZFqjnu9Pqd1h2QBusTc8yYsmRgA5X1x4igiZRq5vt5BxU5",
 		},
 		katexAutoRender: {
-			url: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js",
+			url: "https://cdn.jsdelivr.net/npm/katex@0.19.4/dist/contrib/auto-render.min.js",
 			integrity: "sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz",
 		},
 		katexStylesheet: {
-			url: "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css",
-			integrity: "sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG",
+			url: "https://cdn.jsdelivr.net/npm/katex@0.19.4/dist/katex.min.css",
+			integrity: "sha384-nlzWi9YwcXO4IOKWHnKc+U6Uh754Ql8KWUBUwJPgFpqCR0ChfpE448iLCZAkLg3z",
 		},
 		prettify: {
 			url: "https://cdn.jsdelivr.net/gh/google/code-prettify@e006587b4a893f0281e9dc9a53001c7ed584d4e7/loader/prettify.js",
@@ -2213,10 +2213,10 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 			ruby: {
 				name: "Ruby 3.4",
 				engine: "ruby.wasm",
-				scriptUrl: "https://cdn.jsdelivr.net/npm/@ruby/wasm-wasi@2.10.1/dist/browser.umd.js",
-				scriptIntegrity: "sha384-2/iHQPiDxGYKTayx3oDXJUnMi/wfCBmJXcVSiElVmrePWnfLG6MSGEdAG73cjy8J",
-				wasmUrl: "https://cdn.jsdelivr.net/npm/@ruby/3.4-wasm-wasi@2.10.1/dist/ruby+stdlib.wasm",
-				wasmIntegrity: "sha384-CcvnUFAKGtExbMgIDY4ARwu+HVqXdDZfXhZr6kvRdE9R1QvN+dL9+dZtq7bQcX04",
+				scriptUrl: "https://cdn.jsdelivr.net/npm/@ruby/wasm-wasi@2.11.1/dist/browser.umd.js",
+				scriptIntegrity: "sha384-YkCYCojJgYcuGl22Nmu5a15tRO9s7tGHz9YgUSlbsXjW8LG0lGPLbU7XRaHyEJ3K",
+				wasmUrl: "https://cdn.jsdelivr.net/npm/@ruby/3.4-wasm-wasi@2.11.1/dist/ruby+stdlib.wasm",
+				wasmIntegrity: "sha384-rCajTxdccmobs+ONd0iCpI8BBoJ9QJu/bdz+mjNJRoOMeHToXaK5JGNDKPn49y/2",
 			},
 		},
 		pyodide: {
@@ -13369,7 +13369,7 @@ self.onmessage = async ({data}) => {
 		}
 	}
 
-	// ../node_modules/.bun/turndown@7.2.4/node_modules/turndown/lib/turndown.browser.es.js
+	// ../node_modules/.bun/turndown@7.2.5/node_modules/turndown/lib/turndown.browser.es.js
 	function extend(destination) {
 		for (var i = 1; i < arguments.length; i++) {
 			var source = arguments[i];
@@ -14257,9 +14257,10 @@ self.onmessage = async ({data}) => {
 				} else if (node.nodeType === 1) {
 					replacement = replacementForNode.call(self, node);
 				}
-				return join(output, replacement);
+				join(output, replacement);
+				return output;
 			},
-			"",
+			[],
 		);
 	}
 
@@ -14267,28 +14268,34 @@ self.onmessage = async ({data}) => {
 		var self = this;
 		this.rules.forEach(function (rule) {
 			if (typeof rule.append === "function") {
-				output = join(output, rule.append(self.options));
+				join(output, rule.append(self.options));
 			}
 		});
-		return output.replace(/^[\t\r\n]+/, "").replace(/[\t\r\n\s]+$/, "");
+		return output
+			.join("")
+			.replace(/^[\t\r\n]+/, "")
+			.replace(/[\t\r\n\s]+$/, "");
 	}
 
 	function replacementForNode(node) {
 		var rule = this.rules.forNode(node);
-		var content = process.call(this, node);
+		var content = process.call(this, node).join("");
 		var whitespace = node.flankingWhitespace;
 		if (whitespace.leading || whitespace.trailing) content = content.trim();
 		return whitespace.leading + rule.replacement(content, node, this.options) + whitespace.trailing;
 	}
 
 	function join(output, replacement) {
-		var s1 = trimTrailingNewlines(output);
+		var tail = output.pop() || "";
+		var s1 = trimTrailingNewlines(tail);
 		var s2 = trimLeadingNewlines(replacement);
-		var nls = Math.max(output.length - s1.length, replacement.length - s2.length);
+		var nls = Math.max(tail.length - s1.length, replacement.length - s2.length);
 		var separator = `
 
 `.substring(0, nls);
-		return s1 + separator + s2;
+		if (s1) output.push(s1);
+		if (separator) output.push(separator);
+		if (s2) output.push(s2);
 	}
 
 	function canConvert(input) {

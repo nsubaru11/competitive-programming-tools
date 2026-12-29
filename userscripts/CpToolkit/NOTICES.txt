@@ -14,7 +14,7 @@ https://greasyfork.org/scripts/476103-atcoder-perf-graph
 AtCoder Listing Tasks by luuguas (Apache-2.0), modified by nsubaru
 https://github.com/luuguas/AtCoderListingTasks
 
-turndown 7.2.4 by Dom Christie (MIT)
+turndown 7.2.5 by Dom Christie (MIT)
 https://github.com/mixmark-io/turndown
 
 turndown-plugin-gfm 1.0.2 by Dom Christie (MIT)

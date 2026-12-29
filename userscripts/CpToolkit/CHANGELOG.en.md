@@ -20,6 +20,7 @@ Unreleased
 - When a new version is available, the bottom of the settings screen now reads “Update available” with the version number, next to an “Update” link. An update found while the settings screen is open also appears right away.
 - Removed the “Check for updates” button from the settings screen, because the Greasy Fork rules allow only one update check per day. Updates are still checked automatically.
 - Fixed a problem where several open tabs of the same site could send the same request more than once when checking submission results, clarifications, and updates.
+- Updated Ruby for “Easy Test+” in the browser to 3.4.13, and KaTeX for math in editorials to 0.19.4.
 
 ### 3.7.4
 

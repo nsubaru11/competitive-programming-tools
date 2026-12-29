@@ -5,7 +5,7 @@
 	"type": "module",
 	"dependencies": {
 		"@cp-tools/shared": "workspace:*",
-		"turndown": "^7",
+		"turndown": "^7.2.5",
 		"turndown-plugin-gfm": "^1"
 	},
 	"scripts": {

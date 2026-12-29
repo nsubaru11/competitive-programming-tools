@@ -186,10 +186,10 @@ browser:
   ruby:
     name: Ruby 3.4
     engine: ruby.wasm
-    scriptUrl: https://cdn.jsdelivr.net/npm/@ruby/wasm-wasi@2.10.1/dist/browser.umd.js
-    scriptIntegrity: sha384-2/iHQPiDxGYKTayx3oDXJUnMi/wfCBmJXcVSiElVmrePWnfLG6MSGEdAG73cjy8J
-    wasmUrl: https://cdn.jsdelivr.net/npm/@ruby/3.4-wasm-wasi@2.10.1/dist/ruby+stdlib.wasm
-    wasmIntegrity: sha384-CcvnUFAKGtExbMgIDY4ARwu+HVqXdDZfXhZr6kvRdE9R1QvN+dL9+dZtq7bQcX04
+    scriptUrl: https://cdn.jsdelivr.net/npm/@ruby/wasm-wasi@2.11.1/dist/browser.umd.js
+    scriptIntegrity: sha384-YkCYCojJgYcuGl22Nmu5a15tRO9s7tGHz9YgUSlbsXjW8LG0lGPLbU7XRaHyEJ3K
+    wasmUrl: https://cdn.jsdelivr.net/npm/@ruby/3.4-wasm-wasi@2.11.1/dist/ruby+stdlib.wasm
+    wasmIntegrity: sha384-rCajTxdccmobs+ONd0iCpI8BBoJ9QJu/bdz+mjNJRoOMeHToXaK5JGNDKPn49y/2
 
 pyodide:
   # 選択欄に出す版。baseUrl を変えたら合わせて直す
