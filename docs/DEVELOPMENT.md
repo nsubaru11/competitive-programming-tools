@@ -112,6 +112,21 @@ Local Runner は通常の CI と配布で[同じ検査](../.github/actions/check
 
 通常の CI は、テストをいつもの順で実行した後に、ランダムな順でもう一度実行します。前のテストが残した状態に頼るテストを見つけるためです。失敗したときは、同じコマンドの `--randomize` を、出力にある `--seed=<数>` に替えて実行すると、同じ順で再現できます。
 
+## 依存の定期確認
+
+Dependabot が更新候補を知らせるのは、`.github/workflows/` の Action だけです。月に1回、その候補を見るときと、配布の前に、次の依存も確かめます。
+
+| 対象                                                                                                                                                 | 確かめ方                                                                                                                                                                    |
+|------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| npm のパッケージ                                                                                                                                     | リポジトリのルートと `userscripts/CpToolkit/bench` の両方で、`bun outdated` と `bun audit` を実行します。                                                                   |
+| Bun                                                                                                                                                  | [Release](https://github.com/oven-sh/bun/releases) と `packageManager` を比べます。上げたら[同梱物の表示](../local-runner/docs/DEVELOPMENT.md#同梱物の表示)を作り直します。 |
+| `.github/actions/` の Action                                                                                                                         | `.github/workflows/` で使うものと同じ SHA にそろえます。ここだけで使うものは、配布元の Release と比べます。                                                                 |
+| 配布物に同梱する部品（[一覧](../local-runner/release/licenses/COMPONENTS.md)）                                                                       | crates.io と npm の部品を、バージョンを指定して [OSV](https://osv.dev/) で調べます。脆弱性が見つかったら、Local Runner がその機能を使うかを確かめます。                     |
+| CDN から読むライブラリ（[libraries.yaml](../userscripts/CpToolkit/data/libraries.yaml)、[runners.yaml](../userscripts/CpToolkit/data/runners.yaml)） | 配布元の Release と比べます。ruby.wasm と Pyodide は、内蔵する Ruby と Python のバージョンと脆弱性も調べます。上げたら integrity を計算し直し、ブラウザで動かします。       |
+| AtCoder Library（`runners.yaml` の `aclBaseUrl`）                                                                                                    | コミットを変えるときに、読み込むヘッダーをすべて配布元のリポジトリの同じコミットと比べます。コミットで固定しているので、変えない間は比べません。                            |
+
+照会に失敗したものは「問題なし」とせず、確かめられなかったものとして分けます。
+
 ## 品質の計測
 
 ```powershell

@@ -447,6 +447,7 @@ tools で作者が決めた事項と、調べて分かった事実の記録。�
 - `innerHTML` など、HTML を文字列から解釈する API は `src` から除き、`tests/architecture.test.ts` で禁じた。
 - 規約の例外として残すと判断したもの：turndown、`unsafeWindow` の読み取り、Pyodide の CDN。
 - TypeScript と ruby.wasm も、Pyodide と同じく CDN から読み込み、別スレッドで動かす（2026-12-14）。どちらも integrity で検証し、ほかのファイルは読み込まない。
+- AtCoder Library は、コミット SHA で固定し、読み込むたびの照合は足さない（2026-12-30）。固定したコミットの37ファイルが、すべて配布元と一致することを確かめた。コミットを変えるときに[もう一度比べる](DEVELOPMENT.md#依存の定期確認)。
 
 ### S-03 localhost のトークン認証は入れない
 
