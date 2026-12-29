@@ -1,4 +1,5 @@
 import {pathToFileURL} from "node:url";
+import {SETTINGS} from "../config";
 import {migrateFromEarlierVersions} from "../migration";
 import {removeStaleFile} from "../update/installer";
 import {VERSION} from "../version";
@@ -45,7 +46,7 @@ export async function main(rawArgs = process.argv.slice(2)): Promise<number> {
 		return 0;
 	}
 
-	const {args, noColor, verbose} = extractGlobalFlags(rawArgs);
+	const {args, noColor, verbose, offline} = extractGlobalFlags(rawArgs);
 	if (noColor) process.env.NO_COLOR = "1";
 	if (verbose) enableVerbose();
 	const [name, ...rest] = args;
@@ -60,6 +61,9 @@ export async function main(rawArgs = process.argv.slice(2)): Promise<number> {
 		migrateFromEarlierVersions({warn: printWarning, info: message => console.error(message)});
 	}
 
+	// この呼び出しと、そこから起動するサーバーにだけ適用する。設定ファイルには書かない。
+	const configuredOffline = SETTINGS.offline;
+	SETTINGS.offline ||= offline;
 	try {
 		return await command.execute(joinOptionValues(rest));
 	} catch (error) {
@@ -70,6 +74,8 @@ export async function main(rawArgs = process.argv.slice(2)): Promise<number> {
 		}
 		printError(error);
 		return 1;
+	} finally {
+		SETTINGS.offline = configuredOffline;
 	}
 }
 

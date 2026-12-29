@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {AppError, sleep} from "@cp-tools/shared";
 import {PROJECT_ROOT, SETTINGS} from "../../config";
-import {getRunnerStatus, postToRunner} from "../../runnerClient";
+import {getRunnerStatus, postToRunner, requireOnline} from "../../runnerClient";
 import {findNewerRelease, installRelease} from "../../update/update";
 import * as color from "../../utils/color";
 import {VERSION} from "../../version";
@@ -50,6 +50,7 @@ export class UpdateCommand implements Command {
 	async execute(args: readonly string[]): Promise<number> {
 		const [option, extra] = args;
 		if (extra !== undefined || (option !== undefined && option !== "--check")) throw new CliUsageError(`Unknown argument: ${extra ?? option}`);
+		await requireOnline("check GitHub for updates");
 		const release = await findNewerRelease(SETTINGS.update.repository, VERSION);
 		if (release === null) {
 			console.log(`Local Runner ${VERSION} is the latest version.`);

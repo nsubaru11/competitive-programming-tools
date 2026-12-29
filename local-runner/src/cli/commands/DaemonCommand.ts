@@ -7,10 +7,10 @@ export class DaemonCommand implements Command {
 	readonly usage = [];
 
 	async execute(args: string[]): Promise<number> {
-		if (args.length > 0) throw new CliUsageError("daemon takes no arguments.");
+		if (args.length > 1 || (args.length === 1 && args[0] !== "--auto-start")) throw new CliUsageError("Unexpected daemon argument.");
 		// サーバーの処理は読み込んだ時点で java を探すので、このコマンドのときだけ読み込む。
 		const {startServer} = await import("../../daemon/lifecycle");
-		await startServer();
+		await startServer(args.includes("--auto-start"));
 		return 0;
 	}
 }

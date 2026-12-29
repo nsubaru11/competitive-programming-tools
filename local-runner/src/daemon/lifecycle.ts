@@ -4,7 +4,7 @@ import * as config from "../config";
 import {prepareLibrarySourceRoot, resolveLibrarySourceRoot} from "../javaLibrary/prepare";
 import {migrateFromEarlierVersions} from "../migration";
 import {getRunnerStatus} from "../runnerClient";
-import {checkForUpdate} from "../update/check";
+import {checkForUpdate, shouldCheckForUpdate} from "../update/check";
 import * as color from "../utils/color";
 import * as filesystem from "../utils/filesystem";
 import {logger} from "../utils/logging";
@@ -74,7 +74,7 @@ async function prepareJava(): Promise<void> {
 	await warmUpDispatcher(resolveLibrarySourceRoot());
 }
 
-async function bootstrap() {
+async function bootstrap(autoStart: boolean) {
 	migrateFromEarlierVersions(logger);
 	if (javaTools.JAVA_VERSION === "Unknown") {
 		throw new AppError("environment", `Java was not found: ${javaTools.JAVA_PATH}`, {
@@ -114,7 +114,7 @@ async function bootstrap() {
 	logger.info(color.supportsRunnerColor() ? `${color.ANSI.GREEN}${message}${color.ANSI.RESET} ${color.ANSI.CYAN}${link}${color.ANSI.RESET}` : `${message} ${link}`);
 	logger.info(`Allowed browser origins: ${[...ALLOWED_ORIGIN_HOSTS, ...config.SETTINGS.server.extraOrigins].join(", ")}`);
 	logger.info(`Runner label: ${javaTools.RUNNER_LABEL}`);
-	if (config.SETTINGS.update.check) void checkForUpdate(config.SETTINGS.update.repository, VERSION, logger);
+	if (shouldCheckForUpdate(config.SETTINGS, autoStart)) void checkForUpdate(config.SETTINGS.update.repository, VERSION, logger);
 }
 
 function shutdown(signal: string) {
@@ -140,7 +140,7 @@ function stopByError(error: unknown): never {
  * サーバーを起動する。入口は、ソースから動かすときの daemon/main.ts と、CLI の daemon コマンド。
  * 1つの実行ファイルにまとめると、どのモジュールでも import.meta.url が同じになるので、直接実行されたかでは決めない。
  */
-export async function startServer(): Promise<void> {
+export async function startServer(autoStart: boolean): Promise<void> {
 	process.on("SIGINT", () => shutdown("SIGINT"));
 	process.on("SIGTERM", () => shutdown("SIGTERM"));
 	process.on("exit", () => dispatcher.stopDispatchers());
@@ -153,7 +153,7 @@ export async function startServer(): Promise<void> {
 		server.on("error", error => {
 			stopByError(error);
 		});
-		await bootstrap();
+		await bootstrap(autoStart);
 		await once(server, "close");
 	} catch (error) {
 		if (stopping) return;

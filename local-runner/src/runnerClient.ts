@@ -1,8 +1,8 @@
 import {AppError, fromErrorInfo, type LocalRunnerRequest, safeJsonParse} from "@cp-tools/shared";
-import {CLI_CONFIG} from "./config";
+import {CLI_CONFIG, SETTINGS} from "./config";
 import type {RunnerStatusInfo} from "./types";
 
-type ServerStatus = RunnerStatusInfo | {status: "starting"};
+type ServerStatus = RunnerStatusInfo | {status: "starting"; offline: boolean};
 
 /** サーバーの状態確認と終了リクエスト。 */
 type ManagementRequest = {mode: "status"} | {mode: "shutdown"};
@@ -11,6 +11,7 @@ type ManagementRequest = {mode: "status"} | {mode: "shutdown"};
 export function postToRunner(request: LocalRunnerRequest | ManagementRequest, timeoutMs?: number): Promise<Response> {
 	return fetch(CLI_CONFIG.defaultLocalRunnerUrl, {
 		method: "POST",
+		redirect: "error",
 		headers: {"Content-Type": "application/json"},
 		body: JSON.stringify(request),
 		...(timeoutMs === undefined ? {} : {signal: AbortSignal.timeout(timeoutMs)}),
@@ -23,11 +24,26 @@ export async function getRunnerStatus(timeoutMs: number): Promise<ServerStatus |
 		const response = await postToRunner({mode: "status"}, timeoutMs);
 		if (!response.ok && response.status !== 503) return null;
 		const info = await response.json() as ServerStatus | null;
-		if (response.status === 503 && info?.status === "starting") return {status: "starting"};
+		if (response.status === 503 && info?.status === "starting") return info;
 		if (!response.ok || info?.status !== "running" || typeof info.pid !== "number") return null;
 		return Array.isArray(info.languages) && Array.isArray(info.skippedLanguages) ? info : null;
 	} catch {
 		return null;
+	}
+}
+
+/** 外部通信の直前に、CLI と常駐サーバーの両方で通信が許されていることを確かめる。 */
+export async function requireOnline(action: string): Promise<void> {
+	if (SETTINGS.offline) {
+		throw new AppError("environment", `Offline mode: cannot ${action}.`, {
+			hint: 'Check --offline and the "offline" setting. Restart the server with lr stop and lr serve after changing it.',
+		});
+	}
+	const status = await getRunnerStatus(1500);
+	if (status?.offline) {
+		throw new AppError("environment", `The server is offline. Cannot ${action}.`, {
+			hint: "Restart the server with lr stop and lr serve to apply the current settings.",
+		});
 	}
 }
 

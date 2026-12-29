@@ -1,5 +1,6 @@
 import {AppError, errorText} from "@cp-tools/shared";
 import {SETTINGS} from "../../config";
+import {requireOnline} from "../../runnerClient";
 import type {SubmitResult} from "../../types";
 import * as color from "../../utils/color";
 import * as atcoder from "../atcoder";
@@ -27,6 +28,7 @@ export class SubmitCommand extends TaskCommand {
 			printWarning("Submitting although not every sample is AC (-f/--force).");
 		}
 
+		await requireOnline("submit to AtCoder");
 		const cookieHeader = atcoder.toCookieHeader();
 		let submitResult: SubmitResult;
 		try {

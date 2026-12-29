@@ -12,20 +12,21 @@ function optionCount(args: readonly string[]): number {
 }
 
 /** どのコマンドにも付けられる、値の無いオプション。 */
-const GLOBAL_FLAGS: ReadonlySet<string> = new Set(["--no-color", "--verbose"]);
+const GLOBAL_FLAGS: ReadonlySet<string> = new Set(["--no-color", "--verbose", "--offline"]);
 
 export function isGlobalFlag(arg: string): boolean {
 	return GLOBAL_FLAGS.has(arg);
 }
 
-/** --no-color と --verbose を取り除き、指定されていたかを返す。 */
-export function extractGlobalFlags(args: readonly string[]): {args: string[]; noColor: boolean; verbose: boolean} {
+/** 共通オプションを取り除き、指定されていたかを返す。 */
+export function extractGlobalFlags(args: readonly string[]): {args: string[]; noColor: boolean; verbose: boolean; offline: boolean} {
 	const count = optionCount(args);
 	const options = args.slice(0, count);
 	return {
 		args: [...options.filter(arg => !isGlobalFlag(arg)), ...args.slice(count)],
 		noColor: options.includes("--no-color"),
 		verbose: options.includes("--verbose"),
+		offline: options.includes("--offline"),
 	};
 }
 

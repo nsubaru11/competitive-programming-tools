@@ -8,6 +8,7 @@ import {parseInput} from "../../generator/input";
 import type {Sample} from "../../generator/pages";
 import {formatSpec, readSpec, type Spec} from "../../generator/spec";
 import {type Target, targetOf} from "../../generator/target";
+import {requireOnline} from "../../runnerClient";
 import * as color from "../../utils/color";
 import {problemFolder} from "../localSamples";
 import {inferTask} from "../localTask";
@@ -100,6 +101,7 @@ export class GenCommand implements Command {
 
 		const target = targetFor(problem, sourceFile);
 
+		await requireOnline("download a problem for lr gen");
 		console.log(`[gen] ${target.url}`);
 		const content = await problemText(target);
 		const spec = {...analyze(target.site, content), url: target.url};

@@ -44,6 +44,7 @@ export type CommandLanguageSettings = {
 
 /** 既定値に、利用者の設定ファイルを重ねた結果。 */
 export type Settings = {
+	offline: boolean;
 	server: {
 		port: number;
 		backend: "wsl" | "native";
@@ -229,6 +230,6 @@ export function describeSettings(settings: Settings): Array<{name: string; value
 
 /** サーバーが起動時に読む項目の要約。起動後に設定が変わったかを、CLI がこの値で調べる。 */
 export function serverSettingsDigest(settings: Settings): string {
-	const {server: {port, extraOrigins, logLevel}, run, languages} = settings;
-	return md5(JSON.stringify({port, extraOrigins, logLevel, run, languages}));
+	const {offline, server: {port, extraOrigins, logLevel}, run, languages} = settings;
+	return md5(JSON.stringify({offline, port, extraOrigins, logLevel, run, languages}));
 }

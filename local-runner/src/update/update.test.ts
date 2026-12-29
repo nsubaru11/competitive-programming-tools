@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import {errorText, Logger} from "@cp-tools/shared";
 import {stripAnsi} from "../utils/color";
-import {checkForUpdate, latestVersion} from "./check";
+import {checkForUpdate, latestVersion, shouldCheckForUpdate} from "./check";
 import {installPackage, type PackageFile, toPackageFiles} from "./installer";
 import {compareVersions, type FetchFunction, fetchLatestRelease, findPackageAsset, selectLatestRelease} from "./release";
 import {createTestZip} from "./testZip";
@@ -178,6 +178,17 @@ describe("fetchLatestRelease", () => {
 		expect((await findNewerRelease("someone/tools", "1.0.0", fetchImpl))?.version).toBe("1.1.0");
 		expect(await findNewerRelease("someone/tools", "1.1.0", fetchImpl)).toBeNull();
 		expect(await findNewerRelease("someone/tools", "2.0.0", fetchImpl)).toBeNull();
+	});
+});
+
+describe("shouldCheckForUpdate", () => {
+	const settings = (offline: boolean, check: boolean) => ({offline, update: {check, repository: "someone/tools"}});
+
+	test("明示的に起動し、オンラインで、設定が有効なときだけ問い合わせる", () => {
+		expect(shouldCheckForUpdate(settings(false, true), false)).toBe(true);
+		expect(shouldCheckForUpdate(settings(false, true), true)).toBe(false);
+		expect(shouldCheckForUpdate(settings(true, true), false)).toBe(false);
+		expect(shouldCheckForUpdate(settings(false, false), false)).toBe(false);
 	});
 });
 

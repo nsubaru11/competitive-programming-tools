@@ -1,4 +1,5 @@
 import type {Logger} from "@cp-tools/shared";
+import type {Settings} from "../settings/settings";
 import {colorizeWarning} from "../utils/color";
 import type {FetchFunction} from "./release";
 import {findNewerRelease} from "./update";
@@ -11,6 +12,11 @@ let availableVersion: string | null = null;
 /** {@link checkForUpdate} が見つけた、より新しいバージョン。 */
 export function latestVersion(): string | null {
 	return availableVersion;
+}
+
+/** サーバーの起動時に、配布元へ問い合わせるか。コマンドが自動で起動したときと、オフラインの設定では問い合わせない。 */
+export function shouldCheckForUpdate({offline, update}: Pick<Settings, "offline" | "update">, autoStart: boolean): boolean {
+	return !autoStart && !offline && update.check;
 }
 
 /**

@@ -10,11 +10,11 @@ describe("globalOptions", () => {
 		expect(joinOptionValues(["--", "--lang", "pypy"])).toEqual(["--", "--lang", "pypy"]);
 	});
 
-	test("--help、--no-color、--verbose は -- より前だけを見る", () => {
+	test("--help と共通オプションは -- より前だけを見る", () => {
 		expect(hasHelpFlag(["D.java", "-h"])).toBe(true);
 		expect(hasHelpFlag(["--", "--help"])).toBe(false);
-		expect(extractGlobalFlags(["test", "--no-color", "--", "--no-color"])).toEqual({args: ["test", "--", "--no-color"], noColor: true, verbose: false});
-		expect(extractGlobalFlags(["--verbose", "test", "--", "--verbose"])).toEqual({args: ["test", "--", "--verbose"], noColor: false, verbose: true});
+		expect(extractGlobalFlags(["test", "--no-color", "--", "--offline"])).toEqual({args: ["test", "--", "--offline"], noColor: true, verbose: false, offline: false});
+		expect(extractGlobalFlags(["--verbose", "test", "--offline", "--", "--verbose"])).toEqual({args: ["test", "--", "--verbose"], noColor: false, verbose: true, offline: true});
 	});
 });
 

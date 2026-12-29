@@ -43,6 +43,7 @@ export const GLOBAL_OPTIONS: readonly OptionHelp[] = [
 	["-h, --help", "show help"],
 	["--no-color", "do not color the output"],
 	["--verbose", "show requests and error details on stderr"],
+	["--offline", "block external requests by Local Runner for this command and any server it starts"],
 ];
 
 /** そのコマンドだけが持つオプション。 */

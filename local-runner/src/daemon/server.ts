@@ -66,6 +66,7 @@ function disconnectSignal(res: http.ServerResponse): AbortSignal {
 function statusResponse(): RunnerStatusInfo {
 	return {
 		status: "running",
+		offline: config.SETTINGS.offline,
 		version: VERSION,
 		latestVersion: latestVersion(),
 		pid: process.pid,
@@ -159,7 +160,7 @@ export function createRunnerServer(requestShutdown: () => void, isReady = () => 
 
 		if (!isReady() && request.mode !== "shutdown") {
 			res.writeHead(503, {"Content-Type": "application/json"});
-			res.end(JSON.stringify({status: "starting", stderr: "Local Runner is starting."}));
+			res.end(JSON.stringify({status: "starting", offline: config.SETTINGS.offline, stderr: "Local Runner is starting."}));
 			return;
 		}
 

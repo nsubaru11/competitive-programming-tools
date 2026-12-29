@@ -1,4 +1,4 @@
-import {spawn} from "node:child_process";
+import childProcess from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -36,18 +36,27 @@ function startupLog(): string {
 	return SETTINGS.server.backend === "native" ? `the log: ${LOG_FILE_PATH}` : "the Local Runner window that was opened";
 }
 
+/** サーバーに渡す起動の条件。自動で起動したサーバーは、更新を問い合わせない。 */
+export function launchFlags(explicit: boolean, offline: boolean): string[] {
+	const flags: string[] = [];
+	if (!explicit) flags.push("--auto-start");
+	if (offline) flags.push("--offline");
+	return flags;
+}
+
 /**
  * Local Runner サーバーを起動する。
  * Windows: 既定は WSL で起動し、設定の server.backend が native のときだけ Windows の JDK を使う。
  * WSL/Linux 内：setsid でバックグラウンド化し、ログは ~/.cache/competitive-programming/local-runner/autostart.log へ。
  */
-function startServer(): void {
+function startServer(explicit: boolean): void {
+	const flags = launchFlags(explicit, SETTINGS.offline);
 	if (process.platform === "win32") {
 		if (SETTINGS.server.backend === "native") {
 			// Java の有無は、サーバーが設定の languages.java.command で確かめる。
 			// 実行ファイルの CLI はサーバーも含むので、自分を daemon で起動する。Bun で動いているときは、その Bun でソースを動かす。
 			const args = isBunRuntime() ? [path.join(PROJECT_ROOT, "local-runner", "src", "daemon", "main.ts")] : ["daemon"];
-			const child = spawn(process.execPath, args, {
+			const child = childProcess.spawn(process.execPath, [...args, ...flags], {
 				cwd: PROJECT_ROOT,
 				detached: true,
 				windowsHide: true,
@@ -60,9 +69,9 @@ function startServer(): void {
 		// 新しいコンソール窓で wsl を直接起動（PowerShell を介さない）。
 		// bash で .sh を実行する（実行権限ビット不要）。cmd /k により .sh 終了後も窓が残り、エラーログを読める。
 		// フォルダは引数に入れず作業フォルダで渡す。パスの & などを cmd が命令の区切りと解釈しないようにするため。
-		const child = spawn(
+		const child = childProcess.spawn(
 			"cmd.exe",
-			["/c", "start", "Local Runner", "cmd", "/k", "wsl.exe", "--", "bash", "./start-local-runner.sh"],
+			["/c", "start", "Local Runner", "cmd", "/k", "wsl.exe", "--", "bash", "./start-local-runner.sh", ...flags],
 			{cwd: BIN_DIR, stdio: "ignore"},
 		);
 		child.unref();
@@ -75,19 +84,19 @@ function startServer(): void {
 		`mkdir -p ${logDir} && ` +
 		`echo "=== autostart $(date) ===" >> ${logDir}/autostart.log && ` +
 		`cd ${shq(BIN_DIR)} && chmod +x ./start-local-runner.sh && ` +
-		`{ setsid nohup ./start-local-runner.sh < /dev/null >> ${logDir}/autostart.log 2>&1 & }`;
-	const child = spawn("bash", ["-lc", inner], {stdio: "ignore"});
+		`{ setsid nohup ./start-local-runner.sh ${flags.join(" ")} < /dev/null >> ${logDir}/autostart.log 2>&1 & }`;
+	const child = childProcess.spawn("bash", ["-lc", inner], {stdio: "ignore"});
 	child.unref();
 }
 
 /** CLI が server を叩く前に呼ぶ。未起動なら自動起動して ready まで待つ。 */
-export async function ensureLocalRunnerReady(startIfStopped = SETTINGS.server.autoStart): Promise<RunnerStatusInfo> {
+export async function ensureLocalRunnerReady(explicit = false): Promise<RunnerStatusInfo> {
 	const status = await getRunnerStatus(1500);
 	if (status?.status === "running") return status;
-	if (!status && !startIfStopped) throw new AppError("environment", `Local Runner is not running${SETTINGS.server.autoStart ? "" : ', and "server.autoStart" is off'}.`, {hint: "Start it with lr serve."});
+	if (!status && !explicit && !SETTINGS.server.autoStart) throw new AppError("environment", 'Local Runner is not running, and "server.autoStart" is off.', {hint: "Start it with lr serve."});
 
 	try {
-		if (!status) startServer();
+		if (!status) startServer(explicit);
 	} catch (error) {
 		throw new AppError("environment", `Could not start Local Runner: ${errorMessage(error)}`, {cause: error});
 	}

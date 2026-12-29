@@ -13,6 +13,11 @@
 		"$schema": {
 			"type": "string"
 		},
+		"offline": {
+			"description": "Local Runner 自身の外部通信を止める。変更後はサーバーを再起動する。実行するプログラムの通信は制限しない。",
+			"type": "boolean",
+			"default": false
+		},
 		"server": {
 			"description": "サーバーの起動と接続。変更したら lr stop のあと lr serve で反映する。",
 			"type": "object",
@@ -423,7 +428,7 @@
 			"additionalProperties": false,
 			"properties": {
 				"check": {
-					"description": "サーバーの起動時に、新しいバージョンがあるかを配布元へ確かめる。あれば起動のログと lr status に表示する。false にすると、起動時に通信しない。",
+					"description": "lr serve または起動スクリプトで明示的に起動したときに、配布元へ更新を問い合わせる。自動起動時とオフライン時には問い合わせない。",
 					"type": "boolean",
 					"default": true
 				},

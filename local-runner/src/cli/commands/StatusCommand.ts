@@ -61,6 +61,7 @@ export class StatusCommand implements Command {
 			: (isSupportCliColor ? `${color.ANSI.YELLOW}stopped${color.ANSI.RESET}` : "stopped");
 		console.log(`Local Runner: ${label} (${CLI_CONFIG.defaultLocalRunnerUrl})`);
 		console.log(`  version:       ${info.version}`);
+		console.log(`  offline:       ${info.offline ?? "unknown"}`);
 		console.log(`  pid:           ${info.pid}`);
 		console.log(`  uptime:        ${formatUptime(info.uptimeMs)}`);
 		console.log(`  java:          ${info.javaVersion}`);

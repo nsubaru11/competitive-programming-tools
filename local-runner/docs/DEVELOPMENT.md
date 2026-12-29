@@ -185,6 +185,10 @@ C コンパイラが無くて起動プログラムをビルドできないとき
 
 `lr serve` は `server.backend` のサーバーを起動します。ソースを扱うコマンドも、`server.autoStart` が有効なら自動で起動します。待ち受けポートを先に確保し、取得したプロセスだけがライブラリやコンパイラを準備します。準備中は `shutdown` を受け付け、それ以外の有効なリクエストには HTTP 503 と `status: "starting"` を返します。CLI はこの応答を受けると同じサーバーの準備完了を待ちます。
 
+起動の条件は、`daemon` への引数で渡します。コマンドが自動で起動したサーバーには `--auto-start` を付け、更新を問い合わせません。オフラインの CLI から起動するときは `--offline` を付けます。
+
+外部と通信するコマンドは、通信の直前に `runnerClient.ts` の `requireOnline` を呼びます。CLI の設定と動いているサーバーの `offline` のどちらかが真なら、理由を示して止まります。外部と通信する処理を足すときは、この呼び出しも足します。
+
 - 起動時にライブラリの `.java` を作業フォルダ（Linux では `/dev/shm`）へ写して一度だけ class にします。解答の解析はその classpath を使います。class は写した先に作るので、利用者のフォルダには何も書きません。
 - 提出用の本文だけを同期済みのソースから取得するので、コンパイルと実行の環境を WSL に統一したまま NTFS をまたぐ負荷を避けられます。
 - CLI は実行の前にソースを一度だけ `prepare` して変換とコンパイルを行い、以降の各サンプルは `programId` と標準入力だけを送ります。
@@ -283,7 +287,7 @@ bun run --cwd local-runner build
 
 ## 更新
 
-`lr update` は、設定の `update.repository` の Release から配布物を取得して入れ替えます（`src/update/`）。サーバーも起動のあとに同じ方法で最新のバージョンを確かめ、`lr status` の応答の `latestVersion` に入れます。
+`lr update` は、設定の `update.repository` の Release から配布物を取得して入れ替えます（`src/update/`）。サーバーも、明示的に起動したときだけ同じ方法で最新のバージョンを確かめ、`lr status` の応答の `latestVersion` に入れます。
 
 - 同じリポジトリにほかの Release があるので、「最新の Release」ではなく、公開済みでタグが `local-runner-v` で始まるものから、バージョンの最も大きいものを選びます。
 - 配布物は `local-runner-<バージョン>.zip` という名前で探し、GitHub の API が返す `digest`（SHA-256）と照合します。`digest` が無い配布物は入れません。

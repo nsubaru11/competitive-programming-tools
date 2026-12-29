@@ -1,4 +1,5 @@
 import type {LocalRunnerHeaderOption} from "@cp-tools/shared";
+import {requireOnline} from "../../runnerClient";
 import type {Task} from "../../types";
 import * as atcoder from "../atcoder";
 import type {SourceLanguage} from "../language";
@@ -15,10 +16,11 @@ import * as source from "./source";
  * サンプルケースと、実行時間制限、問題文が認める誤差を取得する。キャッシュにあればそれを使い、無ければ問題ページを
  * フェッチして抽出・保存する。サンプルは不変なので test → submit の二重取得を避けられる。
  */
-async function getSamplesWithCache(task: Task, cookieHeader: string): Promise<sampleCache.CachedTaskData> {
+async function getSamplesWithCache(task: Task): Promise<sampleCache.CachedTaskData> {
 	const cached = sampleCache.readCachedSamples(task);
 	if (cached) return cached;
-	const taskHtml = await atcoder.httpGetText(task.taskUrl, cookieHeader);
+	await requireOnline("download missing samples from AtCoder");
+	const taskHtml = await atcoder.httpGetText(task.taskUrl, atcoder.toCookieHeader());
 	const data = {
 		samples: parser.extractSamples(taskHtml),
 		timeLimitMs: parser.extractTimeLimitMs(taskHtml),
@@ -55,10 +57,10 @@ export abstract class TaskCommand implements Command {
 
 	async execute(args: readonly string[]): Promise<number> {
 		const {task, sourceFilePath, force, debug, header, display, lang} = this.validate(args);
+		if (this.name === "submit") await requireOnline("submit to AtCoder");
 		const {transformed, language, program, restoreNames} = await source.compileSource(sourceFilePath, debug, {header, lang});
 
-		const cookieHeader = atcoder.toCookieHeader();
-		const {samples, timeLimitMs, allowableError} = await getSamplesWithCache(task, cookieHeader);
+		const {samples, timeLimitMs, allowableError} = await getSamplesWithCache(task);
 		// 問題の実行時間制限が分かれば、exec 表示の警告しきい値（80%で黄、100%で赤）に使う。
 		if (timeLimitMs) {
 			display.timeLimitMs = timeLimitMs;
