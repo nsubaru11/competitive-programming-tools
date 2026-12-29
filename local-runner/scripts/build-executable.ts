@@ -3,6 +3,7 @@
 // 使い方：bun scripts/build-executable.ts <出力先> [--embed]
 //   --embed は、常駐 JVM の jar、WarmUp.java、計測用の起動プログラム（Linux だけ）を埋め込む。
 //   埋め込むと、実行する先に javac も C コンパイラも要らない。作るときは javac と jar、Linux では cc も PATH に要る。
+//   環境変数 JAVAC で、使う javac を選べる。
 
 import {spawnSync} from "node:child_process";
 import fs from "node:fs";
@@ -38,7 +39,7 @@ function createEmbeddedFiles(): string[] {
 	const sources = fs.readdirSync(JAVA_SOURCE_DIR)
 		.filter(name => name.endsWith(".java") && name !== "WarmUp.java")
 		.map(name => path.join(JAVA_SOURCE_DIR, name));
-	run("javac", ["--release", JAVA_RELEASE, "-encoding", "UTF-8", "-g", "-d", CLASSES_DIR, ...sources]);
+	run(process.env.JAVAC ?? "javac", ["--release", JAVA_RELEASE, "-encoding", "UTF-8", "-g", "-d", CLASSES_DIR, ...sources]);
 	run("jar", ["--create", "--file", dispatcherJar, "-C", CLASSES_DIR, "."]);
 	fs.copyFileSync(path.join(JAVA_SOURCE_DIR, "WarmUp.java"), path.join(EMBED_DIR, warmUpSource));
 	if (process.platform !== "linux") return [dispatcherJar, warmUpSource];

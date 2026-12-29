@@ -35,7 +35,7 @@
 | TypeScript              | `bun run lint` と、`bun run typecheck:userscripts`、`typecheck:runner`、`typecheck:shared`、`typecheck:site`      |
 | UserScript              | `bun run build:userscripts` のあと `bun run test:userscripts`                                                     |
 | UserScript の画面や動き | 上に加えて、下の「ブラウザでの確認」                                                                              |
-| Local Runner            | `bun run test:runner`（JDK 24 の `javac` が PATH に必要）                                                         |
+| Local Runner            | `bun run test:runner`（JDK 24 以降の `java` と `javac` が PATH に必要）                                                         |
 | 性能計測（`bench/`）    | `bun run typecheck:bench` と `bun test userscripts/CpToolkit/bench/harness`                                       |
 | サイト（`site/`）       | `bun run test:site` と `bun run build:site`（リンク切れも調べる）。画面を変えたらブラウザで見る                   |
 | README、機能のページ    | `bun run check:docs` と `bun run build:site`（サイトの説明ページになる）                                          |
