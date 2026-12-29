@@ -15,7 +15,9 @@ export function printWarning(message: string): void {
 export function printError(error: unknown): void {
 	console.error(colorizeError(`Error: ${errorText(error)}`, "cli"));
 	if (errorKind(error) === "internal") {
-		console.error(`  This looks like a bug in Local Runner. See the details with --verbose and in the server log (lr status shows its path), and report them: ${ISSUES_URL}`);
+		console.error("  This looks like a bug in Local Runner. See the details with --verbose and in the server log (lr status shows its path).");
+		console.error("  Check the logs for personal or sensitive information before sharing them.");
+		console.error(`  Report the issue at ${ISSUES_URL}`);
 	}
 	logger.debug("Details of the error", error);
 }
