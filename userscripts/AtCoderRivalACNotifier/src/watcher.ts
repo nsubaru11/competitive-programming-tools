@@ -1,3 +1,4 @@
+import {withTabLock} from "@cp-tools/shared/tab-lock";
 import {countSolved, createPeerGroup, latestStages, type PeerGroup, peerSolves, preferOfficial, type Solve, solveKey, solvesOf, solvesUntil} from "./rivals";
 import type {ContestPeriod} from "./site";
 import {type Participant, type PeerRange, type PeerSelection, type readStandings, StandingsError, type StandingsSlice, type Task, type UnreadableReason} from "./standings";
@@ -202,7 +203,15 @@ export class RivalWatcher {
 	}
 
 	/** 1秒ごとに呼ぶ。この参加の通知が終わったら false を返す。 */
-	tick(now: number, attention: Attention): boolean {
+	tick(current: () => {now: number; attention: Attention}): Promise<boolean> {
+		// 全参加で1つの記録を読み書きする。次回の読み取りを予約したら、通信の完了を待たずに解放する。
+		return withTabLock("atcoder-rival-ac-notifier:leases", () => {
+			const {now, attention} = current();
+			return this.check(now, attention);
+		});
+	}
+
+	private check(now: number, attention: Attention): boolean {
 		const {session, tab, onUnreadable} = this.options;
 		if (now < session.startMs) return true;
 		if (now >= session.endMs + LIVE_GRACE_MS) return false;

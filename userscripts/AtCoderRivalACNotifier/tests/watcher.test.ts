@@ -64,7 +64,7 @@ function createScene(session: Session, boards: Boards, initial: Partial<Settings
 			});
 			/** 開始から elapsedMs の時刻に1回動かし、読み取りが終わるのを待つ。 */
 			const tick = async (elapsedMs: number, attention = FOCUSED): Promise<boolean> => {
-				const active = watcher.tick(START + elapsedMs, attention);
+				const active = await watcher.tick(() => ({now: START + elapsedMs, attention}));
 				await new Promise(resolve => setTimeout(resolve));
 				return active;
 			};
@@ -631,6 +631,36 @@ describe("終わったコンテスト", () => {
 });
 
 describe("複数のタブ", () => {
+	test("同時に開いたタブで1回だけ読み、担当が閉じた後は別のタブが通知と次の取得を引き継ぐ", async () => {
+		const original = Object.getOwnPropertyDescriptor(navigator, "locks");
+		const names: string[] = [];
+		let tail: Promise<unknown> = Promise.resolve();
+		const request = (name: string, _options: LockOptions, task: () => boolean) => {
+			names.push(name);
+			tail = tail.then(task);
+			return tail;
+		};
+		Object.defineProperty(navigator, "locks", {value: {request}, configurable: true});
+		try {
+			const scene = createScene(LIVE, {official: [participant("alice", [1])]});
+			const first = scene.openTab("first");
+			const second = scene.openTab("second");
+			await Promise.all([first(INTERVAL_MS, VISIBLE), second(INTERVAL_MS, VISIBLE)]);
+			expect(names).toEqual(["atcoder-rival-ac-notifier:leases", "atcoder-rival-ac-notifier:leases"]);
+			expect(scene.reads).toHaveLength(1);
+			await second(INTERVAL_MS + 4999, VISIBLE);
+			expect(scene.announced).toEqual([]);
+			await second(INTERVAL_MS + 5000, VISIBLE);
+			expect(scene.announced).toEqual([["alice/abc350_a"]]);
+			await second(2 * INTERVAL_MS, VISIBLE);
+			expect(scene.reads).toHaveLength(2);
+			expect(scene.announced).toHaveLength(1);
+		} finally {
+			if (original) Object.defineProperty(navigator, "locks", original);
+			else Reflect.deleteProperty(navigator, "locks");
+		}
+	});
+
 	test("操作中のタブだけが知らせる", async () => {
 		const scene = createScene(VIRTUAL, {official: [participant("alice", [1]), participant("bob", [1])]});
 		const [background, focused] = [scene.openTab("background"), scene.openTab("focused")];

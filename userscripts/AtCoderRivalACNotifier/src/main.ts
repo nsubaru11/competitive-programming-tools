@@ -125,10 +125,9 @@ async function watchSession(session: Session, taskId: string | null): Promise<vo
 	};
 	// 後から行を足すと本文が下にずれるので、最初の読み取りを待たずに出す
 	updateMeter(serverNow());
-	startTicker(1000, () => {
-		const now = serverNow();
-		const active = watcher.tick(now, {focused: document.hasFocus(), visible: !document.hidden});
-		updateMeter(now);
+	startTicker(1000, async () => {
+		const active = await watcher.tick(() => ({now: serverNow(), attention: {focused: document.hasFocus(), visible: !document.hidden}}));
+		updateMeter(serverNow());
 		return active;
 	});
 }

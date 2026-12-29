@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        AtCoder Rival AC Notifier
 // @namespace   https://github.com/nsubaru11
-// @version     1.2.1
+// @version     1.2.2
 // @description AtCoder のお気に入りの人が問題を AC すると通知します。コンテスト中とバーチャル参加に対応し、自分とレートの近い人のうち何人が AC したかも分かります。
 // @author      nsubaru
 // @license     0BSD
@@ -319,10 +319,19 @@
 
 	function startTicker(intervalMs, listener) {
 		const source = `setInterval(() => postMessage(0), ${intervalMs});`;
+		let checking = false;
 		const worker = startWorker(
 			source,
-			() => {
-				if (!listener()) worker.terminate();
+			async () => {
+				if (checking) return;
+				checking = true;
+				try {
+					if (!(await listener())) worker.terminate();
+				} catch (error) {
+					console.warn("[AtCoder Rival AC Notifier]", error);
+				} finally {
+					checking = false;
+				}
 			},
 			() => worker.terminate(),
 		);
@@ -1043,6 +1052,24 @@ input[aria-invalid="true"] {
 		dialog.showModal();
 	}
 
+	// ../shared/src/tab-lock.ts
+	async function withTabLock(name, task, signal) {
+		signal?.throwIfAborted();
+		let started = false;
+		try {
+			if (globalThis.navigator?.locks) {
+				return await navigator.locks.request(name, {signal}, () => {
+					started = true;
+					signal?.throwIfAborted();
+					return task();
+				});
+			}
+		} catch (error) {
+			if (started || signal?.aborted) throw error;
+		}
+		return task();
+	}
+
 	// AtCoderRivalACNotifier/src/watcher.ts
 	var DAY_MS = 24 * 60 * 60 * 1000;
 	var HEURISTIC_PATTERN = /^ahc\d|heuristic/;
@@ -1140,7 +1167,14 @@ input[aria-invalid="true"] {
 			this.firstReadAt = kind === "live" ? startMs + randomBetween(0, OPENING_MS) : startMs;
 		}
 
-		tick(now, attention) {
+		tick(current) {
+			return withTabLock("atcoder-rival-ac-notifier:leases", () => {
+				const {now, attention} = current();
+				return this.check(now, attention);
+			});
+		}
+
+		check(now, attention) {
 			const {session, tab, onUnreadable} = this.options;
 			if (now < session.startMs) return true;
 			if (now >= session.endMs + LIVE_GRACE_MS) return false;
@@ -1485,10 +1519,12 @@ input[aria-invalid="true"] {
 			if (taskId !== null) showMeter(watcher.progress(taskId, now));
 		};
 		updateMeter(serverNow());
-		startTicker(1000, () => {
-			const now = serverNow();
-			const active = watcher.tick(now, {focused: document.hasFocus(), visible: !document.hidden});
-			updateMeter(now);
+		startTicker(1000, async () => {
+			const active = await watcher.tick(() => ({
+				now: serverNow(),
+				attention: {focused: document.hasFocus(), visible: !document.hidden},
+			}));
+			updateMeter(serverNow());
 			return active;
 		});
 	}
