@@ -2,7 +2,7 @@
 
 /*
  * コードのフォント。英数字だけのファイルなので、日本語は --mono に続けて書いた、端末のフォントで出す。
- * JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono), SIL Open Font License 1.1 (https://openfontlicense.org)
+ * JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono), SIL Open Font License 1.1 (licenses/OFL-1.1.txt)
  */
 @font-face { font-family: "JetBrains Mono"; src: url("./jetbrains-mono-latin-400-normal.woff2") format("woff2"); font-display: swap; }
 :root {

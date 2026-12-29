@@ -1,3 +1,4 @@
+import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import {appPage} from "./app-page";
 import {Assets, type Content} from "./assets";
@@ -14,6 +15,9 @@ import {notFoundPage, topPage} from "./top-page";
 
 /** 設定（YAML）、トップページの文章（top.md）、アイコン（icon.svg）を置くフォルダ。リポジトリのルートからのパス。 */
 const DATA = "site/data";
+
+/** コードのフォントのライセンスの原文を置く場所。フォントと同じサイトから読めるようにする。 */
+const FONT_LICENSE = "licenses/OFL-1.1.txt";
 
 export type Site = {
 	/** サイトの URL の先頭のパス。 */
@@ -54,6 +58,7 @@ export async function buildSite(root: string): Promise<Site> {
 			home: base,
 			style: assets.addStyle(join(import.meta.dir, "style.css")),
 			icon: assets.add("icon.svg", repository.read(`${DATA}/icon.svg`)),
+			fontLicense: base + FONT_LICENSE,
 			footer: info.footer.map(({label, href}) => ({label, href: links.from("").link(href)})),
 		},
 	};
@@ -75,7 +80,11 @@ export async function buildSite(root: string): Promise<Site> {
 	];
 	const documents = itemDocs.flatMap(group => group.documents);
 	const paths = pages.map(([path]) => path);
-	const files = new Map<string, Content>([...pages, ...assets.files]);
+	const files = new Map<string, Content>([
+		...pages,
+		...assets.files,
+		[FONT_LICENSE, readFileSync(join(import.meta.dir, "../../LICENSES/OFL-1.1.txt"), "utf8")],
+	]);
 	return {
 		base, files, problems: [
 			...links.problems,

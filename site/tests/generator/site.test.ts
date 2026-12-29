@@ -31,6 +31,9 @@ test("コードのフォントを、サイトのファイルとして配る", as
 	expect(fonts).toEqual([expect.stringMatching(/^\/tools\/assets\/jetbrains-mono-latin-400-normal-[0-9a-f]{10}\.woff2$/)]);
 	expect(files.has(fonts[0]!.slice(base.length))).toBe(true);
 	expect(String(files.get("index.html"))).toContain("; font-src &#x27;self&#x27;;");
+	// フォントを配るサイトから、ライセンスの原文も読める
+	expect(files.get("licenses/OFL-1.1.txt")).toContain("SIL OPEN FONT LICENSE Version 1.1");
+	expect(String(files.get("hammer/nail/index.html"))).toContain(`<a href="/tools/licenses/OFL-1.1.txt">フォントのライセンス</a>`);
 });
 
 test("フォルダの文書を、入れ子の一覧と、途中の階層を含む道のりでつなぐ", async () => {

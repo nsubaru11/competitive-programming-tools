@@ -11,6 +11,7 @@ const MESSAGES = {
 		notFound: "ページが見つかりません",
 		notFoundDetail: "URL が変わったか、入力が間違っている可能性があります。",
 		backToTop: "トップページへ",
+		fontLicense: "フォントのライセンス",
 	},
 };
 

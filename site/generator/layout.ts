@@ -9,6 +9,8 @@ export type Frame = {
 	readonly home: string;
 	readonly style: string;
 	readonly icon: string;
+	/** コードのフォントのライセンスの原文の URL。 */
+	readonly fontLicense: string;
 	/** サイトでの URL に直したリンク。 */
 	readonly footer: readonly Link[];
 };
@@ -59,7 +61,7 @@ function openOtherSitesInNewTab(page: string, site: string): string {
 }
 
 /** 共通の枠に、ページの中身を入れる。 */
-export function renderPage({info, home, style, icon, footer}: Frame, {language, trail, description, program, main}: PageContent): string {
+export function renderPage({info, home, style, icon, fontLicense, footer}: Frame, {language, trail, description, program, main}: PageContent): string {
 	const messages = messagesOf(language);
 	const title = [...trail.map(step => step.title).toReversed(), html`${info.name}`];
 	const page = html`<!DOCTYPE html>
@@ -85,7 +87,8 @@ ${trail.map(({title, url}, i) => html`<li>${i === trail.length - 1 ? html`<span 
 </header>
 ${main}
 <footer class="site-footer">
-${footer.map(({label, href}) => html`<a href="${href}">${label}</a>\n`)}</footer>
+${footer.map(({label, href}) => html`<a href="${href}">${label}</a>\n`)}<a href="${fontLicense}">${messages.fontLicense}</a>
+</footer>
 </body>
 </html>
 `;
