@@ -71,4 +71,6 @@ fs.writeFileSync(path.join(PACKAGE_DIR, "licenses", "BUILD.txt"), [
 	`glibc: ${firstLine("ldd", ["--version"])}`,
 	"",
 ].join("\n"));
+// 残しておくと、次に置き忘れても古い実行ファイルで続いてしまう。
+fs.rmSync(WINDOWS_EXECUTABLE);
 console.log(`Packaged Local Runner ${version}: ${PACKAGE_DIR}`);

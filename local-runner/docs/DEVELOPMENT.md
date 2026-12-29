@@ -306,7 +306,7 @@ bun run --cwd local-runner build
 Release の zip は、`scripts/package.ts` が作る配布用のフォルダをまとめたものです。次の順に実行すると、`out/local-runner/competitive-programming-tools` にできます。`javac` と `jar` が PATH に要り、WSL では `cc` も要ります。
 
 1. Windows で `bun run --cwd local-runner package:windows` を実行し、`out/windows/local-runner.exe` を作ります。
-2. WSL の `out/windows` に同じファイルを置き、`bun run --cwd local-runner package` を実行します。
+2. WSL の `out/windows` に同じファイルを置き、`bun run --cwd local-runner package` を実行します。成功すると、古いファイルが次の配布物に混ざらないように、置いたファイルを消します。
 
 - CLI（サーバーを含む）を、Windows 用の `bin/local-runner.exe` と Linux 用の `bin/local-runner` の実行ファイルにします（`scripts/build-executable.ts`）。`bun compile` で事前に機械語にし、使わない Bun の機能を除きます。ほかの OS 用には作れないので、それぞれの OS で作ります。
 - 実行ファイルは、解答のフォルダにある `.env` と `bunfig.toml` を読みません。
