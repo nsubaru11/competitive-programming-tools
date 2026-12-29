@@ -326,10 +326,11 @@ Bun を上げたときは、次の手順で更新します。バージョンが 
 
 ### タグの作成から公開まで
 
-1. `local-runner/<バージョン>` のブランチで `package.json` の `version` を上げてコミットし、`local-runner-v<バージョン>` のタグを push します。
-2. [配布ワークフロー](../../.github/workflows/local-runner-release.yml) の結果を確認します。タグと `version` の一致を確認し、通常の CI と同じ検査を済ませてから、別のジョブで作った Windows 用の実行ファイルと合わせて zip を作ります。書き込み権限を持つ別のジョブが、タグの指すコミットが変わっていないことを確認して、zip を Release の下書きに添付します。
-3. 下書きに添付された zip で[リリース前の確認](#リリース前の確認)を済ませてから、GitHub の Release の画面で公開します。
-4. 公開したら、`main` をブランチの先端まで fast-forward して push します。
+1. `local-runner/<バージョン>` のブランチで `package.json` の `version` を上げてコミットし、ブランチを push します。[配布ワークフロー](../../.github/workflows/local-runner-release.yml) が、zip を作れることを確かめます。
+2. 成功したら、同じコミットに `local-runner-v<バージョン>` のタグを付けて push します。
+3. タグで動いた配布ワークフローの結果を確認します。タグと `version` の一致を確認し、通常の CI と同じ検査を済ませてから、別のジョブで作った Windows 用の実行ファイルと合わせて zip を作ります。書き込み権限を持つ別のジョブが、タグの指すコミットが変わっていないことを確認して、zip を Release の下書きに添付します。
+4. 下書きに添付された zip で[リリース前の確認](#リリース前の確認)を済ませてから、GitHub の Release の画面で公開します。
+5. 公開したら、`main` をブランチの先端まで fast-forward して push します。
 
 Release が下書きの間も、ジョブ間で受け渡す zip は [Actions の成果物](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)として、GitHub にログインしてこのリポジトリを閲覧できる人が取得できます。成果物の保存期間は1日です。期限が切れた場合は、ワークフロー全体を再実行してください。
 

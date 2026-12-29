@@ -3,9 +3,29 @@ name: local-runner-release
 on:
   push:
     tags: ["local-runner-v*"]
+    # 配布に関わるファイルを変えたブランチでは、zip を作れることだけを確かめる。paths はタグの push には効かない。
+    branches: ["**", "!main"]
+    paths:
+      - "local-runner/bin/**"
+      - "local-runner/native/**"
+      - "local-runner/release/**"
+      - "local-runner/scripts/**"
+      - "local-runner/src/daemon/embedded.ts"
+      - "local-runner/package.json"
+      - "local-runner/settings.schema.json"
+      - "package.json"
+      - "bun.lock"
+      - "LICENSE"
+      - ".github/actions/check-local-runner/**"
+      - ".github/workflows/local-runner-release.yml"
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # 配布は途中で止めない
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
 
 jobs:
   # 実行ファイルは OS ごとに作る。
@@ -47,11 +67,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check that the tag matches the version
+      - name: Read the version and check that the tag matches it
         id: version
         run: |
           version="$(jq -er .version local-runner/package.json)"
-          if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+)*$ || "$GITHUB_REF_NAME" != "local-runner-v$version" ]]; then
+          if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+            echo "The version in local-runner/package.json is not valid ($version)." >&2
+            exit 1
+          fi
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "local-runner-v$version" ]]; then
             echo "The tag $GITHUB_REF_NAME does not match local-runner/package.json ($version)." >&2
             exit 1
           fi
@@ -72,6 +96,7 @@ jobs:
         run: zip -r -X -T "local-runner-$VERSION.zip" competitive-programming-tools
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: upload
+        if: github.ref_type == 'tag'
         with:
           path: out/local-runner/local-runner-${{ steps.version.outputs.version }}.zip
           if-no-files-found: error
@@ -80,6 +105,7 @@ jobs:
 
   release:
     needs: build
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

@@ -103,7 +103,7 @@ import は間を空けずに、次の順に並べます。同じ組の中は、�
 |-----------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [CI](../.github/workflows/ci.yml)                                     | ブランチへの push と PR で文書、Bun の設定、サイトを検査し、変更に関係するツールを検証します。手動実行では、どちらのツールも検証します。lint はいつも全体を調べます。                                              |
 | [cptoolkit-bench](../.github/workflows/cptoolkit-bench.yml)           | 配布物、計測コード、関連設定の変更時に、計測コードを型検査してテストします。`cp-toolkit/**` への push と手動実行では[変更前後の比較](../userscripts/CpToolkit/bench/README.md#github-actions-での比較)も行います。 |
-| [local-runner-release](../.github/workflows/local-runner-release.yml) | タグを検査し、[配布用の zip と Release の下書き](../local-runner/docs/DEVELOPMENT.md#配布)を作ります。                                                                                                             |
+| [local-runner-release](../.github/workflows/local-runner-release.yml) | タグを検査し、[配布用の zip と Release の下書き](../local-runner/docs/DEVELOPMENT.md#配布)を作ります。配布に関わるファイルを変えたブランチの push では、zip を作れることだけを確かめます。                         |
 | [pages](../.github/workflows/pages.yml)                               | `main` への push と手動実行で、サイトを検査して[公開](../site/DEVELOPMENT.md#公開)します。                                                                                                                         |
 
 [検査対象の判定](../.github/scripts/select-checks.sh)では、作業ブランチは既定ブランチとの分岐点、PR はマージ先、既定ブランチは push 直前の状態と比べます。共通コード、依存設定、言語一覧（`languages.yaml`）を変えると両方の検査が動きます。文書だけの変更ではツールのビルドを省きます。サイトは README から作るので、変更の内容によらず検査します。
