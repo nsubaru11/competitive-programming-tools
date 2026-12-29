@@ -23,7 +23,7 @@ Bun 1.4.5 の実行ファイルに入っている、第三者のソフトウェ�
 | [SQLite](https://www.sqlite.org/copyright.html) | 3.54.1 | パブリックドメイン | 21 |
 | [boringssl](https://github.com/oven-sh/boringssl/tree/fe703e9faa3bfd22b04eb192066856557b7e015c) | fe703e9faa3b | Apache-2.0 ほか | 22 |
 | [brotli](https://github.com/google/brotli/tree/db24a98aed38a16de78cc05ca15cdd8dc2a0d92d) | db24a98aed38 | MIT | 23 |
-| [cares](https://github.com/c-ares/c-ares/tree/0b88066f79ac9745d6819899f1794df91b73c873) | 0b88066f79ac | MIT | 24 |
+| [cares](https://github.com/c-ares/c-ares/archive/0b88066f79ac9745d6819899f1794df91b73c873.tar.gz) | 0b88066f79ac | MIT | 24 |
 | [hdrhistogram](https://github.com/HdrHistogram/HdrHistogram_c/tree/18c7a324383dded1451d15621cd018b0048057d0) | 18c7a324383d | CC0-1.0 または BSD-2-Clause | 25、26 |
 | [highway](https://github.com/google/highway/tree/2607d3b5b0113992fe84d3848859eae13b3b52c1) | 2607d3b5b011 | BSD-3-Clause または Apache-2.0 | 27 |
 | [libarchive](https://github.com/libarchive/libarchive/tree/27cbc7827172698143e440801fc0ba39ccb4f1f5) | 27cbc7827172 | BSD-2-Clause ほか | 28 |
@@ -31,7 +31,7 @@ Bun 1.4.5 の実行ファイルに入っている、第三者のソフトウェ�
 | [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo/tree/c85e6b905bf237038faa936dab160ebfc5da0344) | c85e6b905bf2 | IJG、BSD-3-Clause、zlib | 30、31 |
 | [libspng](https://github.com/randy408/libspng/tree/fb768002d4288590083a476af628e51c3f1d47cd) | fb768002d428 | BSD-2-Clause | 32 |
 | [libuv](https://github.com/oven-sh/libuv/tree/8023581113b276e7c1aee3f82da57ca0893faab1) | 8023581113b2 | MIT ほか | 33、34 |
-| [libwebp](https://github.com/webmproject/libwebp/tree/b7e29b9d75bd31422b00c2a446d49d7af06c328d) | b7e29b9d75bd | BSD-3-Clause | 35、36 |
+| [libwebp](https://github.com/webmproject/libwebp/archive/b7e29b9d75bd31422b00c2a446d49d7af06c328d.tar.gz) | b7e29b9d75bd | BSD-3-Clause | 35、36 |
 | [lolhtml](https://github.com/oven-sh/lol-html/tree/725ce499aa9b71e38b7a2d0a9fbb6d7294a4079e) | 725ce499aa9b | BSD-3-Clause | 37 |
 | [lshpack](https://github.com/litespeedtech/ls-hpack/tree/cf0f70dd10b352194c97448eb5d00b4aa484f531) | cf0f70dd10b3 | MIT | 38 |
 | [lsqpack](https://github.com/litespeedtech/ls-qpack/tree/91567706c41c0d97ab8dc576873ecd472d7869fa) | 91567706c41c | MIT | 39 |

@@ -226,6 +226,12 @@ function checkoutBun(version: string, folder: string): void {
 	run("git", ["checkout", "--quiet"], folder);
 }
 
+/** コミットのソースを開ける場所。GitHub のページが無いコミットは、アーカイブを指す。 */
+async function sourceLink(repository: string, commit: string): Promise<string> {
+	const page = `https://github.com/${repository}/tree/${commit}`;
+	return await request(page) ? page : `https://github.com/${repository}/archive/${commit}.tar.gz`;
+}
+
 /** scripts/build/deps の定義から、部品の名前、リポジトリ、コミットを読む。 */
 function readPinnedLibraries(bun: string): Map<string, {readonly repository: string; readonly commit: string}> {
 	const folder = path.join(bun, "scripts/build/deps");
@@ -299,7 +305,7 @@ async function collect(version: string, bun: string): Promise<Component[]> {
 			missing.push(`${name} (${repository}): add it to LIBRARIES`);
 			continue;
 		}
-		components.push({group, name, version: commit, license: known.license, source: `https://github.com/${repository}/tree/${commit}`, texts: await readRepositoryFiles(repository, commit, known.files)});
+		components.push({group, name, version: commit, license: known.license, source: await sourceLink(repository, commit), texts: await readRepositoryFiles(repository, commit, known.files)});
 	}
 
 	// Bun は libstdc++ と libgcc を、Linux の起動プログラムは glibc と libgcc を静的にリンクする
