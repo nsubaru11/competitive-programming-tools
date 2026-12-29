@@ -6,6 +6,8 @@ import {BENCH, SCRIPTS, WORK} from "./paths.ts";
 import type {LockRequire} from "./types.ts";
 
 const lock: {legacy: Array<{id: string; group: string; url: string; pinned?: string; sha256: string}>; requires: LockRequire[]} = JSON.parse(readFileSync(join(BENCH, "legacy.lock.json"), "utf8"));
+/** 計測の手順と `@include` の判定（userscript.ts）を確かめた版。配布元は最新版しか返さないので、違うときは知らせる。 */
+const TESTED_TAMPERMONKEY = "5.5.1";
 const flags = new Set(process.argv.slice(2));
 const ext = join(WORK, "tm-ext");
 const get = async (url: string) => {
@@ -60,7 +62,11 @@ try {
 		if (!manifest.version || !manifest.background?.service_worker) throw new Error("Tampermonkey の展開結果を確認できません");
 		replaceDirectory(stageExt, ext);
 	}
-	console.log("Tampermonkey " + JSON.parse(readFileSync(join(ext, "manifest.json"), "utf8")).version);
+	const {version} = JSON.parse(readFileSync(join(ext, "manifest.json"), "utf8"));
+	console.log("Tampermonkey " + version);
+	if (version !== TESTED_TAMPERMONKEY) {
+		console.warn(`確かめた版（${TESTED_TAMPERMONKEY}）と違います。過去の報告の値とは比べず、比べる版をすべてこの環境で測ってください（README.md の「準備」を参照）。`);
+	}
 } finally {
 	rmSync(staging, {recursive: true, force: true});
 }

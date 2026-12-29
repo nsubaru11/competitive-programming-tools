@@ -12,6 +12,8 @@ bash setup.sh --core-only
 
 `--core-only` は Chromium と Tampermonkey を用意します。旧スクリプト群と比較する場合は `bash setup.sh` を実行します。依存の準備後に Tampermonkey だけを取得し直す場合は `bun harness/setup.ts --core-only --refresh-tampermonkey` を実行します。旧スクリプトと `@require` は `legacy.lock.json` で照合し、実際の Tampermonkey にも確認済みのファイルを渡します。
 
+Tampermonkey の配布元は最新版だけを返すので、バージョンは固定できません。`harness/setup.ts` に書いたバージョンと違うときは、準備の終わりに知らせます。その場合と、Playwright の更新で Chromium が変わった場合は、過去の報告の値と比べず、比べるバージョンをすべて同じ環境で測ります。`@include` の判定（`harness/userscript.ts`）が新しい Tampermonkey でも同じかを確かめたら、`harness/setup.ts` のバージョンを上げます。
+
 ## 計測
 
 このディレクトリで実行します。比較するバージョンは手元に存在する Git コミットで指定します。`--plan` は入力、対象ページ、条件、試行数、計測の待機時間の合計、出力先を確認します。待機時間に録画、ページ遷移、スクリプト導入の時間は含まれません。依存を取得せず、ブラウザを起動しません。
