@@ -1,6 +1,6 @@
-import {sleep} from "./async";
 import {AppError, errorMessage} from "./errors";
 import {safeJsonParse} from "./json";
+import {SharedDeadline, withTabLock} from "./tab-lock";
 
 // AtCoder Problems（https://kenkoooo.com/atcoder/）の API から、ブラウザで読む処理。
 
@@ -41,29 +41,63 @@ export interface ProblemsReader {
 	submissions(user: string, from: number, signal: AbortSignal): Promise<ProblemsSubmissionPage>;
 }
 
-async function readArray<T>(path: string, signal: AbortSignal): Promise<readonly T[]> {
-	let response: Response;
-	let text: string;
-	try {
-		response = await fetch(`${BASE}/${path}`, {signal});
-		text = await response.text();
-	} catch (error) {
-		throw new AppError("external", `Could not connect to AtCoder Problems: ${errorMessage(error)}`, {code: PROBLEMS_DISCONNECTED, retryable: true, cause: error});
-	}
-	const {ok, status} = response;
-	if (!ok) throw new AppError("external", `AtCoder Problems responded with ${status}`, {retryable: status === 429 || status >= 500});
-	const body = safeJsonParse<unknown>(text, null);
-	if (!Array.isArray(body)) throw new AppError("external", "AtCoder Problems returned an unexpected response");
-	return body as T[];
+const LOCK_NAME = "cp-tools:atcoder-problems";
+
+/** Retry-After は秒数または HTTP の日付。 */
+function retryAt(response: Response): number {
+	const value = response.headers.get("Retry-After")?.trim();
+	if (!value) return 0;
+	const time = /^\d+$/.test(value) ? Date.now() + Number(value) * 1000 : Date.parse(value);
+	return Number.isFinite(time) ? time : 0;
 }
 
-/** リクエストは1つずつ、間隔を空けて送る。 */
+async function waitUntil(time: number, signal: AbortSignal): Promise<void> {
+	while (time > Date.now()) {
+		signal.throwIfAborted();
+		await new Promise<void>((resolve, reject) => {
+			const abort = (): void => {
+				clearTimeout(timer);
+				reject(signal.reason);
+			};
+			const timer = setTimeout(() => {
+				signal.removeEventListener("abort", abort);
+				resolve();
+			}, Math.min(time - Date.now(), 2_147_483_647));
+			signal.addEventListener("abort", abort, {once: true});
+		});
+	}
+}
+
+/** 1要求ずつロックし、ページ送りや再試行の間に別のタブも読めるようにする。 */
 export function createProblemsReader(interval = INTERVAL): ProblemsReader {
 	let previous: Promise<unknown> = Promise.resolve();
+	const deadline = new SharedDeadline(LOCK_NAME);
+	const read = async <T>(path: string, signal: AbortSignal): Promise<readonly T[]> => {
+		await waitUntil(deadline.read(), signal);
+		signal.throwIfAborted();
+		// 応答を受け取る前にタブが閉じても、送信からの間隔は空ける。
+		deadline.save(Date.now() + interval);
+		let response: Response | undefined;
+		let text: string;
+		try {
+			response = await fetch(`${BASE}/${path}`, {signal});
+			text = await response.text();
+		} catch (error) {
+			throw new AppError("external", `Could not connect to AtCoder Problems: ${errorMessage(error)}`, {code: PROBLEMS_DISCONNECTED, retryable: true, cause: error});
+		} finally {
+			const next = Math.max(Date.now() + interval, response ? retryAt(response) : 0);
+			// 保存できない場合も、ロックがあれば解放を待たせて別タブへの間隔を守る。
+			if (!deadline.save(next) && globalThis.navigator?.locks) await waitUntil(next, new AbortController().signal);
+		}
+		const {ok, status} = response;
+		if (!ok) throw new AppError("external", `AtCoder Problems responded with ${status}`, {retryable: status === 429 || status >= 500});
+		const body = safeJsonParse<unknown>(text, null);
+		if (!Array.isArray(body)) throw new AppError("external", "AtCoder Problems returned an unexpected response");
+		return body as T[];
+	};
 	const readNext = <T>(path: string, signal: AbortSignal): Promise<readonly T[]> => {
-		const result = previous.then(() => readArray<T>(path, signal));
-		// 失敗や中止の後も、次のリクエストまでの間隔は空ける
-		previous = result.catch(() => null).then(() => sleep(interval));
+		const result = previous.then(() => withTabLock(LOCK_NAME, () => read<T>(path, signal), signal));
+		previous = result.catch(() => null);
 		return result;
 	};
 	return {

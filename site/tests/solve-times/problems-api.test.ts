@@ -1,6 +1,6 @@
 import {afterEach, expect, mock, spyOn, test} from "bun:test";
 import {createProblemsApi} from "../../apps/solve-times/adapters/problems-api";
-import {PROBLEMS_DISCONNECTED} from "@cp-tools/shared/site";
+import {createProblemsReader, PROBLEMS_DISCONNECTED} from "@cp-tools/shared/site";
 
 const {signal} = new AbortController();
 
@@ -77,5 +77,76 @@ test("読めなかった理由と、もう一度試すと直ることがある�
 	expect(await failure(() => new Response("", {status: 404}))).toMatchObject({kind: "external", retryable: false});
 	for (const body of ['{"message":"error"}', "<html></html>"]) {
 		expect(await failure(() => new Response(body))).toMatchObject({kind: "external", retryable: false, message: "AtCoder Problems returned an unexpected response"});
+	}
+});
+
+/** タブごとに独立した読取器に、同じ名前のロックと保存領域だけを共有させる。 */
+function shareTabs(): () => void {
+	const locks = Object.getOwnPropertyDescriptor(navigator, "locks");
+	const storage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+	const tails = new Map<string, Promise<unknown>>();
+	const values = new Map<string, string>();
+	const request = (name: string, _options: LockOptions, task: () => Promise<unknown>): Promise<unknown> => {
+		const result = (tails.get(name) ?? Promise.resolve()).then(task);
+		tails.set(name, result.catch(() => undefined));
+		return result;
+	};
+	Object.defineProperty(navigator, "locks", {value: {request}, configurable: true});
+	Object.defineProperty(globalThis, "localStorage", {value: {
+		getItem: (key: string) => values.get(key) ?? null,
+		setItem: (key: string, value: string) => values.set(key, value),
+	}, configurable: true});
+	return () => {
+		if (locks) Object.defineProperty(navigator, "locks", locks);
+		else Reflect.deleteProperty(navigator, "locks");
+		if (storage) Object.defineProperty(globalThis, "localStorage", storage);
+		else Reflect.deleteProperty(globalThis, "localStorage");
+	};
+}
+
+test("両画面で同時に取得し、ページ送りや再試行をしても応答から次の送信まで1100ミリ秒以上空ける", async () => {
+	const restore = shareTabs();
+	try {
+		const atlas = createProblemsReader();
+		const times = createProblemsApi();
+		const starts: number[] = [];
+		const ends: number[] = [];
+		stubFetch(async () => {
+			starts.push(Date.now());
+			await Bun.sleep(10);
+			ends.push(Date.now());
+			if (ends.length === 1) return Response.json(Array.from({length: 500}, (_, id) => ({id})));
+			if (ends.length === 2) throw new TypeError("Disconnected");
+			return Response.json([]);
+		});
+		const [first, second] = await Promise.allSettled([atlas.submissions("a", 0, signal), times.attended("b", signal)]);
+		expect(first).toMatchObject({status: "fulfilled", value: {isLast: false}});
+		expect(second.status).toBe("rejected");
+		await Promise.all([atlas.submissions("a", 500, signal), times.attended("b", signal)]);
+		expect(starts).toHaveLength(4);
+		for (let i = 1; i < starts.length; i++) expect(starts[i]! - ends[i - 1]!).toBeGreaterThanOrEqual(1100);
+	} finally {
+		restore();
+	}
+});
+
+test("先行タブの終了後も Retry-After を守り、待機中の中止では送信せず次のタブが再開する", async () => {
+	const restore = shareTabs();
+	try {
+		const requests = stubFetch(() => requests.length === 1
+			? new Response("", {status: 429, headers: {"Retry-After": "1"}})
+			: Response.json([]));
+		await expect(createProblemsReader(20).submissions("a", 0, signal)).rejects.toThrow();
+		const controller = new AbortController();
+		const canceled = createProblemsApi(20).attended("b", controller.signal);
+		await Bun.sleep(10);
+		controller.abort();
+		await expect(canceled).rejects.toThrow();
+		expect(requests).toHaveLength(1);
+		await createProblemsReader(20).submissions("c", 0, signal);
+		expect(requests).toHaveLength(2);
+		expect(requests[1]!.time - requests[0]!.time).toBeGreaterThanOrEqual(999);
+	} finally {
+		restore();
 	}
 });
