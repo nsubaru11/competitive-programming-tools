@@ -1058,7 +1058,7 @@ input[aria-invalid="true"] {
 		let started = false;
 		try {
 			if (globalThis.navigator?.locks) {
-				return await navigator.locks.request(name, {signal}, () => {
+				return await navigator.locks.request(name, signal ? {signal} : {}, () => {
 					started = true;
 					signal?.throwIfAborted();
 					return task();

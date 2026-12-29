@@ -3371,7 +3371,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		let started = false;
 		try {
 			if (globalThis.navigator?.locks) {
-				return await navigator.locks.request(name, {signal}, () => {
+				return await navigator.locks.request(name, signal ? {signal} : {}, () => {
 					started = true;
 					signal?.throwIfAborted();
 					return task();
