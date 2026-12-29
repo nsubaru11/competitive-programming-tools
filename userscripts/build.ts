@@ -362,7 +362,7 @@ async function bundle(
 	name: string,
 	banner: string,
 	footer = "",
-	developmentBuild: {url: string; builtAt: string} | null = null,
+	developmentBuild = false,
 ): Promise<string> {
 	const result = await Bun.build({
 		entrypoints: [scriptPaths(name).entry],
@@ -411,7 +411,7 @@ console.info(${JSON.stringify(`[${name}] dev build ${builtAt}`)});`;
 	const meta = await loadMeta(name);
 	// GM_info の版は導入した loader のヘッダーの値なので、導入し直さなくても本体の版が出るように差し替える
 	const gmInfo = `{...GM_info, script: {...GM_info.script, version: ${JSON.stringify(meta.version)}}}`;
-	await replaceFile(bodyFile, await bundle(name, `// @buildTime ${builtAt}\n((GM_info) => {`, `${stamp}\n})(${gmInfo});`, {url: bodyUrl, builtAt}));
+	await replaceFile(bodyFile, await bundle(name, "((GM_info) => {", `${stamp}\n})(${gmInfo});`, true));
 
 	// 配布版と別のスクリプトにして、配布元からの更新で上書きされないようにする
 	const devMeta: ScriptMeta = {

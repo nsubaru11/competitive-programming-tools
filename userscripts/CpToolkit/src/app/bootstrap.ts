@@ -5,7 +5,7 @@ import {readToastSettings, TOAST_SETTINGS_ID} from "@domain/settings/toast-place
 import {FeatureRuntime} from "@application/feature/runtime";
 import {importLegacySettings} from "@application/settings/legacy-import";
 import {SettingsService} from "@application/settings/settings-service";
-import {UpdateChecker, type DevelopmentBuild} from "@application/update/update-checker";
+import {UpdateChecker} from "@application/update/update-checker";
 import {consoleHandler} from "@adapters/console-logger";
 import {DocumentLifecycle} from "@adapters/page/document-lifecycle";
 import {LocalStorageLegacyInbox} from "@adapters/page/local-storage-legacy-inbox";
@@ -20,8 +20,8 @@ import {configureToasts} from "@ui/toast/toast";
 import {createServices, judges} from "./container";
 import {features} from "./registry";
 
-// 開発版が読み込む本体の URL と時刻をビルド時に埋め込む。
-declare const CP_TOOLKIT_DEVELOPMENT_BUILD: DevelopmentBuild | null;
+// 開発用のビルドかどうかを、ビルド時に埋め込む。
+declare const CP_TOOLKIT_DEVELOPMENT_BUILD: boolean;
 
 /** 保存した値がほかのタブに伝わるまでの余裕。 */
 const STORAGE_SETTLE_MS = 1000;
@@ -43,7 +43,6 @@ export function bootstrap(): void {
 		allowedHosts: updateCatalog.connect,
 		intervalHours: updateCatalog.checkIntervalHours,
 		settle: () => new Promise(resolve => setTimeout(resolve, STORAGE_SETTLE_MS)),
-		developmentBuild: CP_TOOLKIT_DEVELOPMENT_BUILD,
 	});
 	const settings = new SettingsService(store);
 	importLegacySettings(new LocalStorageLegacyInbox(), settings);

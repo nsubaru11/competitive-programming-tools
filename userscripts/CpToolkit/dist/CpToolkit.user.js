@@ -3424,29 +3424,19 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	class UpdateChecker {
 		dependencies;
 		listeners = new Set();
-		localBuildAvailable = false;
 
 		constructor(dependencies) {
 			this.dependencies = dependencies;
 		}
 
 		status() {
-			const {host, developmentBuild} = this.dependencies;
-			if (developmentBuild) {
-				return {
-					current: host.version,
-					latest: null,
-					downloadUrl: null,
-					localBuildAvailable: this.localBuildAvailable,
-				};
-			}
+			const {host} = this.dependencies;
 			const {latest} = this.stored();
 			const newer = isNewerVersion(latest, host.version);
 			return {
 				current: host.version,
 				latest: newer ? latest : null,
 				downloadUrl: newer ? host.downloadUrl : null,
-				localBuildAvailable: null,
 			};
 		}
 
@@ -3457,12 +3447,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 
 		async check(now) {
 			const url = this.checkUrl();
-			if (
-				this.dependencies.developmentBuild ||
-				url === null ||
-				!this.isDue(now) ||
-				!(await withTabLock(LOCK_NAME, () => this.claim(now)))
-			)
+			if (url === null || !this.isDue(now) || !(await withTabLock(LOCK_NAME, () => this.claim(now))))
 				return this.result("skipped");
 			try {
 				const response = await this.dependencies.http.send({
@@ -3488,25 +3473,6 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 			if (latest === null || stored.notified === latest) return false;
 			this.save({...stored, notified: latest});
 			return true;
-		}
-
-		async checkLocalBuild() {
-			const {developmentBuild} = this.dependencies;
-			if (!developmentBuild) return this.result("skipped");
-			const {url, builtAt} = developmentBuild;
-			try {
-				const response = await this.dependencies.http.send({url, timeoutMs: REQUEST_TIMEOUT_MS});
-				const latest =
-					response.status === 0 || response.status === 200
-						? readMetadataValue(response.text.slice(0, 1024), "buildTime")
-						: null;
-				if (latest === null || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(latest))
-					return this.result("failed");
-				this.localBuildAvailable = latest > builtAt;
-				return this.result("checked");
-			} catch {
-				return this.result("failed");
-			}
 		}
 
 		isDue(now) {
@@ -5938,11 +5904,6 @@ dialog {
 	font-size: 12px;
 }
 
-.footer-version button[aria-disabled="true"] {
-	cursor: wait;
-	opacity: .65;
-}
-
 /* リンクも、ほかのボタンと同じ見た目にして、押せることが分かるようにする */
 .button-link {
 	display: inline-flex;
@@ -6327,27 +6288,17 @@ dialog {
 			});
 		};
 		const changelogUrl = (version) => `${translate("update.changelogUrl")}#${changelogAnchor(version)}`;
-		const {current, localBuildAvailable} = updates.status();
+		const {current} = updates.status();
 		const feedback = h("div", {className: "update-feedback", role: "status"});
-		const show = (...parts) => {
-			feedback.hidden = parts.length === 0;
-			feedback.replaceChildren(...parts);
-		};
 		const refresh = () => {
-			const {latest, downloadUrl, localBuildAvailable} = updates.status();
-			if (localBuildAvailable) show(translate("update.localBuildAvailable"));
-			else if (latest === null) show();
-			else {
-				show(
-					`${translate("update.available")} v${latest}`,
-					...(downloadUrl === null
-						? []
-						: [
-								link("primary", downloadUrl, translate("update.install")),
-								link("changes-link", changelogUrl(latest), translate("update.changes")),
-							]),
-				);
-			}
+			const {latest, downloadUrl} = updates.status();
+			feedback.hidden = latest === null;
+			feedback.replaceChildren(...(latest === null ? [] : [`${translate("update.available")} v${latest}`]));
+			if (latest === null || downloadUrl === null) return;
+			feedback.append(
+				link("primary", downloadUrl, translate("update.install")),
+				link("changes-link", changelogUrl(latest), translate("update.changes")),
+			);
 		};
 		updates.subscribe(refresh);
 		const controls = h(
@@ -6356,23 +6307,7 @@ dialog {
 			h("span", {className: "version-text", textContent: `v${current}`}),
 			link("changelog-link", changelogUrl(current), translate("update.changelog")),
 		);
-		if (localBuildAvailable !== null) controls.append(createLocalBuildButton(updates, translate, show, refresh));
 		return {feedback, controls, refresh};
-	}
-
-	function createLocalBuildButton(updates, translate, show, refresh) {
-		const button = h("button", {type: "button", textContent: translate("update.check")});
-		button.addEventListener("click", async () => {
-			if (button.getAttribute("aria-disabled") === "true") return;
-			button.setAttribute("aria-disabled", "true");
-			show(translate("update.checking"));
-			const {outcome, localBuildAvailable} = await updates.checkLocalBuild();
-			if (outcome === "failed") show(translate("update.failed"));
-			else if (localBuildAvailable) refresh();
-			else show(translate("update.upToDate"));
-			button.removeAttribute("aria-disabled");
-		});
-		return button;
 	}
 
 	// CpToolkit/src/features/settings-panel/index.ts
@@ -7316,13 +7251,8 @@ ${page_button_places_default}`;
 		"settings.shortcutRemove": "Remove",
 		"settings.shortcutCancel": "Cancel",
 		"settings.shortcutOk": "OK",
-		"update.check": "Check for updates",
 		"update.install": "Update",
-		"update.upToDate": "Up to date",
-		"update.checking": "Checking for updates…",
-		"update.failed": "Could not check for updates",
 		"update.available": "Update available",
-		"update.localBuildAvailable": "A newer development build is available. Reload the page to use it.",
 		"update.notice": "A new version is available. Click the link above to open the update page.",
 		"update.changes": "What's new",
 		"update.changelog": "Open the changelog",
@@ -7797,13 +7727,8 @@ ${page_button_places_default}`;
 		"settings.shortcutRemove": "削除",
 		"settings.shortcutCancel": "キャンセル",
 		"settings.shortcutOk": "OK",
-		"update.check": "更新を確認",
 		"update.install": "更新する",
-		"update.upToDate": "最新です",
-		"update.checking": "更新を確認中…",
-		"update.failed": "更新を確認できませんでした",
 		"update.available": "更新があります",
-		"update.localBuildAvailable": "新しい開発ビルドがあります。ページを再読み込みしてください。",
 		"update.notice": "新しいバージョンがあります。上のリンクを押すと、更新の画面が開きます。",
 		"update.changes": "変更内容",
 		"update.changelog": "変更履歴を開く",
@@ -22257,7 +22182,6 @@ ${wide_layout_default}`);
 			allowedHosts: updateCatalog.connect,
 			intervalHours: updateCatalog.checkIntervalHours,
 			settle: () => new Promise((resolve) => setTimeout(resolve, STORAGE_SETTLE_MS)),
-			developmentBuild: null,
 		});
 		const settings = new SettingsService(store);
 		importLegacySettings(new LocalStorageLegacyInbox(), settings);

@@ -263,38 +263,6 @@ describe("設定画面", () => {
 		expect(feedback.querySelector("a")).toBeNull();
 	});
 
-	test("開発版は、手元のビルドを確かめるボタンを出す", async () => {
-		const builtAt = "2026-12-04T02:00:00.000Z";
-		let latest = builtAt;
-		let status = 0;
-		const http = new FakeHttpClient(() => ({status, text: `// @buildTime ${latest}\n`}));
-		const {root} = openPanelWith(createFakeUpdates({developmentBuild: {url: "file:///C:/dev/CpToolkit.body.js", builtAt}, http}));
-		const feedback = query<HTMLElement>(root, ".update-feedback");
-		const button = query<HTMLButtonElement>(root, ".footer-version button");
-		expect(button.textContent).toBe(translate("update.check"));
-
-		button.focus();
-		button.click();
-		button.click();
-		expect(http.requests).toHaveLength(1);
-		expect(button.getAttribute("aria-disabled")).toBe("true");
-		expect(feedback.textContent).toBe(translate("update.checking"));
-		await wait(0);
-		expect(feedback.textContent).toBe(translate("update.upToDate"));
-		expect(button.hasAttribute("aria-disabled")).toBe(false);
-		expect(root.activeElement).toBe(button);
-
-		latest = "2026-12-04T02:00:00.001Z";
-		button.click();
-		await wait(0);
-		expect(feedback.textContent).toBe(translate("update.localBuildAvailable"));
-
-		status = 404;
-		button.click();
-		await wait(0);
-		expect(feedback.textContent).toBe(translate("update.failed"));
-	});
-
 	test("画面を作った後にページの言語が決まっても、開いた時点の言語で表示する", async () => {
 		// document-start の時点ではページの言語を読めず、ブラウザの言語になる
 		let locale: "ja" | "en" = "en";

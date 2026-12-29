@@ -61,8 +61,8 @@ describe("更新の確認", () => {
 
 	test("導入元のヘッダーを取得し、新しいバージョンと入手先を返す", async () => {
 		const {http, updates} = setup(() => ({status: 206, text: header("2.1.0")}));
-		expect(updates.status()).toEqual({current: "2.0.0", latest: null, downloadUrl: null, localBuildAvailable: null});
-		expect(await updates.check(100 * HOUR_MS)).toEqual({current: "2.0.0", latest: "2.1.0", downloadUrl: DOWNLOAD_URL, localBuildAvailable: null, outcome: "checked"});
+		expect(updates.status()).toEqual({current: "2.0.0", latest: null, downloadUrl: null});
+		expect(await updates.check(100 * HOUR_MS)).toEqual({current: "2.0.0", latest: "2.1.0", downloadUrl: DOWNLOAD_URL, outcome: "checked"});
 		expect(http.requests).toEqual([{url: UPDATE_URL, headers: {Range: "bytes=0-8191"}, timeoutMs: 10_000}]);
 		// 結果はキャッシュにあり、通信せずに読める
 		expect(updates.status().latest).toBe("2.1.0");
@@ -105,7 +105,7 @@ describe("更新の確認", () => {
 	test("更新元が無いか、通信してよい配布元でなければ確かめない", async () => {
 		for (const updateUrl of [null, "https://other.example/tool.meta.js", "http://updates.example/tool.meta.js"]) {
 			const {http, updates} = setup(() => ({status: 200, text: header("2.1.0")}), {updateUrl, downloadUrl: null});
-			expect(await updates.check(100 * HOUR_MS)).toEqual({current: "2.0.0", latest: null, downloadUrl: null, localBuildAvailable: null, outcome: "skipped"});
+			expect(await updates.check(100 * HOUR_MS)).toEqual({current: "2.0.0", latest: null, downloadUrl: null, outcome: "skipped"});
 			expect(http.requests).toEqual([]);
 		}
 	});
@@ -115,7 +115,7 @@ describe("更新の確認", () => {
 		expect((await byDownload.updates.check(100 * HOUR_MS)).latest).toBe("2.1.0");
 		expect(byDownload.http.requests[0]!.url).toBe(DOWNLOAD_URL);
 		const byUpdate = setup(() => ({status: 200, text: header("2.1.0")}), {downloadUrl: null});
-		expect(await byUpdate.updates.check(100 * HOUR_MS)).toEqual({current: "2.0.0", latest: "2.1.0", downloadUrl: null, localBuildAvailable: null, outcome: "checked"});
+		expect(await byUpdate.updates.check(100 * HOUR_MS)).toEqual({current: "2.0.0", latest: "2.1.0", downloadUrl: null, outcome: "checked"});
 	});
 
 	test("新しいバージョンは、バージョンごとに1回だけ知らせる", async () => {
@@ -131,30 +131,6 @@ describe("更新の確認", () => {
 		await updates.check(300 * HOUR_MS);
 		expect(updates.claimNotification()).toBe(true);
 		expect(updates.claimNotification()).toBe(false);
-	});
-
-	test("開発版は手動でローカル本体を読み直し、同じ版でもビルド時刻で判定する", async () => {
-		const url = "file:///C:/dev/CpToolkit.body.js";
-		const builtAt = "2026-12-04T02:00:00.000Z";
-		let latest = builtAt;
-		const http = new FakeHttpClient(() => ({status: 0, text: `// @buildTime ${latest}\n(() => {})();`}));
-		const updates = createFakeUpdates({developmentBuild: {url, builtAt}, http});
-		expect(updates.status().localBuildAvailable).toBe(false);
-		expect((await updates.check(100 * HOUR_MS)).outcome).toBe("skipped");
-		expect(http.requests).toHaveLength(0);
-		expect(await updates.checkLocalBuild()).toMatchObject({localBuildAvailable: false, outcome: "checked"});
-		latest = "2026-12-04T02:00:00.001Z";
-		expect(await updates.checkLocalBuild()).toMatchObject({localBuildAvailable: true, outcome: "checked", downloadUrl: null});
-		expect(http.requests[1]).toEqual({url, timeoutMs: 10_000});
-		latest = "invalid";
-		expect((await updates.checkLocalBuild()).outcome).toBe("failed");
-		expect(updates.claimNotification()).toBe(false);
-	});
-
-	test("公開版では、ローカル本体を読み直さない", async () => {
-		const {http, updates} = setup(() => ({status: 200, text: header("2.1.0")}));
-		expect((await updates.checkLocalBuild()).outcome).toBe("skipped");
-		expect(http.requests).toEqual([]);
 	});
 
 	test("更新した後は、通信しなくても更新なしになる", async () => {

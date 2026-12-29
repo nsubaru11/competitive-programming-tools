@@ -10,7 +10,7 @@ import type {ScriptHost} from "@application/ports/script-host";
 import type {HttpClient, HttpRequest, HttpResponse, Ticker} from "@application/ports/services";
 import type {SubmissionForm} from "@application/ports/submission-form";
 import {ShortcutActions} from "@application/shortcuts/shortcut-actions";
-import {UpdateChecker, type DevelopmentBuild} from "@application/update/update-checker";
+import {UpdateChecker} from "@application/update/update-checker";
 import {createSubmissionForm} from "@adapters/page/submission-form";
 import {createResultSource} from "@adapters/results/index";
 
@@ -57,7 +57,6 @@ export function createFakeUpdates(options: {
 	state?: KeyValueStore;
 	allowedHosts?: readonly string[];
 	settle?: () => Promise<void>;
-	developmentBuild?: DevelopmentBuild;
 } = {}): UpdateChecker {
 	return new UpdateChecker({
 		host: createFakeHost(options.host),
@@ -66,7 +65,6 @@ export function createFakeUpdates(options: {
 		allowedHosts: options.allowedHosts ?? ["updates.example"],
 		intervalHours: 24,
 		settle: options.settle ?? (async () => undefined),
-		developmentBuild: options.developmentBuild ?? null,
 	});
 }
 

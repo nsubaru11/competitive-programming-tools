@@ -25,13 +25,8 @@ settings.shortcutRemove: 削除
 settings.shortcutCancel: キャンセル
 settings.shortcutOk: OK
 
-update.check: 更新を確認
 update.install: 更新する
-update.upToDate: 最新です
-update.checking: 更新を確認中…
-update.failed: 更新を確認できませんでした
 update.available: 更新があります
-update.localBuildAvailable: 新しい開発ビルドがあります。ページを再読み込みしてください。
 update.notice: 新しいバージョンがあります。上のリンクを押すと、更新の画面が開きます。
 update.changes: 変更内容
 update.changelog: 変更履歴を開く

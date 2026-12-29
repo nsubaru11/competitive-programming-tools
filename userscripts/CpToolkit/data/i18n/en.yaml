@@ -24,13 +24,8 @@ settings.shortcutRemove: Remove
 settings.shortcutCancel: Cancel
 settings.shortcutOk: OK
 
-update.check: Check for updates
 update.install: Update
-update.upToDate: Up to date
-update.checking: Checking for updates…
-update.failed: Could not check for updates
 update.available: Update available
-update.localBuildAvailable: A newer development build is available. Reload the page to use it.
 update.notice: A new version is available. Click the link above to open the update page.
 update.changes: What's new
 update.changelog: Open the changelog
