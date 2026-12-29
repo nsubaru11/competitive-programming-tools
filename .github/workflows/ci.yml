@@ -42,6 +42,11 @@ jobs:
       # 型を使う規則が、依存の型を読む。
       - run: bun install --frozen-lockfile
       - run: bun run lint
+      # 文書だけの変更ではツールの検査を省くので、文書を読むテストをここで動かす。
+      - name: Test the documents that must match the code
+        run: |
+          bun test --cwd userscripts CpToolkit/tests/app/registry.test.ts
+          bun test --cwd local-runner src/notices.test.ts
 
   local-runner:
     needs: checks
