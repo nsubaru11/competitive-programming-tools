@@ -1,4 +1,4 @@
-// サーバーとテストは Bun で動く。使う範囲の Bun.spawn だけを宣言し、型のパッケージは足さない。
+// サーバー、テスト、スクリプトは Bun で動く。使う範囲だけを宣言し、型のパッケージは足さない。
 type BunSubprocess = {
 	readonly pid: number;
 	readonly stdout: ReadableStream<Uint8Array>;
@@ -12,8 +12,12 @@ type BunSubprocess = {
 };
 
 declare const Bun: {
+	/** バージョンとコミット。例：v1.4.5 (a7733435)。 */
+	readonly version_with_sha: string;
 	/** 実行ファイルに埋め込んだファイル。ソースから動かすときは空。 */
 	readonly embeddedFiles: ReadonlyArray<Blob & {readonly name: string}>;
+	/** tar（gzip も可）の読み出し。scripts/collect-licenses.ts だけが使う。 */
+	readonly Archive: new (data: ArrayBuffer) => {files(): Promise<Map<string, File>>};
 	spawn(options: {
 		cmd: string[];
 		cwd?: string;

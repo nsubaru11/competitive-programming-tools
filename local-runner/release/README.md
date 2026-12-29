@@ -56,4 +56,4 @@ Tab キーの補完を使うには、PowerShell のプロファイル（`$PROFIL
 
 ## ライセンス
 
-[0BSD](LICENSE)
+自作部分は [0BSD](LICENSE) です。実行ファイルに入っている第三者のソフトウェアの条件は、[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) にあります。

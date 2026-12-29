@@ -307,8 +307,18 @@ Release の zip は、`scripts/package.ts` が作る配布用のフォルダを�
 
 - CLI（サーバーを含む）を、Windows 用の `bin/local-runner.exe` と Linux 用の `bin/local-runner` の実行ファイルにします。
 - 常駐 JVM の jar（`javac --release 24`）、静的リンクした起動プログラム、`WarmUp.java` を実行ファイルに埋め込みます。サーバーは起動時にこれらを作業フォルダへ書き出して使い、埋め込みが無ければ（ソースから動かすとき）ソースからコンパイルします（`daemon/embedded.ts`）。
-- 配布物には、実行ファイル、`bin` のスクリプト、`settings.schema.json`、`release/README.md`、ライセンスを入れます。配布物とリポジトリは、どちらも `local-runner/settings.schema.json` を持つことで見分けます（`config.ts` の `resolveProjectRoot`）。
+- 配布物には、実行ファイル、`bin` のスクリプト、`settings.schema.json`、`release/README.md`、ライセンス、[同梱物の表示](#同梱物の表示)を入れます。配布物とリポジトリは、どちらも `local-runner/settings.schema.json` を持つことで見分けます（`config.ts` の `resolveProjectRoot`）。
 - `server.backend` が `native` のときは、Windows の実行ファイルが自分を `daemon` で起動します。
+
+### 同梱物の表示
+
+実行ファイルには Bun と、Bun が使うライブラリが入ります。その一覧とライセンスの原文は `release/licenses/` に、LGPL のソースの場所と差し替えの手順は `release/THIRD_PARTY_NOTICES.md` にあり、配布物の最上位に写します。`licenses/BUILD.txt` は、`scripts/package.ts` が実際に使った Bun、C コンパイラ、glibc のバージョンを書きます。
+
+Bun を上げたときは、次の手順で更新します。バージョンが `packageManager` と違うと、`test:unit` と `package` が失敗します。
+
+1. `bun local-runner/scripts/collect-licenses.ts` を実行します（約1分）。Bun のソース、crates.io、npm から集めるので、`git` と `cargo` が PATH に要ります。
+2. 「要確認」と表示された部品は、上流で原文を探し、スクリプトの表に足してから実行し直します。
+3. `release/THIRD_PARTY_NOTICES.md` のバージョンと、WebKit と TinyCC のコミットを、新しい一覧に合わせます。
 
 ### タグの作成から公開まで
 
