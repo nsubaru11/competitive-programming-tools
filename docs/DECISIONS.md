@@ -373,6 +373,14 @@ tools で作者が決めた事項と、調べて分かった事実の記録。�
 - 詳細：[Problem Atlas の開発](../site/apps/problem-atlas/DEVELOPMENT.md)。
 - 再検討の条件：AtCoder の規約が変わったとき、AtCoder と ICPC のほかの問題を加えるとき。
 
+### D-20 AOJ の API は、比べて互換を確かめた経路だけを移す
+
+- 決定（2026-12-29）：[AOJ の開発者向けの案内](https://onlinejudge.u-aizu.ac.jp/documents/developers)にある新しい API へは、次の2つの経路とも移さず、今の経路を使い続ける。AOJ の画面が使う Main API の場所は `https://onlinejudge.u-aizu.ac.jp/api/` で、この移転には対応済み。
+- 理由：
+    - Problem Atlas の問題の一覧（`challenges/cl/ICPC/Prelim`）：Main API は1998〜2026年の29年分、197問を返す。Resource API は1998〜2023年の26年分だけで、2026年の一覧は 500 を返した。移すと2024年からの問題が欠ける。
+    - CP Toolkit の提出結果の通知（`submission_records/users/<ID>`）：仕様書では移行の対象とされている。移行先の Analytic API（v1.0.2）の `/submissions/users/<ID>` は、必要な項目を持つが、件数を絞る指定が無い。判定中の提出が載るか、載るまでの遅れ、並び順は、実際に提出しないと確かめられない。
+- 再検討の条件：Resource API に2024年からの国内予選が載ったとき。今の経路が応答しなくなったとき。Analytic API で件数を絞れるようになるか、判定中の提出の扱いが仕様書に書かれたとき。
+
 ## ツールのバージョン
 
 ### B-01 Bun のバージョンは `package.json` の `packageManager` で固定する
