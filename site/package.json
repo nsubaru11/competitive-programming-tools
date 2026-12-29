@@ -9,7 +9,7 @@
 	"scripts": {
 		"build": "bun build.ts",
 		"dev": "bun --watch dev.ts",
-		"typecheck": "tsc -b",
+		"typecheck": "bun check -b",
 		"test": "bun test tests",
 		"check:awc": "bun apps/solve-times/scripts/check-awc.ts",
 		"update:problems": "bun apps/problem-atlas/scripts/update-problems.ts"

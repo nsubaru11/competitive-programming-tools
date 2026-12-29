@@ -2,7 +2,7 @@ import {Glob} from "bun";
 import {describe, expect, test} from "bun:test";
 import {dirname, join} from "node:path";
 
-// 層の依存方向は tsc -b が検査する。ここでは tsconfig では表現できない規則を検査する。
+// 層の依存方向は型検査で確かめる。ここでは tsconfig では表現できない規則を検査する。
 
 const sourceDir = join(dirname(import.meta.path), "..", "src");
 const transpiler = new Bun.Transpiler({loader: "ts"});

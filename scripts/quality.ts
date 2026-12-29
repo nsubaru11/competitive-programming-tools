@@ -63,9 +63,10 @@ function strictErrors(): Record<string, number> {
 	const counts: Record<string, number> = {};
 	for (const workspace of ["shared", "local-runner"]) {
 		for (const flag of STRICT_FLAGS) {
-			const {code, output} = run(workspace, "bun", "run", "typecheck", `--${flag}`);
+			// 既定では、同じ種類のエラーを1件にまとめることがある。
+			const {code, output} = run(workspace, "bun", "run", "typecheck", `--${flag}`, "--no-pretty", "--all");
 			const count = output.match(/error TS\d+/g)?.length ?? 0;
-			if (code !== 0 && count === 0) throw new Error(`tsc did not run in ${workspace}:\n${output}`);
+			if (code !== 0 && count === 0) throw new Error(`The type checker did not run in ${workspace}:\n${output}`);
 			counts[`${workspace} ${flag}`] = count;
 		}
 	}

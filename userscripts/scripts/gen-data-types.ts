@@ -1,5 +1,5 @@
 // YAML の隣に型定義（<name>.d.yaml.ts）を生成する。JSON の文字列はそのまま TypeScript のリテラル型になる。
-// 値そのものは Bun がビルド時に同梱するため、この生成物は tsc だけが使う。
+// 値そのものは Bun がビルド時に同梱するため、この生成物は型検査だけが使う。
 
 import {Glob} from "bun";
 import {dirname, join} from "node:path";

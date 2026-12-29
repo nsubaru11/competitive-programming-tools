@@ -6,7 +6,7 @@ import ja from "@data/i18n/ja.yaml";
 import {commentSyntaxOf, resolveFamily} from "@domain/execution/language";
 import {features} from "@app/registry";
 
-// 形の検査は tsc が行う。ここでは型で表現できない内容を検査する。
+// 形は型検査で確かめる。ここでは型で表現できない内容を検査する。
 
 describe("judges", () => {
 	test("ID が重複していない", () => {
