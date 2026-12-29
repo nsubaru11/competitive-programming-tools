@@ -23,4 +23,9 @@ CP Toolkit は単体で使えます。Java のライブラリを展開したり�
 
 ## ライセンス
 
-本リポジトリの内容は、[0BSD(Zero-Clause BSD)](./LICENSE)で提供します。第三者のスクリプトを改変した UserScript は元のライセンスに従います。対象と条件は [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) を参照してください。
+本リポジトリの自作部分は、[0BSD(Zero-Clause BSD)](./LICENSE)で提供します。次のものは 0BSD の対象外です。出所と条件は [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) を参照してください。
+
+- 第三者のスクリプトを改変した UserScript
+- 同梱しているライブラリ、フォント、実行環境
+- 問題の題名と推定難易度
+- 書籍『競技プログラミングの鉄則』の難易度

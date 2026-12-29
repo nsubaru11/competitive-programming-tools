@@ -81,7 +81,7 @@ CP Toolkit の機能の出典をまとめます。各機能は元のスクリプ
 | 順位表のラップタイム         | 模倣 | [Atcoder AC Submission Duration](https://greasyfork.org/scripts/500705)                  | oginoshikibu   | MIT        |
 | 鉄則本の難易度表示           | 模倣 | [tessoku_display_difficulty](https://greasyfork.org/scripts/453352)                      | kuma807        | 記載なし   |
 
-鉄則本の難易度の値は、書籍「競技プログラミングの鉄則」を出典とします。
+鉄則本の難易度の値は、書籍「競技プログラミングの鉄則」を出典とします。この値は 0BSD の対象外です。
 
 ### 成績
 

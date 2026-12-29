@@ -1,5 +1,6 @@
 CP Toolkit includes code derived from the following projects.
 The toolkit's own code is available under the 0BSD license.
+The difficulty ratings from the book "競技プログラミングの鉄則" are not covered by the 0BSD license.
 
 AtCoder Custom Default Submissions by ktnyori (MIT)
 https://greasyfork.org/scripts/393705-atcoder-custom-default-submissions

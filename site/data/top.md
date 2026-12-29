@@ -7,6 +7,6 @@
 
 ## ソースコードとライセンス
 
-ソースコードは [GitHub](https://github.com/nsubaru11/competitive-programming-tools) で公開しています。ライセンスは [0BSD](../../LICENSE) です。第三者のコードを含むツールの条件は [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) にあります。
+ソースコードは [GitHub](https://github.com/nsubaru11/competitive-programming-tools) で公開しています。ライセンスは [0BSD](../../LICENSE) です。第三者のコードを含むツールと、問題の題名や難易度など 0BSD の対象外のデータは、[THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) にまとめています。
 
 不具合や要望は [Issue](https://github.com/nsubaru11/competitive-programming-tools/issues) へお寄せください。

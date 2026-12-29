@@ -106,6 +106,7 @@ describe("配布物", () => {
 	test("第三者のライセンスの表記を含む", () => {
 		expect(code).toContain("Copyright (c) magurofly");
 		expect(code).toContain("Apache License");
+		expect(code).toContain("are not covered by the 0BSD license");
 	});
 
 	test("起動すると印を付け、有効な機能を動かし、メニューを登録する", async () => {
