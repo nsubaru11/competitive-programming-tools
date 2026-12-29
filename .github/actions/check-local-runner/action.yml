@@ -3,13 +3,21 @@ description: Verify the shared workspace and Local Runner before testing or pack
 runs:
   using: composite
   steps:
+    # Local Runner の Java 部分は 25 で作り、提出先と同じ 24 で動かす。後に入れたものが PATH に入る。
     - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
       with:
         distribution: temurin
-        # Local Runner の Java 部分は 25 で作り、提出先と同じ 24 で動かす。最後に書いたものが PATH に入る。
-        java-version: |
-          25
-          24
+        java-version: "25"
+    # 24 は 24.0.2 で更新が終わったので、配布元の API に頼らず、ファイルを固定してハッシュ値で確かめる。
+    - shell: bash
+      run: |
+        curl -fsSL --retry 3 -o "$RUNNER_TEMP/jdk-24.tar.gz" "https://github.com/adoptium/temurin24-binaries/releases/download/jdk-24.0.2%2B12/OpenJDK24U-jdk_x64_linux_hotspot_24.0.2_12.tar.gz"
+        echo "aea1cc55e51cf651c85f2f00ad021603fe269c4bb6493fa97a321ad770c9b096  $RUNNER_TEMP/jdk-24.tar.gz" | sha256sum --check
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: jdkfile
+        jdk-file: ${{ runner.temp }}/jdk-24.tar.gz
+        java-version: "24.0.2"
     - shell: bash
       run: |
         bun install --frozen-lockfile
