@@ -7,6 +7,7 @@ import {asButtons, onSites, option, sharedAcrossSites, shownWhen} from "@domain/
 import {defineFeature, type Feature} from "@application/feature/definition";
 import {FeatureRuntime} from "@application/feature/runtime";
 import {SettingsService} from "@application/settings/settings-service";
+import type {UpdateChecker} from "@application/update/update-checker";
 import {easyTest} from "@features/easy-test/index";
 import {parseEndpoint} from "@features/settings-panel/endpoint";
 import {createSettingsPanel} from "@features/settings-panel/index";
@@ -155,7 +156,7 @@ describe("設定画面", () => {
 		expect(root.querySelectorAll(".feature-fields")).toHaveLength(1);
 	});
 
-	const query = <T extends Element>(root: ShadowRoot, selector: string): T => {
+	const query = <T extends Element>(root: ParentNode, selector: string): T => {
 		const element = root.querySelector<T>(selector);
 		if (!element) throw new Error(`${selector} が見つかりません`);
 		return element;
@@ -175,14 +176,10 @@ describe("設定画面", () => {
 		expect(query<HTMLDialogElement>(root, "dialog").open).toBe(true);
 	});
 
-	test("更新確認の結果と更新先を別の行に表示し、操作ボタンは置き換えない", async () => {
-		let latest = "1.2.3";
-		let failed = false;
-		const http = new FakeHttpClient(() => ({status: failed ? 503 : 200, text: `// @version ${latest}\n`}));
-		const updates = createFakeUpdates({
-			host: {updateUrl: "https://updates.example/tool.meta.js", downloadUrl: "https://updates.example/tool.user.js"},
-			http,
-		});
+	const UPDATE_HOST = {updateUrl: "https://updates.example/tool.meta.js", downloadUrl: "https://updates.example/tool.user.js"};
+	const DAY_MS = 24 * 60 * 60 * 1000;
+
+	const openPanelWith = (updates: UpdateChecker): {root: ShadowRoot; reopen: () => void} => {
 		const features = [liveFeature];
 		settings = new SettingsService(new MemoryStore());
 		runtime = new FeatureRuntime({
@@ -193,56 +190,109 @@ describe("設定画面", () => {
 			services: createFakeServices(),
 			logger: new RecordingLogger(),
 		});
-		createSettingsPanel({features, settings, runtime, translate, updates}).open();
+		const panel = createSettingsPanel({features, settings, runtime, translate, updates});
+		panel.open();
 		const root = document.body.lastElementChild?.shadowRoot;
 		if (!root) throw new Error("設定画面が表示されていません");
+		return {
+			root,
+			reopen: () => {
+				query<HTMLDialogElement>(root, "dialog").close();
+				panel.open();
+			},
+		};
+	};
 
-		// 開いただけでは通信しない
+	test("自動確認で見つけた更新を設定画面の下部に出し、開く操作では通信しない", async () => {
+		let status = 200;
+		const http = new FakeHttpClient(() => ({status, text: "// @version 1.3.0\n"}));
+		const updates = createFakeUpdates({host: UPDATE_HOST, http});
+		const {root, reopen} = openPanelWith(updates);
+		const feedback = query<HTMLElement>(root, ".update-feedback");
+
+		// 確認していない間は、案内も確認のボタンも出さない
 		expect(http.requests).toEqual([]);
-		expect(query(root, ".footer-version .version-text").textContent).toBe("v1.2.3");
+		expect(feedback.hidden).toBe(true);
+		expect(feedback.textContent).toBe("");
+		expect(root.querySelector(".footer-version button")).toBeNull();
 		const versionLink = query<HTMLAnchorElement>(root, ".footer-version .changelog-link");
 		expect(versionLink.textContent).toBe(translate("update.changelog"));
 		expect(versionLink.href).toBe(`${translate("update.changelogUrl")}#123`);
-		expect(root.querySelectorAll(".footer-version a")).toHaveLength(1);
-		const check = (): HTMLButtonElement => query<HTMLButtonElement>(root, ".footer-version button");
-		expect(check().textContent).toBe(translate("update.check"));
 
-		const feedback = query(root, ".update-feedback");
-		const checkButton = check();
-		checkButton.focus();
-		checkButton.click();
-		checkButton.click();
-		expect(http.requests).toHaveLength(1);
-		expect(checkButton.getAttribute("aria-disabled")).toBe("true");
-		expect(feedback.textContent).toBe(translate("update.checking"));
-		await Promise.resolve();
-		await Promise.resolve();
-		expect(feedback.textContent).toBe(translate("update.upToDate"));
-		expect(checkButton.hasAttribute("aria-disabled")).toBe(false);
-		expect(root.activeElement).toBe(checkButton);
-		expect(check()).toBe(checkButton);
-		expect(query(root, ".footer-version .changelog-link")).toBe(versionLink);
-
-		latest = "1.3.0";
-		check().click();
-		await Promise.resolve();
-		await Promise.resolve();
-		const link = query<HTMLAnchorElement>(root, `.update-feedback a[href="https://updates.example/tool.user.js"]`);
-		expect(link.textContent).toBe(`${translate("update.install")} v1.3.0`);
+		// 開いたまま自動確認が終わっても反映する
+		await updates.check(DAY_MS);
+		expect(feedback.hidden).toBe(false);
+		expect(feedback.textContent).toContain(`${translate("update.available")} v1.3.0`);
+		const link = query<HTMLAnchorElement>(feedback, "a.primary");
+		expect(link.textContent).toBe(translate("update.install"));
+		expect(link.href).toBe(UPDATE_HOST.downloadUrl);
 		expect(link.target).toBe("_blank");
-		expect(query(root, ".footer-version .changelog-link")).toBe(versionLink);
-		const changes = query<HTMLAnchorElement>(root, ".update-feedback .changes-link");
+		const changes = query<HTMLAnchorElement>(feedback, ".changes-link");
 		expect(changes.textContent).toBe(translate("update.changes"));
 		expect(changes.href).toBe(`${translate("update.changelogUrl")}#130`);
-		expect(changes.target).toBe("_blank");
 
-		failed = true;
-		check().click();
-		await Promise.resolve();
-		await Promise.resolve();
-		expect(feedback.textContent).toContain(translate("update.failed"));
-		expect(feedback.textContent).not.toContain(translate("update.upToDate"));
-		expect(check()).toBe(checkButton);
+		// 知らせた後も、次の確認に失敗した後も、更新するまで残す
+		expect(updates.claimNotification()).toBe(true);
+		status = 503;
+		expect((await updates.check(2 * DAY_MS)).outcome).toBe("failed");
+		reopen();
+		expect(feedback.textContent).toContain("v1.3.0");
+		expect(http.requests).toHaveLength(2);
+	});
+
+	test("開くたびに、記憶しているバージョンと比べ直す", () => {
+		const state = new MemoryStore();
+		const {root, reopen} = openPanelWith(createFakeUpdates({host: UPDATE_HOST, state}));
+		const feedback = query<HTMLElement>(root, ".update-feedback");
+		state.set("update:state", {latest: "1.3.0", checkedAt: 0, notified: ""});
+		reopen();
+		expect(feedback.textContent).toContain("v1.3.0");
+		state.set("update:state", {latest: "1.2.3", checkedAt: 0, notified: ""});
+		reopen();
+		expect(feedback.hidden).toBe(true);
+	});
+
+	test("入手先が分からなければ、更新の案内だけを出す", async () => {
+		const updates = createFakeUpdates({
+			host: {updateUrl: UPDATE_HOST.updateUrl},
+			http: new FakeHttpClient(() => ({status: 200, text: "// @version 1.3.0\n"})),
+		});
+		await updates.check(DAY_MS);
+		const feedback = query(openPanelWith(updates).root, ".update-feedback");
+		expect(feedback.textContent).toBe(`${translate("update.available")} v1.3.0`);
+		expect(feedback.querySelector("a")).toBeNull();
+	});
+
+	test("開発版は、手元のビルドを確かめるボタンを出す", async () => {
+		const builtAt = "2026-12-04T02:00:00.000Z";
+		let latest = builtAt;
+		let status = 0;
+		const http = new FakeHttpClient(() => ({status, text: `// @buildTime ${latest}\n`}));
+		const {root} = openPanelWith(createFakeUpdates({developmentBuild: {url: "file:///C:/dev/CpToolkit.body.js", builtAt}, http}));
+		const feedback = query<HTMLElement>(root, ".update-feedback");
+		const button = query<HTMLButtonElement>(root, ".footer-version button");
+		expect(button.textContent).toBe(translate("update.check"));
+
+		button.focus();
+		button.click();
+		button.click();
+		expect(http.requests).toHaveLength(1);
+		expect(button.getAttribute("aria-disabled")).toBe("true");
+		expect(feedback.textContent).toBe(translate("update.checking"));
+		await wait(0);
+		expect(feedback.textContent).toBe(translate("update.upToDate"));
+		expect(button.hasAttribute("aria-disabled")).toBe(false);
+		expect(root.activeElement).toBe(button);
+
+		latest = "2026-12-04T02:00:00.001Z";
+		button.click();
+		await wait(0);
+		expect(feedback.textContent).toBe(translate("update.localBuildAvailable"));
+
+		status = 404;
+		button.click();
+		await wait(0);
+		expect(feedback.textContent).toBe(translate("update.failed"));
 	});
 
 	test("画面を作った後にページの言語が決まっても、開いた時点の言語で表示する", async () => {

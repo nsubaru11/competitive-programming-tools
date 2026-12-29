@@ -305,7 +305,7 @@ This script sends nothing to the author's servers. Besides the site you are view
 - **jsDelivr**: KaTeX and Prettify for editorial math and code, Pyodide, TypeScript and ruby.wasm for running code in the browser, and AtCoder Library for C++ on Compiler Explorer and Wandbox are fetched only when needed
 - **Easy Test+** on AOJ sends the problem number to the sample API (judgedat.u-aizu.ac.jp) to fetch the samples.
 - **Submission notifications** on Library Checker send the submission number to its judging API (v3.api.judge.yosupo.jp) to read the verdict. No solution code or cookies are sent.
-- **Update checks** fetch version information from GitHub or Greasy Fork, depending on where you installed the script. Automatic checks run once a day. They send no solution code or settings.
+- **Update checks** fetch version information from GitHub or Greasy Fork, depending on where you installed the script. Checks run automatically, once a day. They send no solution code or settings.
 
 KaTeX, Prettify, Pyodide, TypeScript, ruby.wasm and AtCoder Library are loaded at pinned versions. "Add to calendar" only places a link; the contest details reach Google when you open it.
 

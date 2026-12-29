@@ -23,6 +23,9 @@ import {features} from "./registry";
 // 開発版が読み込む本体の URL と時刻をビルド時に埋め込む。
 declare const CP_TOOLKIT_DEVELOPMENT_BUILD: DevelopmentBuild | null;
 
+/** 保存した値がほかのタブに伝わるまでの余裕。 */
+const STORAGE_SETTLE_MS = 1000;
+
 /** 起動の手順。設定を読んで今のページに合う機能を始め、設定画面の入口と更新の確認を用意する。 */
 export function bootstrap(): void {
 	const host = new GmScriptHost();
@@ -39,6 +42,7 @@ export function bootstrap(): void {
 		state: store,
 		allowedHosts: updateCatalog.connect,
 		intervalHours: updateCatalog.checkIntervalHours,
+		settle: () => new Promise(resolve => setTimeout(resolve, STORAGE_SETTLE_MS)),
 		developmentBuild: CP_TOOLKIT_DEVELOPMENT_BUILD,
 	});
 	const settings = new SettingsService(store);

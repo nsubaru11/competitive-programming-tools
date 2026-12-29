@@ -305,7 +305,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 - **jsDelivr** から、解説の数式とコードの表示に使う KaTeX と Prettify、ブラウザでの実行に使う Pyodide、TypeScript、ruby.wasm、Compiler Explorer と Wandbox の C++ で使う AtCoder Library を、必要なときだけ取得します。
 - **Easy Test+** は、AOJ では入出力例を取得するために、問題の番号をサンプルの API（judgedat.u-aizu.ac.jp）へ送ります。
 - **提出結果の通知**は、Library Checker では判定の API（v3.api.judge.yosupo.jp）へ提出番号を送って結果を読みます。解答コードや Cookie は送りません。
-- **更新確認**では、導入元の GitHub または Greasy Fork からバージョン情報を取得します。自動確認は1日1回です。解答コードや設定は送信しません。
+- **更新確認**では、導入元の GitHub または Greasy Fork からバージョン情報を取得します。確認は自動で、1日1回行います。解答コードや設定は送信しません。
 
 KaTeX、Prettify、Pyodide、TypeScript、ruby.wasm、AtCoder Library は、バージョンを固定して読み込みます。「カレンダーへの登録」はリンクを置くだけで、開いたときにコンテストの情報が Google へ渡ります。
 

@@ -4,6 +4,7 @@ import type {ContestPeriod} from "@application/ports/page-bridge";
 import type {Notification} from "@application/ports/services";
 import {clarNotifier} from "@features/clar-notifier/index";
 import {createFakePage, createFakeServices, FakeHttpClient, FakeTicker, MemoryStore} from "../support/fakes";
+import {stubLocks} from "../support/locks";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -23,6 +24,7 @@ function setFocus(focused: boolean): void {
 }
 
 beforeEach(() => {
+	localStorage.clear();
 	setFocus(false);
 });
 
@@ -70,6 +72,46 @@ describe("clarNotifier", () => {
 		ticker.tick();
 		await flush();
 		expect(site.requests).toHaveLength(1);
+	});
+
+	test("2つのタブで同時に確認の時刻になっても1回だけ確認し、先のタブが閉じたら残りのタブが続ける", async () => {
+		const restoreLocks = stubLocks();
+		try {
+			const {services, site, ticker, setNow} = openContest(contest);
+			const [closeFirst] = await Promise.all([run(clarNotifier, services), run(clarNotifier, services)]);
+			ticker.tick();
+			await flush();
+			expect(site.requests).toHaveLength(1);
+
+			closeFirst?.();
+			setNow(contest.startMs + 31 * 60 * 1000);
+			ticker.tick();
+			await flush();
+			expect(site.requests).toHaveLength(2);
+		} finally {
+			restoreLocks();
+		}
+	});
+
+	test("通信に失敗しても、次の間隔までは確認し直さない", async () => {
+		const {services, ticker, setNow} = openContest(contest);
+		let requests = 0;
+		const site = {
+			send: async () => {
+				requests++;
+				throw new Error("network");
+			},
+		};
+		await run(clarNotifier, {...services, site});
+		ticker.tick();
+		await flush();
+		ticker.tick();
+		await flush();
+		expect(requests).toBe(1);
+		setNow(contest.startMs + 31 * 60 * 1000);
+		ticker.tick();
+		await flush();
+		expect(requests).toBe(2);
 	});
 
 	test("開始直後は確認せず、終了したら止める", async () => {

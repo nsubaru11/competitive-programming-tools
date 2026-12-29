@@ -56,6 +56,7 @@ export function createFakeUpdates(options: {
 	http?: HttpClient;
 	state?: KeyValueStore;
 	allowedHosts?: readonly string[];
+	settle?: () => Promise<void>;
 	developmentBuild?: DevelopmentBuild;
 } = {}): UpdateChecker {
 	return new UpdateChecker({
@@ -64,6 +65,7 @@ export function createFakeUpdates(options: {
 		state: options.state ?? new MemoryStore(),
 		allowedHosts: options.allowedHosts ?? ["updates.example"],
 		intervalHours: 24,
+		settle: options.settle ?? (async () => undefined),
 		developmentBuild: options.developmentBuild ?? null,
 	});
 }

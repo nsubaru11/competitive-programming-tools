@@ -20,13 +20,12 @@ const FOCUS_REFRESH_MS = 1000;
 const FOCUS_TIMEOUT_MS = 3000;
 
 /**
- * 判定待ちの提出をタブ間で共有する。通信が重複しないよう、確認は1つのタブだけが行う。
+ * 判定待ちの提出と、操作中のタブがあるかをタブ間で共有する。
  * 操作中のタブがあれば、そのタブが確認する。通知を画面の内側に出せるので。
  */
 export class PendingSubmissions {
 	private readonly state: KeyValueStore;
 	private readonly pendingKey: string;
-	private readonly nextPollKey: string;
 	private readonly lastFocusKey: string;
 
 	/** 通信はサイトごとに行うので、記憶もサイトごとに分ける。AtCoder は、以前からのキーを使う。 */
@@ -34,7 +33,6 @@ export class PendingSubmissions {
 		this.state = state;
 		const prefix = site === "atcoder" ? "result-notifier" : `result-notifier:${site}`;
 		this.pendingKey = `${prefix}:pending`;
-		this.nextPollKey = `${prefix}:nextPoll`;
 		this.lastFocusKey = `${prefix}:lastFocus`;
 	}
 
@@ -72,23 +70,7 @@ export class PendingSubmissions {
 		return now - this.lastFocus() < FOCUS_TIMEOUT_MS;
 	}
 
-	/** 確認してよければ次の確認の時刻を記録して true を返す。 */
-	claimPoll(now: number, intervalMs: number): boolean {
-		if (now < this.nextPoll()) return false;
-		this.state.set(this.nextPollKey, now + intervalMs);
-		return true;
-	}
-
-	/** サイトが勧める間隔に合わせて、次の確認を遅らせる。 */
-	postponePoll(until: number): void {
-		if (until > this.nextPoll()) this.state.set(this.nextPollKey, until);
-	}
-
 	private lastFocus(): number {
 		return readStored(this.state, this.lastFocusKey, isNumber, 0);
-	}
-
-	private nextPoll(): number {
-		return readStored(this.state, this.nextPollKey, isNumber, 0);
 	}
 }

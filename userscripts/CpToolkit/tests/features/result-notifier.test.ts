@@ -1,8 +1,9 @@
-import {beforeEach, describe, expect, spyOn, test} from "bun:test";
+import {afterEach, beforeEach, describe, expect, setSystemTime, spyOn, test} from "bun:test";
 import type {Feature, FeatureServices} from "@application/feature/definition";
 import type {HttpRequest, Notification} from "@application/ports/services";
 import {resultNotifier} from "@features/result-notifier/index";
 import {createFakeServices, FakeHttpClient, FakeTicker, MemoryStore} from "../support/fakes";
+import {stubLocks} from "../support/locks";
 
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
@@ -19,9 +20,20 @@ function setFocus(focused: boolean): void {
 	document.hasFocus = () => focused;
 }
 
+const NEXT_POLL_KEY = "cp-toolkit:result-notifier:nextPoll";
+
+/** 次の確認までの待ち時間。 */
+const untilNextPoll = () => Number(localStorage.getItem(NEXT_POLL_KEY)) - Date.now();
+
+/** 次の確認の時刻まで時計を進める。 */
+const skipToNextPoll = () => setSystemTime(new Date(Date.now() + untilNextPoll()));
+
 beforeEach(() => {
+	localStorage.clear();
 	setFocus(false);
 });
+
+afterEach(() => void setSystemTime());
 
 describe("resultNotifier", () => {
 	const submissionTable = (status: string) => `<div class="table-responsive"><table><tbody><tr>
@@ -125,7 +137,7 @@ describe("resultNotifier", () => {
 		expect(site.requests).toHaveLength(1);
 		expect(ticker.listeners.size).toBe(1);
 
-		services.state.set("result-notifier:nextPoll", 0);
+		skipToNextPoll();
 		status = "AC";
 		ticker.tick();
 		await flush();
@@ -135,12 +147,11 @@ describe("resultNotifier", () => {
 	});
 
 	test("確認に失敗すると、失敗が続くほど間隔を広げる", async () => {
-		const {services, site, state, ticker} = openSubmissions(() => "");
-		const nextPoll = () => Number(state.get("result-notifier:nextPoll")) - Date.now();
+		const {services, site, ticker} = openSubmissions(() => "");
 		await run(resultNotifier, services);
 		await flush();
 		expect(site.requests).toHaveLength(1);
-		const first = nextPoll();
+		const first = untilNextPoll();
 		expect(first).toBeGreaterThan(4000);
 		expect(first).toBeLessThanOrEqual(5000);
 
@@ -148,17 +159,17 @@ describe("resultNotifier", () => {
 		await flush();
 		expect(site.requests).toHaveLength(1);
 
-		state.set("result-notifier:nextPoll", 0);
+		skipToNextPoll();
 		ticker.tick();
 		await flush();
-		expect(nextPoll()).toBeGreaterThan(9000);
+		expect(untilNextPoll()).toBeGreaterThan(9000);
 	});
 
 	test("ログインが切れてログインのページが返っても、1秒ごとに確認し続けない", async () => {
-		const {services, state} = openSubmissions(() => "<html><body>login</body></html>");
+		const {services} = openSubmissions(() => "<html><body>login</body></html>");
 		await run(resultNotifier, services);
 		await flush();
-		expect(Number(state.get("result-notifier:nextPoll")) - Date.now()).toBeGreaterThan(4000);
+		expect(untilNextPoll()).toBeGreaterThan(4000);
 	});
 
 	test("通信のエラーでも間隔を広げる", async () => {
@@ -167,7 +178,17 @@ describe("resultNotifier", () => {
 		});
 		await run(resultNotifier, context.services);
 		await flush();
-		expect(Number(context.state.get("result-notifier:nextPoll")) - Date.now()).toBeGreaterThan(4000);
+		expect(untilNextPoll()).toBeGreaterThan(4000);
+	});
+
+	test("停止後に通信が失敗しても、ほかのタブの確認を遅らせない", async () => {
+		const pending = Promise.withResolvers<never>();
+		const {services} = openSubmissions(() => "");
+		const stop = await run(resultNotifier, {...services, site: {send: () => pending.promise}});
+		stop?.();
+		pending.reject(new Error("network"));
+		await flush();
+		expect(untilNextPoll()).toBeLessThanOrEqual(1000);
 	});
 
 	test("他のタブが操作中なら確認を任せる", async () => {
@@ -181,6 +202,44 @@ describe("resultNotifier", () => {
 		ticker.tick();
 		await flush();
 		expect(site.requests).toHaveLength(1);
+	});
+
+	test("2つのタブを同時に開いても1回だけ確認し、先のタブが閉じたら残りのタブが続ける", async () => {
+		const restoreLocks = stubLocks();
+		try {
+			const {services, sent, site, ticker} = openSubmissions(() => statusJson(status));
+			let status = "3/7";
+			const [closeFirst] = await Promise.all([run(resultNotifier, services), run(resultNotifier, services)]);
+			await flush();
+			expect(site.requests).toHaveLength(1);
+
+			closeFirst?.();
+			expect(ticker.listeners.size).toBe(1);
+			skipToNextPoll();
+			status = "AC";
+			ticker.tick();
+			await flush();
+			expect(site.requests).toHaveLength(2);
+			expect(sent).toHaveLength(1);
+		} finally {
+			restoreLocks();
+		}
+	});
+
+	test("ロックを待つ間に停止したら確認しない", async () => {
+		const restoreLocks = stubLocks();
+		try {
+			const {services, site} = openSubmissions(() => statusJson("AC"));
+			const otherTab = Promise.withResolvers<void>();
+			void navigator.locks.request(NEXT_POLL_KEY, () => otherTab.promise);
+			(await run(resultNotifier, services))?.();
+			otherTab.resolve();
+			await flush();
+			expect(site.requests).toHaveLength(0);
+			expect(localStorage.getItem(NEXT_POLL_KEY)).toBeNull();
+		} finally {
+			restoreLocks();
+		}
 	});
 
 	test("別のタブの提出を受け取り、確認を始める", async () => {

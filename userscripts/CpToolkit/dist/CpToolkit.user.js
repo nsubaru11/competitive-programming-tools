@@ -2,7 +2,7 @@
 // @name           CP Toolkit
 // @name:en        CP Toolkit
 // @namespace      https://github.com/nsubaru11
-// @version        3.7.4
+// @version        3.8.0
 // @description    入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
 // @description:en 34 individually configurable features for competitive programming, primarily on AtCoder, including side-by-side samples, verdict notifications and a Tasks dropdown.
 // @description:ja 入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
@@ -3336,6 +3336,52 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		}
 	}
 
+	// ../shared/src/tab-lock.ts
+	async function withTabLock(name, task, signal) {
+		signal?.throwIfAborted();
+		let started = false;
+		try {
+			if (globalThis.navigator?.locks) {
+				return await navigator.locks.request(name, {signal}, () => {
+					started = true;
+					signal?.throwIfAborted();
+					return task();
+				});
+			}
+		} catch (error) {
+			if (started || signal?.aborted) throw error;
+		}
+		return task();
+	}
+
+	class SharedDeadline {
+		key;
+		local = 0;
+
+		constructor(key) {
+			this.key = key;
+		}
+
+		read() {
+			try {
+				const value = Number(localStorage.getItem(this.key));
+				if (Number.isFinite(value)) return Math.max(this.local, value);
+			} catch {
+			}
+			return this.local;
+		}
+
+		save(time) {
+			this.local = time;
+			try {
+				localStorage.setItem(this.key, String(time));
+				return true;
+			} catch {
+				return false;
+			}
+		}
+	}
+
 	// CpToolkit/src/domain/update/version.ts
 	function isVersion(text) {
 		return parseVersion(text) !== null;
@@ -3367,6 +3413,8 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 
 	// CpToolkit/src/application/update/update-checker.ts
 	var STATE_KEY = "update:state";
+	var CLAIM_KEY = "update:claim";
+	var LOCK_NAME = "cp-toolkit:update";
 	var HOUR_MS = 60 * 60 * 1000;
 	var REQUEST_TIMEOUT_MS = 1e4;
 	var HEADER_RANGE = "bytes=0-8191";
@@ -3375,6 +3423,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 
 	class UpdateChecker {
 		dependencies;
+		listeners = new Set();
 		localBuildAvailable = false;
 
 		constructor(dependencies) {
@@ -3388,7 +3437,6 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 					current: host.version,
 					latest: null,
 					downloadUrl: null,
-					supported: true,
 					localBuildAvailable: this.localBuildAvailable,
 				};
 			}
@@ -3398,18 +3446,24 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 				current: host.version,
 				latest: newer ? latest : null,
 				downloadUrl: newer ? host.downloadUrl : null,
-				supported: this.checkUrl() !== null,
+				localBuildAvailable: null,
 			};
 		}
 
-		async check(now, force = false) {
-			const {developmentBuild} = this.dependencies;
-			if (developmentBuild) return force ? this.checkLocalBuild(developmentBuild) : this.result("skipped");
+		subscribe(listener) {
+			this.listeners.add(listener);
+			this.dependencies.state.subscribeRemote(STATE_KEY, listener);
+		}
+
+		async check(now) {
 			const url = this.checkUrl();
-			const stored = this.stored();
-			const due = now - stored.checkedAt >= this.dependencies.intervalHours * HOUR_MS;
-			if (url === null || (!force && !due)) return this.result("skipped");
-			this.save({...stored, checkedAt: now});
+			if (
+				this.dependencies.developmentBuild ||
+				url === null ||
+				!this.isDue(now) ||
+				!(await withTabLock(LOCK_NAME, () => this.claim(now)))
+			)
+				return this.result("skipped");
 			try {
 				const response = await this.dependencies.http.send({
 					url,
@@ -3436,7 +3490,10 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 			return true;
 		}
 
-		async checkLocalBuild({url, builtAt}) {
+		async checkLocalBuild() {
+			const {developmentBuild} = this.dependencies;
+			if (!developmentBuild) return this.result("skipped");
+			const {url, builtAt} = developmentBuild;
 			try {
 				const response = await this.dependencies.http.send({url, timeoutMs: REQUEST_TIMEOUT_MS});
 				const latest =
@@ -3450,6 +3507,21 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 			} catch {
 				return this.result("failed");
 			}
+		}
+
+		isDue(now) {
+			return now - this.stored().checkedAt >= this.dependencies.intervalHours * HOUR_MS;
+		}
+
+		async claim(now) {
+			if (!this.isDue(now)) return false;
+			const {state, settle} = this.dependencies;
+			const mark = `${now}:${Math.random()}`;
+			state.set(CLAIM_KEY, mark);
+			await settle();
+			if (state.get(CLAIM_KEY) !== mark || !this.isDue(now)) return false;
+			this.save({...this.stored(), checkedAt: now});
+			return true;
 		}
 
 		result(outcome) {
@@ -3470,6 +3542,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 
 		save(value) {
 			this.dependencies.state.set(STATE_KEY, value);
+			for (const listener of this.listeners) listener();
 		}
 	}
 
@@ -6244,62 +6317,62 @@ dialog {
 
 	// CpToolkit/src/features/settings-panel/version-status.ts
 	function createVersionStatus(updates, translate) {
-		const initial = updates.status();
-		const changelogLink = (version, className) =>
-			h("a", {
+		const link = (className, href, textContent) => {
+			return h("a", {
 				className: `button-link ${className}`,
-				href: `${translate("update.changelogUrl")}#${changelogAnchor(version)}`,
+				href,
 				target: "_blank",
 				rel: "noopener",
-				textContent: translate(className === "changes-link" ? "update.changes" : "update.changelog"),
+				textContent,
 			});
-		const feedback = h("div", {className: "update-feedback", role: "status", hidden: !initial.supported});
+		};
+		const changelogUrl = (version) => `${translate("update.changelogUrl")}#${changelogAnchor(version)}`;
+		const {current, localBuildAvailable} = updates.status();
+		const feedback = h("div", {className: "update-feedback", role: "status"});
+		const show = (...parts) => {
+			feedback.hidden = parts.length === 0;
+			feedback.replaceChildren(...parts);
+		};
+		const refresh = () => {
+			const {latest, downloadUrl, localBuildAvailable} = updates.status();
+			if (localBuildAvailable) show(translate("update.localBuildAvailable"));
+			else if (latest === null) show();
+			else {
+				show(
+					`${translate("update.available")} v${latest}`,
+					...(downloadUrl === null
+						? []
+						: [
+								link("primary", downloadUrl, translate("update.install")),
+								link("changes-link", changelogUrl(latest), translate("update.changes")),
+							]),
+				);
+			}
+		};
+		updates.subscribe(refresh);
 		const controls = h(
 			"span",
 			{className: "footer-version"},
-			h("span", {className: "version-text", textContent: `v${initial.current}`}),
-			changelogLink(initial.current, "changelog-link"),
+			h("span", {className: "version-text", textContent: `v${current}`}),
+			link("changelog-link", changelogUrl(current), translate("update.changelog")),
 		);
-		const renderResult = (status, outcome) => {
-			const parts = [];
-			if (outcome === "failed") parts.push(translate("update.failed"));
-			if (status.latest !== null && status.downloadUrl !== null) {
-				parts.push(
-					h("a", {
-						className: "button-link primary",
-						href: status.downloadUrl,
-						target: "_blank",
-						rel: "noopener",
-						textContent: `${translate("update.install")} v${status.latest}`,
-					}),
-					changelogLink(status.latest, "changes-link"),
-				);
-			} else if (outcome !== "failed") {
-				if (status.localBuildAvailable) parts.push(translate("update.localBuildAvailable"));
-				else if (status.latest !== null) parts.push(translate("update.available"));
-				else if (outcome === "checked") parts.push(translate("update.upToDate"));
-			}
-			feedback.replaceChildren(...parts);
-		};
-		renderResult(initial);
-		if (initial.supported) {
-			const button = h("button", {type: "button", textContent: translate("update.check")});
-			button.addEventListener("click", async () => {
-				if (button.getAttribute("aria-disabled") === "true") return;
-				button.setAttribute("aria-disabled", "true");
-				feedback.textContent = translate("update.checking");
-				try {
-					const result = await updates.check(Date.now(), true);
-					renderResult(result, result.outcome);
-				} catch {
-					feedback.textContent = translate("update.failed");
-				} finally {
-					button.removeAttribute("aria-disabled");
-				}
-			});
-			controls.append(button);
-		}
-		return {feedback, controls};
+		if (localBuildAvailable !== null) controls.append(createLocalBuildButton(updates, translate, show, refresh));
+		return {feedback, controls, refresh};
+	}
+
+	function createLocalBuildButton(updates, translate, show, refresh) {
+		const button = h("button", {type: "button", textContent: translate("update.check")});
+		button.addEventListener("click", async () => {
+			if (button.getAttribute("aria-disabled") === "true") return;
+			button.setAttribute("aria-disabled", "true");
+			show(translate("update.checking"));
+			const {outcome, localBuildAvailable} = await updates.checkLocalBuild();
+			if (outcome === "failed") show(translate("update.failed"));
+			else if (localBuildAvailable) refresh();
+			else show(translate("update.upToDate"));
+			button.removeAttribute("aria-disabled");
+		});
+		return button;
 	}
 
 	// CpToolkit/src/features/settings-panel/index.ts
@@ -6346,6 +6419,7 @@ dialog {
 		let rows = [];
 		let modal = null;
 		const shortcutDialog = createShortcutDialog(translate);
+		const versionStatus = createVersionStatus(updates, translate);
 		const refresh = () => {
 			for (const row of rows) row.refresh();
 			notice.hidden =
@@ -6443,16 +6517,15 @@ dialog {
 		};
 		const backup = createBackupSection();
 		const createFooter = () => {
-			const {feedback, controls} = createVersionStatus(updates, translate);
 			return [
-				feedback,
+				versionStatus.feedback,
 				h("button", {
 					type: "button",
 					textContent: translate("settings.reload"),
 					onclick: () => location.reload(),
 				}),
 				notice,
-				controls,
+				versionStatus.controls,
 			];
 		};
 		const createPanelModal = () => {
@@ -6478,6 +6551,7 @@ ${shortcut_list_default}`,
 				}
 				modal ??= createPanelModal();
 				render();
+				versionStatus.refresh();
 				modal.open();
 			},
 		};
@@ -7243,11 +7317,11 @@ ${page_button_places_default}`;
 		"settings.shortcutCancel": "Cancel",
 		"settings.shortcutOk": "OK",
 		"update.check": "Check for updates",
-		"update.install": "Update to",
+		"update.install": "Update",
 		"update.upToDate": "Up to date",
 		"update.checking": "Checking for updates…",
 		"update.failed": "Could not check for updates",
-		"update.available": "A newer version is available",
+		"update.available": "Update available",
 		"update.localBuildAvailable": "A newer development build is available. Reload the page to use it.",
 		"update.notice": "A new version is available. Click the link above to open the update page.",
 		"update.changes": "What's new",
@@ -7728,7 +7802,7 @@ ${page_button_places_default}`;
 		"update.upToDate": "最新です",
 		"update.checking": "更新を確認中…",
 		"update.failed": "更新を確認できませんでした",
-		"update.available": "新しいバージョンがあります",
+		"update.available": "更新があります",
 		"update.localBuildAvailable": "新しい開発ビルドがあります。ページを再読み込みしてください。",
 		"update.notice": "新しいバージョンがあります。上のリンクを押すと、更新の画面が開きます。",
 		"update.changes": "変更内容",
@@ -11874,13 +11948,13 @@ ${page_button_places_default}`;
 	}
 
 	// CpToolkit/src/adapters/runners/atcoder-custom-test.ts
-	var LOCK_NAME = "cp-toolkit:atcoder-custom-test";
+	var LOCK_NAME2 = "cp-toolkit:atcoder-custom-test";
 	var MAX_POLLS = 300;
 	var MAX_SUBMITS = 3;
 	var POLL_INTERVAL_MS = 1000;
 
 	class CustomTestQueue {
-		queue = new CrossTabQueue(LOCK_NAME);
+		queue = new CrossTabQueue(LOCK_NAME2);
 		site;
 
 		constructor(site) {
@@ -14828,7 +14902,6 @@ ${inner}
 
 	// CpToolkit/src/application/contest/clarification-counter.ts
 	var SEEN_KEY = "clar-notifier:seen";
-	var LAST_POLL_KEY = "clar-notifier:lastPoll";
 	var isSeenCounts = isRecordOf(isNumber);
 
 	class ClarificationCounter {
@@ -14838,17 +14911,39 @@ ${inner}
 			this.state = state;
 		}
 
-		claimPoll(now, intervalMs) {
-			if (now - readStored(this.state, LAST_POLL_KEY, isNumber, 0) < intervalMs) return false;
-			this.state.set(LAST_POLL_KEY, now);
-			return true;
-		}
-
 		update(contestId, count) {
 			const seen = readStored(this.state, SEEN_KEY, isSeenCounts, {});
 			const previous = seen[contestId] ?? 0;
 			if (count !== previous) this.state.set(SEEN_KEY, {...seen, [contestId]: count});
 			return Math.max(count - previous, 0);
+		}
+	}
+
+	// CpToolkit/src/application/polling/poll-reservation.ts
+	class PollReservation {
+		name;
+		deadline;
+
+		constructor(feature) {
+			this.name = `cp-toolkit:${feature}:nextPoll`;
+			this.deadline = new SharedDeadline(this.name);
+		}
+
+		isDue(now) {
+			return now >= this.deadline.read();
+		}
+
+		claim(now, intervalMs, canStart) {
+			return withTabLock(this.name, () => {
+				const time = now();
+				if (!this.isDue(time) || !canStart()) return false;
+				this.deadline.save(time + intervalMs);
+				return true;
+			});
+		}
+
+		postpone(until) {
+			if (until > this.deadline.read()) this.deadline.save(until);
 		}
 	}
 
@@ -14882,8 +14977,18 @@ ${inner}
 				};
 			}
 			const counter = new ClarificationCounter(state);
+			const reservation = new PollReservation("clar-notifier");
+			let stopped = false;
 			const beginAt = period.startMs + START_DELAY_MS + Math.random() * START_SPREAD_MS;
 			const check = async () => {
+				if (
+					!(await reservation.claim(
+						() => page.serverNow(),
+						POLL_INTERVAL_MS2,
+						() => !stopped,
+					))
+				)
+					return;
 				const response = await site.send({url: buildAtCoderClarificationCountUrl(contestId, period.startMs)});
 				const count = safeJsonParse(response.text, null);
 				if (response.status !== 200 || typeof count !== "number") return;
@@ -14904,12 +15009,16 @@ ${inner}
 				if (options.desktop && !document.hasFocus())
 					notifier.notify({title, text, url, tag: `clar-notifier:${contestId}:${count}`});
 			};
-			const stop = ticker.start(TICK_INTERVAL_MS, () => {
+			const stopTicker = ticker.start(TICK_INTERVAL_MS, () => {
 				const now = page.serverNow();
 				if (now >= period.endMs) stop();
-				else if (now >= beginAt && counter.claimPoll(now, POLL_INTERVAL_MS2))
+				else if (now >= beginAt && reservation.isDue(now))
 					check().catch((error) => logger.debug("Could not check the clarifications", error));
 			});
+			const stop = () => {
+				stopped = true;
+				stopTicker();
+			};
 			return stop;
 		},
 	});
@@ -18371,14 +18480,12 @@ ${efficient_layout_default}`);
 	class PendingSubmissions {
 		state;
 		pendingKey;
-		nextPollKey;
 		lastFocusKey;
 
 		constructor(state, site = "atcoder") {
 			this.state = state;
 			const prefix = site === "atcoder" ? "result-notifier" : `result-notifier:${site}`;
 			this.pendingKey = `${prefix}:pending`;
-			this.nextPollKey = `${prefix}:nextPoll`;
 			this.lastFocusKey = `${prefix}:lastFocus`;
 		}
 
@@ -18417,22 +18524,8 @@ ${efficient_layout_default}`);
 			return now - this.lastFocus() < FOCUS_TIMEOUT_MS;
 		}
 
-		claimPoll(now, intervalMs) {
-			if (now < this.nextPoll()) return false;
-			this.state.set(this.nextPollKey, now + intervalMs);
-			return true;
-		}
-
-		postponePoll(until) {
-			if (until > this.nextPoll()) this.state.set(this.nextPollKey, until);
-		}
-
 		lastFocus() {
 			return readStored(this.state, this.lastFocusKey, isNumber, 0);
-		}
-
-		nextPoll() {
-			return readStored(this.state, this.nextPollKey, isNumber, 0);
 		}
 	}
 
@@ -18457,6 +18550,7 @@ ${efficient_layout_default}`);
 					return;
 				};
 			const pending = new PendingSubmissions(state, source.site);
+			const reservation = new PollReservation("result-notifier");
 			const notify = (submission, result) => {
 				announceResult(
 					{...result, title: submission.taskName || (result.title ?? "")},
@@ -18475,11 +18569,43 @@ ${efficient_layout_default}`);
 					return [submission.id];
 				});
 				pending.remove([...notified, ...dropped], now);
-				if (nextIntervalMs !== undefined) pending.postponePoll(now + nextIntervalMs);
+				if (nextIntervalMs !== undefined) reservation.postpone(now + nextIntervalMs);
 			};
 			let checking = false;
 			let failures = 0;
 			let stopTicker = null;
+			const claim = async () => {
+				let submissions = [];
+				const claimed = await reservation.claim(Date.now, source.intervalMs, () => {
+					const now = Date.now();
+					if (controller.signal.aborted || (!document.hasFocus() && pending.isFocusedElsewhere(now)))
+						return false;
+					submissions = pending.list(now);
+					return submissions.length > 0;
+				});
+				return claimed ? submissions : [];
+			};
+			const check = async () => {
+				checking = true;
+				try {
+					const submissions = await claim();
+					if (submissions.length === 0) return;
+					const outcome = await source.check(submissions);
+					if (controller.signal.aborted) return;
+					report(submissions, outcome);
+					if (outcome.ok) {
+						failures = 0;
+						return;
+					}
+				} catch (error) {
+					logger.debug("Could not check the results", error);
+				} finally {
+					checking = false;
+				}
+				if (controller.signal.aborted) return;
+				failures += 1;
+				reservation.postpone(Date.now() + Math.min(FIRST_BACKOFF_MS * 2 ** (failures - 1), MAX_BACKOFF_MS));
+			};
 			const poll = () => {
 				if (controller.signal.aborted) return;
 				const now = Date.now();
@@ -18492,26 +18618,7 @@ ${efficient_layout_default}`);
 				stopTicker ??= ticker.start(TICK_INTERVAL_MS2, poll);
 				if (document.hasFocus()) pending.markFocused(now);
 				else if (pending.isFocusedElsewhere(now)) return;
-				if (checking || !pending.claimPoll(now, source.intervalMs)) return;
-				checking = true;
-				source
-					.check(submissions)
-					.then((outcome) => {
-						if (controller.signal.aborted) return true;
-						report(submissions, outcome);
-						return outcome.ok;
-					})
-					.catch((error) => {
-						logger.debug("Could not check the results", error);
-						return false;
-					})
-					.then((succeeded) => {
-						checking = false;
-						failures = succeeded ? 0 : failures + 1;
-						if (succeeded || controller.signal.aborted) return;
-						const backoff = Math.min(FIRST_BACKOFF_MS * 2 ** (failures - 1), MAX_BACKOFF_MS);
-						pending.postponePoll(Date.now() + backoff);
-					});
+				if (!checking && reservation.isDue(now)) check();
 			};
 			const controller = new AbortController();
 			window.addEventListener("blur", () => pending.clearFocus(), {signal: controller.signal});
@@ -22135,6 +22242,8 @@ ${wide_layout_default}`);
 	];
 
 	// CpToolkit/src/app/bootstrap.ts
+	var STORAGE_SETTLE_MS = 1000;
+
 	function bootstrap() {
 		const host = new GmScriptHost();
 		document.documentElement.dataset.cpToolkit = host.version;
@@ -22147,6 +22256,7 @@ ${wide_layout_default}`);
 			state: store,
 			allowedHosts: updateCatalog.connect,
 			intervalHours: updateCatalog.checkIntervalHours,
+			settle: () => new Promise((resolve) => setTimeout(resolve, STORAGE_SETTLE_MS)),
 			developmentBuild: null,
 		});
 		const settings = new SettingsService(store);

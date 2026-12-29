@@ -1,4 +1,5 @@
 import {defineFeature} from "@application/feature/definition";
+import {PollReservation} from "@application/polling/poll-reservation";
 import {type PendingSubmission, PendingSubmissions} from "@application/submission/pending-submissions";
 import type {CheckOutcome, SubmissionResult} from "@application/submission/result-source";
 import {announceOptions, announceResult} from "./announce";
@@ -24,6 +25,7 @@ export const resultNotifier = defineFeature({
 		const source = resultSource();
 		if (!source) return () => undefined;
 		const pending = new PendingSubmissions(state, source.site);
+		const reservation = new PollReservation("result-notifier");
 
 		const notify = (submission: PendingSubmission, result: SubmissionResult): void => {
 			announceResult({...result, title: submission.taskName || (result.title ?? "")}, options, notifier, `result-notifier:${submission.id}`);
@@ -40,12 +42,46 @@ export const resultNotifier = defineFeature({
 				return [submission.id];
 			});
 			pending.remove([...notified, ...dropped], now);
-			if (nextIntervalMs !== undefined) pending.postponePoll(now + nextIntervalMs);
+			if (nextIntervalMs !== undefined) reservation.postpone(now + nextIntervalMs);
 		};
 
 		let checking = false;
 		let failures = 0;
 		let stopTicker: (() => void) | null = null;
+
+		/** 確認する提出。ほかのタブに任せるときは空。 */
+		const claim = async (): Promise<readonly PendingSubmission[]> => {
+			let submissions: readonly PendingSubmission[] = [];
+			const claimed = await reservation.claim(Date.now, source.intervalMs, () => {
+				const now = Date.now();
+				if (controller.signal.aborted || (!document.hasFocus() && pending.isFocusedElsewhere(now))) return false;
+				submissions = pending.list(now);
+				return submissions.length > 0;
+			});
+			return claimed ? submissions : [];
+		};
+
+		const check = async (): Promise<void> => {
+			checking = true;
+			try {
+				const submissions = await claim();
+				if (submissions.length === 0) return;
+				const outcome = await source.check(submissions);
+				if (controller.signal.aborted) return;
+				report(submissions, outcome);
+				if (outcome.ok) {
+					failures = 0;
+					return;
+				}
+			} catch (error) {
+				logger.debug("Could not check the results", error);
+			} finally {
+				checking = false;
+			}
+			if (controller.signal.aborted) return;
+			failures += 1;
+			reservation.postpone(Date.now() + Math.min(FIRST_BACKOFF_MS * 2 ** (failures - 1), MAX_BACKOFF_MS));
+		};
 
 		const poll = (): void => {
 			if (controller.signal.aborted) return;
@@ -59,22 +95,7 @@ export const resultNotifier = defineFeature({
 			stopTicker ??= ticker.start(TICK_INTERVAL_MS, poll);
 			if (document.hasFocus()) pending.markFocused(now);
 			else if (pending.isFocusedElsewhere(now)) return;
-			if (checking || !pending.claimPoll(now, source.intervalMs)) return;
-			checking = true;
-			void source.check(submissions).then(outcome => {
-				if (controller.signal.aborted) return true;
-				report(submissions, outcome);
-				return outcome.ok;
-			}).catch((error: unknown) => {
-				logger.debug("Could not check the results", error);
-				return false;
-			}).then(succeeded => {
-				checking = false;
-				failures = succeeded ? 0 : failures + 1;
-				if (succeeded || controller.signal.aborted) return;
-				const backoff = Math.min(FIRST_BACKOFF_MS * 2 ** (failures - 1), MAX_BACKOFF_MS);
-				pending.postponePoll(Date.now() + backoff);
-			});
+			if (!checking && reservation.isDue(now)) void check();
 		};
 
 		const controller = new AbortController();

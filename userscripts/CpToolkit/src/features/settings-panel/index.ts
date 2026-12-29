@@ -83,6 +83,7 @@ function createPanelView(dependencies: SettingsPanelDependencies): SettingsPanel
 	let rows: FeatureRow[] = [];
 	let modal: Modal | null = null;
 	const shortcutDialog = createShortcutDialog(translate);
+	const versionStatus = createVersionStatus(updates, translate);
 
 	const refresh = (): void => {
 		for (const row of rows) row.refresh();
@@ -179,12 +180,11 @@ function createPanelView(dependencies: SettingsPanelDependencies): SettingsPanel
 
 	/** 再読み込みで反映する機能のために、いつでもページを再読み込みできるようにする。再読み込みが要るときは、その案内を横に出す。 */
 	const createFooter = (): HTMLElement[] => {
-		const {feedback, controls} = createVersionStatus(updates, translate);
 		return [
-			feedback,
+			versionStatus.feedback,
 			h("button", {type: "button", textContent: translate("settings.reload"), onclick: () => location.reload()}),
 			notice,
-			controls,
+			versionStatus.controls,
 		];
 	};
 
@@ -209,6 +209,7 @@ function createPanelView(dependencies: SettingsPanelDependencies): SettingsPanel
 			}
 			modal ??= createPanelModal();
 			render();
+			versionStatus.refresh();
 			modal.open();
 		},
 	};

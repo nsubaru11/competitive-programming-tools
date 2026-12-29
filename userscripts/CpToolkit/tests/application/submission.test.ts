@@ -18,23 +18,6 @@ describe("PendingSubmissions", () => {
 		expect(pending.list(1000 + 31 * 60 * 1000)).toHaveLength(0);
 	});
 
-	test("確認は間隔を空け、他のタブと重複しない", () => {
-		const state = new MemoryStore();
-		const first = new PendingSubmissions(state);
-		const second = new PendingSubmissions(state);
-		expect(first.claimPoll(10_000, 1000)).toBe(true);
-		expect(second.claimPoll(10_500, 1000)).toBe(false);
-		expect(second.claimPoll(11_000, 1000)).toBe(true);
-	});
-
-	test("サイトが勧める間隔まで確認を遅らせる", () => {
-		const pending = new PendingSubmissions(new MemoryStore());
-		pending.claimPoll(10_000, 1000);
-		pending.postponePoll(13_000);
-		expect(pending.claimPoll(12_000, 1000)).toBe(false);
-		expect(pending.claimPoll(13_000, 1000)).toBe(true);
-	});
-
 	test("操作中のタブの記録は短い間だけ有効で、離れると消える", () => {
 		const pending = new PendingSubmissions(new MemoryStore());
 		pending.markFocused(10_000);

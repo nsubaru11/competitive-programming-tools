@@ -1,65 +1,63 @@
 import type {Translate} from "@catalog/messages";
 import {changelogAnchor} from "@domain/update/version";
-import type {UpdateCheck, UpdateChecker, UpdateStatus} from "@application/update/update-checker";
+import type {UpdateChecker} from "@application/update/update-checker";
 import {h} from "@ui/element";
 
-/** 確認結果は専用の行に置き、フッターの操作ボタンを動かさない。 */
-export function createVersionStatus(updates: UpdateChecker, translate: Translate): {feedback: HTMLElement; controls: HTMLElement} {
-	const initial = updates.status();
-	const changelogLink = (version: string, className: string): HTMLElement => h("a", {
-		className: `button-link ${className}`,
-		href: `${translate("update.changelogUrl")}#${changelogAnchor(version)}`,
-		target: "_blank",
-		rel: "noopener",
-		textContent: translate(className === "changes-link" ? "update.changes" : "update.changelog"),
-	});
-	const feedback = h("div", {className: "update-feedback", role: "status", hidden: !initial.supported});
+export type VersionStatus = {
+	/** 新しいバージョンの案内。無ければ隠す。フッターの操作ボタンを動かさないよう、専用の行に置く。 */
+	readonly feedback: HTMLElement;
+	readonly controls: HTMLElement;
+	/** 記憶している結果で案内を書き直す。通信しない。 */
+	refresh(): void;
+};
+
+export function createVersionStatus(updates: UpdateChecker, translate: Translate): VersionStatus {
+	const link = (className: string, href: string, textContent: string): HTMLElement => {
+		return h("a", {className: `button-link ${className}`, href, target: "_blank", rel: "noopener", textContent});
+	};
+	const changelogUrl = (version: string): string => `${translate("update.changelogUrl")}#${changelogAnchor(version)}`;
+	const {current, localBuildAvailable} = updates.status();
+	const feedback = h("div", {className: "update-feedback", role: "status"});
+	const show = (...parts: Array<HTMLElement | string>): void => {
+		feedback.hidden = parts.length === 0;
+		feedback.replaceChildren(...parts);
+	};
+	const refresh = (): void => {
+		const {latest, downloadUrl, localBuildAvailable} = updates.status();
+		if (localBuildAvailable) show(translate("update.localBuildAvailable"));
+		else if (latest === null) show();
+		else {
+			show(`${translate("update.available")} v${latest}`, ...downloadUrl === null ? [] : [
+				link("primary", downloadUrl, translate("update.install")),
+				link("changes-link", changelogUrl(latest), translate("update.changes")),
+			]);
+		}
+	};
+	updates.subscribe(refresh);
+
 	const controls = h(
 		"span",
 		{className: "footer-version"},
-		h("span", {className: "version-text", textContent: `v${initial.current}`}),
-		changelogLink(initial.current, "changelog-link"),
+		h("span", {className: "version-text", textContent: `v${current}`}),
+		link("changelog-link", changelogUrl(current), translate("update.changelog")),
 	);
-	const renderResult = (status: UpdateStatus, outcome?: UpdateCheck["outcome"]): void => {
-		const parts: Array<HTMLElement | string> = [];
-		if (outcome === "failed") parts.push(translate("update.failed"));
-		if (status.latest !== null && status.downloadUrl !== null) {
-			parts.push(
-				h("a", {
-					className: "button-link primary",
-					href: status.downloadUrl,
-					target: "_blank",
-					rel: "noopener",
-					textContent: `${translate("update.install")} v${status.latest}`,
-				}),
-				changelogLink(status.latest, "changes-link"),
-			);
-		} else if (outcome !== "failed") {
-			if (status.localBuildAvailable) parts.push(translate("update.localBuildAvailable"));
-			else if (status.latest !== null) parts.push(translate("update.available"));
-			else if (outcome === "checked") parts.push(translate("update.upToDate"));
-		}
-		feedback.replaceChildren(...parts);
-	};
+	if (localBuildAvailable !== null) controls.append(createLocalBuildButton(updates, translate, show, refresh));
+	return {feedback, controls, refresh};
+}
 
-	renderResult(initial);
-	if (initial.supported) {
-		const button = h("button", {type: "button", textContent: translate("update.check")});
-		button.addEventListener("click", async () => {
-			if (button.getAttribute("aria-disabled") === "true") return;
-			// フォーカスを保ったまま、確認中の再実行を防ぐ。
-			button.setAttribute("aria-disabled", "true");
-			feedback.textContent = translate("update.checking");
-			try {
-				const result = await updates.check(Date.now(), true);
-				renderResult(result, result.outcome);
-			} catch {
-				feedback.textContent = translate("update.failed");
-			} finally {
-				button.removeAttribute("aria-disabled");
-			}
-		});
-		controls.append(button);
-	}
-	return {feedback, controls};
+/** 開発版だけに出す、手元のビルドを確かめるボタン。 */
+function createLocalBuildButton(updates: UpdateChecker, translate: Translate, show: (message: string) => void, refresh: () => void): HTMLElement {
+	const button = h("button", {type: "button", textContent: translate("update.check")});
+	button.addEventListener("click", async () => {
+		if (button.getAttribute("aria-disabled") === "true") return;
+		// フォーカスを保ったまま、確認中の再実行を防ぐ。
+		button.setAttribute("aria-disabled", "true");
+		show(translate("update.checking"));
+		const {outcome, localBuildAvailable} = await updates.checkLocalBuild();
+		if (outcome === "failed") show(translate("update.failed"));
+		else if (localBuildAvailable) refresh();
+		else show(translate("update.upToDate"));
+		button.removeAttribute("aria-disabled");
+	});
+	return button;
 }

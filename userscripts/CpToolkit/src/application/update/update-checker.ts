@@ -1,3 +1,4 @@
+import {withTabLock} from "@cp-tools/shared/tab-lock";
 import {httpsHostOf, isNewerVersion, isVersion, readMetadataValue} from "@domain/update/version";
 import {type Guard, isNumber, isObjectOf, isString} from "@domain/validation/guards";
 import {type KeyValueStore, readStored} from "@application/ports/key-value-store";
@@ -5,6 +6,8 @@ import type {ScriptHost} from "@application/ports/script-host";
 import type {HttpClient} from "@application/ports/services";
 
 const STATE_KEY = "update:state";
+const CLAIM_KEY = "update:claim";
+const LOCK_NAME = "cp-toolkit:update";
 const HOUR_MS = 60 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 10_000;
 /** ヘッダーだけを取得する。配布物の全体は大きいので、先頭の分だけを求める。 */
@@ -27,10 +30,8 @@ export type UpdateStatus = {
 	readonly latest: string | null;
 	/** 新しいバージョンの入手先（@downloadURL）。開くと、UserScript の管理ツールが更新の画面を出す。 */
 	readonly downloadUrl: string | null;
-	/** この導入元で更新を確かめられるか。 */
-	readonly supported: boolean;
-	/** 開発版の本体に、表示中のものより新しいビルドがある。 */
-	readonly localBuildAvailable?: boolean;
+	/** 開発版の本体に、表示中のものより新しいビルドがある。公開版では null。 */
+	readonly localBuildAvailable: boolean | null;
 };
 
 export type UpdateCheck = UpdateStatus & {readonly outcome: "skipped" | "checked" | "failed"};
@@ -44,6 +45,8 @@ export type UpdateCheckerDependencies = {
 	/** 通信してよい配布元のホスト。 */
 	readonly allowedHosts: readonly string[];
 	readonly intervalHours: number;
+	/** 保存した値が、ほかのサイトのタブにも伝わるまで待つ。 */
+	readonly settle: () => Promise<void>;
 	readonly developmentBuild?: DevelopmentBuild | null;
 };
 
@@ -53,6 +56,7 @@ export type UpdateCheckerDependencies = {
  */
 export class UpdateChecker {
 	private readonly dependencies: UpdateCheckerDependencies;
+	private readonly listeners = new Set<() => void>();
 	private localBuildAvailable = false;
 
 	constructor(dependencies: UpdateCheckerDependencies) {
@@ -63,7 +67,7 @@ export class UpdateChecker {
 	status(): UpdateStatus {
 		const {host, developmentBuild} = this.dependencies;
 		if (developmentBuild) {
-			return {current: host.version, latest: null, downloadUrl: null, supported: true, localBuildAvailable: this.localBuildAvailable};
+			return {current: host.version, latest: null, downloadUrl: null, localBuildAvailable: this.localBuildAvailable};
 		}
 		const {latest} = this.stored();
 		const newer = isNewerVersion(latest, host.version);
@@ -71,25 +75,23 @@ export class UpdateChecker {
 			current: host.version,
 			latest: newer ? latest : null,
 			downloadUrl: newer ? host.downloadUrl : null,
-			supported: this.checkUrl() !== null,
+			localBuildAvailable: null,
 		};
 	}
 
+	/** 記憶している結果が変わったときに呼ぶ。別のタブで変わったときも呼ぶ。 */
+	subscribe(listener: () => void): void {
+		this.listeners.add(listener);
+		this.dependencies.state.subscribeRemote(STATE_KEY, listener);
+	}
+
 	/**
-	 * 前回の確認から間隔が空いていれば、配布元に確かめる。force なら間隔を見ない。
+	 * 前回の確認から間隔が空いていれば、配布元に確かめる。開発版では何もしない。
 	 * 確かめられなかったときは、記憶している結果のまま返す。
 	 */
-	async check(now: number, force = false): Promise<UpdateCheck> {
-		const {developmentBuild} = this.dependencies;
-		// 開発版はページを開くたびに本体が読み込まれるので、手動で押したときだけ読み直す。
-		if (developmentBuild) return force ? this.checkLocalBuild(developmentBuild) : this.result("skipped");
-
+	async check(now: number): Promise<UpdateCheck> {
 		const url = this.checkUrl();
-		const stored = this.stored();
-		const due = now - stored.checkedAt >= this.dependencies.intervalHours * HOUR_MS;
-		if (url === null || (!force && !due)) return this.result("skipped");
-		// 先に時刻を書く。失敗したときや、複数のタブが同時に開いたときに、繰り返し通信しないため
-		this.save({...stored, checkedAt: now});
+		if (this.dependencies.developmentBuild || url === null || !this.isDue(now) || !await withTabLock(LOCK_NAME, () => this.claim(now))) return this.result("skipped");
 		try {
 			const response = await this.dependencies.http.send({url, headers: {Range: HEADER_RANGE}, timeoutMs: REQUEST_TIMEOUT_MS});
 			const version = response.status === 200 || response.status === 206 ? readMetadataValue(response.text, "version") : null;
@@ -111,7 +113,11 @@ export class UpdateChecker {
 		return true;
 	}
 
-	private async checkLocalBuild({url, builtAt}: DevelopmentBuild): Promise<UpdateCheck> {
+	/** 開発版の本体を読み直し、表示中のものと比べる。通信はせず、手元のファイルだけを読む。 */
+	async checkLocalBuild(): Promise<UpdateCheck> {
+		const {developmentBuild} = this.dependencies;
+		if (!developmentBuild) return this.result("skipped");
+		const {url, builtAt} = developmentBuild;
 		try {
 			// Tampermonkey は、@require にあるローカルファイルの読み込み成功時に status 0 を返す。
 			const response = await this.dependencies.http.send({url, timeoutMs: REQUEST_TIMEOUT_MS});
@@ -124,6 +130,27 @@ export class UpdateChecker {
 		} catch {
 			return this.result("failed");
 		}
+	}
+
+	private isDue(now: number): boolean {
+		return now - this.stored().checkedAt >= this.dependencies.intervalHours * HOUR_MS;
+	}
+
+	/**
+	 * 同時に開いたタブのうち、1つだけが確認を始める。
+	 * 同じサイトのタブは、ロックで順番に判定する。別のサイトのタブにはロックが効かないので、全サイトで共通の保存先に印を書き、
+	 * 伝わるのを待って読み直す。印がほかのタブに上書きされたか、確認が始まっていれば、このページでは見送る。
+	 */
+	private async claim(now: number): Promise<boolean> {
+		if (!this.isDue(now)) return false;
+		const {state, settle} = this.dependencies;
+		const mark = `${now}:${Math.random()}`;
+		state.set(CLAIM_KEY, mark);
+		await settle();
+		if (state.get(CLAIM_KEY) !== mark || !this.isDue(now)) return false;
+		// 通信の前に書く。失敗しても、間隔が空くまで繰り返さないため
+		this.save({...this.stored(), checkedAt: now});
+		return true;
 	}
 
 	private result(outcome: UpdateCheck["outcome"]): UpdateCheck {
@@ -145,5 +172,6 @@ export class UpdateChecker {
 
 	private save(value: Stored): void {
 		this.dependencies.state.set(STATE_KEY, value);
+		for (const listener of this.listeners) listener();
 	}
 }

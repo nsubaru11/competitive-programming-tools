@@ -75,13 +75,6 @@ describe("ClarificationCounter", () => {
 		expect(counter.update("abc1", 2)).toBe(0);
 		expect(counter.update("abc1", 3)).toBe(1);
 	});
-
-	test("確認はタブ間で重複しない", () => {
-		const state = new MemoryStore();
-		expect(new ClarificationCounter(state).claimPoll(100_000, 60_000)).toBe(true);
-		expect(new ClarificationCounter(state).claimPoll(130_000, 60_000)).toBe(false);
-		expect(new ClarificationCounter(state).claimPoll(160_000, 60_000)).toBe(true);
-	});
 });
 
 describe("VirtualParticipations", () => {

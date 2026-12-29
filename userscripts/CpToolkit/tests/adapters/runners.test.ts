@@ -12,6 +12,7 @@ import {LocalRunnerProvider, PaizaRunnerProvider} from "@adapters/runners/simple
 import {WandboxRunnerProvider} from "@adapters/runners/wandbox";
 import {type RunnerWorker, type WorkerRequest, type WorkerResponse, WorkerThread} from "@adapters/runners/worker-runner";
 import {FakeHttpClient, MemoryStore} from "../support/fakes";
+import {replaceLocks, stubLocks} from "../support/locks";
 
 const noHttp = new FakeHttpClient(() => ({status: 500, text: ""}));
 
@@ -43,23 +44,9 @@ describe("PaizaRunnerProvider の確認", () => {
 });
 
 describe("CrossTabQueue", () => {
-	const descriptor = Object.getOwnPropertyDescriptor(navigator, "locks");
+	let restoreLocks: () => void;
 
-	afterEach(() => {
-		if (descriptor) Object.defineProperty(navigator, "locks", descriptor);
-		else Reflect.deleteProperty(navigator, "locks");
-	});
-
-	/** 同じ名前のタブの間で順番を守る、Web Locks の代役を置く。 */
-	function stubLocks(): void {
-		let last: Promise<unknown> = Promise.resolve();
-		const request = (_name: string, task: () => Promise<unknown>): Promise<unknown> => {
-			const result = last.then(task);
-			last = result.catch(() => undefined);
-			return result;
-		};
-		Object.defineProperty(navigator, "locks", {value: {request}, configurable: true});
-	}
+	afterEach(() => restoreLocks());
 
 	async function runInTwoTabs(): Promise<number> {
 		let running = 0;
@@ -75,12 +62,12 @@ describe("CrossTabQueue", () => {
 	}
 
 	test("別のタブの処理とも重ねない", async () => {
-		stubLocks();
+		restoreLocks = stubLocks();
 		expect(await runInTwoTabs()).toBe(1);
 	});
 
 	test("Web Locks がなくてもタブの中では順番を守る", async () => {
-		Object.defineProperty(navigator, "locks", {value: undefined, configurable: true});
+		restoreLocks = replaceLocks(undefined);
 		let running = 0;
 		let peak = 0;
 		const queue = new CrossTabQueue("test");

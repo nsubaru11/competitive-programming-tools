@@ -4,6 +4,7 @@ import {option} from "@domain/settings/option";
 import {featureToastPlaceOption} from "@domain/settings/toast-place";
 import {ClarificationCounter} from "@application/contest/clarification-counter";
 import {defineFeature} from "@application/feature/definition";
+import {PollReservation} from "@application/polling/poll-reservation";
 import {showToast} from "@ui/toast/toast";
 
 /** サイトが確認する間隔と同じ。 */
@@ -39,9 +40,12 @@ export const clarNotifier = defineFeature({
 		}
 
 		const counter = new ClarificationCounter(state);
+		const reservation = new PollReservation("clar-notifier");
+		let stopped = false;
 		const beginAt = period.startMs + START_DELAY_MS + Math.random() * START_SPREAD_MS;
 
 		const check = async (): Promise<void> => {
+			if (!await reservation.claim(() => page.serverNow(), POLL_INTERVAL_MS, () => !stopped)) return;
 			const response = await site.send({url: buildAtCoderClarificationCountUrl(contestId, period.startMs)});
 			const count = safeJsonParse<unknown>(response.text, null);
 			if (response.status !== 200 || typeof count !== "number") return;
@@ -54,11 +58,15 @@ export const clarNotifier = defineFeature({
 			if (options.desktop && !document.hasFocus()) notifier.notify({title, text, url, tag: `clar-notifier:${contestId}:${count}`});
 		};
 
-		const stop = ticker.start(TICK_INTERVAL_MS, () => {
+		const stopTicker = ticker.start(TICK_INTERVAL_MS, () => {
 			const now = page.serverNow();
 			if (now >= period.endMs) stop();
-			else if (now >= beginAt && counter.claimPoll(now, POLL_INTERVAL_MS)) void check().catch((error: unknown) => logger.debug("Could not check the clarifications", error));
+			else if (now >= beginAt && reservation.isDue(now)) void check().catch((error: unknown) => logger.debug("Could not check the clarifications", error));
 		});
+		const stop = (): void => {
+			stopped = true;
+			stopTicker();
+		};
 		return stop;
 	},
 });
