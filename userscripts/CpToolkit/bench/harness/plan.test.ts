@@ -1,8 +1,8 @@
+import {test} from "bun:test";
 import assert from "node:assert/strict";
 import {mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {test} from "node:test";
 import type {BrowserContext, Route} from "playwright";
 import {summarizeDom} from "./attribution.ts";
 import {readSuite, standardSuite, validateCoverage} from "./equivalent.ts";
@@ -11,7 +11,7 @@ import {isOfflineUrl, offlineResponse, OFFLINE_PAGES, validOfflineRow} from "./o
 import {makePlan, missingTrials} from "./plan.ts";
 import {diffSnapshots} from "./proc.ts";
 import {hasCompleteTrace, readValidatedRun, writeSummary} from "./result.ts";
-import type {Condition, Conditions, Difference, DomTrace, Group, Identity, ProcSnapshot, Step, SummaryRow, TrialRow, Userscript} from "./types.ts";
+import type {Condition, Conditions, Difference, DomTrace, Group, Identity, ProcSnapshot, Step, SummaryRow, TrialRow} from "./types.ts";
 import {matchesUrl} from "./userscript.ts";
 
 /** テストの入力は、検証に使う項目だけを持つ部分的なオブジェクトで足りるので、型だけを合わせる */

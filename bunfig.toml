@@ -1,0 +1,17 @@
+# 全体の lint の設定。ワークスペースの bunfig.toml には書かない。
+[lint]
+ignorePatterns = ["**/dist/"]
+
+[lint.rules]
+# 既定のルールに、型を使うものを足す
+"@typescript-eslint/no-floating-promises" = "error"
+# async の関数を、戻り値を使わないコールバックに渡すのは認める
+"@typescript-eslint/no-misused-promises" = ["error", {checksVoidReturn = false}]
+
+# using は、変数を読まなくても、範囲の終わりで後片付けをする
+"@typescript-eslint/no-unused-vars" = ["warn", {ignoreUsingDeclarations = true}]
+# 失敗しても続けてよい処理は、空の catch で書く
+"no-empty" = ["warn", {allowEmptyCatch = true}]
+"prefer-const" = ["warn", {destructuring = "all"}]
+# 端末の色のコードを正規表現で読む
+"no-control-regex" = "off"

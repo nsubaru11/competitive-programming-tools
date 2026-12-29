@@ -1,7 +1,7 @@
 // ログインや提出をせずに、ページの動作条件を再現する架空のフィクスチャ。
 import {readFileSync} from "node:fs";
 import {join} from "node:path";
-import type {Condition, Metrics, TrialRow} from "./types.ts";
+import type {Condition, TrialRow} from "./types.ts";
 
 const contest = "https://atcoder.jp/contests/abc999999";
 const paiza = "https://paiza.jp/cptoolkit-benchmark";

@@ -213,7 +213,7 @@ export async function submitToAtCoder(
 		CLI_CONFIG.defaultLanguageId,
 	);
 	// 提出前の最新の ID。429 で読めなければ null にし、提出のあとで新旧を比べない。
-	let previousSubmissionId: string | null = "";
+	let previousSubmissionId: string | null;
 	try {
 		previousSubmissionId = await fetchLatestSubmissionId(task, cookieHeader);
 	} catch (error) {

@@ -69,7 +69,7 @@ let lock;
 try {
 	lock = openSync(lockPath, "wx");
 } catch (error) {
-	if ((error as NodeJS.ErrnoException).code === "EEXIST") throw new Error("同じ ID の計測が実行中です: " + lockPath);
+	if ((error as NodeJS.ErrnoException).code === "EEXIST") throw new Error("同じ ID の計測が実行中です: " + lockPath, {cause: error});
 	throw error;
 }
 writeFileSync(lock, String(process.pid));

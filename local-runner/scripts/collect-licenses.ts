@@ -320,7 +320,7 @@ async function collect(version: string, bun: string): Promise<Component[]> {
 		.filter(({name, version}) => RUST_STD_CRATES.has(name) && !crates.has(`${name} ${version}`));
 	components.push(...await mapParallel(stdCrates, ({name, version}) => readCrate("Rust", name, version, name === "foldhash" ? "Zlib" : "MIT OR Apache-2.0")));
 
-	const fallbacks = new Set([...read("src/node-fallbacks/bun.lock").matchAll(/^    "[^"]+": \["((?:@[^/"]+\/)?[^@"]+@[^"]+)"/gm)].map(([, id]) => id!));
+	const fallbacks = new Set([...read("src/node-fallbacks/bun.lock").matchAll(/^ {4}"[^"]+": \["((?:@[^/"]+\/)?[^@"]+@[^"]+)"/gm)].map(([, id]) => id!));
 	components.push(...await mapParallel([...fallbacks], id => {
 		const at = id.lastIndexOf("@");
 		return readNpmPackage("JavaScript", id.slice(0, at), id.slice(at + 1));

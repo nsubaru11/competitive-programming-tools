@@ -19,6 +19,7 @@
 		"typecheck:site": "bun run --cwd site typecheck",
 		"test:site": "bun run --cwd site test",
 		"build:site": "bun run --cwd site build",
+		"lint": "bun lint --no-script --max-warnings=0",
 		"quality": "bun scripts/quality.ts",
 		"check:docs": "bun scripts/check-docs.ts"
 	}

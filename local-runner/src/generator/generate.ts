@@ -4,7 +4,7 @@ import {AppError} from "@cp-tools/shared";
 import {evaluate} from "./expression";
 import {type Env, type Node, parseInput, serialize} from "./input";
 import {unsupportedRules} from "./ruleSupport";
-import {type GraphRule, isLiteral, type Item, type Spec} from "./spec";
+import {type GraphRule, isLiteral, type Spec} from "./spec";
 import {ATTEMPTS, Random, Retry, sizeCaps, valueGenerator} from "./values";
 
 function once(spec: Spec, random: Random, caps: ReadonlyMap<string, number>, items = spec.input, env: Env = {}): Node[] {

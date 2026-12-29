@@ -32,7 +32,7 @@
 
 | 変更した場所            | コマンド                                                                                                          |
 |-------------------------|-------------------------------------------------------------------------------------------------------------------|
-| TypeScript              | `bun run typecheck:userscripts`、`bun run typecheck:runner`、`bun run typecheck:shared`、`bun run typecheck:site` |
+| TypeScript              | `bun run lint` と、`bun run typecheck:userscripts`、`typecheck:runner`、`typecheck:shared`、`typecheck:site`      |
 | UserScript              | `bun run build:userscripts` のあと `bun run test:userscripts`                                                     |
 | UserScript の画面や動き | 上に加えて、下の「ブラウザでの確認」                                                                              |
 | Local Runner            | `bun run test:runner`（JDK 24 の `javac` が PATH に必要）                                                         |

@@ -636,7 +636,6 @@ const SUMMARY_ROWS: Array<[string, string, Fmt, string]> = [
 	] as Array<[string, string, Fmt, string]>) : []),
 ];
 const DOM_ROWS: Array<[string, keyof DomOut]> = [["DOM 操作", "ops"], ["同じ操作の繰り返し", "repeated"], ["複数のスクリプトや機能が触った要素", "shared"], ["DOM の検索の回数", "queries"], ["querySelectorAll が調べた要素の数", "qsa_nodes"], ["強制レイアウトの疑い", "forced"]];
-const totalRuns = (rows: Array<{runs: number}>) => runsOf(rows);
 
 const md = /* language=Markdown format=false */ `# CP Toolkit ${VERSION} の性能
 

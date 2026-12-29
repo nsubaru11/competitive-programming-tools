@@ -341,7 +341,7 @@ async function loadMeta(name: string): Promise<ScriptMeta> {
 	try {
 		parsed = JSON.parse(raw);
 	} catch (e) {
-		throw new Error(`${basename(metaPath)} for ${name}: invalid JSON — ${errorMessage(e)}`);
+		throw new Error(`${basename(metaPath)} for ${name}: invalid JSON — ${errorMessage(e)}`, {cause: e});
 	}
 	return {...validateMeta(parsed, name), ...(await loadDataMeta(name))};
 }

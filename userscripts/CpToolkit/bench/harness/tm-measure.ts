@@ -10,7 +10,7 @@
 // どの回も、計測のあとで「実際に動いたスクリプト」を Debugger から集めて記録する。
 // perf と idle では、ブラウザ全体（拡張のバックグラウンド処理を含む）のプロセスごとの CPU 時間と
 // メモリも /proc から読む（Linux のみ）。
-import {appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
+import {appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import http from "node:http";
 import {createRequire} from "node:module";
 import type {AddressInfo} from "node:net";
@@ -163,7 +163,7 @@ async function launch(cond: string): Promise<Env> {
 	// この条件のブラウザのプロセス（起動の前後で増えた子プロセス）
 	try {
 		const browserPid = PROC_OK ? childrenOf(process.pid).find(p => !before.has(p) && kindOf(p) === "browser") ?? null : null;
-		let sw = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker", {timeout: 30000});
+		const sw = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker", {timeout: 30000});
 		const extId = new URL(sw.url()).host;
 		await new Promise(r => setTimeout(r, 3000)); // 拡張の起動を待つ
 		// Chrome 138 以降は拡張ごとに「ユーザー スクリプトを許可」を ON にする必要がある。

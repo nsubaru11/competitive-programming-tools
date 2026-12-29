@@ -13,7 +13,7 @@ async function toDeclaration(path: string): Promise<string> {
 		if (Array.isArray(data)) throw new Error("expected a single document; quote any value ending with '...'");
 		return `declare const data: ${JSON.stringify(data)};\nexport default data;\n`;
 	} catch (e) {
-		throw new Error(`${path}: ${e instanceof Error ? e.message : String(e)}`);
+		throw new Error(`${path}: ${e instanceof Error ? e.message : String(e)}`, {cause: e});
 	}
 }
 
