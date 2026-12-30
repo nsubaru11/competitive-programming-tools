@@ -234,8 +234,8 @@ All features are enabled from the start, except those marked <sub>off by default
 <td>Open the ABC, ARC, AGC and AHC contest archives from the home page.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/latest-contests/README.en.md"><strong>Next contests</strong></a>&emsp;</td>
-<td>View upcoming contests from the header.</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/latest-contests/README.en.md"><strong>Current and next contests</strong></a>&emsp;</td>
+<td>Open current and upcoming contests from the header.</td>
 </tr>
 </tbody></table>
 
@@ -319,7 +319,7 @@ KaTeX, Prettify, Pyodide, TypeScript, ruby.wasm and AtCoder Library are loaded a
 <li><strong>All editorials</strong>: Fetches only the editorials shown on screen, every 0.5 seconds</li>
 <li><strong>Editorial dropdown</strong>: Fetches the editorial list once, when you open the menu for the first time</li>
 <li><strong>First task button</strong>: Fetches the task list when you press the button, unless it is already remembered</li>
-<li><strong>Next contests</strong>: Fetches only when you open Next contests and remembers it for 1 hour</li>
+<li><strong>Current and next contests</strong>: Fetches two pages only when you open “Now &amp; next” and remembers them for 1 hour</li>
 <li><strong>Performance on the rating graph</strong>: Fetches once when you open a user page</li>
 <li><strong>Easy Test+</strong> fetches samples on the submission page and sends code and input when you run an AtCoder custom test.</li>
 </ul>

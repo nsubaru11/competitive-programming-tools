@@ -22,6 +22,8 @@ Unreleased
 - Fixed a problem where several open tabs of the same site could send the same request more than once when checking submission results, clarifications, and updates.
 - Updated Ruby for “Easy Test+” in the browser to 3.4.13, and KaTeX for math in editorials to 0.19.4.
 - The Easy Test+ settings now explain that “Remove” affects only automatic selection, and that a service you chose manually still receives your code and input.
+- Renamed “Next contests” to “Current and next contests”. Contests in progress now also appear at the top of the menu until they end. Your on/off setting is kept.
+- Fixed the “Next contests” list staying out of date after an hour while the same page was open.
 
 ### 3.7.4
 

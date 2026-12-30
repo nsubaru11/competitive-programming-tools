@@ -1,14 +1,14 @@
-# Next contests
+# Current and next contests
 
 [Back to the feature list](../../README.en.md#4-feature-list) ・ [日本語](README.md)
 
-> View upcoming contests from the header.
+> Open current and upcoming contests from the header.
 
-<p><img src="latest-contests.png" alt="Next contests"><br><sub>Upcoming contests opened from the header.</sub></p>
+<p><img src="latest-contests.png" alt="Current and next contests"><br><sub>The list opened from “Now &amp; next” in the header.</sub></p>
 
 ## How it works
 
-The list can be up to one hour old.
+Current contests stay at the top until they end. Permanent contests are not listed. The list can be up to one hour old.
 
 ## Pages
 

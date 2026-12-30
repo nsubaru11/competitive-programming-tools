@@ -281,9 +281,10 @@ variableHover.title: ホバーした変数と数値の強調
 variableHover.description: 数式の変数や数値にマウスカーソルを重ねると、同じ問題内の同じ変数・数値を強調します。
 variableHover.variables: 変数を強調する
 variableHover.numbers: 数値を強調する
-latestContests.title: 次のコンテスト
-latestContests.description: ヘッダーから今後のコンテストを確認できます。
-latestContests.menu: 次のコンテスト
+latestContests.title: 開催中・次回のコンテスト
+latestContests.description: ヘッダーから開催中と次回のコンテストを開けます。
+latestContests.menu: 開催中・次回
+latestContests.running: 開催中
 latestContests.loading: "読み込み中..."
 latestContests.failed: 取得できませんでした
 contestCalendar.title: カレンダーへの登録

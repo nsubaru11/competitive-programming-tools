@@ -23,7 +23,7 @@ maxTabsAtOnce: 20
 # 問題一覧のキャッシュの保持期間（日）
 taskCacheDays: 10
 
-# ヘッダーの「次のコンテスト」のメニュー。内容はホームの「次のコンテスト」の表から取得する
+# ヘッダーの「開催中・次回」のメニュー。次回はホームの「次のコンテスト」の表、開催中はコンテスト一覧の表から取得する
 latest:
   menuTargets:
     - '#navbar-collapse .navbar-nav:not(.navbar-right)'  # コンテストのページ

@@ -1,4 +1,5 @@
 import {describe, expect, test} from "bun:test";
+import {Logger} from "@cp-tools/shared";
 import {ClarificationCounter} from "@application/contest/clarification-counter";
 import {loadLatestContests} from "@application/contest/latest-contests";
 import {loadContestTasks} from "@application/contest/task-list";
@@ -101,59 +102,58 @@ describe("loadContestTasks の記憶", () => {
 
 describe("loadLatestContests", () => {
 	const contest = {
-		category: "ABC",
 		id: "abc2",
 		name: "AtCoder Beginner Contest 2",
 		marks: [{text: "◉", className: "user-blue", title: ""}],
 	};
-	const parse = (html: string) => (html === "table" ? [contest] : []);
-	const home = () => new FakeHttpClient(() => ({status: 200, text: "table"}));
+	const scheduled = {...contest, startMs: 0, endMs: 1};
+	const lists = {next: [contest], schedule: [scheduled]};
+	const readable = () => new FakeHttpClient(() => ({status: 200, text: "table"}));
+	const load = (site: FakeHttpClient, state: MemoryStore, now = 0, locale: "ja" | "en" = "ja") => loadLatestContests(60, {
+		site,
+		state,
+		logger: new Logger(),
+		parseNext: html => (html === "table" ? [contest] : []),
+		parseSchedule: html => (html === "table" ? [scheduled] : []),
+		now,
+		locale,
+	});
 
-	test("ホームの表を読み、保持期間内は通信しない", async () => {
+	test("ホームとコンテスト一覧の表を読み、保持期間内は通信しない", async () => {
 		const state = new MemoryStore();
-		const site = home();
-		expect(await loadLatestContests(60, {site, state, parse, locale: "ja", now: 0})).toEqual([contest]);
-		expect(site.requests.map(({url}) => url)).toEqual(["/home"]);
+		const site = readable();
+		expect(await load(site, state)).toEqual(lists);
+		expect(site.requests.map(({url}) => url)).toEqual(["/home", "/contests/"]);
 
-		await loadLatestContests(60, {site, state, parse, locale: "ja", now: 59 * 60 * 1000});
-		expect(site.requests).toHaveLength(1);
-		await loadLatestContests(60, {site, state, parse, locale: "ja", now: 60 * 60 * 1000});
+		expect(await load(site, state, 59 * 60 * 1000)).toMatchObject(lists);
 		expect(site.requests).toHaveLength(2);
+		await load(site, state, 60 * 60 * 1000);
+		expect(site.requests).toHaveLength(4);
 	});
 
 	test("表示の言語が変わったら、保持期間内でも読み直す", async () => {
 		const state = new MemoryStore();
-		const site = home();
-		await loadLatestContests(60, {site, state, parse, locale: "ja", now: 0});
-		await loadLatestContests(60, {site, state, parse, locale: "en", now: 0});
-		await loadLatestContests(60, {site, state, parse, locale: "en", now: 0});
-		expect(site.requests).toHaveLength(2);
+		const site = readable();
+		await load(site, state);
+		await load(site, state, 0, "en");
+		await load(site, state, 0, "en");
+		expect(site.requests).toHaveLength(4);
 	});
 
-	test("取得に失敗したら記憶しない", async () => {
+	test("片方でも取得できないか、表を読めなければ記憶しない", async () => {
 		const state = new MemoryStore();
-		const site = new FakeHttpClient(() => ({status: 503, text: ""}));
-		await expect(loadLatestContests(60, {site, state, parse, locale: "ja", now: 0})).rejects.toThrow();
-		expect(site.requests).toHaveLength(1);
-		expect(state.get("latest-contests:cache")).toBeUndefined();
-	});
-
-	test("表を読めなかった結果は記憶しない", async () => {
-		const state = new MemoryStore();
-		const site = new FakeHttpClient(() => ({status: 200, text: "changed"}));
-		expect(await loadLatestContests(60, {site, state, parse, locale: "ja", now: 0})).toEqual([]);
+		const failed = new FakeHttpClient(({url}) => ({status: url === "/home" ? 503 : 200, text: "table"}));
+		expect(await load(failed, state)).toEqual({next: [], schedule: [scheduled]});
+		const changed = new FakeHttpClient(({url}) => ({status: 200, text: url === "/home" ? "table" : "changed"}));
+		expect(await load(changed, state)).toEqual({next: [contest], schedule: []});
 		expect(state.get("latest-contests:cache")).toBeUndefined();
 	});
 
 	test("以前の形式の記憶は使わない", async () => {
 		const state = new MemoryStore();
-		state.set("latest-contests:cache", {fetchedAt: 0, contests: {ABC: "abc1"}});
-		expect(await loadLatestContests(60, {site: home(), state, parse, locale: "ja", now: 0})).toEqual([contest]);
-
-		const {marks: _, ...withoutMarks} = contest;
-		state.set("latest-contests:cache", {fetchedAt: 0, contests: [withoutMarks]});
-		const site = home();
-		await loadLatestContests(60, {site, state, parse, locale: "ja", now: 0});
-		expect(site.requests).toHaveLength(1);
+		state.set("latest-contests:cache", {fetchedAt: 0, locale: "ja", contests: [contest]});
+		const site = readable();
+		expect(await load(site, state)).toEqual(lists);
+		expect(site.requests).toHaveLength(2);
 	});
 });

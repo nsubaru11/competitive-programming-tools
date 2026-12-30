@@ -234,8 +234,8 @@ Tampermonkey の「設定を開く」（ページやブラウザの言語によ�
 <td>トップページから、ABC・ARC・AGC・AHC の過去のコンテスト一覧を開けます。</td>
 </tr>
 <tr>
-<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/latest-contests/README.md"><strong>次のコンテスト</strong></a>&emsp;</td>
-<td>ヘッダーから今後のコンテストを確認できます。</td>
+<td><a href="https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/latest-contests/README.md"><strong>開催中・次回のコンテスト</strong></a>&emsp;</td>
+<td>ヘッダーから開催中と次回のコンテストを開けます。</td>
 </tr>
 </tbody></table>
 
@@ -319,7 +319,7 @@ KaTeX、Prettify、Pyodide、TypeScript、ruby.wasm、AtCoder Library は、バ�
 <li><strong>解説の一覧表示</strong>：画面に表示された解説だけを、0.5秒間隔で取得します。</li>
 <li><strong>解説のドロップダウン</strong>：メニューを初めて開いたときに、解説一覧を1回取得します。</li>
 <li><strong>最初の問題へのボタン</strong>：ボタンを押したときに問題一覧を取得します。記憶した一覧があれば取得しません。</li>
-<li><strong>次のコンテスト</strong>：「次のコンテスト」を開いたときだけ取得し、1時間記憶します。</li>
+<li><strong>開催中・次回のコンテスト</strong>：「開催中・次回」を開いたときだけ2ページを取得し、1時間記憶します。</li>
 <li><strong>レーティンググラフにパフォーマンスを表示</strong>：ユーザーのページを開いたときに1回取得します。</li>
 <li><strong>Easy Test+</strong> は、提出ページで入出力例を取得します。AtCoder のコードテストで実行するときはコードと入力を送ります。</li>
 </ul>

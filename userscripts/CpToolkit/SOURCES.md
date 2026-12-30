@@ -72,7 +72,7 @@ CP Toolkit の機能の出典をまとめます。各機能は元のスクリプ
 | 解説の一覧表示               | 模倣 | [View All Editorials(解説ぜんぶ見る)](https://greasyfork.org/scripts/416554)             | w0mbat         | 記載なし   |
 | 解説のドロップダウン         | 模倣 | [atcoder_editorial_dropdown](https://greasyfork.org/scripts/591099)                      | tb158          | 記載なし   |
 | トップページのコンテスト一覧 | 模倣 | [Add a link to the AtCoder contest description](https://greasyfork.org/scripts/579801)   | kirameku       | MIT        |
-| 次のコンテスト               | 模倣 | [AtCoder-RedirectRecentABC](https://greasyfork.org/scripts/508772)                       | PenguinCabinet | MIT        |
+| 開催中・次回のコンテスト     | 模倣 | [AtCoder-RedirectRecentABC](https://greasyfork.org/scripts/508772)                       | PenguinCabinet | MIT        |
 |                              | 模倣 | [AtCoder AWC Tab](https://greasyfork.org/scripts/566748)                                 | e6nlaq         | MIT        |
 | カレンダーへの登録           | 模倣 | [AtCoder-Google-Calender](https://greasyfork.org/scripts/390758)                         | penicillin0    | MIT        |
 | バーチャル参加のタイマー     | 模倣 | [AtCoderVirtualTimer](https://github.com/ocha98/AtCoderVirtualTimer)                     | ocha98         | MIT        |

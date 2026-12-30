@@ -7533,9 +7533,10 @@ ${page_button_places_default}`;
 			"Hover over a variable or number in a formula to highlight matches in the same task.",
 		"variableHover.variables": "Highlight variables",
 		"variableHover.numbers": "Highlight numbers",
-		"latestContests.title": "Next contests",
-		"latestContests.description": "View upcoming contests from the header.",
-		"latestContests.menu": "Next contests",
+		"latestContests.title": "Current and next contests",
+		"latestContests.description": "Open current and upcoming contests from the header.",
+		"latestContests.menu": "Now & next",
+		"latestContests.running": "Ongoing",
 		"latestContests.loading": "Loading...",
 		"latestContests.failed": "Could not load the list",
 		"contestCalendar.title": "Add to calendar",
@@ -7997,9 +7998,10 @@ ${page_button_places_default}`;
 			"数式の変数や数値にマウスカーソルを重ねると、同じ問題内の同じ変数・数値を強調します。",
 		"variableHover.variables": "変数を強調する",
 		"variableHover.numbers": "数値を強調する",
-		"latestContests.title": "次のコンテスト",
-		"latestContests.description": "ヘッダーから今後のコンテストを確認できます。",
-		"latestContests.menu": "次のコンテスト",
+		"latestContests.title": "開催中・次回のコンテスト",
+		"latestContests.description": "ヘッダーから開催中と次回のコンテストを開けます。",
+		"latestContests.menu": "開催中・次回",
+		"latestContests.running": "開催中",
 		"latestContests.loading": "読み込み中...",
 		"latestContests.failed": "取得できませんでした",
 		"contestCalendar.title": "カレンダーへの登録",
@@ -17968,30 +17970,48 @@ ${efficient_layout_default}`);
 		},
 	});
 
+	// CpToolkit/src/domain/contest/latest.ts
+	function splitByTime({next, schedule}, now) {
+		const started = new Map(schedule.filter(({startMs}) => startMs <= now).map((contest) => [contest.id, contest]));
+		return {
+			running: [...started.values()].filter(({endMs}) => now < endMs),
+			next: next.filter(({id}) => !started.has(id)),
+		};
+	}
+
 	// CpToolkit/src/application/contest/latest-contests.ts
 	var CACHE_KEY3 = "latest-contests:cache";
 	var HOME_URL = "/home";
+	var CONTESTS_URL = "/contests/";
 	var MINUTE_MS = 60 * 1000;
+	var contestFields = {
+		id: isString,
+		name: isString,
+		marks: isArrayOf(isObjectOf({text: isString, className: isString, title: isString})),
+	};
 	var isCache = isObjectOf({
 		fetchedAt: isNumber,
 		locale: isString,
-		contests: isArrayOf(
-			isObjectOf({
-				id: isString,
-				name: isString,
-				marks: isArrayOf(isObjectOf({text: isString, className: isString, title: isString})),
-			}),
-		),
+		next: isArrayOf(isObjectOf(contestFields)),
+		schedule: isArrayOf(isObjectOf({...contestFields, startMs: isNumber, endMs: isNumber})),
 	});
 
-	async function loadLatestContests(cacheMinutes, {site, state, parse, now, locale}) {
+	async function loadLatestContests(cacheMinutes, {site, state, logger, parseNext, parseSchedule, now, locale}) {
 		const cache = readStored(state, CACHE_KEY3, isCache, null);
-		if (cache?.locale === locale && now - cache.fetchedAt < cacheMinutes * MINUTE_MS) return cache.contests;
-		const response = await site.send({url: HOME_URL});
-		if (response.status !== 200) throw new Error(`Failed to load ${HOME_URL}`);
-		const contests = parse(response.text);
-		if (contests.length > 0) state.set(CACHE_KEY3, {fetchedAt: now, locale, contests});
-		return contests;
+		if (cache?.locale === locale && now - cache.fetchedAt < cacheMinutes * MINUTE_MS) return cache;
+		const load = async (url, parse) => {
+			try {
+				const response = await site.send({url});
+				if (response.status !== 200) throw new Error(`Failed to load ${url}`);
+				return parse(response.text);
+			} catch (error) {
+				logger.debug("Could not load the contests", error);
+				return [];
+			}
+		};
+		const [next, schedule] = await Promise.all([load(HOME_URL, parseNext), load(CONTESTS_URL, parseSchedule)]);
+		if (next.length > 0 && schedule.length > 0) state.set(CACHE_KEY3, {fetchedAt: now, locale, next, schedule});
+		return {next, schedule};
 	}
 
 	// CpToolkit/src/features/latest-contests/latest-contests.css
@@ -18081,6 +18101,8 @@ ${efficient_layout_default}`);
 
 	// CpToolkit/src/features/latest-contests/index.ts
 	var CONTEST_LIST_PATH = "/contests/";
+	var SCHEDULE_ROWS = ["action", "upcoming", "daily"].map((name) => `#contest-table-${name} tbody tr`).join();
+	var MINUTE_MS2 = 60 * 1000;
 
 	function marksBefore(link) {
 		const marks = [];
@@ -18094,15 +18116,28 @@ ${efficient_layout_default}`);
 		return marks;
 	}
 
+	function parseContests(row) {
+		return [...row.querySelectorAll('a[href^="/contests/"]')].flatMap((link) => {
+			const id = link.getAttribute("href")?.split("/")[2];
+			return id ? [{id, name: link.textContent?.trim() ?? id, marks: marksBefore(link)}] : [];
+		});
+	}
+
 	function parseNextContests(html) {
 		const page = new DOMParser().parseFromString(html, "text/html");
-		return [...page.querySelectorAll("tbody tr")].flatMap((row) => {
-			const heading = row.firstElementChild;
-			if (heading?.tagName !== "TH") return [];
-			return [...row.querySelectorAll('a[href^="/contests/"]')].flatMap((link) => {
-				const id = link.getAttribute("href")?.split("/")[2];
-				return id ? [{id, name: link.textContent?.trim() ?? id, marks: marksBefore(link)}] : [];
-			});
+		return [...page.querySelectorAll("tbody tr")]
+			.filter((row) => row.firstElementChild?.tagName === "TH")
+			.flatMap(parseContests);
+	}
+
+	function parseSchedule(html) {
+		const page = new DOMParser().parseFromString(html, "text/html");
+		return [...page.querySelectorAll(SCHEDULE_ROWS)].flatMap((row) => {
+			const startMs = Date.parse(row.querySelector("time")?.textContent ?? "");
+			const [, hours, minutes] = /^(\d+):(\d\d)$/.exec(row.children[2]?.textContent?.trim() ?? "") ?? [];
+			if (Number.isNaN(startMs) || !hours || !minutes) return [];
+			const endMs = startMs + (Number(hours) * 60 + Number(minutes)) * MINUTE_MS2;
+			return parseContests(row).map((contest) => ({...contest, startMs, endMs}));
 		});
 	}
 
@@ -18118,6 +18153,11 @@ ${efficient_layout_default}`);
 				h("span", {className: "cp-latest-name", textContent: name}),
 			),
 		);
+	}
+
+	function markRunning(contest, text) {
+		if (contest.marks.some(({className}) => className.split(" ").includes("label"))) return contest;
+		return {...contest, marks: [{text, className: "label label-success", title: ""}, ...contest.marks]};
 	}
 
 	function createMessage(text) {
@@ -18150,29 +18190,33 @@ ${efficient_layout_default}`);
 			const menu = h("ul", {className: "cp-latest-menu"}, createMessage(translate("latestContests.loading")));
 			const item = h("li", {className: "cp-latest"}, toggle, menu);
 			target.append(item);
-			let requested = false;
+			let loading = false;
 			const resolve = async () => {
-				requested = true;
+				loading = true;
 				menu.replaceChildren(createMessage(translate("latestContests.loading")));
-				const contests = await loadLatestContests(cacheMinutes, {
+				const lists = await loadLatestContests(cacheMinutes, {
 					site,
 					state,
-					parse: parseNextContests,
+					logger,
+					parseNext: parseNextContests,
+					parseSchedule,
 					now: Date.now(),
 					locale: locale(),
-				}).catch((error) => {
-					logger.debug("Could not load the latest contests", error);
-					return [];
 				});
-				if (contests.length > 0) {
-					menu.replaceChildren(...contests.map(createContestItem));
-					return;
-				}
-				menu.replaceChildren(createMessage(translate("latestContests.failed")));
-				requested = false;
+				const {running, next} = splitByTime(lists, Date.now());
+				const items = [
+					...running.map((contest) => markRunning(contest, translate("latestContests.running"))),
+					...next,
+				];
+				menu.replaceChildren(
+					...(items.length > 0
+						? items.map(createContestItem)
+						: [createMessage(translate("latestContests.failed"))]),
+				);
+				loading = false;
 			};
 			item.addEventListener("mouseenter", () => {
-				if (!requested) resolve();
+				if (!loading) resolve();
 			});
 			return () => {
 				item.remove();
@@ -21237,8 +21281,8 @@ ${statement_highlight_default}`);
 	});
 
 	// CpToolkit/src/features/submission-timer/index.ts
-	var MINUTE_MS2 = 60000;
-	var MAX_TIMEOUT_MS = 24 * 60 * MINUTE_MS2;
+	var MINUTE_MS3 = 60000;
+	var MAX_TIMEOUT_MS = 24 * 60 * MINUTE_MS3;
 	var submissionTimer = defineFeature({
 		id: "submission-timer",
 		title: "submissionTimer.title",
@@ -21273,7 +21317,7 @@ ${statement_highlight_default}`);
 			const schedule = () => {
 				const value = minutes.valueAsNumber;
 				clearTimeout(timer);
-				const dueAt = Date.now() + value * MINUTE_MS2;
+				const dueAt = Date.now() + value * MINUTE_MS3;
 				const due = new Date(dueAt);
 				if (!(value > 0) || Number.isNaN(due.getTime())) {
 					cancel();

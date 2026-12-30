@@ -280,9 +280,10 @@ variableHover.title: Highlight hovered variables and numbers
 variableHover.description: Hover over a variable or number in a formula to highlight matches in the same task.
 variableHover.variables: Highlight variables
 variableHover.numbers: Highlight numbers
-latestContests.title: Next contests
-latestContests.description: View upcoming contests from the header.
-latestContests.menu: Next contests
+latestContests.title: Current and next contests
+latestContests.description: Open current and upcoming contests from the header.
+latestContests.menu: Now & next
+latestContests.running: Ongoing
 latestContests.loading: "Loading..."
 latestContests.failed: Could not load the list
 contestCalendar.title: Add to calendar
