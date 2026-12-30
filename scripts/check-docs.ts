@@ -163,8 +163,10 @@ function checkDocument(
 		problems.push({file: relativeFile, line, message, warning});
 	};
 
-	if (basename(file) === "AGENTS.md" && lines.length > maxAgentsLines) {
-		add(1, `AGENTS.md が ${lines.length} 行ある。${maxAgentsLines} 行以内にし、詳細は別の文書へ移す。`);
+	// 最後の改行の後ろは、行に数えない
+	const lineCount = lines.at(-1) === "" ? lines.length - 1 : lines.length;
+	if (basename(file) === "AGENTS.md" && lineCount > maxAgentsLines) {
+		add(1, `AGENTS.md が ${lineCount} 行ある。${maxAgentsLines} 行以内にし、詳細は別の文書へ移す。`);
 	}
 
 	let fenced = false;
