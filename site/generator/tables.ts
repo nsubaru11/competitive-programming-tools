@@ -19,7 +19,7 @@ export function plainText({text}: Html): string {
 export function readTables({text}: Html): readonly Table[] {
 	const tables: Table[] = [];
 	let headingId: string | null = null;
-	for (const [, id, content = ""] of text.matchAll(/<h[1-6] id="([^"]*)"|<table[^>]*>([\s\S]*?)<\/table>/g)) {
+	for (const [, id, content = ""] of text.matchAll(/<h[1-6]\b[^>]*?\sid="([^"]*)"|<table[^>]*>([\s\S]*?)<\/table>/g)) {
 		if (id !== undefined) {
 			headingId = id;
 			continue;

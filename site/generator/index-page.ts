@@ -1,3 +1,4 @@
+import {splitUrl} from "@cp-tools/shared";
 import type {Index, Item} from "./config";
 import type {Context, OutputPage} from "./context";
 import type {ItemDocs, PageDocument} from "./docs-page";
@@ -24,19 +25,44 @@ type Entry = {
 type EntryGroup = {readonly item: Item; readonly entries: readonly Entry[]};
 
 function linksIn({text}: Html): readonly Html[] {
-	return [...text.matchAll(/<a href="([^"]*)"/g)].map(([, href = ""]) => new Html(href));
+	return [...text.matchAll(/<a\b[^>]*?\shref="([^"]*)"/g)].map(([, href = ""]) => new Html(href));
+}
+
+/** 表で名前の後ろに書いた注記。ソースが複数ある行では、/ で区切った名前ごとに読む。 */
+function notesIn(names: string, count: number): readonly string[] {
+	const parts = count === 1 ? [names] : names.split("/");
+	const notes = parts.map(part => /（[^）]*）/.exec(part)?.[0] ?? "");
+	if (parts.length === count) return notes;
+	if (notes.every(note => note === "")) return Array<string>(count).fill("");
+	throw new Error(`index cannot tell which source has the note; write a row for each source: ${names}`);
+}
+
+/** ソースごとの説明ページ。1つだけなら、どのソースにも同じページを使う。 */
+function guidesFor(guides: readonly Html[], count: number, names: string): readonly (Html | null)[] {
+	if (guides.length <= 1 || count === 1) return Array<Html | null>(count).fill(guides[0] ?? null);
+	if (guides.length === count) return guides;
+	throw new Error(`index cannot tell which source has the guide; write a row for each source: ${names}`);
 }
 
 /** 文書の表の行を、ソースごとの項目にする。ソースの列が無い表からは、何も作らない。 */
 function entriesOf({url, document}: PageDocument, index: Index): readonly Entry[] {
 	return readTables(document.body).flatMap(({headingId, columns, rows}) => rows.flatMap(row => {
-		const cell = (names: readonly string[]): Html => row[columns.findIndex(column => names.includes(column))] ?? new Html("");
-		return linksIn(cell(index.source)).map(source => ({
-			name: decodeURI(source.text).replace(/^.*\//, "").replace(/\.[^.]+$/, ""),
-			note: /（[^）]*）/.exec(plainText(row[0]!))?.[0] ?? "",
+		const cell = (names: readonly string[]): Html => {
+			const content = row[columns.findIndex(column => names.includes(column))]?.text ?? "";
+			// 索引のページに移しても、元のページの見出しにつながるようにする
+			return new Html(content.replace(/(<a\b[^>]*?\shref=")#/g, `$1${url}#`));
+		};
+		const sources = linksIn(cell(index.source));
+		if (sources.length === 0) return [];
+		const names = plainText(row[0]!);
+		const notes = notesIn(names, sources.length);
+		const guides = guidesFor(linksIn(cell(index.guide)), sources.length, names);
+		return sources.map((source, i) => ({
+			name: decodeURI(splitUrl(source.text).path).replace(/^.*\//, "").replace(/\.[^.]+$/, ""),
+			note: notes[i]!,
 			summary: cell(index.summary),
 			source,
-			guide: linksIn(cell(index.guide))[0] ?? null,
+			guide: guides[i]!,
 			// 題のすぐ下の表なら、ページの先頭を開く
 			table: headingId === null || headingId === document.headings[0]?.id ? url : `${url}#${headingId}`,
 		}));

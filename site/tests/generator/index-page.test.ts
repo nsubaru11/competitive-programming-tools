@@ -49,3 +49,35 @@ test("説明ページの表から、名前の順に並べた索引のページ�
 		["/tools/hammer/#部品", "<code>Screw</code>（未実装）", "ねじです。", `${source}/Screw.java`],
 	]);
 });
+
+/** ソースの列がある表だけの索引を作り、項目ごとの名前とリンク先を読む。 */
+async function entriesOf(table: string): Promise<readonly (readonly (string | undefined)[])[]> {
+	const {files} = await build({
+		"site/data/sections.yaml": `${FILES["site/data/sections.yaml"]}
+    - {id: parts, name: 一覧, kind: 一覧, summary: 部品, links: [], index: {folder: hammer, source: [ソース], guide: [説明], summary: [用途]}}
+`,
+		"hammer/README.md": `# Hammer\n\n## 使い方\n\n${table}`,
+		"hammer/A.java": "",
+		"hammer/B.java": "",
+	});
+	return [...String(files.get("parts/index.html")).matchAll(/<a class="name" href="([^"]*)">(.*?)<\/a><span>(.*?)<\/span>/g)].map(([, ...entry]) => entry);
+}
+
+test("属性の順にかかわらず表を読み、元のページの見出しへのリンクを保つ", async () => {
+	const table = `<h2 class="s">部品</h2>\n\n<table><tr><th>部品</th><th>ソース</th><th>用途</th><th>説明</th></tr>
+<tr><td>A</td><td><a class="x" href="A.java">A</a></td><td><a class="y" href="#使い方">例</a></td><td></td></tr>
+<tr><td>B</td><td><a href="B.java">B</a></td><td>b</td><td><a href="#使い方">説明</a></td></tr></table>\n`;
+	expect(await entriesOf(table)).toEqual([
+		["/tools/hammer/#部品", "<code>A</code>", `<a class="y" href="/tools/hammer/#使い方">例</a>`],
+		["/tools/hammer/#使い方", "<code>B</code>", "b"],
+	]);
+});
+
+test("ソースが複数ある行の注記を、名前ごとに付ける", async () => {
+	const table = (names: string): string => `| 部品 | ソース | 用途 |\n|---|---|---|\n| ${names} | [A](A.java)、[B](B.java) | 組 |\n`;
+	expect((await entriesOf(table("A（未実装） / B"))).map(([, name]) => name)).toEqual(["<code>A</code>（未実装）", "<code>B</code>"]);
+	expect((await entriesOf(table("A と B"))).map(([, name]) => name)).toEqual(["<code>A</code>", "<code>B</code>"]);
+	const plain = "| 種類 | 説明 |\n|---|---|\n| 配列（1 次元） | ソースの列が無い表 |\n\n";
+	expect(await entriesOf(plain + table("A / B"))).toHaveLength(2);
+	await expect(entriesOf(table("A と B（未実装）"))).rejects.toThrow("index cannot tell which source has the note");
+});
