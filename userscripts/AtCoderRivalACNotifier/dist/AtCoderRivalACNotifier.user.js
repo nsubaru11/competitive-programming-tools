@@ -23,6 +23,86 @@
 
 // @formatter:off
 (() => {
+	// ../shared/src/notification-image.ts
+	var SIZE = 256;
+	var RADIUS = 40;
+	var BAND_HEIGHT = 92;
+	var ICON_MARGIN = 12;
+	var BAND_FONT_SIZE = 64;
+	var PLAIN_FONT_SIZE = 128;
+	var MAX_TEXT_WIDTH = SIZE - 32;
+	var ATCODER_CREST_RATIO = 216 / 280;
+	var ICON_TIMEOUT_MS = 1000;
+
+	function loadIcon() {
+		return new Promise((resolve) => {
+			const image = new Image();
+			setTimeout(() => resolve(null), ICON_TIMEOUT_MS);
+			image.onload = () => resolve(image);
+			image.onerror = () => resolve(null);
+			image.src = new URL("/favicon.ico", location.origin).href;
+		});
+	}
+
+	function draw({text, color, shine, ink = "#ffffff"}, icon) {
+		const canvas = document.createElement("canvas");
+		canvas.width = SIZE;
+		canvas.height = SIZE;
+		const context = canvas.getContext("2d");
+		if (!context) throw new Error("Canvas is not available.");
+		context.beginPath();
+		context.roundRect(0, 0, SIZE, SIZE, RADIUS);
+		context.clip();
+		const top = icon ? SIZE - BAND_HEIGHT : 0;
+		if (icon) {
+			context.fillStyle = "#ffffff";
+			context.fillRect(0, 0, SIZE, SIZE);
+			const width = icon.naturalWidth;
+			const height = icon.naturalHeight * (location.hostname === "atcoder.jp" ? ATCODER_CREST_RATIO : 1);
+			const scale = Math.min((SIZE - ICON_MARGIN * 2) / width, (top - ICON_MARGIN * 2) / height);
+			context.imageSmoothingQuality = "high";
+			context.drawImage(
+				icon,
+				0,
+				0,
+				width,
+				height,
+				(SIZE - width * scale) / 2,
+				(top - height * scale) / 2,
+				width * scale,
+				height * scale,
+			);
+		}
+		const band = context.createLinearGradient(0, top, SIZE, SIZE);
+		band.addColorStop(0.1, color);
+		band.addColorStop(0.5, shine ?? color);
+		band.addColorStop(0.9, color);
+		context.fillStyle = band;
+		context.fillRect(0, top, SIZE, SIZE - top);
+		const setFontSize = (size) => {
+			context.font = `700 ${size}px "Segoe UI", system-ui, sans-serif`;
+		};
+		const fontSize = icon ? BAND_FONT_SIZE : PLAIN_FONT_SIZE;
+		setFontSize(fontSize);
+		setFontSize(fontSize * Math.min(1, MAX_TEXT_WIDTH / context.measureText(text).width));
+		context.fillStyle = ink;
+		context.textAlign = "center";
+		const {actualBoundingBoxAscent, actualBoundingBoxDescent} = context.measureText(text);
+		context.fillText(text, SIZE / 2, (top + SIZE + actualBoundingBoxAscent - actualBoundingBoxDescent) / 2);
+		return canvas.toDataURL("image/png");
+	}
+
+	async function createNotificationImage(badge) {
+		const icon = await loadIcon();
+		for (const candidate of icon ? [icon, null] : [null]) {
+			try {
+				return draw(badge, candidate);
+			} catch {
+			}
+		}
+		return;
+	}
+
 	// AtCoderRivalACNotifier/src/rivals.ts
 	var STAGES = [1, 2, 3];
 	var STAGE_NAMES = {1: "1/4", 2: "半数", 3: "3/4"};
@@ -608,7 +688,7 @@ a {
 
 /* 茶、灰、黄と見分けられるように、光沢を付ける */
 .badge:is([data-level="bronze"], [data-level="silver"], [data-level="gold"]) {
-	background: linear-gradient(135deg, var(--rn-tone) 10%, var(--rn-shine) 50%, var(--rn-tone) 90%);
+	background: linear-gradient(135deg, var(--rn-tone) 10%, var(--rn-shine) 50%, var(--rn-tone) 90%) var(--rn-tone);
 	color: #1b1f24;
 }
 
@@ -853,6 +933,20 @@ input[aria-invalid="true"] {
 		if (kind) badge.dataset.level = taskLevelOf(kind, letter);
 		else badge.style.setProperty("--rn-depth", String(Math.max(0, Math.min(letter.charCodeAt(0) - 65, 7))));
 		return badge;
+	}
+
+	function desktopBadge(contestId, solves) {
+		const [first] = solves;
+		if (!first || solves.length > 1) return {text: `${solves.length}件`, color: "#0969da"};
+		const badge = createBadge(contestId, first.task);
+		const host = createHost(badge);
+		host.style.colorScheme = "light";
+		document.body.append(host);
+		const style = getComputedStyle(badge);
+		const shine = style.getPropertyValue("--rn-shine").trim();
+		const band = {text: first.task.label, color: style.backgroundColor, ink: style.color, ...(shine && {shine})};
+		host.remove();
+		return band;
 	}
 
 	function createBar() {
@@ -1473,15 +1567,17 @@ input[aria-invalid="true"] {
 		});
 	}
 
-	function notify(contestId, solves) {
+	async function notify(contestId, solves) {
 		const tasksUrl = tasksUrlOf(contestId);
 		for (const groups of pageMessages(solves)) showSolves(contestId, groups);
 		const message = loadSettings().desktop && !document.hasFocus() ? desktopMessage(solves) : null;
 		if (!message) return;
 		const url = message.taskId ? `${tasksUrl}/${message.taskId}` : tasksUrl;
+		const image = await createNotificationImage(desktopBadge(contestId, solves));
 		GM_notification({
 			title: message.title,
 			text: message.text,
+			...(image !== undefined && {image}),
 			timeout: NOTIFICATION_TIMEOUT_MS,
 			onclick: () => GM_openInTab(url, {active: true}),
 		});
@@ -1496,7 +1592,7 @@ input[aria-invalid="true"] {
 			settings: loadSettings,
 			favorites: readFavorites,
 			ownRating: readOwnRating,
-			onSolved: (solves) => notify(session.contestId, solves),
+			onSolved: (solves) => void notify(session.contestId, solves),
 			onPeerUnavailable: ({rating, gap}, reason) =>
 				showNotice({
 					title: `レート ${rating} の相手を作れません`,

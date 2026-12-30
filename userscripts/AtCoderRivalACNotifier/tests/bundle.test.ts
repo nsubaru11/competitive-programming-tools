@@ -54,6 +54,15 @@ describe("配布物", () => {
 		revokeObjectURL: () => undefined,
 	};
 
+	/** アイコンを読めないことにする。 */
+	class BrokenImage {
+		onerror?: () => void;
+
+		set src(_: string) {
+			this.onerror?.();
+		}
+	}
+
 	const settle = () => new Promise(resolve => setTimeout(resolve, 5));
 
 	async function run(stored: Record<string, unknown> = {}): Promise<void> {
@@ -66,7 +75,10 @@ describe("配布物", () => {
 			unsafeWindow: {userScreenName: "me", startTime: START, endTime: START + DURATION_MS, getServerTime: () => now},
 			Worker: InlineWorker,
 			Blob: SourceBlob,
-			URL: pageUrl,
+			URL: Object.assign(function PageUrl(path: string, base: string) {
+				return new URL(path, base);
+			}, pageUrl),
+			Image: BrokenImage,
 		};
 		new Function(...Object.keys(api), code)(...Object.values(api));
 		await settle();

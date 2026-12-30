@@ -1,8 +1,9 @@
+import {createNotificationImage} from "@cp-tools/shared/notification-image";
 import {desktopMessage, pageMessages, type Solve, STAGE_NAMES, STAGES} from "./rivals";
 import {contestIdOf, contestPeriod, currentUser, findVirtualStart, readFavorites, readOwnRating, serverNow, taskIdOf, tasksUrlOf, updateOwnRating} from "./site";
 import {readStandings, type UnreadableReason} from "./standings";
 import {changeSettings, DEFAULT_PEER_GAP, loadSettings, parseRating, type Settings} from "./storage";
-import {openSettingsDialog, showMeter, showNotice, showSolves} from "./ui";
+import {desktopBadge, openSettingsDialog, showMeter, showNotice, showSolves} from "./ui";
 import {findSession, isSupported, ResultCounter, RivalWatcher, type Session} from "./watcher";
 import {startTicker} from "./worker";
 
@@ -83,15 +84,17 @@ async function openSettings(): Promise<void> {
 }
 
 /** 画面内に通知し、このタブを操作していなければデスクトップにも通知する。 */
-function notify(contestId: string, solves: readonly Solve[]): void {
+async function notify(contestId: string, solves: readonly Solve[]): Promise<void> {
 	const tasksUrl = tasksUrlOf(contestId);
 	for (const groups of pageMessages(solves)) showSolves(contestId, groups);
 	const message = loadSettings().desktop && !document.hasFocus() ? desktopMessage(solves) : null;
 	if (!message) return;
 	const url = message.taskId ? `${tasksUrl}/${message.taskId}` : tasksUrl;
+	const image = await createNotificationImage(desktopBadge(contestId, solves));
 	GM_notification({
 		title: message.title,
 		text: message.text,
+		...(image !== undefined && {image}),
 		timeout: NOTIFICATION_TIMEOUT_MS,
 		// 通知のクリックはページの操作ではないので、window.open だとブロックされる
 		onclick: () => GM_openInTab(url, {active: true}),
@@ -108,7 +111,7 @@ async function watchSession(session: Session, taskId: string | null): Promise<vo
 		settings: loadSettings,
 		favorites: readFavorites,
 		ownRating: readOwnRating,
-		onSolved: solves => notify(session.contestId, solves),
+		onSolved: solves => void notify(session.contestId, solves),
 		onPeerUnavailable: ({rating, gap}, reason) => showNotice({
 			title: `レート ${rating} の相手を作れません`,
 			...(reason === "few"

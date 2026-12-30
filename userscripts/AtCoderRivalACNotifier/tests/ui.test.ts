@@ -1,6 +1,6 @@
 import {describe, expect, jest, mock, test} from "bun:test";
 import type {Solve} from "../src/rivals";
-import {openSettingsDialog, type SettingsDialogContent, showMeter, showNotice, showSolves} from "../src/ui";
+import {desktopBadge, openSettingsDialog, type SettingsDialogContent, showMeter, showNotice, showSolves} from "../src/ui";
 import {MINUTE_MS, TASKS} from "./fixtures";
 
 const shadow = (): ShadowRoot => document.body.lastElementChild!.shadowRoot!;
@@ -33,6 +33,12 @@ describe("画面内の通知", () => {
 		expect(shadow().querySelector(".single")?.textContent).toBe("レート1200±100半数がAC2:00");
 		const fill = shadow().querySelector<HTMLElement>(".bar-fill")!;
 		expect([fill.style.width, fill.dataset.stage]).toEqual(["50%", "2"]);
+	});
+
+	test("デスクトップ通知の帯は、1件なら問題の記号、複数なら件数にし、測るための要素を残さない", () => {
+		expect(desktopBadge("abc350", [alice]).text).toBe("A");
+		expect(document.body.children).toHaveLength(0);
+		expect(desktopBadge("abc350", [alice, peers])).toEqual({text: "2件", color: "#0969da"});
 	});
 
 	test("問題の記号の色は、コンテストの種類に合わせ、分からなければ後ろの問題ほど濃い青にする", () => {

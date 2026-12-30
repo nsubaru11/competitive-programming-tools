@@ -1,3 +1,4 @@
+import type {NotificationBadge} from "@cp-tools/shared/notification-image";
 import {type LeveledContest, taskLevelOf} from "@cp-tools/shared/task-level";
 import {formatElapsed, formatPenalty, peerNameOf, type Solve, solverOf, type Stage, STAGE_NAMES, stageOf, type TaskSolves} from "./rivals";
 import {tasksUrlOf} from "./site";
@@ -111,6 +112,22 @@ function createBadge(contestId: string, {id, label, name}: Task): HTMLElement {
 	// 難しさの目安が無いコンテストは、後ろの問題ほど濃い青にする
 	else badge.style.setProperty("--rn-depth", String(Math.max(0, Math.min(letter.charCodeAt(0) - "A".charCodeAt(0), 7))));
 	return badge;
+}
+
+/** デスクトップ通知の画像の帯。1件なら問題の記号と、明るい画面のときの記号の色。複数なら件数。 */
+export function desktopBadge(contestId: string, solves: readonly Solve[]): NotificationBadge {
+	const [first] = solves;
+	// 問題の色を使うと難しさに見えるので、お知らせの印と同じ青にする
+	if (!first || solves.length > 1) return {text: `${solves.length}件`, color: "#0969da"};
+	const badge = createBadge(contestId, first.task);
+	const host = createHost(badge);
+	host.style.colorScheme = "light";
+	document.body.append(host);
+	const style = getComputedStyle(badge);
+	const shine = style.getPropertyValue("--rn-shine").trim();
+	const band = {text: first.task.label, color: style.backgroundColor, ink: style.color, ...(shine && {shine})};
+	host.remove();
+	return band;
 }
 
 /** 段階の区切りの線と、段階ごとの色を付けた棒。 */
