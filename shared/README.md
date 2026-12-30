@@ -22,7 +22,8 @@
 | `debug-flag.ts`         | デバッグ用の変数の書き換え（`rewriteDebugFlag`）                                          |
 | `json.ts`               | `safeJsonParse`、`parseStoredObject`                                                      |
 | `query.ts`              | `buildQueryString`                                                                        |
-| `heading-anchor.ts`     | GitHub と同じ見出しのアンカー（`headingAnchor`）                                          |
+| `heading-anchor.ts`     | GitHub と同じ見出しのアンカー（`headingAnchor`、`createAnchorNamer`）                     |
+| `split-url.ts`          | URL の、ファイルの場所、検索条件、見出しへの分割（`splitUrl`）                            |
 | `laps.ts`               | 経過時間の表記とラップタイム（`formatElapsed`、`lapTimes`）                               |
 | `task-level.ts`         | 問題の記号から決める、難しさの目安の色（`taskLevelOf`）                                   |
 | `utils.ts`              | `normalizeNewlines`、`isIdentifier`、`isPlainObject`                                      |
