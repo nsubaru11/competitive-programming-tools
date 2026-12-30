@@ -114,6 +114,7 @@ test("設定の書き間違いを、場所を付けて知らせる", async () =>
 	await expect(build({"site/data/pages.yaml": FILES["site/data/pages.yaml"].replace("lang: ja", "lang: fr")})).rejects.toThrow("pages.yaml[0].lang must be one of: ja");
 	await expect(build({"site/data/pages.yaml": FILES["site/data/pages.yaml"].replace("item: hammer", "item: saw")})).rejects.toThrow("pages.yaml refers to an unknown item: saw");
 	await expect(build({"site/data/site.yaml": FILES["site/data/site.yaml"].replace("io/tools/", "io/tools")})).rejects.toThrow("site.yaml.url must end with a slash");
+	await expect(build({"site/data/site.yaml": `${FILES["site/data/site.yaml"]}removed: [{path: hammer/old, reason: 改名}]\n`})).rejects.toThrow("site.yaml.removed[0].path must end with a slash");
 	await expect(build({"site/data/pages.yaml": FILES["site/data/pages.yaml"].replace("source: hammer/README.md", "source: hammer/README.md, folder: hammer")})).rejects.toThrow("pages.yaml[0].pages[0] must have either source, or folder with optional except");
 });
 

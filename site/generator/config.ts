@@ -2,6 +2,9 @@ import {join} from "node:path";
 import {Field} from "./field";
 import {LANGUAGES, type Language} from "./messages";
 
+/** 設定（YAML）、トップページの文章（top.md）、アイコン（icon.svg）を置くフォルダ。リポジトリのルートからのパス。 */
+export const DATA = "site/data";
+
 /** ボタンやフッターのリンク。href は、リポジトリのルートからのパスか URL で書く。 */
 export type Link = {readonly label: string; readonly href: string};
 
@@ -19,7 +22,12 @@ export type SiteInfo = {
 	readonly footer: readonly Link[];
 	/** トップページの、説明と項目の一覧の間に置くツール。 */
 	readonly app: App | null;
+	/** 公開した後に、わざと消したページ。 */
+	readonly removed: readonly RemovedPage[];
 };
+
+/** 公開した後に消したページの、サイトの中の場所と、消した理由。 */
+export type RemovedPage = {readonly path: string; readonly reason: string};
 
 /** ブラウザで動くツール。folder の page.html、style.css、main.ts をページに組み込む。data.ts があれば、ツールが読むデータも作る。 */
 export type App = {
@@ -84,8 +92,14 @@ function readLink(field: Field): Link {
 	return {label: label.text(), href: href.text()};
 }
 
+function readRemoved(field: Field): RemovedPage {
+	const {path, reason} = field.object(["path", "reason"]);
+	if (!path.text().endsWith("/")) path.fail("must end with a slash");
+	return {path: `${readPath(path, path.text().slice(0, -1))}/`, reason: reason.text()};
+}
+
 function readInfo(field: Field): SiteInfo {
-	const {name, heading, description, url, repository, footer, app} = field.object(["name", "heading", "description", "url", "repository", "footer"], ["app"]);
+	const {name, heading, description, url, repository, footer, app, removed} = field.object(["name", "heading", "description", "url", "repository", "footer"], ["app", "removed"]);
 	if (!url.text().endsWith("/")) url.fail("must end with a slash");
 	return {
 		name: name.text(),
@@ -95,6 +109,7 @@ function readInfo(field: Field): SiteInfo {
 		repository: repository.text(),
 		footer: footer.list().map(readLink),
 		app: app && readApp(app),
+		removed: removed?.list().map(readRemoved) ?? [],
 	};
 }
 

@@ -11,6 +11,7 @@
 		"dev": "bun --watch dev.ts",
 		"typecheck": "bun check -b",
 		"test": "bun test tests",
+		"check:urls": "bun check-urls.ts",
 		"check:awc": "bun apps/solve-times/scripts/check-awc.ts",
 		"update:problems": "bun apps/problem-atlas/scripts/update-problems.ts"
 	},

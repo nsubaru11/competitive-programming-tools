@@ -4,7 +4,7 @@
 		"lib": ["ES2024"],
 		"types": ["bun-types"]
 	},
-	"include": ["./**/*.ts", "../build.ts", "../dev.ts"],
+	"include": ["./**/*.ts", "../build.ts", "../check-urls.ts", "../dev.ts"],
 	"exclude": ["browser"],
 	"references": [{"path": "../../shared"}]
 }

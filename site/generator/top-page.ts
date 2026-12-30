@@ -44,18 +44,21 @@ ${notes.body}</div>
 	})];
 }
 
+/** 無い URL を開いたときに GitHub Pages が返すページの、出力する場所。 */
+export const NOT_FOUND = "404.html";
+
 /** 無い URL を開いたときに、GitHub Pages が返すページ。 */
 export function notFoundPage({base, frame}: Context): OutputPage {
 	const {notFound, notFoundDetail, backToTop} = messagesOf(DEFAULT_LANGUAGE);
-	return ["404.html", renderPage(frame, {
+	return [NOT_FOUND, renderPage(frame, {
 		language: DEFAULT_LANGUAGE,
 		trail: [{title: html`${notFound}`, url: base}],
+		url: null,
 		description: null,
+		image: null,
 		program: null,
 		main: html`<main id="main" class="page">
-		url: null,
 <h1>${notFound}</h1>
-		image: null,
 <p class="lead">${notFoundDetail}</p>
 <p class="actions"><a class="button primary" href="${base}">${backToTop}</a></p>
 </main>`,
