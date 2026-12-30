@@ -29,7 +29,7 @@ Easy Test+ の実行先を変更する場合は、[開発メモ](../userscripts/
 
 ## 方針
 
-- パッケージマネージャは Bun です。配布物は CI と同じバージョン（`package.json` の `packageManager`）でビルドします。バージョンが違うと出力が変わり、CI の配布物の検査が失敗します。CI の workflow は `bun-version` を省き、`setup-bun` が `packageManager` を読むので、バージョンを上げるときは `packageManager` だけを変えます。`bun run check:docs` は、固定版と一致するリテラル以外の `bun-version` と、別ファイルを参照する `bun-version-file` をエラーにします。
+- パッケージマネージャは Bun です。配布物は CI と同じバージョン（`package.json` の `packageManager`）でビルドします。バージョンが違うと出力が変わり、CI の配布物の検査が失敗します。CI の workflow は `bun-version` を省き、`setup-bun` が `packageManager` を読むので、バージョンを書く場所は `packageManager` だけです。上げるときは、[配布物と同梱物の表示](#bun-を上げるとき)も更新します。`bun run check:docs` は、固定版と一致するリテラル以外の `bun-version` と、別ファイルを参照する `bun-version-file` をエラーにします。
 - `@ts-nocheck` と `@ts-ignore` は使いません。
 - 型を消すだけで JS にならない構文（引数プロパティ、`enum`、`namespace`）は使いません。`tsconfig.base.json` の `erasableSyntaxOnly` で検査します。
 - 共通の設定は `tsconfig.base.json` に置きます。
@@ -47,7 +47,7 @@ Easy Test+ の実行先を変更する場合は、[開発メモ](../userscripts/
 
 ## 書き方
 
-既存のコードに合わせます。次の決まりは、迷いやすいものだけを挙げています。書式を検査するツール（lint）は使わないので、変更のときに自分で確かめます。
+既存のコードに合わせます。次の決まりは、迷いやすいものだけを挙げています。`bun run lint` が調べるのは誤りやすいコードで、ここに挙げた書式は調べません。変更のときに自分で確かめます。
 
 ### TypeScript
 
@@ -116,16 +116,23 @@ Local Runner は通常の CI と配布で[同じ検査](../.github/actions/check
 
 Dependabot が更新候補を知らせるのは、`.github/workflows/` の Action だけです。月に1回、その候補を見るときと、配布の前に、次の依存も確かめます。
 
-| 対象                                                                                                                                                 | 確かめ方                                                                                                                                                                    |
-|------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| npm のパッケージ                                                                                                                                     | リポジトリのルートと `userscripts/CpToolkit/bench` の両方で、`bun outdated` と `bun audit` を実行します。                                                                   |
-| Bun                                                                                                                                                  | [Release](https://github.com/oven-sh/bun/releases) と `packageManager` を比べます。上げたら[同梱物の表示](../local-runner/docs/DEVELOPMENT.md#同梱物の表示)を作り直します。 |
-| `.github/actions/` の Action                                                                                                                         | `.github/workflows/` で使うものと同じ SHA にそろえます。ここだけで使うものは、配布元の Release と比べます。                                                                 |
-| 配布物に同梱する部品（[一覧](../local-runner/release/licenses/COMPONENTS.md)）                                                                       | crates.io と npm の部品を、バージョンを指定して [OSV](https://osv.dev/) で調べます。脆弱性が見つかったら、Local Runner がその機能を使うかを確かめます。                     |
-| CDN から読むライブラリ（[libraries.yaml](../userscripts/CpToolkit/data/libraries.yaml)、[runners.yaml](../userscripts/CpToolkit/data/runners.yaml)） | 配布元の Release と比べます。ruby.wasm と Pyodide は、内蔵する Ruby と Python のバージョンと脆弱性も調べます。上げたら integrity を計算し直し、ブラウザで動かします。       |
-| AtCoder Library（`runners.yaml` の `aclBaseUrl`）                                                                                                    | コミットを変えるときに、読み込むヘッダーをすべて配布元のリポジトリの同じコミットと比べます。コミットで固定しているので、変えない間は比べません。                            |
+| 対象                                                                                                                                                 | 確かめ方                                                                                                                                                              |
+|------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| npm のパッケージ                                                                                                                                     | リポジトリのルートと `userscripts/CpToolkit/bench` の両方で、`bun outdated` と `bun audit` を実行します。                                                             |
+| Bun                                                                                                                                                  | [Release](https://github.com/oven-sh/bun/releases) と `packageManager` を比べます。上げるときは[下の手順](#bun-を上げるとき)に従います。                              |
+| `.github/actions/` の Action                                                                                                                         | `.github/workflows/` で使うものと同じ SHA にそろえます。ここだけで使うものは、配布元の Release と比べます。                                                           |
+| 配布物に同梱する部品（[一覧](../local-runner/release/licenses/COMPONENTS.md)）                                                                       | crates.io と npm の部品を、バージョンを指定して [OSV](https://osv.dev/) で調べます。脆弱性が見つかったら、Local Runner がその機能を使うかを確かめます。               |
+| CDN から読むライブラリ（[libraries.yaml](../userscripts/CpToolkit/data/libraries.yaml)、[runners.yaml](../userscripts/CpToolkit/data/runners.yaml)） | 配布元の Release と比べます。ruby.wasm と Pyodide は、内蔵する Ruby と Python のバージョンと脆弱性も調べます。上げたら integrity を計算し直し、ブラウザで動かします。 |
+| AtCoder Library（`runners.yaml` の `aclBaseUrl`）                                                                                                    | コミットを変えるときに、読み込むヘッダーをすべて配布元のリポジトリの同じコミットと比べます。コミットで固定しているので、変えない間は比べません。                      |
 
 照会に失敗したものは「問題なし」とせず、確かめられなかったものとして分けます。
+
+### Bun を上げるとき
+
+1. `package.json` の `packageManager` を変え、同じバージョンの Bun を使います。
+2. UserScript をビルドし、`dist` に差があれば、[バージョンの付け方](../userscripts/CpToolkit/DEVELOPMENT.md#バージョンの付け方)に従って、変わったスクリプトのバージョンを上げます。
+3. Local Runner の[同梱物の表示](../local-runner/docs/DEVELOPMENT.md#同梱物の表示)を作り直します。古いままだと、Local Runner のテストと配布物の作成が失敗します。
+4. 変更後の確認を行い、push した後に、CI の Linux と Windows の結果を確かめます。
 
 ## 品質の計測
 

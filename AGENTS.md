@@ -13,7 +13,7 @@
 - コードの書き方（アロー関数、import の順、戻り値の型、コメント、テスト名）は [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) の「書き方」に従う。
 - UserScript の配布物が変わる変更では、そのスクリプトの `meta.json` の `version` を上げる。バージョン番号と同じコミットで変更履歴を更新する。どのスクリプトも、CP Toolkit の [DEVELOPMENT.md](userscripts/CpToolkit/DEVELOPMENT.md) の「バージョンの付け方」と「変更履歴の書き方」に従う。英語の変更履歴があるのは CP Toolkit だけ。文書、テスト、画像だけの変更では上げない。
 - Local Runner を配布するバージョンは、`local-runner/package.json` の `version` を上げ、`local-runner-v<バージョン>` のタグを push する。手順は [local-runner/docs/DEVELOPMENT.md](local-runner/docs/DEVELOPMENT.md) の「配布」に従う。
-- 判断済みの事項は [docs/DECISIONS.md](docs/DECISIONS.md) にある。提案の前に確かめ、覆す根拠があるときだけ理由を添えて示す。
+- 判断済みの事項は [docs/DECISIONS.md](docs/DECISIONS.md) にある。提案の前に、見出しと本文を関連する語で検索し、見つけた項目を最後まで読む。覆す根拠があるときだけ理由を添えて示す。
 - コードと文書が食い違うときは、コードを正とし、文書を直す。
 - 大きな変更をした作業では、終える前に、変更した範囲の重複と役割の混ざったファイルを見直し、挙動を変えないリファクタリングを別のコミットにする。
 - パッケージの導入・更新は、利用者と合意してから行う。
@@ -30,20 +30,22 @@
 
 変更した場所に合うものだけを実行する。時間のかかるビルドや全件の実行は、頼まれたときだけ行う。最後の編集の後に同じ検証を済ませていれば、やり直さない。
 
-| 変更した場所            | コマンド                                                                                                          |
-|-------------------------|-------------------------------------------------------------------------------------------------------------------|
-| TypeScript              | `bun run lint` と、`bun run typecheck:userscripts`、`typecheck:runner`、`typecheck:shared`、`typecheck:site`      |
-| UserScript              | `bun run build:userscripts` のあと `bun run test:userscripts`                                                     |
-| UserScript の画面や動き | 上に加えて、下の「ブラウザでの確認」                                                                              |
-| Local Runner            | `bun run test:runner`（JDK 24 以降の `java` と `javac` が PATH に必要）                                                         |
-| 性能計測（`bench/`）    | `bun run typecheck:bench` と `bun test userscripts/CpToolkit/bench/harness`                                       |
-| サイト（`site/`）       | `bun run test:site` と `bun run build:site`（リンク切れも調べる）。画面を変えたらブラウザで見る                   |
-| README、機能のページ    | `bun run check:docs` と `bun run build:site`（サイトの説明ページになる）                                          |
-| 文書（AGENTS.md、docs） | `bun run check:docs`（リンク切れ、存在しないスクリプト、AGENTS.md の行数、Bun のバージョンの一致）                |
-| コード全体の品質        | ビルドしたあと `bun run quality --check`（約1分半）。調査は [docs/QUALITY_REVIEW.md](docs/QUALITY_REVIEW.md)      |
+| 変更した場所                 | コマンド                                                                                                                                                                                       |
+|------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| TypeScript                   | `bun run lint` と、変えたワークスペースの `bun run typecheck:userscripts`、`bun run typecheck:runner`、`bun run typecheck:shared`、`bun run typecheck:site`。`shared/` を変えたら4つすべて     |
+| UserScript                   | `bun run build:userscripts` のあと `bun run test:userscripts`                                                                                                                                  |
+| UserScript の画面や動き      | 上に加えて、下の「ブラウザでの確認」                                                                                                                                                           |
+| Local Runner                 | `bun run test:runner`（JDK 24 以降の `java` と `javac` が PATH に必要）                                                                                                                        |
+| 性能計測（`bench/`）         | `bun run typecheck:bench` と `bun test userscripts/CpToolkit/bench/harness`                                                                                                                    |
+| サイト（`site/`）            | `bun run test:site` と `bun run build:site`（リンク切れも調べる）。画面を変えたらブラウザで見る                                                                                                |
+| README、機能のページ         | `bun run check:docs` と `bun run build:site`（サイトの説明ページになる）                                                                                                                       |
+| CP Toolkit の README（日英） | 上に加えて `bun test --cwd userscripts CpToolkit/tests/app/registry.test.ts`（機能の並び順）                                                                                                   |
+| 同梱物の表示                 | `bun test --cwd local-runner src/notices.test.ts`（`local-runner/release/` の `THIRD_PARTY_NOTICES.md` と `licenses/COMPONENTS.md` のバージョンの一致）                                        |
+| 文書（AGENTS.md、docs）      | `bun run check:docs`（リンク切れ、存在しないスクリプト、AGENTS.md の行数、Bun のバージョンの一致）                                                                                             |
+| コード全体の品質             | ビルドしたあと `bun run quality --check`（約1分半）。品質の評価や改善を頼まれたとき、公開の前、共通コードや依存を大きく変えた後に行う。手順は [docs/QUALITY_REVIEW.md](docs/QUALITY_REVIEW.md) |
 
 - フォルダを指定するときは `bun run --cwd <フォルダ> <スクリプト>` と書く。`bun --cwd <フォルダ> run <スクリプト>` は何も実行せずに正常終了する。
-- 配布物の一致検査（CI）は、`package.json` の `packageManager` の Bun でビルドした出力と比べる（workflow は `bun-version` を省き、`setup-bun` が `packageManager` を読む）。手元のバージョンが違うときは `bunx --bun bun@<バージョン> run build:userscripts` でビルドする。Bun を上げるときは、`packageManager` だけを変える。
+- 配布物の一致検査（CI）は、`package.json` の `packageManager` の Bun でビルドした出力と比べる（workflow は `bun-version` を省き、`setup-bun` が `packageManager` を読む）。手元のバージョンが違うときは `bunx --bun bun@<バージョン> run build:userscripts` でビルドする。Bun のバージョンを書く場所は `packageManager` だけ。上げたら、[開発文書](docs/DEVELOPMENT.md#bun-を上げるとき)の手順で、配布物と同梱物の表示も更新する。
 - `node_modules` は消さない。消えたら `bun install` で戻す。
 - `userscripts/*/dist-dev/` は作者が常用する開発版なので、クリーンアップでも削除しない。Tampermonkey が参照する本体とローダーを両方残す。
 
