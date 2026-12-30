@@ -36,9 +36,15 @@ test("リンクを直し、それぞれの直前の見出しを返す", () => {
 });
 
 test("画像の URL を直し、書いた幅に合わせて高さを決める", () => {
-	const {body} = render(`![画面](a.png)\n\n<img src="b.png" alt="小さい画面" width="200">\n`);
+	const {body} = render(`## 見出し\n\n![画面](a.png)\n\n<img src="b.png" alt="小さい画面" width="200">\n`);
 	expect(body).toContain(`src="/image/a.png" alt="画面" loading="lazy" width="800" height="400"`);
 	expect(body).toContain(`src="/image/b.png" alt="小さい画面" width="200" loading="lazy" height="100"`);
+});
+
+test("開いてすぐ見える、最初の h2 より前の画像は、読み込みを遅らせない", () => {
+	const {body} = render("# 題\n\n![最初](a.png)\n\n## 使い方\n\n![次](b.png)\n");
+	expect(body).toContain(`alt="最初" width="800"`);
+	expect(body).toContain(`alt="次" loading="lazy"`);
 });
 
 test("ほかのサイトの画像は、代わりの文字に置き換える", () => {
@@ -100,7 +106,7 @@ test("画像の代わりの文字を、書いたとおりに出す", () => {
 });
 
 test("数ではない幅は使わず、画像の大きさにする", () => {
-	expect(render(`<img src="b.png" width="50%">\n`).body).toContain(`width="800" loading="lazy" height="400"`);
+	expect(render(`<img src="b.png" width="50%">\n`).body).toContain(`width="800" height="400"`);
 });
 
 test("題より前に URL で書いた自分のリポジトリの画像は、バッジとして除かない", () => {

@@ -60,9 +60,10 @@ function dropBadges(source: string, isOutside: (src: string) => boolean): string
 		[...paragraph.matchAll(images)].every(([, src]) => isOutside(src!)) ? "" : paragraph) + source.slice(title);
 }
 
-function placeImage(element: HTMLRewriterTypes.Element, {url, size}: Image): void {
+/** isFirst は、ページを開いてすぐ見える場所にあるか。そこにある画像は、読み込みを遅らせない。 */
+function placeImage(element: HTMLRewriterTypes.Element, {url, size}: Image, isFirst: boolean): void {
 	element.setAttribute("src", url);
-	element.setAttribute("loading", "lazy");
+	if (!isFirst) element.setAttribute("loading", "lazy");
 	if (!size) return;
 	// 50% のような幅からは高さを決められないので、画像の大きさを使う
 	const written = element.getAttribute("width") ?? "";
@@ -99,7 +100,7 @@ export function renderDocument(markdown: string, resolver: LinkResolver): Markdo
 			element(element) {
 				const image = resolver.image(element.getAttribute("src") ?? "");
 				// ほかのサイトの画像は読み込まず、代わりの文字を置く
-				if (image) placeImage(element, image);
+				if (image) placeImage(element, image, headings.slice(0, passed).every(({level}) => level === 1));
 				// 属性の値は、文字参照のまま渡される
 				else element.replace((element.getAttribute("alt") ?? "").replaceAll("<", "&lt;").replaceAll(">", "&gt;"), {html: true});
 			},
