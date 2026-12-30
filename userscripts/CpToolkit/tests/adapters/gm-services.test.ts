@@ -2,7 +2,7 @@ import {afterEach, describe, expect, test} from "bun:test";
 import {errorText} from "@cp-tools/shared";
 import {cannotRetry} from "@application/ports/request-failure";
 import {RequestStoppedError} from "@application/ports/services";
-import {GmHttpClient} from "@adapters/userscript/gm-services";
+import {GmHttpClient, GmNotifier} from "@adapters/userscript/gm-services";
 
 type Details = Parameters<typeof GM_xmlhttpRequest>[0];
 
@@ -32,6 +32,29 @@ function stopButton() {
 		press: () => listeners.forEach(listener => listener()),
 	};
 }
+
+describe("GmNotifier", () => {
+	const PageImage = globalThis.Image;
+
+	afterEach(() => {
+		globalThis.Image = PageImage;
+		Reflect.deleteProperty(globalThis, "GM_notification");
+	});
+
+	test("画像を作れなくても、通知を出す", async () => {
+		globalThis.Image = class {
+			onerror?: () => void;
+
+			set src(_: string) {
+				this.onerror?.();
+			}
+		} as unknown as typeof Image;
+		const notified = Promise.withResolvers<object>();
+		Object.assign(globalThis, {GM_notification: notified.resolve});
+		new GmNotifier().notify({title: "AC: A", text: "12 ms", badge: {text: "AC", color: "#5cb85c"}, tag: "x"});
+		expect(await notified.promise).toEqual({title: "AC: A", text: "12 ms", timeout: 10_000, tag: "x"});
+	});
+});
 
 describe("GmHttpClient", () => {
 	afterEach(() => {

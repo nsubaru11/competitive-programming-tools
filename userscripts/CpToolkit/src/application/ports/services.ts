@@ -1,3 +1,4 @@
+import type {NotificationBadge} from "@cp-tools/shared/notification-image";
 import type {ExternalResource} from "@catalog/tables";
 
 export interface Clipboard {
@@ -7,6 +8,8 @@ export interface Clipboard {
 export type Notification = {
 	readonly title: string;
 	readonly text: string;
+	/** 画像に描く色と文字。 */
+	readonly badge: NotificationBadge;
 	readonly url?: string;
 	/** 同じ内容の通知を識別する。タブが重なって同時に通知しても、1つにまとめる。 */
 	readonly tag?: string;

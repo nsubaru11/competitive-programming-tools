@@ -1,4 +1,5 @@
 import {AppError} from "@cp-tools/shared";
+import {createNotificationImage} from "@cp-tools/shared/notification-image";
 import {timeoutFailure} from "@application/ports/request-failure";
 import {
 	type Clipboard,
@@ -20,10 +21,16 @@ export class GmClipboard implements Clipboard {
 const NOTIFICATION_TIMEOUT_MS = 10_000;
 
 export class GmNotifier implements Notifier {
-	notify({title, text, url, tag}: Notification): void {
+	notify(notification: Notification): void {
+		void this.show(notification);
+	}
+
+	private async show({title, text, badge, url, tag}: Notification): Promise<void> {
+		const image = await createNotificationImage(badge);
 		GM_notification({
 			title,
 			text,
+			...(image !== undefined && {image}),
 			timeout: NOTIFICATION_TIMEOUT_MS,
 			...(tag !== undefined && {tag}),
 			// 通知のクリックはページの操作ではないので、window.open だとブロックされる

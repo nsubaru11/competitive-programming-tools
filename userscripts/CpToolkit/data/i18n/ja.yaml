@@ -158,6 +158,7 @@ clarNotifier.title: Clar の通知
 clarNotifier.description: コンテスト中に運営からの回答や訂正が届くと通知します。
 clarNotifier.desktop: AtCoder を操作していないときはデスクトップ通知も出す
 clarNotifier.arrived: "新しい Clar が {count} 件あります"
+clarNotifier.badge: 質問
 
 averageResult.title: テストケースの平均
 averageResult.description: 提出の詳細に、テストケースの平均実行時間と平均メモリ使用量を表示します。

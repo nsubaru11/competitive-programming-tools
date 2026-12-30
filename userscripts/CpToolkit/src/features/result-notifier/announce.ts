@@ -8,6 +8,8 @@ import type {SubmissionResult} from "@application/submission/result-source";
 import {showToast, type ToastUpdate, type VerdictDesign} from "@ui/toast/toast";
 
 const TONES = {accepted: "success", rejected: "warning", other: "neutral"} as const satisfies Record<VerdictKind, string>;
+/** デスクトップ通知の帯の色。AtCoder の判定のラベルと同じ。 */
+const BAND_COLORS: Readonly<Record<VerdictKind, string>> = {accepted: "#5cb85c", rejected: "#f0ad4e", other: "#777777"};
 
 export const announceOptions = {
 	desktop: option.boolean(true, "resultNotifier.desktop"),
@@ -43,7 +45,13 @@ export function showResultToast(result: SubmissionResult, options: AnnounceOptio
 /** このサイトを操作していないときは、設定に応じてデスクトップ通知を出す。 */
 export function notifyDesktop({verdict, title = "", metrics, url}: SubmissionResult, options: AnnounceOptions, notifier: Notifier, tag: string): void {
 	if (options.desktop && !document.hasFocus()) {
-		notifier.notify({title: `${verdict}: ${title}`, text: metrics.join("  "), url, tag});
+		notifier.notify({
+			title: `${verdict}: ${title}`,
+			text: metrics.join("  "),
+			badge: {text: verdict, color: BAND_COLORS[verdictKind(verdict)]},
+			url,
+			tag,
+		});
 	}
 }
 

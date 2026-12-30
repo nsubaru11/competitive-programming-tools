@@ -28,6 +28,7 @@
 | `split-url.ts`          | URL の、ファイルの場所、検索条件、見出しへの分割（`splitUrl`）                            |
 | `laps.ts`               | 経過時間の表記とラップタイム（`formatElapsed`、`lapTimes`）                               |
 | `task-level.ts`         | 問題の記号から決める、難しさの目安の色（`taskLevelOf`）                                   |
+| `notification-image.ts` | デスクトップ通知の画像（`createNotificationImage`）                                       |
 | `utils.ts`              | `normalizeNewlines`、`isIdentifier`、`isPlainObject`                                      |
 | `version.ts`            | バージョンの解析と比較（`parseVersion`、`compareVersionNumbers`）                         |
 | `async.ts`              | `sleep`                                                                                   |

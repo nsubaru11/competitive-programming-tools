@@ -6,6 +6,7 @@
 	"main": "./src/index.ts",
 	"exports": {
 		".": "./src/index.ts",
+		"./notification-image": "./src/notification-image.ts",
 		"./site": "./src/site.ts",
 		"./tab-lock": "./src/tab-lock.ts",
 		"./task-level": "./src/task-level.ts"

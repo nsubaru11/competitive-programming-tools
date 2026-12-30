@@ -16,6 +16,9 @@ const START_SPREAD_MS = 60 * 1000;
 /** 常設のコンテストでは確認し続けない。 */
 const MAX_CONTEST_MS = 30 * 24 * 60 * 60 * 1000;
 
+/** デスクトップ通知の帯の色。AtCoder の青いラベルと同じ。 */
+const BAND_COLOR = "#337ab7";
+
 export const clarNotifier = defineFeature({
 	id: "clar-notifier",
 	title: "clarNotifier.title",
@@ -55,7 +58,10 @@ export const clarNotifier = defineFeature({
 			const title = translate("clarNotifier.arrived").replace("{count}", String(added));
 			const text = document.querySelector(".contest-title")?.textContent?.trim() ?? contestId;
 			showToast({place: options.notification, title, detail: text, tone: "info", urgent: true, href: url, duration: "long"});
-			if (options.desktop && !document.hasFocus()) notifier.notify({title, text, url, tag: `clar-notifier:${contestId}:${count}`});
+			if (options.desktop && !document.hasFocus()) {
+				const badge = {text: translate("clarNotifier.badge"), color: BAND_COLOR};
+				notifier.notify({title, text, badge, url, tag: `clar-notifier:${contestId}:${count}`});
+			}
 		};
 
 		const stopTicker = ticker.start(TICK_INTERVAL_MS, () => {

@@ -93,9 +93,22 @@ describe("resultNotifier", () => {
 		expect(sent).toEqual([{
 			title: "AC: A - Sum",
 			text: "12 ms",
+			badge: {text: "AC", color: "#5cb85c"},
 			url: "https://atcoder.jp/contests/abc1/submissions/123",
 			tag: "result-notifier:123",
 		}]);
+	});
+
+	test("デスクトップ通知の帯の色は、不正解と、どちらとも言えない判定で分ける", async () => {
+		const badgeOf = async (status: string) => {
+			const {services, sent} = openSubmissions(() => statusJson(status));
+			localStorage.clear();
+			await run(resultNotifier, services);
+			await flush();
+			return sent[0]?.badge;
+		};
+		expect(await badgeOf("TLE")).toEqual({text: "TLE", color: "#f0ad4e"});
+		expect(await badgeOf("IE")).toEqual({text: "IE", color: "#777777"});
 	});
 
 	test("画面内の通知は、選んだデザインで出す", async () => {

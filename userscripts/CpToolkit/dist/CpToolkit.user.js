@@ -3617,6 +3617,86 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		}
 	}
 
+	// ../shared/src/notification-image.ts
+	var SIZE = 256;
+	var RADIUS = 40;
+	var BAND_HEIGHT = 92;
+	var ICON_MARGIN = 12;
+	var BAND_FONT_SIZE = 64;
+	var PLAIN_FONT_SIZE = 128;
+	var MAX_TEXT_WIDTH = SIZE - 32;
+	var ATCODER_CREST_RATIO = 216 / 280;
+	var ICON_TIMEOUT_MS = 1000;
+
+	function loadIcon() {
+		return new Promise((resolve) => {
+			const image = new Image();
+			setTimeout(() => resolve(null), ICON_TIMEOUT_MS);
+			image.onload = () => resolve(image);
+			image.onerror = () => resolve(null);
+			image.src = new URL("/favicon.ico", location.origin).href;
+		});
+	}
+
+	function draw({text, color, shine, ink = "#ffffff"}, icon) {
+		const canvas = document.createElement("canvas");
+		canvas.width = SIZE;
+		canvas.height = SIZE;
+		const context = canvas.getContext("2d");
+		if (!context) throw new Error("Canvas is not available.");
+		context.beginPath();
+		context.roundRect(0, 0, SIZE, SIZE, RADIUS);
+		context.clip();
+		const top = icon ? SIZE - BAND_HEIGHT : 0;
+		if (icon) {
+			context.fillStyle = "#ffffff";
+			context.fillRect(0, 0, SIZE, SIZE);
+			const width = icon.naturalWidth;
+			const height = icon.naturalHeight * (location.hostname === "atcoder.jp" ? ATCODER_CREST_RATIO : 1);
+			const scale = Math.min((SIZE - ICON_MARGIN * 2) / width, (top - ICON_MARGIN * 2) / height);
+			context.imageSmoothingQuality = "high";
+			context.drawImage(
+				icon,
+				0,
+				0,
+				width,
+				height,
+				(SIZE - width * scale) / 2,
+				(top - height * scale) / 2,
+				width * scale,
+				height * scale,
+			);
+		}
+		const band = context.createLinearGradient(0, top, SIZE, SIZE);
+		band.addColorStop(0.1, color);
+		band.addColorStop(0.5, shine ?? color);
+		band.addColorStop(0.9, color);
+		context.fillStyle = band;
+		context.fillRect(0, top, SIZE, SIZE - top);
+		const setFontSize = (size) => {
+			context.font = `700 ${size}px "Segoe UI", system-ui, sans-serif`;
+		};
+		const fontSize = icon ? BAND_FONT_SIZE : PLAIN_FONT_SIZE;
+		setFontSize(fontSize);
+		setFontSize(fontSize * Math.min(1, MAX_TEXT_WIDTH / context.measureText(text).width));
+		context.fillStyle = ink;
+		context.textAlign = "center";
+		const {actualBoundingBoxAscent, actualBoundingBoxDescent} = context.measureText(text);
+		context.fillText(text, SIZE / 2, (top + SIZE + actualBoundingBoxAscent - actualBoundingBoxDescent) / 2);
+		return canvas.toDataURL("image/png");
+	}
+
+	async function createNotificationImage(badge) {
+		const icon = await loadIcon();
+		for (const candidate of icon ? [icon, null] : [null]) {
+			try {
+				return draw(badge, candidate);
+			} catch {
+			}
+		}
+		return;
+	}
+
 	// CpToolkit/src/application/ports/request-failure.ts
 	var RATE_LIMITED = "RATE_LIMITED";
 	var TIMED_OUT = "TIMED_OUT";
@@ -3653,10 +3733,16 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	var NOTIFICATION_TIMEOUT_MS = 1e4;
 
 	class GmNotifier {
-		notify({title, text, url, tag}) {
+		notify(notification) {
+			this.show(notification);
+		}
+
+		async show({title, text, badge, url, tag}) {
+			const image = await createNotificationImage(badge);
 			GM_notification({
 				title,
 				text,
+				...(image !== undefined && {image}),
 				timeout: NOTIFICATION_TIMEOUT_MS,
 				...(tag !== undefined && {tag}),
 				...(url !== undefined && {onclick: () => GM_openInTab(url, {active: true})}),
@@ -7410,6 +7496,7 @@ ${page_button_places_default}`;
 		"clarNotifier.description": "Receive a notification when the organizers post a clarification during a contest.",
 		"clarNotifier.desktop": "Use desktop notifications while you are away from AtCoder",
 		"clarNotifier.arrived": "{count} new clarification(s)",
+		"clarNotifier.badge": "Clar",
 		"averageResult.title": "Test case averages",
 		"averageResult.description":
 			"Show average runtime and memory usage across test cases on the submission details page.",
@@ -7881,6 +7968,7 @@ ${page_button_places_default}`;
 		"clarNotifier.description": "コンテスト中に運営からの回答や訂正が届くと通知します。",
 		"clarNotifier.desktop": "AtCoder を操作していないときはデスクトップ通知も出す",
 		"clarNotifier.arrived": "新しい Clar が {count} 件あります",
+		"clarNotifier.badge": "質問",
 		"averageResult.title": "テストケースの平均",
 		"averageResult.description": "提出の詳細に、テストケースの平均実行時間と平均メモリ使用量を表示します。",
 		"averageResult.average": "平均",
@@ -14916,6 +15004,7 @@ ${inner}
 	var START_DELAY_MS = 5 * 60 * 1000;
 	var START_SPREAD_MS = 60 * 1000;
 	var MAX_CONTEST_MS = 30 * 24 * 60 * 60 * 1000;
+	var BAND_COLOR = "#337ab7";
 	var clarNotifier = defineFeature({
 		id: "clar-notifier",
 		title: "clarNotifier.title",
@@ -14969,8 +15058,10 @@ ${inner}
 					href: url,
 					duration: "long",
 				});
-				if (options.desktop && !document.hasFocus())
-					notifier.notify({title, text, url, tag: `clar-notifier:${contestId}:${count}`});
+				if (options.desktop && !document.hasFocus()) {
+					const badge = {text: translate("clarNotifier.badge"), color: BAND_COLOR};
+					notifier.notify({title, text, badge, url, tag: `clar-notifier:${contestId}:${count}`});
+				}
 			};
 			const stopTicker = ticker.start(TICK_INTERVAL_MS, () => {
 				const now = page.serverNow();
@@ -18394,6 +18485,7 @@ ${efficient_layout_default}`);
 
 	// CpToolkit/src/features/result-notifier/announce.ts
 	var TONES = {accepted: "success", rejected: "warning", other: "neutral"};
+	var BAND_COLORS = {accepted: "#5cb85c", rejected: "#f0ad4e", other: "#777777"};
 	var announceOptions = {
 		desktop: option.boolean(true, "resultNotifier.desktop"),
 		notification: featureToastPlaceOption,
@@ -18423,7 +18515,13 @@ ${efficient_layout_default}`);
 
 	function notifyDesktop({verdict, title = "", metrics, url}, options, notifier, tag) {
 		if (options.desktop && !document.hasFocus()) {
-			notifier.notify({title: `${verdict}: ${title}`, text: metrics.join("  "), url, tag});
+			notifier.notify({
+				title: `${verdict}: ${title}`,
+				text: metrics.join("  "),
+				badge: {text: verdict, color: BAND_COLORS[verdictKind(verdict)]},
+				url,
+				tag,
+			});
 		}
 	}
 

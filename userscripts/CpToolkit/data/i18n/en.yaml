@@ -157,6 +157,7 @@ clarNotifier.title: Clarification notifications
 clarNotifier.description: Receive a notification when the organizers post a clarification during a contest.
 clarNotifier.desktop: Use desktop notifications while you are away from AtCoder
 clarNotifier.arrived: "{count} new clarification(s)"
+clarNotifier.badge: Clar
 
 averageResult.title: Test case averages
 averageResult.description: Show average runtime and memory usage across test cases on the submission details page.

@@ -59,6 +59,7 @@ describe("clarNotifier", () => {
 		expect(sent.map(({title}) => title)).toEqual(["新しい Clar が 1 件あります", "新しい Clar が 2 件あります"]);
 		expect(sent[0]).toMatchObject({
 			text: "ABC 1",
+			badge: {text: "質問", color: "#337ab7"},
 			url: "https://atcoder.jp/contests/abc1/clarifications",
 			tag: "clar-notifier:abc1:1",
 		});
