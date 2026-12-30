@@ -2,10 +2,9 @@ import {expect, test} from "bun:test";
 import {takeFormulas} from "../../generator/formulas";
 
 test("$ で挟んだ数式を取り出し、変換した HTML に戻す", () => {
-	const {markdown, problems, restore} = takeFormulas("時間は $n$、空間は $m$ です。");
-	expect(problems).toEqual([]);
+	const {markdown, restore} = takeFormulas("時間は $n$、空間は $m$ です。");
 	expect(markdown).not.toContain("$");
-	expect(restore(`<p>${markdown}</p>`)).toBe("<p>時間は <math><mi>n</mi></math>、空間は <math><mi>m</mi></math> です。</p>");
+	expect(restore(`<p>${markdown}</p>`)).toEqual({html: "<p>時間は <math><mi>n</mi></math>、空間は <math><mi>m</mi></math> です。</p>", problems: []});
 });
 
 test("コードの中の $ と、数式の形をしていない $ は変えない", () => {
@@ -22,14 +21,13 @@ test("コードの中の $ と、数式の形をしていない $ は変えな�
 });
 
 test("変換できない数式は、元の文字のまま出し、理由を知らせる", () => {
-	const {markdown, problems, restore} = takeFormulas("$a < \\quux$");
-	expect(problems).toEqual(["formula cannot be converted: $a < \\quux$ (\\quux is not supported)"]);
-	expect(restore(markdown)).toBe("$a &lt; \\quux$");
+	const {markdown, restore} = takeFormulas("$a < \\quux$");
+	expect(restore(markdown)).toEqual({html: "$a &lt; \\quux$", problems: ["formula cannot be converted: $a < \\quux$ (\\quux is not supported)"]});
 });
 
 test("別行立ての数式は使えないことを知らせる", () => {
-	const {markdown, problems} = takeFormulas("$$a + b$$ と $n$");
-	expect(problems).toEqual(["display formula is not supported: $$a + b$$"]);
-	expect(markdown).toStartWith("$$a + b$$ と ");
-	expect(takeFormulas("`$$a$$`").problems).toEqual([]);
+	const {markdown, restore} = takeFormulas("$$a + b$$ と $n$");
+	expect(restore(markdown)).toEqual({html: "$$a + b$$ と <math><mi>n</mi></math>", problems: ["display formula is not supported: $$a + b$$"]});
+	const code = takeFormulas("    $$a$$");
+	expect(code.restore(`<pre><code>${code.markdown.trim()}</code></pre>`)).toEqual({html: "<pre><code>$$a$$</code></pre>", problems: []});
 });

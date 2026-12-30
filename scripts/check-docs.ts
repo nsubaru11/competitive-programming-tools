@@ -13,7 +13,8 @@
 import {existsSync, readdirSync, readFileSync, statSync} from "node:fs";
 import {basename, dirname, join, relative, resolve, sep} from "node:path";
 import {parseArgs} from "node:util";
-import {headingAnchor} from "../shared/src/heading-anchor";
+import {createAnchorNamer} from "../shared/src/heading-anchor";
+import {splitUrl} from "../shared/src/split-url";
 
 const IGNORED_DIRECTORIES = new Set([
 	".git",
@@ -102,9 +103,10 @@ function collectWorkspaceScripts(root: string): Set<string> {
 	return names;
 }
 
-/** 見出しの GitHub 上のアンカー名の一覧。 */
+/** 見出しの GitHub 上のアンカー名と、文書に書いた id と name の一覧。 */
 function headingAnchors(markdown: string): Set<string> {
 	const anchors = new Set<string>();
+	const nameOf = createAnchorNamer();
 	let fenced = false;
 	for (const line of markdown.split("\n")) {
 		if (/^\s*(```|~~~)/.test(line)) {
@@ -112,10 +114,11 @@ function headingAnchors(markdown: string): Set<string> {
 			continue;
 		}
 		if (fenced) continue;
+		for (const [, id = ""] of line.replace(/`[^`]*`/g, "").matchAll(/<[a-z][^>]*?\s(?:id|name)="([^"]+)"/gi)) anchors.add(id.toLowerCase());
 		const text = /^#{1,6}\s+(.+?)\s*#*\s*$/.exec(line)?.[1];
 		if (text === undefined) continue;
 		const plain = text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/`/g, "");
-		anchors.add(headingAnchor(plain));
+		anchors.add(nameOf(plain));
 	}
 	return anchors;
 }
@@ -197,8 +200,9 @@ function checkDocument(
 			if (target === undefined) continue;
 			const self = selfPrefixes.find(prefix => target.startsWith(prefix));
 			if (self === undefined && /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
-			const [pathPart = "", fragment] = (self === undefined ? target : target.slice(self.length)).split("#", 2);
-			const cleanPath = decode(pathPart.split("?")[0] ?? "");
+			const {path, fragment: hash} = splitUrl(self === undefined ? target : target.slice(self.length));
+			const cleanPath = decode(path);
+			const fragment = hash === "" ? undefined : hash.slice(1);
 			if (cleanPath === "") {
 				if (self === undefined && fragment !== undefined && !headingAnchors(text).has(decode(fragment).toLowerCase())) {
 					add(lineNumber, `この文書に、見出し「#${fragment}」が無い。`, true);

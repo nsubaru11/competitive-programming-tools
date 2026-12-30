@@ -71,3 +71,40 @@ test("表を横に送れる枠に入れ、GitHub のために書いた色と余�
 	expect(body).toContain("</table></div>");
 	expect(body).toContain("<th>機能</th><td>a&amp;b</td>");
 });
+
+test("コードとリンク先と代わりの文字の中の $ は、数式にしない", () => {
+	const code = (markdown: string): string | undefined => /<code>([\s\S]*?)<\/code>/.exec(render(markdown).body)?.[1]?.trim();
+	expect(code("前\n\n    a $n$ < $\\quux$\n")).toBe("a $n$ &lt; $\\quux$");
+	expect(code("> ~~~\n> $n$\n> ~~~\n")).toBe("$n$");
+	expect(code("~~~\n$n$\n")).toBe("$n$");
+	const {links, body} = render("[$n$](b.md?a=$m$) <https://example.com/?a=$k$> ![図 $n$](https://example.com/a.png)\n");
+	expect(links.map(([url]) => url)).toEqual(["/site/b.md?a=$m$", "/site/https://example.com/?a=$k$"]);
+	expect(body).toContain("<math><mi>n</mi></math></a>");
+	expect(body).toContain(">https://example.com/?a=$k$</a>");
+	expect(body).toContain("図 $n$");
+	expect(renderDocument("    $\\quux$ $$a$$\n", resolver).problems).toEqual([]);
+});
+
+test("番号を足した ID が、ほかの見出しと重ならないようにする", () => {
+	expect(render("## A\n\n## A-1\n\n## A\n").headings.map(([, id]) => id)).toEqual(["a", "a-1", "a-2"]);
+});
+
+test("文書に書いた見出しの ID を残し、ID を付けられない見出しを知らせる", () => {
+	expect(render(`<h2 id="custom">題</h2>\n`).body).toContain(`<h2 id="custom">題</h2>`);
+	expect(renderDocument("## !!!\n", resolver).problems).toEqual(["heading needs a letter or a digit to be linked: !!!"]);
+});
+
+test("画像の代わりの文字を、書いたとおりに出す", () => {
+	expect(render("![A & B](https://example.com/a.png)\n").body).toContain("<p>A &amp; B</p>");
+	expect(render(`<img src="https://example.com/a.png" alt="a<b>c">\n`).body).toContain("a&lt;b&gt;c");
+});
+
+test("数ではない幅は使わず、画像の大きさにする", () => {
+	expect(render(`<img src="b.png" width="50%">\n`).body).toContain(`width="800" loading="lazy" height="400"`);
+});
+
+test("題より前に URL で書いた自分のリポジトリの画像は、バッジとして除かない", () => {
+	const own: LinkResolver = {...resolver, image: src => src.includes("/own/") ? {url: "/image/logo.png", size: null} : null};
+	expect(renderDocument("![ロゴ](https://example.com/own/logo.png)\n\n# 題\n", own).body.text).toStartWith(`<p><img src="/image/logo.png"`);
+	expect(renderDocument("![バッジ](https://example.com/a.svg)\n\n# 題\n", own).body.text).toStartWith("<h1");
+});

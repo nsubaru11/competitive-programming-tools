@@ -1,4 +1,4 @@
-import {headingAnchor} from "@cp-tools/shared";
+import {createAnchorNamer} from "@cp-tools/shared";
 import type {Image} from "./assets";
 import {takeFormulas} from "./formulas";
 import {Html} from "./html";
@@ -28,21 +28,20 @@ export interface LinkResolver {
 
 const HEADINGS = "h1, h2, h3, h4, h5, h6";
 
-/** 見出しの文字を読み、GitHub と同じ ID を付ける。同じ見出しの2つ目からは、番号を足す。 */
+/** 見出しの文字を読み、GitHub と同じ ID を付ける。文書に id を書いた見出しは、その ID のままにする。 */
 function readHeadings(source: string): readonly Heading[] {
 	const headings: Heading[] = [];
-	const used = new Map<string, number>();
+	const nameOf = createAnchorNamer();
 	let text = "";
 	new HTMLRewriter().on(HEADINGS, {
 		element(element) {
 			const level = Number(element.tagName.slice(1));
+			const written = element.getAttribute("id");
 			text = "";
 			element.onEndTag(() => {
 				// 記号は ID に残らないので、文字参照は除くだけでよい
-				const anchor = headingAnchor(text.replace(/&#?\w+;/g, "").trim());
-				const count = used.get(anchor) ?? 0;
-				used.set(anchor, count + 1);
-				headings.push({level, id: count === 0 ? anchor : `${anchor}-${count}`, text: new Html(text.trim())});
+				const id = written || nameOf(text.replace(/&#?\w+;/g, "").trim());
+				headings.push({level, id, text: new Html(text.trim())});
 			});
 		},
 		text(chunk) {
@@ -52,18 +51,22 @@ function readHeadings(source: string): readonly Heading[] {
 	return headings;
 }
 
-/** 題（#）より前にある、ほかのサイトの画像だけの段落を除く。README のバッジは、代わりの文字だけを並べても意味が伝わらないので。 */
-function dropBadges(source: string): string {
+/** 題（#）より前にある、ほかのサイトの画像（isOutside が真のもの）だけの段落を除く。README のバッジは、代わりの文字だけを並べても意味が伝わらないので。 */
+function dropBadges(source: string, isOutside: (src: string) => boolean): string {
 	const title = source.search(/<h[1-6][ >]/);
 	if (!source.startsWith("<h1", title)) return source;
-	return source.slice(0, title).replace(/<p>(?:\s|<\/?a\b[^>]*>|<img src="https?:[^>]*>)+<\/p>\n?/g, "") + source.slice(title);
+	const images = /<img src="(https?:[^"]*)"[^>]*>/g;
+	return source.slice(0, title).replace(/<p>(?:\s|<\/?a\b[^>]*>|<img src="https?:[^>]*>)+<\/p>\n?/g, paragraph =>
+		[...paragraph.matchAll(images)].every(([, src]) => isOutside(src!)) ? "" : paragraph) + source.slice(title);
 }
 
 function placeImage(element: HTMLRewriterTypes.Element, {url, size}: Image): void {
 	element.setAttribute("src", url);
 	element.setAttribute("loading", "lazy");
 	if (!size) return;
-	const width = Number(element.getAttribute("width") ?? size.width);
+	// 50% のような幅からは高さを決められないので、画像の大きさを使う
+	const written = element.getAttribute("width") ?? "";
+	const width = /^[1-9]\d*$/.test(written) ? Number(written) : size.width;
 	element.setAttribute("width", String(width));
 	element.setAttribute("height", String(Math.round(width * size.height / size.width)));
 }
@@ -74,7 +77,8 @@ function placeImage(element: HTMLRewriterTypes.Element, {url, size}: Image): voi
  */
 export function renderDocument(markdown: string, resolver: LinkResolver): MarkdownDocument {
 	const formulas = takeFormulas(markdown);
-	const source = dropBadges(formulas.restore(Bun.markdown.html(formulas.markdown, {autolinks: true})));
+	const {html, problems} = formulas.restore(Bun.markdown.html(formulas.markdown, {autolinks: true}));
+	const source = dropBadges(html, src => resolver.image(src) === null);
 	const headings = readHeadings(source);
 	const links: DocumentLink[] = [];
 	let passed = 0;
@@ -96,7 +100,8 @@ export function renderDocument(markdown: string, resolver: LinkResolver): Markdo
 				const image = resolver.image(element.getAttribute("src") ?? "");
 				// ほかのサイトの画像は読み込まず、代わりの文字を置く
 				if (image) placeImage(element, image);
-				else element.replace(element.getAttribute("alt") ?? "");
+				// 属性の値は、文字参照のまま渡される
+				else element.replace((element.getAttribute("alt") ?? "").replaceAll("<", "&lt;").replaceAll(">", "&gt;"), {html: true});
 			},
 		})
 		// 表の色と余白は、GitHub と Greasy Fork のために文書に書いたもの。サイトでは CSS で決める
@@ -117,5 +122,10 @@ export function renderDocument(markdown: string, resolver: LinkResolver): Markdo
 			},
 		})
 		.transform(source);
-	return {title: headings[0]?.text ?? new Html(""), headings, links, body: new Html(body), problems: formulas.problems};
+	return {
+		title: headings[0]?.text ?? new Html(""), headings, links, body: new Html(body), problems: [
+			...problems,
+			...headings.filter(({id}) => id === "").map(({text}) => `heading needs a letter or a digit to be linked: ${text.text}`),
+		]
+	};
 }
