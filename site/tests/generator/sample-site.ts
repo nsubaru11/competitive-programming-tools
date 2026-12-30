@@ -46,6 +46,6 @@ footer:
 };
 
 /** 仮のサイトの changes のファイルだけを変えて、サイトを作る。 */
-export async function build(changes: Readonly<Record<string, string>> = {}): Promise<Site> {
+export async function build(changes: Readonly<Record<string, string | Buffer>> = {}): Promise<Site> {
 	return buildSite(await createRepository({...FILES, ...changes}));
 }

@@ -1,4 +1,5 @@
 import {expect, test} from "bun:test";
+import {PNG} from "./repository-folder";
 import {build, FILES} from "./sample-site";
 
 test("ブラウザで動くツールのページだけが、スクリプトを読み込み、決めた相手とだけ通信できる", async () => {
@@ -52,4 +53,15 @@ test("トップページのツールを、説明と項目の一覧の間に置�
 	expect(top).toContain(`<p class="lead">道具を並べたサイトです。</p>\n<div id="search"></div>\n<section>\n<h2>道具</h2>`);
 	expect(top).toMatch(/<script type="module" src="\/tools\/assets\/search-[0-9a-f]{10}\.js"><\/script>/);
 	expect(String(files.get("hammer/index.html"))).toContain(`<a href="/tools/">探す</a>`);
+});
+
+test("ツールの CSS が使う画像を配り、配れない書き方をエラーにする", async () => {
+	const {files, problems} = await build({"apps/clock/style.css": `/* url(a.png) */ p { background: url("./icon.png"); mask: url(#m); }`, "apps/clock/icon.png": PNG});
+	expect(problems).toEqual([]);
+	const style = String([...files].find(([path]) => /^assets\/clock-.*\.css$/.test(path))?.[1]);
+	const icon = /background: url\("\/tools\/(assets\/icon-[0-9a-f]{10}\.png)"\); mask: url\(#m\)/.exec(style)?.[1];
+	expect(files.has(icon!)).toBe(true);
+	for (const css of [`p { background: url(./icon.png); }`, `p { background: url("https://example.com/a.png"); }`, `@import "./a.css";`]) {
+		await expect(build({"apps/clock/style.css": css})).rejects.toThrow("CSS can load files only with url");
+	}
 });

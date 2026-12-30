@@ -6,6 +6,9 @@ export type Content = string | Uint8Array<ArrayBuffer>;
 /** ページに置く画像。大きさが分かれば、読み込む前に場所を空けておける。 */
 export type Image = {readonly url: string; readonly size: {readonly width: number; readonly height: number} | null};
 
+/** CSS のコメント、@import、url(…) のどれか。 */
+const CSS_REFERENCE = /\/\*[\s\S]*?\*\/|@import\b[^;]*|\burl\(\s*("[^"]*"|'[^']*'|[^)]*?)\s*\)/gi;
+
 /**
  * JavaScript、CSS、フォント、画像を配る場所。
  * 内容のハッシュを名前に付ける。GitHub Pages は10分間キャッシュするので、名前が同じだと、公開した直後に新旧のファイルが混ざる。
@@ -31,11 +34,15 @@ export class Assets {
 		return this.#base + path;
 	}
 
-	/** CSS と、その中の `url("./…")` が指すファイルを足す。 */
-	addStyle(path: string): string {
-		const css = readFileSync(path, "utf8").replace(/url\("(\.\/[^"]+)"\)/g, (_, file: string) =>
-			`url("${this.add(basename(file), new Uint8Array(readFileSync(join(dirname(path), file))))}")`);
-		return this.add(basename(path), css);
+	/** CSS と、その中の `url("./…")` が指すファイルを足す。ほかの書き方では、読み込むファイルを配れないのでエラーにする。 */
+	addStyle(path: string, name = basename(path)): string {
+		const css = readFileSync(path, "utf8").replace(CSS_REFERENCE, (all: string, target?: string) => {
+			if (all.startsWith("/*") || (target !== undefined && /^["']?(?:data:|#)/.test(target))) return all;
+			const file = /^"(\.\/[^"]+)"$/.exec(target ?? "")?.[1];
+			if (file === undefined) throw new Error(`${path}: CSS can load files only with url("./…"): ${all}`);
+			return `url("${this.add(basename(file), new Uint8Array(readFileSync(join(dirname(path), file))))}")`;
+		});
+		return this.add(name, css);
 	}
 
 	addImage(path: string): Image {

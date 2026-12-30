@@ -33,7 +33,7 @@ export async function loadApp({repository, assets}: Context, {folder, connect}: 
 		body: new Html(repository.read(`${folder}/page.html`)),
 		program: {
 			script: assets.add(`${name}.js`, await bundle(repository.pathOf(join(folder, "main.ts")))),
-			style: assets.add(`${name}.css`, repository.read(`${folder}/style.css`)),
+			style: assets.addStyle(repository.pathOf(`${folder}/style.css`), `${name}.css`),
 			data: json && assets.add(`${name}.json`, json),
 			connect,
 		},
