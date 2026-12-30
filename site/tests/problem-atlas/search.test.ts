@@ -100,4 +100,8 @@ test("似た問題を、近い順に並べる", () => {
 	expect(similarTo({order: "near"})).toEqual(["300 C", "300 B", "300 D"]);
 	expect(similarTo({order: "hard"})).toEqual(["300 B", "300 C", "300 D"]);
 	expect(similarTo({order: "near", letters: ["B", "D"]})).toEqual(["300 B", "300 D"]);
+	// もとの問題を変えたら、比べ直す
+	expect(similarTo({order: "near", similar: "abc300_d"})).not.toContain("300 D");
+	expect(similarTo({order: "near", similar: "none"})).toEqual(namesOf(search(problems, {...NO_CONDITIONS, order: "near"}).together));
+	expect(similarTo({order: "near"})).toEqual(["300 C", "300 B", "300 D"]);
 });

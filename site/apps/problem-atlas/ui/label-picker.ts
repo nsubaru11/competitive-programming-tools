@@ -23,7 +23,9 @@ export function createLabelPicker(tree: LabelTree, onToggle: (id: string, isSele
 		input.checked = selected.includes(id);
 		// 閉じた枝の中に選んだラベルがあることを、先祖の印で示す
 		input.indeterminate = !input.checked && selected.some(other => tree.lineageOf(other).has(id));
-		count.textContent = `${solved === null ? "" : `${(solved.get(id) ?? 0).toLocaleString()} / `}${number.toLocaleString()}`;
+		const text = `${solved === null ? "" : `${(solved.get(id) ?? 0).toLocaleString()} / `}${number.toLocaleString()}`;
+		// 数百の欄があるので、変わったものだけを書く
+		if (count.textContent !== text) count.textContent = text;
 		element.classList.toggle("none", number === 0);
 	};
 	const createRow = ({id, name}: Label, path: readonly string[]): Row => {

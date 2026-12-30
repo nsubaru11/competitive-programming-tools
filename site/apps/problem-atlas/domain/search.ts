@@ -81,8 +81,17 @@ const RANKS: Readonly<Record<Exclude<OrderId, "near">, (entry: Entry) => number>
 /** 似た問題を探すときの、もとの問題と、似た問題ごとの近さ。 */
 type Similar = {readonly target: Entry; readonly nearness: ReadonlyMap<Entry, number>};
 
+/** 直前に求めた結果。全問との比較には時間がかかり、絞り込みや並べ方を変える間は、もとの問題が変わらない。 */
+let last: {readonly entries: readonly Entry[]; readonly id: string; readonly similar: Similar | null} | null = null;
+
 function similarOf(entries: readonly Entry[], id: string | null): Similar | null {
-	const target = id === null ? undefined : entries.find(({problem}) => problem.id === id);
+	if (id === null) return null;
+	if (last?.entries !== entries || last.id !== id) last = {entries, id, similar: compare(entries, id)};
+	return last.similar;
+}
+
+function compare(entries: readonly Entry[], id: string): Similar | null {
+	const target = entries.find(({problem}) => problem.id === id);
 	return target ? {target, nearness: similarTo(target, entries, countLabels(entries))} : null;
 }
 

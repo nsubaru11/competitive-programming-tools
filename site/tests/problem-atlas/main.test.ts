@@ -96,10 +96,42 @@ test("問題のラベルは、行を開くと分野だけを見せ、伏せた�
 	const links = [...document.querySelectorAll<HTMLAnchorElement>(".problem[open] a")];
 	expect(links.filter(({target}) => target === "_blank").map(({textContent}) => textContent)).toEqual(links.filter(({href}) => href.startsWith("https://atcoder.jp/")).map(({textContent}) => textContent));
 
-	document.querySelector<HTMLInputElement>(".reveal input")!.click();
-	expect([...document.querySelectorAll(".heading .labels")].map(row => [...row.children].map(({textContent}) => textContent))).toEqual([["木 DP", "Union-Find"], ["Union-Find", "最小共通祖先"]]);
-	openRow(document.querySelector("details.problem")!);
+});
+
+/** 閉じたままでも見える、行ごとのラベル。 */
+const shownLabels = (): readonly (readonly string[])[] => [...document.querySelectorAll(".heading .labels")].map(row => [...row.children].map(({textContent}) => textContent));
+
+test("「ラベルを表示」を切り替えても、並べた行、開いた行、件数の欄はそのままにし、戻すとラベルを伏せ直す", async () => {
+	await open("#label=union-find&label=graph");
+	const rows = [...document.querySelectorAll<HTMLDetailsElement>("details.problem")];
+	const counts = [...document.querySelectorAll(".tree .count")].map(({firstChild}) => firstChild);
+	const reveal = document.querySelector<HTMLInputElement>(".reveal input")!;
+	openRow(rows[0]!);
+	cover().click();
+	reveal.click();
+	expect(shownLabels()).toEqual([["木 DP", "Union-Find"], ["Union-Find", "最小共通祖先"]]);
 	expect(trails()).toEqual(["グラフ›木›木 DP", "Union-Find"]);
+	expect(document.querySelectorAll(".body")).toHaveLength(1);
+	openRow(rows[1]!);
+	expect(trails()).toHaveLength(4);
+	expect(document.querySelector(".label-trail button")).toBeNull();
+
+	reveal.click();
+	expect(shownLabels()).toEqual([]);
+	expect(trails().slice(0, 2)).toEqual(["グラフ›■›■", "Union-Find"]);
+	expect(document.querySelectorAll(".solutions .label-trail button").length).toBeGreaterThan(2);
+	expect([...document.querySelectorAll<HTMLDetailsElement>("details.problem")]).toEqual(rows);
+	expect(rows.map(({open}) => open)).toEqual([true, true]);
+	expect([...document.querySelectorAll(".tree .count")].every(({firstChild}, i) => firstChild === counts[i])).toBeTrue();
+});
+
+test("「ラベルを表示」を選んだ後に足した行にも、ラベルを出す", async () => {
+	await open("", manyProblems(51, true));
+	document.querySelector<HTMLInputElement>(".reveal input")!.click();
+	document.querySelector<HTMLElement>(".more")!.click();
+	expect(shownLabels()).toEqual(Array.from({length: 51}, () => ["最小共通祖先"]));
+	document.querySelector<HTMLInputElement>(".reveal input")!.click();
+	expect(shownLabels()).toEqual([]);
 });
 
 test("見えているラベルの名前から、ほかの条件を残したまま検索条件に加えられる", async () => {

@@ -51,7 +51,7 @@ function start({series, labels, problems}: LabelData): void {
 	const picker = createLabelPicker(tree, (id, isSelected) => isSelected ? change({labels: tree.add(conditions.labels, id)}) : remove(id));
 	const selection = createSelection(tree, scope, remove, () => change(withoutSimilar(conditions)));
 	const filters = createFilters(scope, change);
-	const statusBar = createStatusBar(order => change({order}), () => render());
+	const statusBar = createStatusBar(order => change({order}), () => list.reveal(statusBar.isRevealed));
 	const list = createProblemList();
 	const storage = openStorage("problem-atlas");
 	const histories = createHistoryCache(storage);
@@ -65,11 +65,13 @@ function start({series, labels, problems}: LabelData): void {
 	});
 	/** AC したかどうかのほかの条件に合う問題。 */
 	let matched: readonly Entry[] = [];
+	/** matched の、ラベルごとの問題の数。 */
+	let counts: ReadonlyMap<string, number> = new Map();
 
 	/** 件数と欄だけを書き直す。印を付けたときに、開いた行や並べた行を閉じないように、一覧はそのままにする。 */
 	const renderCounts = (): void => {
 		filters.update(conditions, solved.hasAny);
-		picker.update(conditions.labels, countLabels(matched), solved.hasAny ? countLabels(matched.filter(({problem}) => solved.ids.has(problem.id))) : null);
+		picker.update(conditions.labels, counts, solved.hasAny ? countLabels(matched.filter(({problem}) => solved.ids.has(problem.id))) : null);
 	};
 	const report = (id: string, isSolved: boolean): void => {
 		solved.report(id, isSolved);
@@ -79,6 +81,7 @@ function start({series, labels, problems}: LabelData): void {
 		const candidates = search(entries, conditions);
 		const found = filterByState(candidates, conditions.states, solved.ids);
 		matched = [...candidates.together, ...candidates.apart];
+		counts = countLabels(matched);
 		renderCounts();
 		selection.update(conditions);
 		statusBar.update(conditions, found.together.length + found.apart.length);

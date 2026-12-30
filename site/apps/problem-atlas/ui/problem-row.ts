@@ -14,6 +14,13 @@ export type RowOptions = LabelOptions & {
 	readonly onReport: (id: string, isSolved: boolean) => void;
 };
 
+/** 問題の一覧の1行。 */
+export interface ProblemRow {
+	readonly element: HTMLElement;
+	/** 行を開かなくても、ラベルを見せるかを切り替える。見せないほうに変えると、めくったラベルも伏せ直す。 */
+	reveal(isRevealed: boolean): void;
+}
+
 /** 解法が書いてある解説へのリンク。 */
 function sourceOf(problem: Problem, {from}: Solution, {sourceName, sourceUrl}: Site): HTMLElement {
 	const links = from.map((source, i) => siteLink(sourceUrl(problem, source)!, from.length === 1 ? sourceName : `${sourceName} ${i + 1}`, problem.title));
@@ -53,8 +60,8 @@ function solvedMark({id, title}: Problem, {isSelfReported}: Site, {isSolved, onR
 	return h("label", {class: "solved"}, box, "AC");
 }
 
-/** 問題の一覧の1行。開くと、解法ごとのラベルを、続きを伏せて、分野から並べる。 */
-export function problemRow({problem, places}: Entry, options: RowOptions): HTMLElement {
+/** 開くと、解法ごとのラベルを、続きを伏せて、分野から並べる。 */
+export function createProblemRow({problem, places}: Entry, options: RowOptions): ProblemRow {
 	const {title, difficulty, solutions} = problem;
 	const site = siteOf(places[0]!.contest.series);
 	const heading = [
@@ -62,11 +69,27 @@ export function problemRow({problem, places}: Entry, options: RowOptions): HTMLE
 		h("span", {class: "title"}, difficulty === null ? null : difficultyLabel(difficulty), siteLink(site.problemUrl(problem), title)),
 	];
 	const marks = (hint: string | null): HTMLElement => h("span", {class: "marks"}, solvedMark(problem, site, options), h("span", {class: "hint"}, hint));
-	if (solutions.length === 0) return h("div", {class: "problem"}, h("div", {class: "heading"}, ...heading, marks("ラベルなし")));
+	if (solutions.length === 0) return {element: h("div", {class: "problem"}, h("div", {class: "heading"}, ...heading, marks("ラベルなし"))), reveal: () => {}};
 	const all = [...new Set(solutions.flatMap(({labels}) => labels))];
-	const summary = h("summary", {class: "heading"}, ...heading, marks(null), options.isRevealed ? h("span", {class: "labels"}, ...all.map(id => labelName(id, options))) : null);
-	const row = h("details", {class: "problem"}, summary);
+	const summary = h("summary", {class: "heading"}, ...heading, marks(null));
+	const element = h("details", {class: "problem"}, summary);
+	let isRevealed = false;
+	let body: HTMLElement | null = null;
+	const reveal = (next: boolean): void => {
+		if (next === isRevealed) return;
+		isRevealed = next;
+		if (isRevealed) summary.append(h("span", {class: "labels"}, ...all.map(id => labelName(id, options))));
+		else summary.querySelector(".labels")!.remove();
+		if (!body) return;
+		const previous = body;
+		body = solutionsOf(problem, site, {...options, isRevealed});
+		previous.replaceWith(body);
+	};
+	reveal(options.isRevealed);
 	// 中身は、開いたときに作る
-	row.addEventListener("toggle", () => row.append(solutionsOf(problem, site, options)), {once: true});
-	return row;
+	element.addEventListener("toggle", () => {
+		body = solutionsOf(problem, site, {...options, isRevealed});
+		element.append(body);
+	}, {once: true});
+	return {element, reveal};
 }
