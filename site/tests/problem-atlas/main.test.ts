@@ -238,17 +238,14 @@ test("一度読んだ人は、すぐに表示する。別の人を最後まで�
 	expect(loading.hidden).toBeTrue();
 	expect(document.querySelector(".account p")!.textContent).toStartWith("AtCoder Problems が混み合っている");
 
-	enterUser("First", page("first", 1, "abc300_c"));
-	expect(solved()).toEqual([]);
-	await Bun.sleep(1200);
-	expect(document.querySelector(".account p")!.textContent).toBe("ID の大文字と小文字が違います。正しい ID は first です。");
-	expect(solved()).toEqual([]);
-
-	enterUser("first");
+	// 大文字と小文字が違っても同じ人とみなし、欄を正しい表記にする
+	enterUser("First");
 	expect(solved()).toEqual(["Cross"]);
+	expect(document.querySelector<HTMLInputElement>(".account input")!.value).toBe("first");
 	document.querySelector<HTMLElement>(".account input")!.click();
 	expect(textsOf(".suggestions .user")).toEqual(["first", "second"]);
-	document.querySelector<HTMLElement>(".suggestions .clear-all")!.click();
+	for (let i = 0; i < 2; i++) document.querySelector<HTMLElement>(".suggestions .remove")!.click();
+	expect(textsOf(".suggestions .user")).toEqual([]);
 	document.querySelector<HTMLElement>(".account .clear")!.click();
 	// 履歴と表示を消した後も、読んだ提出は残す
 	expect(Object.keys(localStorage).filter(key => key.startsWith("atcoder-submissions:"))).toHaveLength(2);
@@ -264,7 +261,7 @@ test("Enter を押さなくても、欄を離れると読み始める。履歴�
 	leave(null);
 	expect([requests.length, message.textContent]).toEqual([1, "提出が見つかりませんでした。"]);
 	input.value = "second";
-	leave(document.querySelector(".suggestions .clear-all"));
+	leave(document.querySelector(".suggestions"));
 	expect(message.textContent).toBe("提出が見つかりませんでした。");
 	leave(null);
 	expect(message.textContent).toBe("提出を読んでいます…");

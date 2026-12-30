@@ -8,6 +8,8 @@ export interface Account {
 	show(message: string, isError?: boolean): void;
 	/** 文の横にバーを出す。ratio は 0〜1。 */
 	progress(ratio: number): void;
+	/** 確定した ID を、正しい表記に書き換える。別の ID を打ち始めていたら、そのままにする。 */
+	correct(user: string): void;
 }
 
 /** onEnter には、入力を終えた ID を渡す。欄を空にしたときは、空の文字列にする。 */
@@ -56,6 +58,10 @@ export function createAccount(user: string, recent: RecentUsers, onEnter: (user:
 			loading.hidden = false;
 			bar.value = ratio;
 			percent.textContent = `${Math.floor(ratio * 100)}%`;
+		},
+		correct: value => {
+			if (input.value.trim() === entered) input.value = value;
+			entered = value;
 		},
 	};
 }

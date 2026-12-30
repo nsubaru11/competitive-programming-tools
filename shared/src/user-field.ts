@@ -35,7 +35,11 @@ export function createUserField(input: HTMLInputElement, recent: RecentUsers): H
 		const users = recent.users().filter(user => user.toLowerCase().includes(query.toLowerCase()));
 		list.replaceChildren(...users.map((user, i) => {
 			const remove = button("×", "remove", () => {
-				change(() => recent.remove(user), () => buttons("remove")[i] ?? buttons("remove").at(-1), query);
+				// 候補の中をキーボードで操作していたら、次の行か欄から続けられるようにする
+				const hadFocus = popup.contains(document.activeElement);
+				recent.remove(user);
+				open(query);
+				if (hadFocus) (buttons("remove")[i] ?? buttons("remove").at(-1) ?? input).focus();
 			});
 			remove.setAttribute("aria-label", `${user} を履歴から消す`);
 			const row = document.createElement("li");
@@ -49,14 +53,7 @@ export function createUserField(input: HTMLInputElement, recent: RecentUsers): H
 		}));
 		setOpen(users.length > 0);
 	};
-	/** 履歴を変えて並べ直す。候補の中をキーボードで操作していたら、next か欄から続けられるようにする。 */
-	const change = (update: () => void, next: () => HTMLElement | undefined, query = ""): void => {
-		const hadFocus = popup.contains(document.activeElement);
-		update();
-		open(query);
-		if (hadFocus) (next() ?? input).focus();
-	};
-	popup.append(list, button("履歴をすべて消す", "clear-all", () => change(recent.clear, () => undefined)));
+	popup.append(list);
 	setOpen(false);
 
 	input.addEventListener("click", () => open(""));

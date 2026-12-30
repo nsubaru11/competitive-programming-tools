@@ -161,7 +161,6 @@ img { max-width: 100%; height: auto; }
 .user-field .suggestions button:focus-visible { outline-offset: -2px; }
 .user-field .suggestions .user { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .user-field .suggestions .remove { flex: none; width: 36px; padding: 0; color: var(--sub); font-size: 18px; text-align: center; }
-.user-field .suggestions .clear-all { width: 100%; border-top: 1px solid var(--rule); color: var(--sub); font-size: 13px; }
 
 /* 索引：狭い画面では、名前とソースの下に説明を置く */
 .document .entries { margin: 0; padding: 0; list-style: none; }

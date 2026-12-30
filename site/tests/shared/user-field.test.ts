@@ -47,9 +47,9 @@ test("1件ずつ消しても、候補を開いたままにし、確定しない"
 	expect(document.activeElement).toBe(input);
 });
 
-test("すべて消すと、候補を閉じる", () => {
+test("最後の1件まで消すと、候補を閉じる", () => {
 	input.click();
-	popup().querySelector<HTMLButtonElement>(".clear-all")!.click();
+	for (const user of ["alice", "bob", "carol"]) buttonOf(user, "remove").click();
 	expect(shown()).toEqual([]);
 	input.click();
 	expect([shown(), input.getAttribute("aria-expanded")]).toEqual([[], "false"]);

@@ -13,6 +13,9 @@ export interface SearchForm {
 
 	/** 入力欄に ID を入れる。 */
 	fill(user: string): void;
+
+	/** 入力した ID を、正しい表記に書き換える。別の ID を打ち始めていたら、そのままにする。 */
+	correct(entered: string, user: string): void;
 }
 
 export function createSearchForm(recent: RecentUsers, {onSearch, onInvalid}: SearchHandlers): SearchForm {
@@ -34,6 +37,9 @@ export function createSearchForm(recent: RecentUsers, {onSearch, onInvalid}: Sea
 		element,
 		fill: user => {
 			input.value = user;
+		},
+		correct: (entered, user) => {
+			if (input.value.trim() === entered) input.value = user;
 		},
 	};
 }

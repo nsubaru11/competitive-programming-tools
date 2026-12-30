@@ -1,4 +1,4 @@
-import {createHistoryCache, createRecentUsers, isWrongUserCase, openStorage} from "@cp-tools/shared/site";
+import {createHistoryCache, createRecentUsers, openStorage} from "@cp-tools/shared/site";
 import {createContestCache} from "./adapters/contest-cache";
 import {createProblemsApi} from "./adapters/problems-api";
 import type {UserRecords} from "./domain/record";
@@ -32,25 +32,38 @@ function showProgress({data, reading}: Progress): void {
 	else if (reading.ratio < 1) status.progress(readingText(reading.until), reading.ratio);
 }
 
+/** 開き直しても同じ人を表示できるようにする。# の後ろは、サーバーに送られない。 */
+function linkUser(user: string): void {
+	history.replaceState(null, "", `#user=${user}`);
+}
+
 /** 記録を読んで表示する。前の検索がまだ終わっていなければ、やめて切り替える。 */
 async function search(user: string): Promise<void> {
 	running.abort();
 	running = new AbortController();
 	const {signal} = running;
-	// 開き直しても同じ人を表示できるようにする。# の後ろは、サーバーに送られない
-	history.replaceState(null, "", `#user=${user}`);
-	if (shown?.user !== user) show(null, false);
+	linkUser(user);
+	/** 入力した ID の大文字と小文字が違っていたら、欄と URL を正しい表記にする。 */
+	const adopt = ({user: id}: UserRecords): void => {
+		if (id === user) return;
+		form.correct(user, id);
+		linkUser(id);
+	};
+	if (shown?.user.toLowerCase() !== user.toLowerCase()) show(null, false);
 	status.progress(startText(user), null);
 	try {
-		const data = await loadUser(user, {api, contests, histories, signal, onProgress: showProgress});
+		const data = await loadUser(user, {api, contests, histories, signal, onProgress: progress => {
+			adopt(progress.data);
+			showProgress(progress);
+		}});
+		adopt(data);
 		show(data, true);
 		status.show(resultText(data));
 	} catch (error) {
 		if (signal.aborted) return;
 		// 画面には文だけを出すので、原因を調べられるように、スタックを console に残す
 		console.error(error);
-		// 前の版で、違う表記のまま保存した記録も使わない
-		show(isWrongUserCase(error) ? null : shown, true);
+		show(shown, true);
 		status.show(failureText(error, shown !== null), true);
 	}
 }

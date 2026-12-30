@@ -65,15 +65,20 @@ test("提出が無ければ保存せず、やめた後に届いた結果は使�
 	expect(cache.users()).toEqual([]);
 });
 
-test("ID の大文字と小文字が違えば、正しい ID を伝え、保存も途中の受け渡しもしない", async () => {
+test("ID の大文字と小文字が違っても読み、正しい表記で保存する", async () => {
 	const cache = createHistoryCache(new MemoryStorage());
-	const reader = readerOf([submission(1, 10, "a"), submission(2, 20, "b")], 1);
-	const reading = readHistory("SomeOne", {reader, cache, signal, onProgress: () => expect.unreachable()});
-	await expect(reading).rejects.toMatchObject({code: "WRONG_USER_CASE", hint: "正しい ID は someone です。"});
-	expect(cache.users()).toEqual([]);
+	const partial: string[] = [];
+	const read = (user: string, submissions: readonly ProblemsSubmission[]): Promise<SubmissionHistory> => readHistory(user, {reader: readerOf(submissions, 2), cache, signal, onProgress: value => partial.push(value.user)});
+	expect((await read("SOMEONE", [submission(1, 10, "a"), submission(2, 20, "b"), submission(3, 30, "c")])).user).toBe("someone");
+	expect([partial, cache.users()]).toEqual([["someone", "someone"], ["someone"]]);
+	// 新しい提出が無くても、保存した表記を使う
+	expect((await read("SomeOne", [])).user).toBe("someone");
 });
 
-test("前の表記の提出が残っていても、今の表記の提出があれば読む", async () => {
+test("大文字と小文字だけを変えた人は、今の表記にする", async () => {
 	const reader = readerOf([submission(1, 10, "a", "AC", "abc300", "SomeOne"), submission(2, 20, "b")]);
-	expect(textOf(await readHistory("someone", {reader, cache: createHistoryCache(new MemoryStorage()), signal, onProgress: () => {}}))).toEqual(["10 a AC", "20 b AC"]);
+	expect((await readHistory("SomeOne", {reader, cache: createHistoryCache(new MemoryStorage()), signal, onProgress: () => {}})).user).toBe("SomeOne");
+	const cache = createHistoryCache(new MemoryStorage());
+	cache.set({user: "SomeOne", until: 15, readUntil: 15, submissions: []});
+	expect((await readHistory("SomeOne", {reader, cache, signal, onProgress: () => {}})).user).toBe("someone");
 });

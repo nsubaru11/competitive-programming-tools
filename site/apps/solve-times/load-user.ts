@@ -50,10 +50,9 @@ export async function loadUser(user: string, {api, contests, histories, signal, 
 	if (savedContests && savedHistory) onProgress({data: recordsOf(savedContests.contests, savedHistory), reading: null});
 	const now = Math.floor(Date.now() / 1000);
 	const attended = (await api.attended(user, signal)).filter(({id, end}) => contestKind(id) !== null && end <= now);
+	if (attended.length > 0) contests.set({user, until: now, contests: attended});
 	// 提出だけを、ほかのツールで先に読んでいることがある
 	if (!savedContests && savedHistory) onProgress({data: recordsOf(attended, savedHistory), reading: null});
 	const history = await readHistory(user, {reader: api, cache: histories, signal, onProgress: (partial, reading) => onProgress({data: recordsOf(attended, partial), reading})});
-	// 提出を読むと、ID の大文字と小文字が合っているか分かる。違えば、ここまで来ない
-	if (attended.length > 0) contests.set({user, until: now, contests: attended});
 	return recordsOf(attended, history);
 }

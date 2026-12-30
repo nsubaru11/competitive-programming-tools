@@ -1,4 +1,5 @@
-import {explainProblemsFailure, isWrongUserCase, readHistory, type ProblemsReader, type RecentUsers, type SubmissionHistory, type UserCache} from "@cp-tools/shared/site";
+import {errorMessage} from "@cp-tools/shared";
+import {explainProblemsFailure, readHistory, type ProblemsReader, type RecentUsers, type SubmissionHistory, type UserCache} from "@cp-tools/shared/site";
 import type {SolvedStore} from "./adapters/solved-store";
 import {createAccount} from "./ui/account";
 
@@ -54,30 +55,34 @@ export function createSolved({reader, histories, recent, store, readable, onChan
 
 	const load = async (user: string): Promise<void> => {
 		// 読んでいる間にもう一度 Enter を押しても、読み直さない
-		if (loading === user) return;
+		if (loading?.toLowerCase() === user.toLowerCase()) return;
 		running.abort();
 		running = new AbortController();
 		const {signal} = running;
 		loading = user;
+		/** 欄と、次に開いたときに表示する人を、正しい表記の ID にする。 */
+		const adopt = (id: string): void => {
+			store.setUser(id);
+			account.correct(id);
+		};
 		change(histories.get(user));
+		if (history !== null) account.correct(history.user);
 		account.show("提出を読んでいます…");
 		try {
-			change(await readHistory(user, {reader, cache: histories, signal, onProgress: (_, {ratio}) => {
-				store.setUser(user);
+			change(await readHistory(user, {reader, cache: histories, signal, onProgress: ({user: id}, {ratio}) => {
+				adopt(id);
 				account.progress(ratio);
 			}}));
 			if (history!.submissions.length === 0) {
 				account.show("提出が見つかりませんでした。", true);
 				return;
 			}
-			store.setUser(user);
+			adopt(history!.user);
 			account.show(summary());
 		} catch (error) {
 			if (signal.aborted) return;
-			// 前の版で、違う表記のまま保存した記録も使わない
-			if (isWrongUserCase(error)) change(null);
-			const {cause, next, detail} = explainProblemsFailure(error);
-			account.show(`${cause}${history === null ? "" : "前に読んだ記録を使っています。"}${next}${detail}`, true);
+			const {cause, next} = explainProblemsFailure(error);
+			account.show(`${cause}${history === null ? "" : "前に読んだ記録を使っています。"}${next}（${errorMessage(error)}）`, true);
 			console.error(error);
 		} finally {
 			if (!signal.aborted) loading = null;

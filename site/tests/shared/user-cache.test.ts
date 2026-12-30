@@ -21,14 +21,11 @@ class SmallStorage extends MemoryStorage {
 	}
 }
 
-test("ID の大文字と小文字も合っているときだけ取り出し、違う表記で保存し直すと入れ替える", () => {
+test("保存したデータを、ID の大文字と小文字を区別せずに取り出す", () => {
 	const storage = new MemoryStorage();
 	createCache(storage).set(dataOf("Someone", 500));
-	expect(createCache(storage).get("Someone")).toEqual(dataOf("Someone", 500));
-	expect(createCache(storage).get("someone")).toBeNull();
+	expect(createCache(storage).get("sOMEONE")).toEqual(dataOf("Someone", 500));
 	expect(createCache(storage).get("another")).toBeNull();
-	createCache(storage).set(dataOf("someone", 600));
-	expect(createCache(storage).users()).toEqual(["someone"]);
 });
 
 test("保存してあるユーザーを、データの新しい順に並べる", () => {
