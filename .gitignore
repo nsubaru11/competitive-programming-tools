@@ -28,6 +28,7 @@ Thumbs.db
 
 /.idea
 /.claude
+CLAUDE.local.md
 *.iml
 
 # サイトごとの秘密情報
