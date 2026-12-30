@@ -39,8 +39,8 @@ const FUNCTIONS = ["\\log", "\\min", "\\max", "\\gcd"];
 /** 関数の名前と、隣の文字の間に入れる余白。 */
 const FUNCTION_SPACE = `<mspace width=".17em"></mspace>`;
 
-/** 引数の中をそのまま読む命令、ほかの命令、数、1文字の順に分ける。LaTeX と同じく、^ と _ が付くのは直後の1文字だけ。 */
-const TOKEN = /\\(?:text|mathcal)\{[^{}]*\}|\\[a-zA-Z]+|\\.|(?<=[\^_])\d|\d+(?:\.\d+)?|\S/gu;
+/** 引数の中をそのまま読む命令、ほかの命令、数、1文字の順に分ける。 */
+const TOKEN = /\\(?:text|mathcal)\{[^{}]*\}|\\[a-zA-Z]+|\\.|\d+(?:\.\d+)?|\S/gu;
 
 /** 式の1つ分。種類は、関数の隣に余白を入れるかどうかを決めるのに使う。 */
 type Part = {readonly kind: "function" | "operator" | "ordinary"; readonly text: string};
@@ -71,12 +71,23 @@ class FormulaReader {
 	/** 後ろに ^ と _ があれば付ける。 */
 	#withScripts(base: string): string {
 		const scripts = new Map<string, string>();
-		while (this.#tokens[0] === "^" || this.#tokens[0] === "_") scripts.set(this.#tokens.shift()!, this.#part().text);
+		while (this.#tokens[0] === "^" || this.#tokens[0] === "_") {
+			const mark = this.#tokens.shift()!;
+			if (scripts.has(mark)) throw new Error(`${mark} is used twice; use braces`);
+			scripts.set(mark, this.#argument());
+		}
 		const above = scripts.get("^");
 		const below = scripts.get("_");
 		if (above !== undefined && below !== undefined) return `<msubsup>${base}${below}${above}</msubsup>`;
 		if (above !== undefined) return `<msup>${base}${above}</msup>`;
 		return below === undefined ? base : `<msub>${base}${below}</msub>`;
+	}
+
+	/** ^、_、命令の引数。LaTeX と同じく、波括弧が無ければ、数は1桁だけを読む。 */
+	#argument(): string {
+		const token = this.#tokens[0];
+		if (token !== undefined && /^\d./.test(token)) this.#tokens.splice(0, 1, token[0]!, ...token.slice(1).match(TOKEN)!);
+		return this.#part().text;
 	}
 
 	#part(): Part {
@@ -102,11 +113,11 @@ class FormulaReader {
 			case "{":
 				return `<mrow>${this.row("}")}</mrow>`;
 			case "\\sqrt":
-				return `<msqrt>${this.#part().text}</msqrt>`;
+				return `<msqrt>${this.#argument()}</msqrt>`;
 			case "\\frac":
-				return `<mfrac>${this.#part().text}${this.#part().text}</mfrac>`;
+				return `<mfrac>${this.#argument()}${this.#argument()}</mfrac>`;
 			case "\\binom":
-				return `<mrow><mo>(</mo><mfrac linethickness="0">${this.#part().text}${this.#part().text}</mfrac><mo>)</mo></mrow>`;
+				return `<mrow><mo>(</mo><mfrac linethickness="0">${this.#argument()}${this.#argument()}</mfrac><mo>)</mo></mrow>`;
 			default:
 				throw new Error(`${token} is not supported`);
 		}

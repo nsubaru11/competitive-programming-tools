@@ -24,6 +24,20 @@ test("上付きと下付きは、直後の1文字か、波括弧の中に付け�
 	expect(convert("a_i^2")).toBe("<msubsup><mi>a</mi><mi>i</mi><mn>2</mn></msubsup>");
 });
 
+test("空白を挟んでも、命令の引数でも、波括弧の無い数は1桁だけを読む", () => {
+	expect(convert("10^ 18")).toBe(convert("10^18"));
+	expect(convert("x^1.5")).toBe(`<msup><mi>x</mi><mn>1</mn></msup><mo lspace="0" rspace="0">.</mo><mn>5</mn>`);
+	expect(convert("\\sqrt12")).toBe("<msqrt><mn>1</mn></msqrt><mn>2</mn>");
+	expect(convert("\\frac12")).toBe("<mfrac><mn>1</mn><mn>2</mn></mfrac>");
+	expect(convert("10^{18}")).toBe("<msup><mn>10</mn><mrow><mn>18</mn></mrow></msup>");
+});
+
+test("同じ種類の添字を重ねると、エラーにする", () => {
+	expect(() => toMathML("x_i_j")).toThrow("_ is used twice; use braces");
+	expect(() => toMathML("n^2^3")).toThrow("^ is used twice; use braces");
+	expect(convert("x_{i_j}")).toBe("<msub><mi>x</mi><mrow><msub><mi>i</mi><mi>j</mi></msub></mrow></msub>");
+});
+
 test("引数を取る命令を変換する", () => {
 	expect(convert("\\sqrt{n}")).toBe("<msqrt><mrow><mi>n</mi></mrow></msqrt>");
 	expect(convert("\\frac{a}{2}")).toBe("<mfrac><mrow><mi>a</mi></mrow><mrow><mn>2</mn></mrow></mfrac>");
