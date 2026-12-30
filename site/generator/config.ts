@@ -74,6 +74,11 @@ export type SiteConfig = {
 	readonly groups: readonly PageGroup[];
 };
 
+/** サイトの中の場所。書き方が違うだけの同じ場所や、サイトの外の場所を書けないようにする。 */
+function readPath(field: Field, path: string): string {
+	return path.split("/").every(name => /^(?!\.{1,2}$)[^\\?#%:]+$/.test(name)) ? path : field.fail("must be a plain path without empty, . or .. parts");
+}
+
 function readLink(field: Field): Link {
 	const {label, href} = field.object(["label", "href"]);
 	return {label: label.text(), href: href.text()};
@@ -111,7 +116,7 @@ function readIndex(field: Field): Index {
 function readItem(field: Field): Item {
 	const {id, name, kind, summary, links, image, app, index} = field.object(["id", "name", "kind", "summary", "links"], ["image", "app", "index"]);
 	return {
-		id: id.text(),
+		id: id.text().includes("/") ? id.fail("must not contain a slash") : readPath(id, id.text()),
 		name: name.text(),
 		kind: kind.text(),
 		summary: summary.text(),
@@ -130,8 +135,13 @@ function readSection(field: Field): Section {
 function readPages(field: Field): PageEntry | FolderEntry {
 	const {path, source, folder, except} = field.object(["path"], ["source", "folder", "except"]);
 	if (!path.text().endsWith("/")) path.fail("must end with a slash");
-	if (folder && !source) return {folder: folder.text(), path: path.text(), except: except?.texts() ?? []};
-	if (source && !folder && !except) return {source: source.text(), path: path.text()};
+	readPath(path, path.text().slice(0, -1));
+	const stars = path.text().split("*").length - 1;
+	if (folder && !source) return {folder: folder.text(), path: stars === 0 ? path.text() : path.fail("must not contain * with folder"), except: except?.texts() ?? []};
+	if (source && !folder && !except) {
+		if (stars > 1 || source.text().split("*").length - 1 !== stars) path.fail("must have the same number of * as source, at most one");
+		return {source: source.text(), path: path.text()};
+	}
 	return field.fail("must have either source, or folder with optional except");
 }
 
@@ -141,7 +151,7 @@ function readGroup(field: Field): PageGroup {
 	return {
 		item: item.text(),
 		lang: language,
-		pages: pages.list().map(readPages),
+		pages: pages.list().length > 0 ? pages.list().map(readPages) : pages.fail("must have at least one page"),
 	};
 }
 
@@ -149,5 +159,9 @@ function readGroup(field: Field): PageGroup {
 export async function readConfig(folder: string): Promise<SiteConfig> {
 	const read = async (name: string): Promise<Field> => new Field(Bun.YAML.parse(await Bun.file(join(folder, name)).text()), name);
 	const [info, sections, pages] = await Promise.all([read("site.yaml"), read("sections.yaml"), read("pages.yaml")]);
-	return {info: readInfo(info), sections: sections.list().map(readSection), groups: pages.list().map(readGroup)};
+	const config = {info: readInfo(info), sections: sections.list().map(readSection), groups: pages.list().map(readGroup)};
+	const ids = config.sections.flatMap(section => section.items).map(({id}) => id);
+	const duplicated = ids.find((id, i) => ids.indexOf(id) !== i);
+	if (duplicated !== undefined) sections.fail(`has more than one item with the same id: ${duplicated}`);
+	return config;
 }

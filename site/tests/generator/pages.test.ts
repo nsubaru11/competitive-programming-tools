@@ -40,7 +40,14 @@ test("フォルダの Markdown を、except に書いたものを除き、同じ
 	]);
 });
 
+test("except は、同じ場所を指していれば、書き方にかかわらず除く", () => {
+	const sources = (except: string): readonly string[] => expandPages([{folder: "docs", path: "guide/", except: [except]}], root).map(page => page.source);
+	const expected = sources("tree/draft");
+	expect(expected).not.toContain("docs/tree/draft/README.md");
+	for (const except of ["tree/draft/", "./tree/draft", "tree\\draft", "tree\\draft\\README.md"]) expect(sources(except)).toEqual(expected);
+});
+
 test("except に書いたものと、フォルダの README.md が無ければ、エラーにする", () => {
-	expect(() => expandPages([{folder: "docs", path: "guide/", except: ["Templete.md"]}], root)).toThrow("except of docs does not exist: Templete.md");
+	expect(() => expandPages([{folder: "docs", path: "guide/", except: ["Templete.md"]}], root)).toThrow("except of docs matches no Markdown file: Templete.md");
 	expect(() => expandPages([{folder: "empty", path: "empty/", except: []}], root)).toThrow("empty/README.md does not exist");
 });

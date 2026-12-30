@@ -13,10 +13,11 @@ const output = join(tools, "out/site");
 
 const started = performance.now();
 const {files, problems} = await buildSite(resolve(values.root));
+for (const problem of problems) console.error(`エラー  ${problem}`);
+// 前に作ったサイトを消す前に止める
+if (problems.length > 0) process.exit(1);
 await rm(output, {recursive: true, force: true});
 await Promise.all([...files].map(([path, content]) => Bun.write(join(output, path), content)));
 
 const pages = [...files.keys()].filter(path => path.endsWith(".html")).length;
 console.log(`${pages} ページと ${files.size - pages} 個のファイルを ${output} に書き出した（${Math.round(performance.now() - started)} ms）。`);
-for (const problem of problems) console.error(`エラー  ${problem}`);
-process.exit(problems.length > 0 ? 1 : 0);

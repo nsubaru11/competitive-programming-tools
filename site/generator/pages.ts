@@ -1,6 +1,5 @@
 import {Glob} from "bun";
-import {existsSync} from "node:fs";
-import {join} from "node:path";
+import {join, posix} from "node:path";
 import type {FolderEntry, PageEntry} from "./config";
 
 /** 説明ページ1つ分の場所。 */
@@ -28,10 +27,15 @@ function matchedPages({source, path}: PageEntry, root: string): readonly Page[] 
 
 /** フォルダの中のすべての Markdown を、同じ階層のページにする。README.md は、置いてあるフォルダのページになる。 */
 function folderPages({folder, path, except}: FolderEntry, root: string): readonly Page[] {
+	const found = scan("**/*.md", join(root, folder));
+	const isIn = (file: string, name: string): boolean => {
+		const path = posix.join(name.replaceAll("\\", "/"), "/").slice(0, -1);
+		return file === path || file.startsWith(`${path}/`);
+	};
 	// 消したファイルの名前や書き間違いを残すと、載せないはずの文書を載せてしまう
-	const unknown = except.filter(name => !existsSync(join(root, folder, name)));
-	if (unknown.length > 0) throw new Error(`except of ${folder} does not exist: ${unknown.join(", ")}`);
-	const files = scan("**/*.md", join(root, folder)).filter(file => !except.some(name => file === name || file.startsWith(`${name}/`)));
+	const unused = except.filter(name => !found.some(file => isIn(file, name)));
+	if (unused.length > 0) throw new Error(`except of ${folder} matches no Markdown file: ${unused.join(", ")}`);
+	const files = found.filter(file => !except.some(name => isIn(file, name)));
 	if (!files.includes("README.md")) throw new Error(`${folder}/README.md does not exist`);
 	return files
 		.map(file => ({source: `${folder}/${file}`, path: path + file.replace(/(^|\/)README\.md$/, "$1").replace(/\.md$/, "/"), matched: true}))

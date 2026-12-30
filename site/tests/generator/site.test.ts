@@ -67,8 +67,8 @@ test("無い見出しへのリンクを知らせる", async () => {
 });
 
 test("同じ場所に作るページが重なったことを知らせる", async () => {
-	const {problems} = await build({"site/data/pages.yaml": FILES["site/data/pages.yaml"].replace("path: hammer/*/", "path: hammer/")});
-	expect(problems).toContain("hammer/index.html: more than one page has this path");
+	const {problems} = await build({"site/data/pages.yaml": `${FILES["site/data/pages.yaml"]}    - {source: site/data/top.md, path: hammer/nail/}\n`});
+	expect(problems).toContain("hammer/nail/index.html: more than one page has this path");
 });
 
 test("変換できない数式と、題の無い説明ページを、場所を付けて知らせる", async () => {
@@ -87,4 +87,23 @@ test("設定の書き間違いを、場所を付けて知らせる", async () =>
 	await expect(build({"site/data/pages.yaml": FILES["site/data/pages.yaml"].replace("item: hammer", "item: saw")})).rejects.toThrow("pages.yaml refers to an unknown item: saw");
 	await expect(build({"site/data/site.yaml": FILES["site/data/site.yaml"].replace("io/tools/", "io/tools")})).rejects.toThrow("site.yaml.url must end with a slash");
 	await expect(build({"site/data/pages.yaml": FILES["site/data/pages.yaml"].replace("source: hammer/README.md", "source: hammer/README.md, folder: hammer")})).rejects.toThrow("pages.yaml[0].pages[0] must have either source, or folder with optional except");
+});
+
+test("サイトの外や、同じ場所の別の書き方になるパスを、読み込むときに止める", async () => {
+	const pages = FILES["site/data/pages.yaml"];
+	for (const path of ["a/../hammer/", "../hammer/", "./hammer/", "/hammer/", "hammer//"]) {
+		await expect(build({"site/data/pages.yaml": pages.replace("path: hammer/}", `path: ${path}}`)})).rejects.toThrow("pages.yaml[0].pages[0].path must be a plain path");
+	}
+	await expect(build({"site/data/sections.yaml": FILES["site/data/sections.yaml"].replace("id: clock", "id: ../clock")})).rejects.toThrow("sections.yaml[0].items[1].id must not contain a slash");
+});
+
+test("設定の重なり、空の組、* の数の違いを知らせる", async () => {
+	const pages = FILES["site/data/pages.yaml"];
+	const sections = FILES["site/data/sections.yaml"];
+	await expect(build({"site/data/sections.yaml": sections.replace("id: clock", "id: hammer")})).rejects.toThrow("sections.yaml has more than one item with the same id: hammer");
+	await expect(build({"site/data/pages.yaml": "- {item: hammer, lang: ja, pages: []}\n"})).rejects.toThrow("pages.yaml[0].pages must have at least one page");
+	await expect(build({"site/data/pages.yaml": pages.replace("path: hammer/*/", "path: hammer/a/")})).rejects.toThrow("pages.yaml[0].pages[1].path must have the same number of * as source");
+	const {problems} = await build({"site/data/pages.yaml": `${pages}    - {source: hammer/README.md, path: hammer/copy/}\n`});
+	expect(problems).toContain("hammer/README.md: is used for more than one page: /tools/hammer/, /tools/hammer/copy/");
+	expect((await build({"site/data/pages.yaml": "[]\n", "site/data/sections.yaml": sections.replace("README.md#使い方", "README.md"), "site/data/top.md": "## 補足\n"})).problems).toEqual([]);
 });
