@@ -1,3 +1,4 @@
+import {createUserField, type RecentUsers} from "@cp-tools/shared/site";
 import {isUserId} from "../domain/user-id";
 import {h} from "./dom";
 
@@ -12,15 +13,11 @@ export interface SearchForm {
 
 	/** 入力欄に ID を入れる。 */
 	fill(user: string): void;
-
-	/** 入力の候補を入れ替える。 */
-	suggest(users: readonly string[]): void;
 }
 
-export function createSearchForm({onSearch, onInvalid}: SearchHandlers): SearchForm {
-	const input = h("input", {id: "user", name: "user", list: "users", autocomplete: "off", autocapitalize: "off", spellcheck: "false", enterkeyhint: "go", required: true});
-	const suggestions = h("datalist", {id: "users"});
-	const element = h("form", {class: "search"}, h("label", {for: "user"}, "AtCoder の ID"), input, suggestions, h("button", {class: "button primary"}, "表示"));
+export function createSearchForm(recent: RecentUsers, {onSearch, onInvalid}: SearchHandlers): SearchForm {
+	const input = h("input", {id: "user", name: "user", autocomplete: "off", autocapitalize: "off", spellcheck: "false", enterkeyhint: "go", required: true});
+	const element = h("form", {class: "search"}, h("label", {for: "user"}, "AtCoder の ID"), createUserField(input, recent), h("button", {class: "button primary"}, "表示"));
 	element.addEventListener("submit", event => {
 		event.preventDefault();
 		const user = input.value.trim();
@@ -30,6 +27,7 @@ export function createSearchForm({onSearch, onInvalid}: SearchHandlers): SearchF
 		}
 		// スマートフォンの画面のキーボードを閉じ、グラフが見えるようにする。PC では、続けて打ち直せるように残す
 		if (matchMedia("(pointer: coarse)").matches) input.blur();
+		recent.add(user);
 		onSearch(user);
 	});
 	return {
@@ -37,6 +35,5 @@ export function createSearchForm({onSearch, onInvalid}: SearchHandlers): SearchF
 		fill: user => {
 			input.value = user;
 		},
-		suggest: users => suggestions.replaceChildren(...users.map(value => h("option", {value}))),
 	};
 }

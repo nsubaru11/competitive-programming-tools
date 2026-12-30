@@ -28,5 +28,5 @@ export function createFakeApi(data: FakeData, pageSize = 500): FakeApi {
 }
 
 export function submission(id: number, time: number, contest: string, letter: string, result: string): ProblemsSubmission {
-	return {id, epoch_second: time, problem_id: `${contest}_${letter}`, contest_id: contest, result};
+	return {id, epoch_second: time, problem_id: `${contest}_${letter}`, contest_id: contest, result, user_id: "someone"};
 }

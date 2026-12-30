@@ -51,7 +51,8 @@
 #app { min-height: 90px; }
 .search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .search label { font-weight: 600; }
-.search input { width: 200px; min-width: 0; height: 42px; padding: 0 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; font-size: 16px; }
+.search .user-field { width: 200px; min-width: 0; }
+.search input { width: 100%; height: 42px; padding: 0 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; font-size: 16px; }
 .search .button { height: 42px; padding: 0 20px; color: #fff; cursor: pointer; }
 .status { margin: 10px 0 14px; }
 .status p { min-height: 1.6em; margin: 0; color: var(--sub); font-size: 14px; }
@@ -161,7 +162,7 @@ progress:indeterminate { animation: waiting 1.2s ease-in-out infinite alternate;
 	.solve-times .lead { margin-bottom: 14px; font-size: 14px; }
 	#app { min-height: 116px; }
 	.search label { width: 100%; font-size: 14px; line-height: 1.2; }
-	.search input { flex: 1; }
+	.search .user-field { flex: 1; }
 	.filters { gap: 8px 12px; }
 	.choices { width: 100%; }
 	.choices.kinds { flex: 1 0 auto; width: auto; }

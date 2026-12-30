@@ -1,4 +1,5 @@
-import type {ProblemsReader, ProblemsSubmission} from "./atcoder-problems";
+import {type ProblemsReader, type ProblemsSubmission, WRONG_USER_CASE} from "./atcoder-problems";
+import {AppError} from "./errors";
 import {type CachedUser, createUserCache, type UserCache} from "./user-cache";
 
 // 1人分の提出を AtCoder Problems から読み、ブラウザに保存して、サイトのツールで共用する処理。
@@ -6,7 +7,7 @@ import {type CachedUser, createUserCache, type UserCache} from "./user-cache";
 /** 提出の反映の遅れとジャッジのやり直しに備えて、次の取得で読み直す期間（秒）。 */
 const RECHECK = 3 * 24 * 60 * 60;
 
-export type HistorySubmission = Omit<ProblemsSubmission, "id">;
+export type HistorySubmission = Omit<ProblemsSubmission, "id" | "user_id">;
 
 /** 1人分のすべての提出。時刻は UNIX 時間（秒）。until は、最後まで読んだ時刻。途中で止まっていれば、読めた最後の提出の時刻。 */
 export type SubmissionHistory = CachedUser & {
@@ -55,6 +56,16 @@ export type ReadHistoryOptions = {
 	readonly onProgress: (history: SubmissionHistory, reading: HistoryReading) => void;
 };
 
+/**
+ * AtCoder Problems は、大文字と小文字が違う ID でも同じ人の提出を返すので、表記が合っているかを確かめる。
+ * 大文字と小文字だけを変えた人の古い提出には、前の表記が残っていることがあるので、1件でも合えばよい。
+ */
+function assertUserCase(user: string, submissions: readonly ProblemsSubmission[]): void {
+	const last = submissions.at(-1);
+	if (!last || submissions.some(({user_id: id}) => id === user)) return;
+	throw new AppError("input", `The user ID is ${last.user_id}, not ${user}`, {code: WRONG_USER_CASE, hint: `正しい ID は ${last.user_id} です。`});
+}
+
 /** 保存してある提出の続きだけを読む。途中で止まっても、次は続きから読める。 */
 export async function readHistory(user: string, {reader, cache, signal, onProgress}: ReadHistoryOptions): Promise<SubmissionHistory> {
 	const now = Math.floor(Date.now() / 1000);
@@ -72,7 +83,8 @@ export async function readHistory(user: string, {reader, cache, signal, onProgre
 		const page = await reader.submissions(user, from, signal);
 		// やめた後に届いた結果は使わない
 		signal.throwIfAborted();
-		const read = [...page.submissions].sort((a, b) => a.epoch_second - b.epoch_second || a.id - b.id).map(({id: _, ...submission}) => submission);
+		assertUserCase(user, page.submissions);
+		const read = [...page.submissions].sort((a, b) => a.epoch_second - b.epoch_second || a.id - b.id).map(({id: _, user_id: _user, ...submission}) => submission);
 		// 読み直した期間は、新しい結果に入れ替える
 		const known = [...submissions.filter(({epoch_second: time}) => time < from), ...read];
 		if (page.isLast) return save({user, until: now, readUntil: now - RECHECK, submissions: known});

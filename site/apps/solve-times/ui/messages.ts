@@ -1,4 +1,3 @@
-import {errorMessage} from "@cp-tools/shared";
 import {explainProblemsFailure} from "@cp-tools/shared/site";
 import {KINDS} from "../domain/contest";
 import type {UserRecords} from "../domain/record";
@@ -48,6 +47,6 @@ export function resultText(data: UserRecords): string {
 
 /** 読めなかったとき。hasRecords は、前に保存した記録を表示しているか。 */
 export function failureText(error: unknown, hasRecords: boolean): string {
-	const {cause, next} = explainProblemsFailure(error);
-	return `${cause}${hasRecords ? "保存してある記録を表示しています。" : ""}${next}（${errorMessage(error)}）`;
+	const {cause, next, detail} = explainProblemsFailure(error);
+	return `${cause}${hasRecords ? "保存してある記録を表示しています。" : ""}${next}${detail}`;
 }

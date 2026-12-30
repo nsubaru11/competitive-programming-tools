@@ -15,6 +15,9 @@ const PAGE_SIZE = 500;
 /** 接続できないときに、AppError に付ける code。応答があった失敗とは、利用者が確かめることが違う。 */
 export const PROBLEMS_DISCONNECTED = "DISCONNECTED";
 
+/** ID の大文字と小文字が違うときに、AppError に付ける code。hint に正しい ID を書く。 */
+export const WRONG_USER_CASE = "WRONG_USER_CASE";
+
 /** 提出のうち、使う項目。 */
 export type ProblemsSubmission = {
 	readonly id: number;
@@ -23,6 +26,8 @@ export type ProblemsSubmission = {
 	readonly problem_id: string;
 	readonly contest_id: string;
 	readonly result: string;
+	/** 提出した人の ID。求めたときの表記ではなく、正しい表記で返る。 */
+	readonly user_id: string;
 };
 
 export type ProblemsSubmissionPage = {
@@ -109,9 +114,15 @@ export function createProblemsReader(interval = INTERVAL): ProblemsReader {
 	};
 }
 
-/** 読めなかった原因と、利用者が次にすること。 */
-export function explainProblemsFailure(error: unknown): {readonly cause: string; readonly next: string} {
-	if (!(error instanceof AppError && error.retryable)) return {cause: "記録を読めませんでした。", next: "ページを再読み込みしても続くときは、GitHub の Issue で知らせてください。"};
-	if (error.code === PROBLEMS_DISCONNECTED) return {cause: "AtCoder Problems に接続できませんでした。", next: "ネットワークを確かめて、もう一度お試しください。"};
-	return {cause: "AtCoder Problems が混み合っているか、障害が起きています。", next: "時間を置いて、もう一度お試しください。"};
+export function isWrongUserCase(error: unknown): error is AppError {
+	return error instanceof AppError && error.code === WRONG_USER_CASE;
+}
+
+/** 読めなかった原因と、利用者が次にすること。detail は、最後に添える調査用の文で、無ければ空の文字列。 */
+export function explainProblemsFailure(error: unknown): {readonly cause: string; readonly next: string; readonly detail: string} {
+	if (isWrongUserCase(error)) return {cause: "ID の大文字と小文字が違います。", next: error.hint ?? "", detail: ""};
+	const detail = `（${errorMessage(error)}）`;
+	if (!(error instanceof AppError && error.retryable)) return {cause: "記録を読めませんでした。", next: "ページを再読み込みしても続くときは、GitHub の Issue で知らせてください。", detail};
+	if (error.code === PROBLEMS_DISCONNECTED) return {cause: "AtCoder Problems に接続できませんでした。", next: "ネットワークを確かめて、もう一度お試しください。", detail};
+	return {cause: "AtCoder Problems が混み合っているか、障害が起きています。", next: "時間を置いて、もう一度お試しください。", detail};
 }

@@ -1,5 +1,4 @@
-import {errorMessage} from "@cp-tools/shared";
-import {explainProblemsFailure, readHistory, type ProblemsReader, type SubmissionHistory, type UserCache} from "@cp-tools/shared/site";
+import {explainProblemsFailure, isWrongUserCase, readHistory, type ProblemsReader, type RecentUsers, type SubmissionHistory, type UserCache} from "@cp-tools/shared/site";
 import type {SolvedStore} from "./adapters/solved-store";
 import {createAccount} from "./ui/account";
 
@@ -23,6 +22,7 @@ export interface Solved {
 export type SolvedOptions = {
 	readonly reader: Pick<ProblemsReader, "submissions">;
 	readonly histories: UserCache<SubmissionHistory>;
+	readonly recent: RecentUsers;
 	readonly store: SolvedStore;
 	/** 記録を読める、対応範囲の AtCoder の問題の ID。 */
 	readonly readable: ReadonlySet<string>;
@@ -32,7 +32,7 @@ export type SolvedOptions = {
 
 const solvedIn = (history: SubmissionHistory | null): ReadonlySet<string> => new Set(history?.submissions.filter(({result}) => result === "AC").map(({problem_id: id}) => id));
 
-export function createSolved({reader, histories, store, readable, onChange}: SolvedOptions): Solved {
+export function createSolved({reader, histories, recent, store, readable, onChange}: SolvedOptions): Solved {
 	const reported = new Set(store.reported());
 	const first = store.user();
 	let history = first === null ? null : histories.get(first);
@@ -53,7 +53,7 @@ export function createSolved({reader, histories, store, readable, onChange}: Sol
 	const summary = (): string => history === null ? "" : `AtCoder の${readable.size.toLocaleString()}問のうち${[...accepted].filter(id => readable.has(id)).length.toLocaleString()}問を AC`;
 
 	const load = async (user: string): Promise<void> => {
-		// Enter を押すと、欄の変更と送信の両方から呼ばれる
+		// 読んでいる間にもう一度 Enter を押しても、読み直さない
 		if (loading === user) return;
 		running.abort();
 		running = new AbortController();
@@ -72,11 +72,12 @@ export function createSolved({reader, histories, store, readable, onChange}: Sol
 			}
 			store.setUser(user);
 			account.show(summary());
-			account.suggest(histories.users());
 		} catch (error) {
 			if (signal.aborted) return;
-			const {cause, next} = explainProblemsFailure(error);
-			account.show(`${cause}${history === null ? "" : "前に読んだ記録を使っています。"}${next}（${errorMessage(error)}）`, true);
+			// 前の版で、違う表記のまま保存した記録も使わない
+			if (isWrongUserCase(error)) change(null);
+			const {cause, next, detail} = explainProblemsFailure(error);
+			account.show(`${cause}${history === null ? "" : "前に読んだ記録を使っています。"}${next}${detail}`, true);
 			console.error(error);
 		} finally {
 			if (!signal.aborted) loading = null;
@@ -89,9 +90,12 @@ export function createSolved({reader, histories, store, readable, onChange}: Sol
 		change(null);
 		account.show("");
 	};
-	const account = createAccount(first ?? "", user => user === "" ? clear() : void load(user));
+	const account = createAccount(first ?? "", recent, user => {
+		if (user === "") return clear();
+		recent.add(user);
+		void load(user);
+	});
 	account.show(summary());
-	account.suggest(histories.users());
 	return {
 		element: account.element,
 		get ids() {

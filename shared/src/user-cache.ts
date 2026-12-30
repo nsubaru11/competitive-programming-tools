@@ -1,8 +1,9 @@
 /** ユーザーごとに保存するもの。until は、どの時刻までのデータか（UNIX 時間の秒）。 */
 export type CachedUser = {readonly user: string; readonly until: number};
 
-/** 一度読んだユーザーのデータの保存先。ID の大文字と小文字は区別しない。 */
+/** 一度読んだユーザーのデータの保存先。大文字と小文字だけが違う ID は同じ人なので、1人分だけを保存する。 */
 export interface UserCache<T extends CachedUser> {
+	/** ID の大文字と小文字も合っているときだけ返す。 */
 	get(user: string): T | null;
 
 	/** 保存できなければ、何もしない。 */
@@ -45,7 +46,7 @@ export function createUserCache<T extends CachedUser, P>(storage: Storage, {name
 	return {
 		get: user => {
 			const packed = read(keyOf(user));
-			return packed && unpack({user: packed[0], until: packed[1]}, packed[2]);
+			return packed?.[0] !== user ? null : unpack({user: packed[0], until: packed[1]}, packed[2]);
 		},
 		set: data => {
 			const key = keyOf(data.user);

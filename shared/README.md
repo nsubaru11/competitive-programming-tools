@@ -2,7 +2,7 @@
 
 `local-runner`、`userscripts`、`site` から使う TypeScript 共通ライブラリです。ワークスペース名は `@cp-tools/shared` です。
 
-`site` のツールだけで使うもの（`atcoder-problems.ts`、`browser-storage.ts`、`user-cache.ts`、`submission-history.ts`）は、`@cp-tools/shared/site` から読み込みます。`index.ts` に入れると、使っていなくても UserScript の配布物が変わるためです。
+`site` のツールだけで使うもの（`atcoder-problems.ts`、`browser-storage.ts`、`user-cache.ts`、`submission-history.ts`、`recent-users.ts`、`user-field.ts`）は、`@cp-tools/shared/site` から読み込みます。`index.ts` に入れると、使っていなくても UserScript の配布物が変わるためです。
 
 ## モジュール一覧
 
@@ -14,6 +14,8 @@
 | `browser-storage.ts`    | ブラウザの保存領域。使えないときの代わりも含みます（`openStorage`）。                     |
 | `user-cache.ts`         | ユーザーごとのデータの保存。容量が足りなければ、古い人から消します（`createUserCache`）。 |
 | `submission-history.ts` | 1人分の提出の読み取りと保存（`readHistory`、`createHistoryCache`）                        |
+| `recent-users.ts`       | 入力した ID の履歴。提出とは別に保存し、消せます（`createRecentUsers`）。                 |
+| `user-field.ts`         | ID の欄に付ける、履歴から選ぶ候補（`createUserField`）                                    |
 | `local-runner.ts`       | Local Runner HTTP API の型、`isStaleProgramResponse`、`toEasyTestStatus`                  |
 | `easy-test-judge.ts`    | Easy Test 互換の出力比較（trim / split / 誤差許容）                                       |
 | `java-transform.ts`     | Local Runner がないときの Java ソースの字句変換                                           |
@@ -40,8 +42,18 @@
 - 保存先はブラウザの `localStorage` で、キーは `atcoder-submissions:` で始まります。1件が20文字ほどになるように縮めます。
 - 続きがある間は、500件ずつ、1.1秒の間隔を空けて読みます。1回読むたびに保存するので、途中で止まっても、次は続きから読めます。
 - 反映の遅れとジャッジのやり直しに備えて、前に読んだ時刻の3日前から読み直し、その期間の提出を新しい結果に入れ替えます。
+- ID は、大文字と小文字も合っているときだけ読みます。AtCoder Problems は違っていても同じ人の提出を返すので、提出に書かれた ID と比べ、違えば正しい ID を案内します。
 - 保存領域が足りなくなったら、データの古い人から消します。提出が1件も無い人は、ID の打ち間違いとみなして保存しません。
 - 保存する形を変えたら、`createHistoryCache` の `format` を上げます。前の番号のデータは捨てて、読み直します。
+
+## 入力した ID の履歴
+
+`site` のツールは、入力した AtCoder の ID を `atcoder-recent-users` に新しい順で保存し、どのツールの入力欄にも候補として出します。
+
+- 候補は、1件ずつ、またはまとめて消せます。消すのは履歴だけで、保存した提出は残します。同じ ID をまた入力すると、続きだけを読み、履歴にも戻ります。
+- 履歴に入れるのは、利用者が入力したときだけです。URL から開いた人と、自動で読み足した人は入れません。消した ID が戻らないようにするためです。
+- 候補に出すのは、提出を保存してある人だけです。打ち間違えた ID は出ません。
+- 履歴をまだ保存していないブラウザでは、提出を保存してある人を最初の履歴にします。
 
 ## 利用例
 
@@ -59,6 +71,6 @@ import {
 ## 設計方針
 
 - **ここに置くもの**：2つ以上のワークスペースが必要とするロジック（URL、ジャッジ、Local Runner プロトコル、Java 変換、設定 JSON、ラップタイム、記録の振り分け）と、`site` の2つ以上のツールが使う処理（AtCoder Problems の読み取りなど）
-- **ここに置かないもの**：DOM 操作、Tampermonkey UI、記録の出力先（ファイル、標準エラー出力、console）、JVM 常駐プロセスなど環境依存の処理。`site` のツールが共用する、ブラウザの保存領域の処理だけは例外です。
+- **ここに置かないもの**：DOM 操作、Tampermonkey UI、記録の出力先（ファイル、標準エラー出力、console）、JVM 常駐プロセスなど環境依存の処理。`site` のツールが共用する、ブラウザの保存領域の処理と、ID の欄の候補だけは例外です。
 
 `userscripts`、`local-runner`、`site` は、どれも workspace 依存の `@cp-tools/shared` として import します。`site` は `@cp-tools/shared/site` も使います。`userscripts` のビルドは、使っているコードを配布物に含めます。`userscripts/CpToolkit` と `site` はプロジェクト参照で利用するので、`tsconfig.json` の `composite` は外さないでください。

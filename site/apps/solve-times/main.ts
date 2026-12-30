@@ -1,4 +1,4 @@
-import {createHistoryCache, openStorage} from "@cp-tools/shared/site";
+import {createHistoryCache, createRecentUsers, isWrongUserCase, openStorage} from "@cp-tools/shared/site";
 import {createContestCache} from "./adapters/contest-cache";
 import {createProblemsApi} from "./adapters/problems-api";
 import type {UserRecords} from "./domain/record";
@@ -15,7 +15,7 @@ const contests = createContestCache(storage);
 const histories = createHistoryCache(storage);
 const status = createStatus();
 const results = createResults();
-const form = createSearchForm({onSearch: user => void search(user), onInvalid: () => status.show(INVALID_USER, true)});
+const form = createSearchForm(createRecentUsers(storage, histories), {onSearch: user => void search(user), onInvalid: () => status.show(INVALID_USER, true)});
 
 let running = new AbortController();
 let shown: UserRecords | null = null;
@@ -39,18 +39,18 @@ async function search(user: string): Promise<void> {
 	const {signal} = running;
 	// 開き直しても同じ人を表示できるようにする。# の後ろは、サーバーに送られない
 	history.replaceState(null, "", `#user=${user}`);
-	if (shown?.user.toLowerCase() !== user.toLowerCase()) show(null, false);
+	if (shown?.user !== user) show(null, false);
 	status.progress(startText(user), null);
 	try {
 		const data = await loadUser(user, {api, contests, histories, signal, onProgress: showProgress});
 		show(data, true);
 		status.show(resultText(data));
-		form.suggest(histories.users());
 	} catch (error) {
 		if (signal.aborted) return;
 		// 画面には文だけを出すので、原因を調べられるように、スタックを console に残す
 		console.error(error);
-		show(shown, true);
+		// 前の版で、違う表記のまま保存した記録も使わない
+		show(isWrongUserCase(error) ? null : shown, true);
 		status.show(failureText(error, shown !== null), true);
 	}
 }
@@ -64,6 +64,5 @@ function openLinkedUser(): void {
 }
 
 document.querySelector("#app")!.replaceChildren(form.element, status.element, results.element);
-form.suggest(histories.users());
 addEventListener("hashchange", openLinkedUser);
 openLinkedUser();

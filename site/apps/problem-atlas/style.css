@@ -62,9 +62,7 @@
 .account { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 10px; }
 .account form { position: relative; }
 .problem-atlas .account input { width: 210px; height: 36px; padding: 0 36px 0 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; font-size: 16px; }
-.account button { position: absolute; top: 0; right: 0; width: 36px; height: 36px; padding: 0; background: none; border: 0; color: var(--sub); font-size: 18px; }
-/* 候補の印と × が並ばないようにする */
-.account input::-webkit-calendar-picker-indicator { display: none !important; }
+.account .clear { position: absolute; top: 0; right: 0; width: 36px; height: 36px; padding: 0; background: none; border: 0; color: var(--sub); font-size: 18px; }
 .account p { margin: 0; font-size: 14px; }
 .account .error { color: var(--error); }
 .account .loading { display: flex; flex: 1 1 200px; align-items: center; gap: 10px; font-size: 14px; font-variant-numeric: tabular-nums; }

@@ -44,8 +44,6 @@ function enterUser(user: string, ...responses: readonly Response[]): readonly st
 	}) as unknown as typeof fetch;
 	const input = document.querySelector<HTMLInputElement>(".account input")!;
 	input.value = user;
-	// ブラウザは、Enter で欄の変更と送信の両方を知らせる
-	input.dispatchEvent(new Event("change"));
 	input.form!.requestSubmit();
 	return requests;
 }
@@ -185,8 +183,8 @@ test("ID を入れると AC した問題に印を付け、AC していない問�
 	await open();
 	expect(document.querySelector<HTMLElement>(".filters fieldset:last-child")!.hidden).toBeTrue();
 	const requests = enterUser("someone", Response.json([
-		{id: 1, epoch_second: 10, problem_id: "abc300_c", contest_id: "abc300", result: "AC"},
-		{id: 2, epoch_second: 20, problem_id: "abc300_f", contest_id: "abc300", result: "WA"},
+		{id: 1, epoch_second: 10, problem_id: "abc300_c", contest_id: "abc300", result: "AC", user_id: "someone"},
+		{id: 2, epoch_second: 20, problem_id: "abc300_f", contest_id: "abc300", result: "WA", user_id: "someone"},
 	]));
 	await Bun.sleep(20);
 	expect(requests).toEqual(["https://kenkoooo.com/atcoder/atcoder-api/v3/user/submissions?user=someone&from_second=0"]);
@@ -200,7 +198,7 @@ test("ID を入れると AC した問題に印を付け、AC していない問�
 	// 絞り込んでも、解いた数は数え続ける
 	expect(labelRow("グラフ").querySelector(".count")!.textContent).toBe("1 / 2");
 
-	document.querySelector<HTMLElement>(".account button")!.click();
+	document.querySelector<HTMLElement>(".account .clear")!.click();
 	expect(titles()).toHaveLength(3);
 	expect(document.querySelector<HTMLInputElement>(".account input")!.value).toBe("");
 	expect(localStorage.getItem("problem-atlas:user")).toBeNull();
@@ -225,14 +223,14 @@ test("ICPC の問題には、自分で AC の印を付けて残せる", async ()
 
 test("一度読んだ人は、すぐに表示する。別の人を最後まで読めなければ、そこまでの記録を残す", async () => {
 	await open();
-	const page = (count: number, problem: string): Response => Response.json(Array.from({length: count}, (_, id) => ({id, epoch_second: id + 1, problem_id: problem, contest_id: "abc300", result: "AC"})));
+	const page = (user: string, count: number, problem: string): Response => Response.json(Array.from({length: count}, (_, id) => ({id, epoch_second: id + 1, problem_id: problem, contest_id: "abc300", result: "AC", user_id: user})));
 	const solved = (): readonly string[] => [...document.querySelectorAll(".problem:has(.solved) .title a")].map(({textContent}) => textContent);
 	const loading = document.querySelector<HTMLElement>(".account .loading")!;
-	enterUser("first", page(1, "abc300_c"));
+	enterUser("first", page("first", 1, "abc300_c"));
 	await Bun.sleep(20);
 	expect(solved()).toEqual(["Cross"]);
 
-	enterUser("second", page(500, "abc300_f"), new Response("", {status: 503}));
+	enterUser("second", page("second", 500, "abc300_f"), new Response("", {status: 503}));
 	expect(solved()).toEqual([]);
 	await Bun.sleep(1200);
 	expect([loading.hidden, loading.textContent]).toEqual([false, "0%"]);
@@ -240,12 +238,36 @@ test("一度読んだ人は、すぐに表示する。別の人を最後まで�
 	expect(loading.hidden).toBeTrue();
 	expect(document.querySelector(".account p")!.textContent).toStartWith("AtCoder Problems が混み合っている");
 
+	enterUser("First", page("first", 1, "abc300_c"));
+	expect(solved()).toEqual([]);
+	await Bun.sleep(1200);
+	expect(document.querySelector(".account p")!.textContent).toBe("ID の大文字と小文字が違います。正しい ID は first です。");
+	expect(solved()).toEqual([]);
+
 	enterUser("first");
 	expect(solved()).toEqual(["Cross"]);
-	expect(textsOf(".account option")).toHaveLength(1);
-	document.querySelector<HTMLElement>(".account button")!.click();
-	// 消した後も、読んだ提出は残す
+	document.querySelector<HTMLElement>(".account input")!.click();
+	expect(textsOf(".suggestions .user")).toEqual(["first", "second"]);
+	document.querySelector<HTMLElement>(".suggestions .clear-all")!.click();
+	document.querySelector<HTMLElement>(".account .clear")!.click();
+	// 履歴と表示を消した後も、読んだ提出は残す
 	expect(Object.keys(localStorage).filter(key => key.startsWith("atcoder-submissions:"))).toHaveLength(2);
+});
+
+test("Enter を押さなくても、欄を離れると読み始める。履歴の候補へ移っただけなら、まだ読まない", async () => {
+	await open();
+	const requests = enterUser("first", Response.json([]));
+	await Bun.sleep(20);
+	const input = document.querySelector<HTMLInputElement>(".account input")!;
+	const leave = (relatedTarget: Element | null): boolean => input.dispatchEvent(new FocusEvent("focusout", {bubbles: true, relatedTarget}));
+	const message = document.querySelector(".account p")!;
+	leave(null);
+	expect([requests.length, message.textContent]).toEqual([1, "提出が見つかりませんでした。"]);
+	input.value = "second";
+	leave(document.querySelector(".suggestions .clear-all"));
+	expect(message.textContent).toBe("提出が見つかりませんでした。");
+	leave(null);
+	expect(message.textContent).toBe("提出を読んでいます…");
 });
 
 /** 同じ形の問題を count 問並べた応答。 */

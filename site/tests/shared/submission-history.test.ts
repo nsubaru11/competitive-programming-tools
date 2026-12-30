@@ -2,7 +2,7 @@ import {expect, test} from "bun:test";
 import {createHistoryCache, MemoryStorage, type ProblemsSubmission, readHistory, type SubmissionHistory} from "@cp-tools/shared/site";
 
 const {signal} = new AbortController();
-const submission = (id: number, time: number, problem: string, result = "AC", contest = "abc300"): ProblemsSubmission => ({id, epoch_second: time, problem_id: `abc300_${problem}`, contest_id: contest, result});
+const submission = (id: number, time: number, problem: string, result = "AC", contest = "abc300", user = "someone"): ProblemsSubmission => ({id, epoch_second: time, problem_id: `abc300_${problem}`, contest_id: contest, result, user_id: user});
 
 /** 提出を、1回に size 件ずつ返す。 */
 function readerOf(submissions: readonly ProblemsSubmission[], size = 500) {
@@ -23,7 +23,7 @@ test("最後まで読み、途中の提出も渡して保存する", async () =>
 	const cache = createHistoryCache(new MemoryStorage());
 	const reader = readerOf([submission(1, 10, "a"), submission(3, 20, "c"), submission(2, 20, "b", "WA"), submission(4, 30, "d", "AC", "past-contest")], 3);
 	const partial: SubmissionHistory[] = [];
-	const history = await readHistory("Someone", {reader, cache, signal, onProgress: (value, {ratio}) => {
+	const history = await readHistory("someone", {reader, cache, signal, onProgress: (value, {ratio}) => {
 		partial.push(value);
 		expect(ratio).toBeWithin(0, 1);
 		expect(cache.get("someone")).toEqual(value);
@@ -38,7 +38,7 @@ test("最後まで読み、途中の提出も渡して保存する", async () =>
 
 test("保存してあれば、続きだけを読み、読み直した期間は新しい結果に入れ替える", async () => {
 	const cache = createHistoryCache(new MemoryStorage());
-	cache.set({user: "someone", until: 45, readUntil: 40, submissions: [submission(1, 10, "a"), submission(2, 42, "b")].map(({id: _, ...rest}) => rest)});
+	cache.set({user: "someone", until: 45, readUntil: 40, submissions: [submission(1, 10, "a"), submission(2, 42, "b")].map(({id: _, user_id: _user, ...rest}) => rest)});
 	const reader = readerOf([submission(2, 42, "b", "WA"), submission(3, 50, "c")]);
 	const history = await readHistory("someone", {reader, cache, signal, onProgress: () => {}});
 	expect(reader.requests).toEqual([40]);
@@ -63,4 +63,17 @@ test("提出が無ければ保存せず、やめた後に届いた結果は使�
 	}};
 	await expect(readHistory("someone", {reader, cache, signal: controller.signal, onProgress: () => {}})).rejects.toThrow();
 	expect(cache.users()).toEqual([]);
+});
+
+test("ID の大文字と小文字が違えば、正しい ID を伝え、保存も途中の受け渡しもしない", async () => {
+	const cache = createHistoryCache(new MemoryStorage());
+	const reader = readerOf([submission(1, 10, "a"), submission(2, 20, "b")], 1);
+	const reading = readHistory("SomeOne", {reader, cache, signal, onProgress: () => expect.unreachable()});
+	await expect(reading).rejects.toMatchObject({code: "WRONG_USER_CASE", hint: "正しい ID は someone です。"});
+	expect(cache.users()).toEqual([]);
+});
+
+test("前の表記の提出が残っていても、今の表記の提出があれば読む", async () => {
+	const reader = readerOf([submission(1, 10, "a", "AC", "abc300", "SomeOne"), submission(2, 20, "b")]);
+	expect(textOf(await readHistory("someone", {reader, cache: createHistoryCache(new MemoryStorage()), signal, onProgress: () => {}}))).toEqual(["10 a AC", "20 b AC"]);
 });
