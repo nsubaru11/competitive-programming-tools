@@ -5,33 +5,36 @@
  * JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono), SIL Open Font License 1.1 (licenses/OFL-1.1.txt)
  */
 @font-face { font-family: "JetBrains Mono"; src: url("./jetbrains-mono-latin-400-normal.woff2") format("woff2"); font-display: swap; }
+/* 配色と角の丸みは、GitHub の画面（Primer）に合わせる */
 :root {
 	color-scheme: light dark;
-	--page: #f5f6f8;
+	--page: #fff;
 	--surface: #fff;
-	--soft: #eef0f4;
-	--rule: #dde1e7;
-	/* 入力欄、選択欄、選択肢の外枠 */
-	--field: #c4cad3;
+	--soft: #f6f8fa;
+	--rule: #d1d9e0;
 	/* 題名の下線など、それだけで操作できることを示す線。隣の色と、明るさの比を3以上にする */
-	--control: #7f8894;
-	--ink: #1b1f24;
-	--sub: #5a6472;
-	--link: #1f4fe0;
+	--control: #818b98;
+	--ink: #1f2328;
+	--sub: #59636e;
+	--link: #0969da;
+	--button: #f6f8fa;
+	/* 目立たせるボタン。文字は白にする */
+	--primary: #1f883d;
 	--error: #b3261e;
 	--mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
 	:root {
-		--page: #101216;
-		--surface: #1a1d22;
-		--soft: #262a31;
-		--rule: #30353d;
-		--field: #3f464f;
-		--control: #6b7480;
-		--ink: #eceff3;
-		--sub: #9ba5b1;
-		--link: #8aabff;
+		--page: #0d1117;
+		--surface: #0d1117;
+		--soft: #151b23;
+		--rule: #3d444d;
+		--control: #656c76;
+		--ink: #f0f6fc;
+		--sub: #9198a1;
+		--link: #4493f8;
+		--button: #212830;
+		--primary: #238636;
 		--error: #ff8a80;
 	}
 }
@@ -64,7 +67,7 @@ img { max-width: 100%; height: auto; }
 .skip:focus { top: 8px; }
 
 /* 上と下の帯 */
-.site-header { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; padding: 10px 24px; background: var(--surface); border-bottom: 1px solid var(--rule); font-size: 15px; }
+.site-header { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; padding: 10px 24px; background: var(--soft); border-bottom: 1px solid var(--rule); font-size: 15px; }
 .site-header a { color: inherit; text-decoration: none; }
 .site-header a:hover { text-decoration: underline; }
 .site-name { font-weight: 700; }
@@ -91,9 +94,9 @@ img { max-width: 100%; height: auto; }
 /* 画像の下の説明 */
 .document p > br + sub { display: inline-block; margin-top: 6px; color: var(--sub); font-size: 13.5px; line-height: 1.6; vertical-align: baseline; }
 .document hr { margin: 28px 0; border: 0; border-top: 1px solid var(--rule); }
-.document blockquote { margin: 18px 0; padding: 4px 18px; background: var(--soft); border-left: 4px solid var(--rule); border-radius: 0 8px 8px 0; }
-.document code { padding: .15em .4em; background: var(--soft); border-radius: 5px; font: .9em/1.6 var(--mono); font-variant-ligatures: none; }
-.document pre { margin: 16px 0; padding: 14px 18px; background: var(--soft); border-radius: 8px; overflow-x: auto; line-height: 1.6; }
+.document blockquote { margin: 18px 0; padding: 0 18px; border-left: 4px solid var(--rule); }
+.document code { padding: .15em .4em; background: color-mix(in srgb, var(--control) 14%, transparent); border-radius: 5px; font: .9em/1.6 var(--mono); font-variant-ligatures: none; }
+.document pre { margin: 16px 0; padding: 14px 18px; background: var(--soft); border-radius: 6px; overflow-x: auto; line-height: 1.6; }
 .document pre code { padding: 0; background: none; border-radius: 0; font-size: 14px; overflow-wrap: normal; }
 .document kbd { padding: .1em .45em; background: var(--surface); border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 5px; font: .85em/1.6 var(--mono); font-variant-ligatures: none; }
 /* 端末に数式用のフォントが無ければ、最後の math（ブラウザの既定）で出す。日本語と並べると小さく見えるので、少し大きくする */
@@ -107,13 +110,13 @@ img { max-width: 100%; height: auto; }
 .document table:has(th:nth-child(5)) { min-width: 860px; }
 /* 名前と説明の後にリンクの列が並ぶ表では、説明の列が細くなりすぎないようにする */
 .document table:has(th:nth-child(6)) td:nth-child(2):has(~ td a) { min-width: 15em; }
-.document details { margin: 16px 0; padding: 4px 18px; border: 1px solid var(--rule); border-radius: 8px; }
+.document details { margin: 16px 0; padding: 4px 18px; border: 1px solid var(--rule); border-radius: 6px; }
 .document summary { padding: 6px 0; cursor: pointer; }
 
 /* 説明ページ：狭い画面では、ページの一覧と目次を畳んで本文の上に置く */
 .docs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; width: 100%; max-width: 860px; margin: 0 auto; padding: 16px 16px 48px; }
 .docs main { min-width: 0; margin: 4px -16px 0; padding: 24px 16px 32px; background: var(--surface); border: solid var(--rule); border-width: 1px 0; }
-.side { min-width: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; font-size: 15px; line-height: 1.5; }
+.side { min-width: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; font-size: 15px; line-height: 1.5; }
 .side summary { padding: 11px 16px; font-weight: 600; cursor: pointer; }
 .side nav { max-height: 60vh; padding: 0 8px 10px; overflow-y: auto; }
 .side p { margin: 14px 8px 4px; color: var(--sub); font-size: 13px; font-weight: 600; }
@@ -129,7 +132,7 @@ img { max-width: 100%; height: auto; }
 
 @media (min-width: 720px) {
 	.docs { gap: 14px; padding: 28px 24px 64px; }
-	.docs main { margin: 0; padding: 40px 44px 48px; border-width: 1px; border-radius: 14px; }
+	.docs main { margin: 0; padding: 40px 44px 48px; border-width: 1px; border-radius: 6px; }
 }
 
 /* 広い画面では、一覧を左右に並べ、開いたままにする */
@@ -167,7 +170,7 @@ img { max-width: 100%; height: auto; }
 /* トップページ */
 .top section h2 { margin: 40px 0 14px; font-size: 20px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 20px; }
-.card { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; }
+.card { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
 .card img { width: 100%; height: 190px; padding: 14px; background: var(--soft); object-fit: contain; }
 .card > div { display: flex; flex: 1; flex-direction: column; padding: 18px 20px 20px; }
 .card h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: 0; font-size: 18.5px; line-height: 1.5; }
@@ -175,9 +178,10 @@ img { max-width: 100%; height: auto; }
 .card p { margin: 8px 0 0; font-size: 15px; }
 .card .actions { margin-top: auto; padding-top: 16px; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.button { padding: 7px 16px; border: 1px solid var(--rule); border-radius: 8px; color: inherit; font-size: 15px; font-weight: 600; text-decoration: none; }
+.button { padding: 7px 16px; background: var(--button); border: 1px solid var(--rule); border-radius: 6px; color: inherit; font-size: 15px; font-weight: 600; text-decoration: none; }
 .button:hover { border-color: var(--sub); }
-.button.primary { background: var(--ink); border-color: var(--ink); color: var(--page); }
+.button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+.button.primary:hover { background: color-mix(in srgb, var(--primary) 88%, #000); }
 .top .document { max-width: 820px; margin-top: 52px; font-size: 15px; }
 .top .document h2 { margin-top: 36px; font-size: 20px; }
 @media (min-width: 720px) {

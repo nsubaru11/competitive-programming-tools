@@ -51,8 +51,8 @@
 #app { min-height: 90px; }
 .search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .search label { font-weight: 600; }
-.search input { width: 200px; min-width: 0; height: 42px; padding: 0 12px; background: var(--surface); border: 1px solid var(--field); border-radius: 8px; font-size: 16px; }
-.search .button { height: 42px; padding: 0 20px; color: var(--page); cursor: pointer; }
+.search input { width: 200px; min-width: 0; height: 42px; padding: 0 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; font-size: 16px; }
+.search .button { height: 42px; padding: 0 20px; color: #fff; cursor: pointer; }
 .status { margin: 10px 0 14px; }
 .status p { min-height: 1.6em; margin: 0; color: var(--sub); font-size: 14px; }
 .status .error { color: var(--error); }
@@ -76,7 +76,7 @@ progress:indeterminate { animation: waiting 1.2s ease-in-out infinite alternate;
 .choices { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .choices legend { float: left; padding: 0; color: var(--sub); font-size: 13px; }
 /* 区切りの線は、折り返しても崩れないように、すき間に見える下地の色で描く */
-.row { display: flex; flex-wrap: wrap; gap: 1px; min-width: 0; background: var(--rule); border: 1px solid var(--field); border-radius: 8px; overflow: hidden; }
+.row { display: flex; flex-wrap: wrap; gap: 1px; min-width: 0; background: var(--rule); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
 .row label { position: relative; display: flex; align-items: center; justify-content: center; min-height: 38px; padding: 0 12px; background: var(--surface); font-size: 14px; white-space: nowrap; cursor: pointer; }
 .row input[type=radio] { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .row label:has(:checked), .row .active { background: var(--ink); color: var(--page); font-weight: 600; }
@@ -100,9 +100,9 @@ progress:indeterminate { animation: waiting 1.2s ease-in-out infinite alternate;
 /* 問題ごとのグラフ */
 .panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
 .panels.single { grid-template-columns: minmax(0, 1fr); }
-.panel { container-type: inline-size; min-width: 0; padding: 14px 16px 10px; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; }
+.panel { container-type: inline-size; min-width: 0; padding: 14px 16px 10px; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; }
 .panel header { display: flex; align-items: flex-start; gap: 14px; }
-.panel h2 { flex: none; min-width: 40px; height: 40px; margin: 2px 0 0; padding: 0 8px; background: var(--level); border-radius: 8px; color: var(--surface); font-size: 20px; line-height: 40px; text-align: center; }
+.panel h2 { flex: none; min-width: 40px; height: 40px; margin: 2px 0 0; padding: 0 8px; background: var(--level); border-radius: 6px; color: var(--surface); font-size: 20px; line-height: 40px; text-align: center; }
 /* 金、銀、銅は、黄、灰、茶と見分けられるように光沢を付ける */
 [data-level=bronze] h2 { --metal: #b87440; --shine: #f3cfae; }
 [data-level=silver] h2 { --metal: #9aa3ae; --shine: #f4f7fa; }
@@ -125,7 +125,7 @@ progress:indeterminate { animation: waiting 1.2s ease-in-out infinite alternate;
 
 .plot { border-radius: 6px; cursor: crosshair; touch-action: pan-y; }
 .plot svg { display: block; width: 100%; height: auto; }
-.tick line { stroke: var(--soft); }
+.tick line { stroke: var(--rule); opacity: .6; }
 .tick text, .date text { fill: var(--sub); font-size: 11px; font-variant-numeric: tabular-nums; }
 .date text:first-child { fill: var(--ink); }
 .line { fill: none; stroke: var(--level); stroke-linejoin: round; stroke-linecap: round; }
@@ -135,17 +135,17 @@ progress:indeterminate { animation: waiting 1.2s ease-in-out infinite alternate;
 .focus { fill: var(--level); stroke: var(--surface); stroke-width: 2; }
 
 /* 記録の一覧 */
-.records { position: relative; margin-top: 4px; border-top: 1px solid var(--soft); }
+.records { position: relative; margin-top: 4px; border-top: 1px solid var(--rule); }
 .records summary { display: inline-block; padding: 9px 0; color: var(--sub); font-size: 13px; cursor: pointer; }
 .records summary::-webkit-details-marker { display: none; }
 .records summary::before { content: "▸ "; }
 .records[open] summary::before { content: "▾ "; }
 /* 開いたときだけ、見出しと同じ行の右端に出る */
-.records select { position: absolute; top: 5px; right: 0; height: 30px; padding: 0 6px; background: var(--surface); border: 1px solid var(--field); border-radius: 6px; font-size: 13px; }
+.records select { position: absolute; top: 5px; right: 0; height: 30px; padding: 0 6px; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; font-size: 13px; }
 .rows { max-height: 300px; overflow: auto; }
 .single .rows { max-height: 520px; }
 .rows table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-.rows th, .rows td { padding: 6px 4px; border-bottom: 1px solid var(--soft); font-weight: 400; text-align: right; white-space: nowrap; }
+.rows th, .rows td { padding: 6px 4px; border-bottom: 1px solid var(--rule); font-weight: 400; text-align: right; white-space: nowrap; }
 .rows th:first-child { text-align: left; }
 .rows thead th { position: sticky; top: 0; background: var(--surface); color: var(--sub); font-size: 12px; }
 
