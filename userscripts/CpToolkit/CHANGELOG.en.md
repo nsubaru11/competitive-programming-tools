@@ -21,6 +21,7 @@ Unreleased
 - Removed the “Check for updates” button from the settings screen, because the Greasy Fork rules allow only one update check per day. Updates are still checked automatically.
 - Fixed a problem where several open tabs of the same site could send the same request more than once when checking submission results, clarifications, and updates.
 - Updated Ruby for “Easy Test+” in the browser to 3.4.13, and KaTeX for math in editorials to 0.19.4.
+- The Easy Test+ settings now explain that “Remove” affects only automatic selection, and that a service you chose manually still receives your code and input.
 
 ### 3.7.4
 

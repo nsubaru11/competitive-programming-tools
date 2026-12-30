@@ -7670,7 +7670,7 @@ ${page_button_places_default}`;
 		"easyTest.up": "Move up",
 		"easyTest.down": "Move down",
 		"easyTest.orderNote":
-			"Numbered runners are used from the top. The initial order puts versions close to the judge site’s first and includes external services (Compiler Explorer, Judge0, PaizaIO, Wandbox). Using them sends your code and input to those services. Press Remove for any runner that must not receive them.",
+			"Numbered runners are used from the top. The initial order puts versions close to the judge site’s first and includes external services (Compiler Explorer, Judge0, PaizaIO, Wandbox). Using them sends your code and input to those services. Remove only stops a runner from being chosen automatically. A service you chose manually still receives them.",
 		"easyTest.chooseLanguage": "Select a language",
 		"easyTest.addUrl": "Add your own execution server",
 		"easyTest.apiNote":
@@ -8134,7 +8134,7 @@ ${page_button_places_default}`;
 		"easyTest.up": "上へ",
 		"easyTest.down": "下へ",
 		"easyTest.orderNote":
-			"番号のある実行先を上から順に使います。最初の順は提出先のサイトとバージョンが近い実行先が先で、外部サービス（Compiler Explorer、Judge0、PaizaIO、Wandbox）も含みます。外部サービスを使うと、コードと入力がそのサービスに送られます。送りたくない実行先は「外す」を押してください。",
+			"番号のある実行先を上から順に使います。最初の順は提出先のサイトとバージョンが近い実行先が先で、外部サービス（Compiler Explorer、Judge0、PaizaIO、Wandbox）も含みます。外部サービスを使うと、コードと入力がそのサービスに送られます。「外す」を押すと自動では選ばなくなりますが、手動で選んだサービスには送ります。",
 		"easyTest.chooseLanguage": "言語を選択",
 		"easyTest.addUrl": "自分の実行サーバーを追加",
 		"easyTest.apiNote":

@@ -135,12 +135,12 @@ The default order puts runners with the same or a newer version than the judge f
 
 ### Runner order for “Automatic”
 
-<p><img src="easy-test-settings.png" alt="Easy Test+ settings"><br><sub>The Easy Test+ settings with Java selected. Reorder with ↑ and ↓, disable a runner with “Remove”, and add your own server in the field below. The labels follow the language setting.</sub></p>
+<p><img src="easy-test-settings.png" alt="Easy Test+ settings"><br><sub>The Easy Test+ settings with Java selected. Reorder with ↑ and ↓, take a runner off the automatic list with “Remove”, and add your own server in the field below. The labels follow the language setting.</sub></p>
 
 1. Choose “Easy Test+ settings” at the bottom left of the panel, or open the feature’s options under the relevant site in CP Toolkit settings.
 2. Select a language and set the order. Numbered runners are tried from the top. Languages you have not set use the default order based on the [judge site’s versions](#judge-versions-and-default-order).
 3. To use your own server, enter a URL such as `localhost:8081` under “Add your own execution server” and choose “Add”.
-4. “Remove” disables a runner and keeps its URL. Use “Enable for automatic runs” to put it back. “Use defaults” also deletes this language’s registered URLs.
+4. “Remove” takes a runner off the automatic list and keeps its URL. Use “Enable for automatic runs” to put it back. “Use defaults” also deletes this language’s registered URLs. A public service you chose manually still receives your code and input, so switch back to “Automatic” to stop that.
 5. For servers using the linked server protocol, “Check connection” looks up matching compilers without sending code or input. Use “+” to reuse a URL from another language.
 
 Runners in the priority list receive code and input during execution and retries after internal errors. Add only servers you trust. Tampermonkey may request permission on first use. Problem pages and APIs requiring authentication are unsupported.
