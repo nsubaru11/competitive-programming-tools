@@ -13,7 +13,7 @@
     - id: atcoder-rival-ac-notifier
       name: AtCoder Rival AC Notifier
       kind: UserScript
-      summary: お気に入りの人が問題を AC すると通知する UserScript です。
+      summary: お気に入りの人の AC を通知し、レートの近い人の進み具合も表示する UserScript です。
       image: {src: userscripts/AtCoderRivalACNotifier/docs/notifications.png, alt: お気に入りの人の AC を知らせる通知}
       links:
         - {label: Greasy Fork からインストール, href: https://greasyfork.org/scripts/612352-atcoder-rival-ac-notifier}
@@ -32,7 +32,7 @@
       summary: 解答を手元で実行、判定、提出するためのコマンドとサーバーです。
       image: {src: userscripts/CpToolkit/docs/local-runner/local-runner.png, alt: CP Toolkit で Local Runner につないだ設定画面}
       links:
-        - {label: 導入の手順, href: local-runner/README.md#導入}
+        - {label: 導入の手順, href: local-runner/README.md#必要なもの}
         - {label: 説明, href: local-runner/README.md}
 - title: Web で使えるツール
   items:
@@ -47,7 +47,7 @@
     - id: solve-times
       name: Solve Times
       kind: Web
-      summary: AtCoder のコンテストで AC するまでの時間の推移を、問題ごとのグラフで表示します。
+      summary: AtCoder の ABC、ARC、AGC、AWC で AC するまでの時間の推移を、問題ごとのグラフで表示します。
       image: {src: site/data/images/solve-times.png, alt: D 問題のラップタイムの推移を表す折れ線グラフ}
       links:
         - {label: 開く, href: site/apps/solve-times}
