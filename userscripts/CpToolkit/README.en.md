@@ -19,7 +19,7 @@ We compared 26 separate public userscripts with CP Toolkit with its public featu
 
 ## 1. Requirements
 
-[Tampermonkey](https://www.tampermonkey.net/) is required. In Chrome and other Chromium-based browsers, turn on "Allow User Scripts" in the Tampermonkey extension details.
+[Tampermonkey](https://www.tampermonkey.net/) is required. In Chrome and other Chromium-based browsers, turn on "Allow User Scripts" in the Tampermonkey extension details. If you cannot find it, see the [Tampermonkey FAQ](https://www.tampermonkey.net/faq.php?locale=en&q=Q209).
 
 ## 2. Usage
 

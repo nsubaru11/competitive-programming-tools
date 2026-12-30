@@ -19,7 +19,7 @@
 
 ## 1. 必要なもの
 
-[Tampermonkey](https://www.tampermonkey.net/) が必要です。Chrome などの Chromium 系のブラウザでは、Tampermonkey の拡張機能の詳細で「ユーザー スクリプトを許可する」をオンにしてください。
+[Tampermonkey](https://www.tampermonkey.net/) が必要です。Chrome などの Chromium 系のブラウザでは、Tampermonkey の拡張機能の詳細で「ユーザー スクリプトを許可する」をオンにしてください。この項目が見つからないときは、[Tampermonkey の FAQ](https://www.tampermonkey.net/faq.php?locale=ja&q=Q209) を参照してください。
 
 ## 2. 使い方
 
