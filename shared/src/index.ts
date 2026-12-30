@@ -13,6 +13,7 @@ export * from "./laps";
 export * from "./local-runner";
 export * from "./logger";
 export * from "./query";
+export * from "./split-url";
 export * from "./task-level";
 export * from "./types";
 export * from "./utils";

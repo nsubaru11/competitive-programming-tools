@@ -42,12 +42,13 @@ export async function buildSite(root: string): Promise<Site> {
 
 	const repository = new Repository(root, info.repository);
 	const assets = new Assets(base);
-	const links = new SiteLinks(repository, assets, new Map([
+	const urls: readonly (readonly [source: string, url: string])[] = [
 		[notesPath, base],
 		...info.app ? [[info.app.folder, base] as const] : [],
 		...items.flatMap(({id, app, index}) => [app, index].flatMap(page => page ? [[page.folder, `${base}${id}/`] as const] : [])),
 		...docs.flatMap(({pages}) => pages).map(({source, path}) => [source, base + path] as const),
-	]));
+	];
+	const links = new SiteLinks(repository, assets, new Map(urls));
 	const context: Context = {
 		base,
 		repository,
@@ -92,7 +93,9 @@ export async function buildSite(root: string): Promise<Site> {
 			// 題が無いと、一覧とタブに出す名前が空になる
 			...documents.filter(({document}) => document.title.text === "").map(({source}) => `${source}: has no heading`),
 			...paths.filter((path, i) => paths.indexOf(path) !== i).map(path => `${path}: more than one page has this path`),
-			...findBrokenLinks(files, base),
+			// リンクをつなぐページが1つに決まらない
+			...[...Map.groupBy(urls, ([source]) => source)].filter(([, same]) => same.length > 1).map(([source, same]) => `${source}: is used for more than one page: ${same.map(([, url]) => url).join(", ")}`),
+			...findBrokenLinks(files, info.url),
 		]
 	};
 }

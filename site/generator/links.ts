@@ -40,7 +40,7 @@ export class SiteLinks {
 		const location = this.#repository.locate(href, from);
 		if (!location) return href;
 		const url = this.#urls.get(location.path);
-		if (url !== undefined) return location.fragment === "" ? url : `${url}#${location.fragment}`;
+		if (url !== undefined) return url + location.query + location.fragment;
 		if (!this.#repository.exists(location.path)) {
 			this.#report(from, href);
 			return href;

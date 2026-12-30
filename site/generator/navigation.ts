@@ -1,3 +1,4 @@
+import {splitUrl} from "@cp-tools/shared";
 import {Html} from "./html";
 import type {MarkdownDocument} from "./markdown";
 import type {Page} from "./pages";
@@ -34,9 +35,10 @@ function groupsBelow<T extends NavigationPage>({document}: T, pages: readonly T[
 		groups.set(title, [...groups.get(title) ?? [], ...added]);
 	};
 	for (const {url, heading} of document.links) {
-		const page = rest.get(url);
+		// ページの途中の見出しを指すリンクも、そのページへのリンクとして数える
+		const page = rest.get(splitUrl(url).path);
 		if (!page) continue;
-		rest.delete(url);
+		rest.delete(page.url);
 		// 文書の題のすぐ下にあるリンクには、見出しを付けない。「4.1 表示」の番号は、並べると意味が無いので外す
 		add(heading === null || heading.text === document.title.text ? null : heading.text.replace(/^[\d.]+\s+/, ""), [page]);
 	}

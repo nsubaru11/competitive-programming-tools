@@ -24,6 +24,8 @@ test("サイトにあるページへのリンクは、書き方にかかわら�
 	expect(link("../README.md#使い方")).toBe("/tools/a/#使い方");
 	expect(link(`${URL}/blob/main/a/README.md#%E4%BD%BF%E3%81%84%E6%96%B9`)).toBe("/tools/a/#使い方");
 	expect(link("#見出し")).toBe("#見出し");
+	expect(link("../README.md?a=1#b#c")).toBe("/tools/a/?a=1#b#c");
+	expect(link("../README.md#100%25")).toBe("/tools/a/#100%25");
 });
 
 test("サイトに無いファイルとフォルダは、GitHub のページにつなぐ", () => {
@@ -31,6 +33,7 @@ test("サイトに無いファイルとフォルダは、GitHub のページに�
 	expect(link("../LICENSE")).toBe(`${URL}/blob/main/LICENSE`);
 	expect(link("docs/")).toBe(`${URL}/tree/main/a/docs`);
 	expect(link("docs/日本語%20の説明.md#例")).toBe(`${URL}/blob/main/${encodeURI("a/docs/日本語 の説明.md")}#例`);
+	expect(link("../LICENSE?plain=1#L3")).toBe(`${URL}/blob/main/LICENSE?plain=1#L3`);
 	expect(links.problems).toEqual([]);
 });
 
@@ -38,6 +41,7 @@ test("URL で書いたリンクは、サイトのページのほかは変えな�
 	const {link} = linksFrom("a/README.md");
 	const raw = "https://raw.githubusercontent.com/someone/tools/main/LICENSE";
 	expect(link(raw)).toBe(raw);
+	expect(link(`${raw}?v=1`)).toBe(`${raw}?v=1`);
 	expect(link("https://example.com/README.md")).toBe("https://example.com/README.md");
 	expect(link("mailto:someone@example.com")).toBe("mailto:someone@example.com");
 });

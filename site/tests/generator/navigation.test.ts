@@ -75,3 +75,8 @@ test("一覧の項目から、ページまでの道のりを返す", () => {
 	expect(trailTo("/top/tree/AVL/", items).map(item => item.url)).toEqual(["/top/tree/", "/top/tree/AVL/"]);
 	expect(trailTo("/none/", items)).toEqual([]);
 });
+
+test("ページの途中の見出しを指すリンクでも、そのページを見出しの下に並べる", () => {
+	const top = {...page("top/", true), document: {title: new Html("top/"), links: [{url: "/top/a/#使い方", heading: new Html("内部")}, {url: "/top/a/", heading: new Html("補足")}]}};
+	expect(groupsOf([top, page("top/a/", true)])).toEqual([[null, ["/top/"]], ["内部", ["/top/a/"]]]);
+});
