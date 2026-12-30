@@ -1,5 +1,6 @@
 import type {Link, SiteInfo} from "./config";
 import {html, type Html} from "./html";
+import {descriptionTag, metadataTags, type SharedImage} from "./metadata";
 import {messagesOf, type Language} from "./messages";
 
 /** どのページにも共通の部分。 */
@@ -28,7 +29,11 @@ export type PageContent = {
 	readonly language: Language;
 	/** トップページからの道のり。最後が今のページで、トップページでは空にする。 */
 	readonly trail: readonly {readonly title: Html; readonly url: string}[];
-	readonly description: string | null;
+	/** このページの URL のパス。どの URL でも開く 404 のページでは null にし、検索と共有のための情報を付けない。 */
+	readonly url: string | null;
+	readonly description: Html | string | null;
+	/** リンクを共有したときに表示する画像。 */
+	readonly image: SharedImage | null;
 	readonly program: Program | null;
 	readonly main: Html;
 };
@@ -61,9 +66,10 @@ function openOtherSitesInNewTab(page: string, site: string): string {
 }
 
 /** 共通の枠に、ページの中身を入れる。 */
-export function renderPage({info, home, style, icon, fontLicense, footer}: Frame, {language, trail, description, program, main}: PageContent): string {
+export function renderPage({info, home, style, icon, fontLicense, footer}: Frame, {language, trail, url, description, image, program, main}: PageContent): string {
 	const messages = messagesOf(language);
-	const title = [...trail.map(step => step.title).toReversed(), html`${info.name}`];
+	// トップページでは、サイトの名前だけだと用途が分からないので、見出しを使う
+	const titles = trail.length === 0 ? [html`${info.heading}`] : trail.map(({title}) => title).toReversed();
 	const page = html`<!DOCTYPE html>
 <html lang="${language}">
 <head>
@@ -71,8 +77,8 @@ export function renderPage({info, home, style, icon, fontLicense, footer}: Frame
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(program)}">
-<title>${title.map((part, i) => i === 0 ? part : html` - ${part}`)}</title>
-${description === null ? null : html`<meta name="description" content="${description}">\n`}<link rel="icon" href="${icon}">
+<title>${titles.map(title => html`${title} - `)}${info.name}</title>
+${descriptionTag(description)}${url && metadataTags(info, {title: titles[0]!, url, description, image})}<link rel="icon" href="${icon}">
 <link rel="stylesheet" href="${style}">
 ${program && html`<link rel="stylesheet" href="${program.style}">
 ${program.data && html`<link rel="preload" href="${program.data}" as="fetch" crossorigin>\n`}<script type="module" src="${program.script}"${program.data && html` data-json="${program.data}"`}></script>

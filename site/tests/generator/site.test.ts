@@ -18,6 +18,26 @@ test("設定と Markdown から、すべてのページを作る", async () => {
 	expect(nail).toContain(`<a href="/tools/hammer/nail/" aria-current="page">釘</a>`);
 });
 
+test("題、正規の URL、共有したときの情報を、ページごとに書く", async () => {
+	const {files} = await build({"hammer/docs/nail/README.md": "# 釘\n\n> \"長い\" 釘を打ちます。\n"});
+	const top = String(files.get("index.html"));
+	expect(top).toContain("<title>道具 - Tools</title>");
+	expect(top).toContain(`<link rel="canonical" href="https://someone.github.io/tools/">`);
+
+	const hammer = String(files.get("hammer/index.html"));
+	expect(hammer).toContain(`<meta name="description" content="釘を打ちます。">`);
+	expect(hammer).toContain(`<meta property="og:title" content="Hammer">`);
+	expect(hammer).toMatch(/<meta property="og:image" content="https:\/\/someone\.github\.io\/tools\/assets\/a-[0-9a-f]{10}\.png">\n<meta property="og:image:alt" content="金づち">/);
+
+	const nail = String(files.get("hammer/nail/index.html"));
+	expect(nail).toContain(`<link rel="canonical" href="https://someone.github.io/tools/hammer/nail/">`);
+	expect(nail).toContain(`<meta property="og:description" content="&quot;長い&quot; 釘を打ちます。">`);
+	expect(nail).not.toContain("og:image");
+	expect(String(files.get("clock/index.html"))).toContain(`<meta property="og:url" content="https://someone.github.io/tools/clock/">`);
+	// 404 のページは、無い URL のすべてで表示される
+	expect(String(files.get("404.html"))).not.toMatch(/canonical|og:/);
+});
+
 test("ほかのサイトへのリンクだけを、新しいタブで開く", async () => {
 	const {files} = await build({"hammer/docs/nail/README.md": "# 釘\n\n[外](https://example.com/) [内](../../README.md) [内の URL](https://someone.github.io/tools/clock/) [メール](mailto:a@example.com)\n"});
 	const opened = [...String(files.get("hammer/nail/index.html")).matchAll(/<a [^>]*href="([^"]*)" target="_blank" rel="noopener">/g)].map(([, url]) => url);

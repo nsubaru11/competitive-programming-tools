@@ -26,7 +26,9 @@ export async function topPage(context: Context, {heading, description, app}: Sit
 	return ["index.html", renderPage(context.frame, {
 		language: DEFAULT_LANGUAGE,
 		trail: [],
+		url: context.base,
 		description,
+		image: null,
 		program: loaded?.program ?? null,
 		main: html`<main id="main" class="page top">
 <h1>${heading}</h1>
@@ -51,7 +53,9 @@ export function notFoundPage({base, frame}: Context): OutputPage {
 		description: null,
 		program: null,
 		main: html`<main id="main" class="page">
+		url: null,
 <h1>${notFound}</h1>
+		image: null,
 <p class="lead">${notFoundDetail}</p>
 <p class="actions"><a class="button primary" href="${base}">${backToTop}</a></p>
 </main>`,

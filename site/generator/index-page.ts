@@ -92,7 +92,9 @@ export function indexPage({base, frame}: Context, {id, name, summary}: Item, ind
 	return [`${id}/index.html`, renderPage(frame, {
 		language: DEFAULT_LANGUAGE,
 		trail: [{title: html`${name}`, url: `${base}${id}/`}],
+		url: `${base}${id}/`,
 		description: summary,
+		image: null,
 		program: null,
 		main: documentLayout(null, toc, html`<h1>${name}</h1>
 <p>${summary}</p>
