@@ -33,3 +33,24 @@ test("選んだ回から、押した向きでいちばん近い AC した回に�
 	// AC が無い回を、ほかのグラフで選んだとき
 	expect([pressed(1, "ArrowLeft"), pressed(1, "ArrowRight"), pressed(4, "ArrowLeft"), pressed(4, "ArrowRight")]).toEqual([0, 2, 3, 3]);
 });
+
+test("同じ回を選んでいる間は書き直さず、記録が増えたら書き直す", () => {
+	const panel = createPanel("ABC", "A", () => {});
+	document.body.replaceChildren(panel.element);
+	const readout = panel.element.querySelector(".readout")!;
+	panel.update({points: points.slice(0, 2), measure: "lap", contests, isSingle: false});
+	expect(readout.textContent).toStartWith("最新 ABC302");
+	panel.select(2);
+	const shown = readout.firstChild;
+	expect(readout.textContent).toStartWith("ABC302");
+	panel.select(2);
+	expect(readout.firstChild).toBe(shown);
+	panel.select(1);
+	expect(readout.textContent).toEndWith("AC なし");
+	panel.select(null);
+	const latest = readout.firstChild;
+	panel.select(null);
+	expect(readout.firstChild).toBe(latest);
+	panel.update({points, measure: "lap", contests, isSingle: false});
+	expect(readout.textContent).toStartWith("最新 ABC303");
+});

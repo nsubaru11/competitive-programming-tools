@@ -24,3 +24,34 @@ test("0件になったことと、0件ではなくなったことを知らせ、
 	shown(arc, true);
 	expect(shown(arc, false)).toEqual(["", "for-reader"]);
 });
+
+test("グラフを描いた幅のままなら描き直さず、幅が変わったときと、もう一度表示したときに描く", () => {
+	let width = 800;
+	let notify = (): void => {};
+	Object.defineProperty(HTMLElement.prototype, "clientWidth", {configurable: true, get: () => width});
+	globalThis.ResizeObserver = class {
+		constructor(callback: () => void) {
+			notify = callback;
+		}
+		observe(): void {}
+	} as unknown as typeof ResizeObserver;
+	const results = createResults();
+	const data = {user: "someone", fetchedAt: 0, records: [record("abc300", true)]};
+	const drawn = (): Element | null => results.element.querySelector("svg");
+	results.show(data, true);
+	const first = drawn()!;
+	expect(first.getAttribute("width")).toBe("800");
+	notify();
+	expect(drawn()).toBe(first);
+	width = 500;
+	notify();
+	expect(drawn()!.getAttribute("width")).toBe("500");
+
+	results.show(null, false);
+	width = 0;
+	notify();
+	expect(drawn()!.getAttribute("width")).toBe("500");
+	width = 600;
+	results.show(data, true);
+	expect(drawn()!.getAttribute("width")).toBe("600");
+});

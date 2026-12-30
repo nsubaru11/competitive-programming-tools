@@ -9,6 +9,7 @@ import {createResults} from "./ui/results";
 import {createSearchForm} from "./ui/search-form";
 import {createStatus} from "./ui/status";
 
+const app = document.querySelector("#app")!;
 const api = createProblemsApi();
 const storage = openStorage("solve-times");
 const contests = createContestCache(storage);
@@ -51,6 +52,8 @@ async function search(user: string): Promise<void> {
 	};
 	if (shown?.user.toLowerCase() !== user.toLowerCase()) show(null, false);
 	status.progress(startText(user), null);
+	// 記録が届いたときに下の説明が動かないように、画面1つ分の場所を空ける。記録が無くても、縮めると説明が動くので、そのままにする
+	app.classList.add("searched");
 	try {
 		const data = await loadUser(user, {api, contests, histories, signal, onProgress: progress => {
 			adopt(progress.data);
@@ -76,6 +79,6 @@ function openLinkedUser(): void {
 	void search(user);
 }
 
-document.querySelector("#app")!.replaceChildren(form.element, status.element, results.element);
+app.replaceChildren(form.element, status.element, results.element);
 addEventListener("hashchange", openLinkedUser);
 openLinkedUser();

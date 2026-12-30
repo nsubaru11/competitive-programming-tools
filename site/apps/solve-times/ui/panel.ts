@@ -67,11 +67,9 @@ export function createPanel(kind: Kind, letter: string, onSelect: (order: number
 	let chart: Chart | null = null;
 	let selected: number | null = null;
 
-	const select = (order: number | null): void => {
-		if (!content) return;
-		const {points, contests} = content;
-		selected = order;
-		chart?.select(order);
+	/** 選んでいる回の値を書く。 */
+	const showSelected = ({points, contests}: PanelContent): void => {
+		const order = selected;
 		const latest = points.at(-1)!;
 		const contest = order === null ? latest.contest : contests[order]!;
 		const point = order === null ? latest : points.find(candidate => candidate.order === order);
@@ -88,6 +86,13 @@ export function createPanel(kind: Kind, letter: string, onSelect: (order: number
 			"aria-valuenow": order ?? latest.order,
 			"aria-valuetext": point ? `${title}、ラップ ${lap}、AC時刻 ${elapsed}` : `${title}、AC なし`,
 		});
+	};
+	const select = (order: number | null): void => {
+		// 指を動かすたびに呼ばれるので、同じ回の間は書き直さない
+		if (!content || order === selected) return;
+		selected = order;
+		chart?.select(order);
+		showSelected(content);
 	};
 	const draw = (): void => {
 		if (!content) return;
@@ -136,7 +141,8 @@ export function createPanel(kind: Kind, letter: string, onSelect: (order: number
 			setAttributes(plot, {"aria-label": `${name} 問題の${MEASURE_NAMES[next.measure]}の推移`});
 			records.update(next.points, next.measure);
 			if (isSingleChanged) records.element.open = next.isSingle;
-			select(null);
+			selected = null;
+			showSelected(next);
 			draw();
 		},
 	};

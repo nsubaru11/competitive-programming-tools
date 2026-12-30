@@ -46,6 +46,8 @@ export function createResults(): Results {
 		if (empty.textContent !== text) empty.textContent = text;
 	};
 	const element = h("div", {hidden: true}, filters.element, empty, grid);
+	/** グラフを描いたときの幅。 */
+	let width = 0;
 
 	const render = (): void => {
 		element.hidden = !shown || !hasSolves(shown.data);
@@ -65,11 +67,12 @@ export function createResults(): Results {
 		grid.classList.toggle("single", isSingle);
 		setChildren(grid, visible.map(panel => panel.element));
 		for (const {panel, points} of contents) panel.update({points, measure, contests, isSingle});
+		width = grid.clientWidth;
 	};
 
-	let width = 0;
 	new ResizeObserver(() => {
-		if (grid.clientWidth === width) return;
+		// 隠したときは描かない。もう一度表示するときに、render が描く
+		if (element.hidden || grid.clientWidth === width) return;
 		width = grid.clientWidth;
 		for (const panel of visible) panel.resize();
 	}).observe(grid);

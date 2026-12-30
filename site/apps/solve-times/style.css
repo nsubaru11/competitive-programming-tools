@@ -49,6 +49,10 @@
 
 /* 検索と、読んでいる間の進み具合。スクリプトが動くまでの間に下の説明がずれないように、場所を空けておく */
 #app { min-height: 90px; }
+#app.searched { min-height: calc(100svh - 140px); }
+@media (scripting: enabled) {
+	#app:has(.starting) ~ .notes { visibility: hidden; }
+}
 .search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .search label { font-weight: 600; }
 .search .user-field { width: 200px; min-width: 0; }
