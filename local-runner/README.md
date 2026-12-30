@@ -46,13 +46,7 @@ curl -s https://api.github.com/repos/nsubaru11/competitive-programming-tools/rel
 unzip local-runner-*.zip
 ```
 
-[GitHub CLI](https://cli.github.com/)（`gh`）を使うなら、どちらの環境でも次のコマンドで入手できます。展開は、上のコマンドと同じです。
-
-```bash
-gh release download --repo nsubaru11/competitive-programming-tools --pattern 'local-runner-*.zip'
-```
-
-これだけで、Java の解答の実行、判定、提出、提出用コードの作成が動きます。Java のライブラリを使うときは、[Java のライブラリを使う](#java-のライブラリを使う)を参照してください。ほかの言語は処理系の導入が要ります。[言語](#言語)を参照してください。
+JDK があれば、Java の解答の実行、判定、提出用コードの作成ができます。提出には[ログイン情報の保存](#提出の準備)が要ります。Java のライブラリを使うときは、[Java のライブラリを使う](#java-のライブラリを使う)を参照してください。ほかの言語は処理系の導入が要ります。[言語](#言語)を参照してください。
 
 Windows では、次のコマンドで `bin` を PATH に登録すると、どのフォルダからでも `lr test` や `lr submit` を実行できます。`lr` がほかのコマンドと重なる環境では、同じ内容の `local-runner` を使ってください。
 
@@ -105,15 +99,17 @@ lr update
 
 1.x の設定を移行すると、ライブラリとヘッダーの設定を引き継ぎ、元の設定ファイルを `.bak` として残します。言語ごとに `debugRewrite: true` を指定していた場合は、`debugFlag` が未設定なら `"DEBUG"` を引き継ぎます。デバッグ用変数の書き換えを新たに有効にするには、言語ごとに `debugFlag` を指定してください（[設定の移行](docs/SETTINGS.md#設定の移行)）。
 
-手動で更新するときは、新しいバージョンの zip を同じ場所へ上書きで展開します。
+手動で更新するときは、`lr stop` でサーバーを止めてから、新しいバージョンの zip を同じ場所へ上書きで展開します。
 
 2.x まであった `test` や `serve` などの単独のコマンドは、3.0.0 で `lr test`、`lr serve` の形にまとめました。更新のあと、`lr status` などのコマンドを実行すると、古い起動スクリプトを削除します。更新の直後に古い `test` などを実行した場合は、一度だけ「バッチ ファイルが見つかりません」と表示されることがあります。
 
 ## CP Toolkit とつなぐ
 
 1. `lr serve` でサーバーを起動します。`lr test` などのコマンドを実行すると自動でも起動します。
-2. CP Toolkit の設定で「連携サーバー」が有効で、接続先の URL が `http://localhost:8080` であることを確かめます。
+2. CP Toolkit の設定で「[連携サーバー](../userscripts/CpToolkit/docs/local-runner/README.md)」が有効で、接続先の URL が `http://localhost:8080` であることを確かめます。
 3. 問題ページからも実行するなら、「Easy Test+」を有効にします。
+
+手元だけで実行するなら、問題ページの[実行環境](../userscripts/CpToolkit/docs/easy-test/README.md#実行環境)の欄で、サイトと言語ごとに連携サーバーを選んでください。「自動」では、コードと入力を外部のサービスへ送ることがあります。
 
 ## 安全のために
 
@@ -320,7 +316,7 @@ Java 以外の処理系は、サーバーと同じ環境（Windows の既定は 
 実行や提出の際に、解答が使う登録済みの型とその依存先を `Main.java` にまとめます。**対象は解答1ファイルと、`lr setlib` で登録した Java ライブラリです。** 解答と同じフォルダにある別のソースは自動で取り込みません。
 
 ```bash
-lr setlib C:\path\to\library\src
+lr setlib "C:/path/to/library/src"
 ```
 
 **登録先には、まとめてコンパイルできるソースを置いてください。** サブフォルダの `.java` も読みます。名前が `.` で始まるフォルダは除外します。たとえば [競技プログラミング用 Java ライブラリ](https://github.com/nsubaru11/competitive-programming-java-library) の `lib` だけを使う場合は、`src/lib` を登録します。
@@ -349,10 +345,10 @@ C・C++ の既定設定では、デバッグ時に `-DLOCAL` を付けてコン�
 
 ```bash
 # java の既定のヘッダー。--header を付けなければこれを使う
-lr setheader java C:\path\to\header.txt
+lr setheader java "C:/path/to/header.txt"
 
 # 名前付きのヘッダー。lr submit --header=short のように選ぶ
-lr setheader short C:\path\to\short.txt
+lr setheader short "C:/path/to/short.txt"
 ```
 
 `lr setheader` だけで一覧を表示し、`lr setheader java --clear` で解除します。`--no-header` を付けると、ヘッダーを付けずに出力します。設定は `local-runner.settings.json` の `headers` に保存し、サーバーの再起動はいりません。
