@@ -29,7 +29,8 @@
 .problem-atlas [hidden] { display: none !important; }
 .problem-atlas input, .problem-atlas select, .problem-atlas button { color: inherit; font-family: inherit; line-height: inherit; }
 .problem-atlas button { background: var(--surface); cursor: pointer; }
-.problem-atlas :is(input[type=search], input[type=number], select) { min-width: 0; height: 40px; padding: 0 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; font-size: 16px; }
+.problem-atlas :is(input[type=search], input[type=number], select) { min-width: 0; height: 40px; padding: 0 12px; background: var(--surface); border: 1px solid var(--control); border-radius: 8px; font-size: 16px; }
+.problem-atlas input::placeholder { color: var(--sub); opacity: 1; }
 /* 読み込む前後で、下の説明がなるべく動かないようにする */
 #app { min-height: 100vh; }
 
@@ -52,7 +53,7 @@
 .label input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--link); }
 .label small { display: block; color: var(--sub); font-size: 12px; }
 .label .count { margin-left: auto; color: var(--sub); font-size: 12px; font-variant-numeric: tabular-nums; }
-.label.none:not(:has(:checked)) { opacity: .45; }
+.label.none:not(:has(:checked)) { color: var(--sub); }
 .tree > li > .label { font-weight: 600; }
 .tree > li > .label .count { font-weight: 400; }
 .nothing { margin: 10px 2px 12px; color: var(--sub); font-size: 14px; }
@@ -60,7 +61,7 @@
 /* AC の記録 */
 .account { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 10px; }
 .account form { position: relative; }
-.problem-atlas .account input { width: 210px; height: 36px; padding: 0 36px 0 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; font-size: 16px; }
+.problem-atlas .account input { width: 210px; height: 36px; padding: 0 36px 0 12px; background: var(--surface); border: 1px solid var(--control); border-radius: 8px; font-size: 16px; }
 .account button { position: absolute; top: 0; right: 0; width: 36px; height: 36px; padding: 0; background: none; border: 0; color: var(--sub); font-size: 18px; }
 /* 候補の印と × が並ばないようにする */
 .account input::-webkit-calendar-picker-indicator { display: none !important; }
@@ -78,11 +79,16 @@
 .choices { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .choices legend { float: left; padding: 0; color: var(--sub); font-size: 13px; white-space: nowrap; }
 /* 区切りの線は、折り返しても崩れないように、すき間に見える下地の色で描く */
-.row { display: flex; flex-wrap: wrap; gap: 1px; min-width: 0; background: var(--rule); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.row { display: flex; flex-wrap: wrap; gap: 1px; min-width: 0; background: var(--control); border: 1px solid var(--control); border-radius: 8px; overflow: hidden; }
 .row label { position: relative; display: flex; flex: 1 0 auto; align-items: center; justify-content: center; min-height: 38px; padding: 0 11px; background: var(--surface); font-size: 14px; white-space: nowrap; cursor: pointer; }
 .row input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .row label:has(:checked) { background: var(--ink); color: var(--page); font-weight: 600; }
 .row label:has(:focus-visible) { outline: 2px solid var(--link); outline-offset: -3px; }
+.row label:has(:checked:focus-visible) { outline-color: currentColor; }
+/* 色を利用者が決める表示では背景の色が消えるので、標準のチェックを出す */
+@media (forced-colors: active) {
+	.row input { position: static; flex: none; margin-right: 4px; opacity: 1; }
+}
 .range { display: flex; align-items: center; gap: 6px; font-size: 14px; }
 .problem-atlas .range input { width: 76px; padding: 0 8px; }
 
@@ -117,11 +123,14 @@
 .heading { display: grid; grid-template-columns: 86px minmax(0, 1fr) auto; align-items: baseline; gap: 4px 12px; padding: 10px 16px; list-style: none; }
 .heading::-webkit-details-marker { display: none; }
 summary.heading { cursor: pointer; }
+/* 一覧の端で切れないように、枠を内側に描く */
+summary.heading:focus-visible { outline-offset: -3px; border-radius: 8px; }
 summary.heading:hover { background: color-mix(in srgb, var(--soft) 55%, transparent); }
 .problem[open] > .heading { background: var(--soft); }
 .name { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .name span { display: block; }
-.title a { color: inherit; text-decoration-color: var(--rule); }
+.difficulty { display: inline-block; min-width: 48px; margin-right: 6px; color: var(--sub); font-size: 13px; font-variant-numeric: tabular-nums; }
+.title a { color: inherit; text-decoration-color: var(--control); }
 .title a:hover { text-decoration-color: currentColor; }
 .marks { display: flex; align-items: center; gap: 12px; }
 .solved { display: flex; align-items: center; gap: 5px; padding: 0 7px; border: 1px solid var(--green); border-radius: 6px; color: var(--green); font-size: 12px; font-weight: 600; cursor: inherit; }
@@ -139,7 +148,7 @@ summary .hint::before { content: "ラベル ▸"; }
 .labels .selected { color: var(--link); font-weight: 600; }
 /* 分野からラベルまでの道のり。塗った部分は、伏せてある続き */
 .label-trail { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; color: var(--sub); }
-.label-trail button { width: 52px; height: 22px; padding: 0; background: color-mix(in srgb, var(--sub) 60%, var(--surface)); border: 0; border-radius: 5px; }
+.label-trail button { width: 52px; height: 22px; padding: 0; background: color-mix(in srgb, var(--sub) 60%, var(--surface)); border: 1px solid var(--sub); border-radius: 5px; }
 .label-trail button:hover { background: var(--link); }
 
 /* 開いた問題 */

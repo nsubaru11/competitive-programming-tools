@@ -69,7 +69,15 @@ export function createLabelPicker(tree: LabelTree, onToggle: (id: string, isSele
 
 	let matchRows: readonly Row[] = [];
 	const matches = h("ul", {class: "matches", hidden: true});
-	const nothing = h("p", {class: "nothing", hidden: true}, "当てはまるラベルがありません。");
+	const nothing = h("p", {role: "status"});
+	/** 0件になったことと、0件ではなくなったことを知らせる。0件ではなくなったことは、画面では一覧で分かるので、読み上げだけにする。 */
+	const showNothing = (isNothing: boolean): void => {
+		nothing.className = isNothing ? "nothing" : "for-reader";
+		const text = isNothing ? "当てはまるラベルがありません。" : nothing.textContent === "" ? "" : "当てはまるラベルがあります。";
+		// 同じ文を書き直すと、入力のたびに読み上げられる
+		if (nothing.textContent !== text) nothing.textContent = text;
+	};
+	showNothing(false);
 	const input = h("input", {type: "search", placeholder: "ラベルの名前で探す", "aria-label": "ラベルの名前で探す"});
 	input.addEventListener("input", () => {
 		const isSearching = input.value.trim() !== "";
@@ -80,7 +88,7 @@ export function createLabelPicker(tree: LabelTree, onToggle: (id: string, isSele
 		// 検索をやめて階層に戻ったときに、開いてあった枝が動かないようにする
 		for (const {list} of branches) list.classList.remove("fresh");
 		matches.hidden = !isSearching;
-		nothing.hidden = !isSearching || matchRows.length > 0;
+		showNothing(isSearching && matchRows.length === 0);
 	});
 
 	const element = h("details", {class: "picker"}, h("summary", {}, "ラベルを選ぶ"), input, nothing, matches, whole);

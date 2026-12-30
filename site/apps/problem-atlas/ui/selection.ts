@@ -34,7 +34,10 @@ export function createSelection(tree: LabelTree, {labeled}: Scope, onRemove: (id
 			// 条件が変わるたびに作り直すので、新しく選んだものだけを目立たせる
 			for (const {key, button} of chips) button.classList.toggle("fresh", !shown.includes(key));
 			shown = chips.map(({key}) => key);
+			const focused = [...element.children].findIndex(child => child === document.activeElement);
 			element.replaceChildren(...chips.map(({button}) => button));
+			// 続けてキーボードで外せるように、外したラベルの場所に来たものへ移る
+			if (focused >= 0) chips[Math.min(focused, chips.length - 1)]?.button.focus();
 		},
 	};
 }

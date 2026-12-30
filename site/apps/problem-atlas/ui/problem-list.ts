@@ -18,17 +18,24 @@ export function createProblemList(): ProblemList {
 	let rest: readonly {readonly entry: Entry; readonly list: HTMLElement}[] = [];
 	let options: RowOptions;
 
-	const addRows = (): void => {
-		for (const {entry, list} of rest.slice(0, PAGE)) {
+	/** 足した行を返す。 */
+	const addRows = (): readonly HTMLElement[] => {
+		const rows = rest.slice(0, PAGE).map(({entry, list}) => {
 			// 1件も並ばない間に、見出しだけが出ないようにする
 			if (!list.isConnected) lists.append(list);
-			list.querySelector(".list")!.append(problemRow(entry, options));
-		}
+			const row = problemRow(entry, options);
+			list.querySelector(".list")!.append(row);
+			return row;
+		});
 		rest = rest.slice(PAGE);
 		more.hidden = rest.length === 0;
 		more.textContent = `続きを表示（残り ${rest.length.toLocaleString()}問）`;
+		return rows;
 	};
-	more.addEventListener("click", addRows);
+	more.addEventListener("click", () => {
+		// 続けて Tab を押したときに、足した分を飛び越さないようにする。解法が無い問題は開けないので、題名のリンクに移る
+		addRows()[0]?.querySelector<HTMLElement>("summary, .title a")?.focus({preventScroll: true});
+	});
 	return {
 		element: h("div", {class: "problems"}, lists, more),
 		show: ({together, apart}, nextOptions) => {

@@ -7,7 +7,7 @@ import {scopeOf} from "./domain/scope";
 import {countLabels, entriesOf, filterByState, search, type Entry} from "./domain/search";
 import {siteOf} from "./domain/site";
 import {createSolved} from "./solved";
-import {h} from "./ui/dom";
+import {h, keepFocus} from "./ui/dom";
 import {createFilters} from "./ui/filters";
 import {createLabelPicker} from "./ui/label-picker";
 import {conditionsFrom, hashOf} from "./ui/location";
@@ -73,7 +73,7 @@ function start({series, labels, problems}: LabelData): void {
 		solved.report(id, isSolved);
 		renderCounts();
 	};
-	const render = (): void => {
+	const draw = (): void => {
 		const candidates = search(entries, conditions);
 		const found = filterByState(candidates, conditions.states, solved.ids);
 		matched = [...candidates.together, ...candidates.apart];
@@ -82,9 +82,12 @@ function start({series, labels, problems}: LabelData): void {
 		statusBar.update(conditions, found.together.length + found.apart.length);
 		list.show(found, {tree, selected: conditions.labels, hrefOf: labels => hashOf({...conditions, labels}) || "#", isRevealed: statusBar.isRevealed, isSolved: id => solved.ids.has(id), onReport: report});
 	};
+	const render = (): void => keepFocus(statusBar.status, draw);
 	const results = h("div", {class: "results"}, solved.element, filters.element, selection.element, statusBar.element, list.element);
 
 	addEventListener("hashchange", () => {
+		// 見出しへのリンクのように、条件ではないものでは、今の条件を消さない
+		if (location.hash !== "" && !location.hash.includes("=")) return;
 		clearTimeout(timer);
 		conditions = conditionsFrom(location.hash, tree, scope);
 		render();

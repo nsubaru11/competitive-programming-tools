@@ -1,4 +1,4 @@
-import {h} from "./dom";
+import {closeScreenKeyboard, h} from "./dom";
 
 /** AtCoder の ID の欄と、読み取りの様子。 */
 export interface Account {
@@ -30,8 +30,7 @@ export function createAccount(user: string, onEnter: (user: string) => void): Ac
 	input.addEventListener("change", enter);
 	form.addEventListener("submit", event => {
 		event.preventDefault();
-		// スマートフォンの画面のキーボードを閉じる
-		input.blur();
+		closeScreenKeyboard(input);
 		enter();
 	});
 	clear.addEventListener("click", () => {

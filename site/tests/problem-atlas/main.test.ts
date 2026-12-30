@@ -26,7 +26,7 @@ async function open(hash = "", response = new Response(JSON.stringify(DATA))): P
 afterEach(() => GlobalRegistrator.unregister());
 
 const statusText = (): string => document.querySelector(".status")!.textContent;
-const titles = (): readonly string[] => [...document.querySelectorAll(".problem .title")].map(({textContent}) => textContent);
+const titles = (): readonly string[] => [...document.querySelectorAll(".problem .title a")].map(({textContent}) => textContent);
 const textsOf = (selector: string): readonly string[] => [...document.querySelectorAll(selector)].map(({textContent}) => textContent);
 /** ラベルを選ぶ欄の、name の行。 */
 const labelRow = (name: string): HTMLElement => [...document.querySelectorAll<HTMLElement>(".tree .label")].find(row => row.querySelector("span")!.textContent === name)!;
@@ -160,8 +160,8 @@ test("ICPC の問題では、AOJ と審判団の講評へのリンクを出す",
 	expect(textsOf(".problem .name span")).toEqual(["ICPC2025 A", "ICPC2013 A"]);
 	expect([...document.querySelectorAll<HTMLInputElement>(".range input")].map(({placeholder}) => placeholder)).toEqual(["2013", "2025"]);
 	document.querySelectorAll<HTMLDetailsElement>("details.problem").forEach(openRow);
-	expect(textsOf(".source")).toEqual(["講評", "講評に無い解法"]);
-	expect(textsOf(".links")).toEqual(["問題審判団の講評似た問題", "問題似た問題"]);
+	expect(textsOf(".source")).toEqual(["講評（New）", "講評に無い解法"]);
+	expect(textsOf(".links")).toEqual(["問題（New）審判団の講評（New）似た問題（New）", "問題（Old）似た問題（Old）"]);
 	expect(document.querySelector<HTMLAnchorElement>(".problem .title a")!.href).toBe("https://onlinejudge.u-aizu.ac.jp/problems/1681");
 });
 
@@ -226,7 +226,7 @@ test("ICPC の問題には、自分で AC の印を付けて残せる", async ()
 test("一度読んだ人は、すぐに表示する。別の人を最後まで読めなければ、そこまでの記録を残す", async () => {
 	await open();
 	const page = (count: number, problem: string): Response => Response.json(Array.from({length: count}, (_, id) => ({id, epoch_second: id + 1, problem_id: problem, contest_id: "abc300", result: "AC"})));
-	const solved = (): readonly string[] => [...document.querySelectorAll(".problem:has(.solved) .title")].map(({textContent}) => textContent);
+	const solved = (): readonly string[] => [...document.querySelectorAll(".problem:has(.solved) .title a")].map(({textContent}) => textContent);
 	const loading = document.querySelector<HTMLElement>(".account .loading")!;
 	enterUser("first", page(1, "abc300_c"));
 	await Bun.sleep(20);
@@ -246,4 +246,69 @@ test("一度読んだ人は、すぐに表示する。別の人を最後まで�
 	document.querySelector<HTMLElement>(".account button")!.click();
 	// 消した後も、読んだ提出は残す
 	expect(Object.keys(localStorage).filter(key => key.startsWith("atcoder-submissions:"))).toHaveLength(2);
+});
+
+/** 同じ形の問題を count 問並べた応答。 */
+const manyProblems = (count: number, solved: boolean): Response => Response.json({...DATA, problems: Array.from({length: count}, (_, i) => problemOf(`${100 + i} C`, solved ? {solutions: [solution(["lca"])]} : {}))});
+
+test("続きを表示すると、足した最初の問題に移る。開けない問題では、題名のリンクに移る", async () => {
+	for (const hasLabels of [true, false]) {
+		await open("", manyProblems(51, hasLabels));
+		const more = document.querySelector<HTMLButtonElement>(".more")!;
+		more.focus();
+		more.click();
+		const row = document.querySelectorAll(".problem")[50]!;
+		expect(document.activeElement).toBe(row.querySelector(hasLabels ? "summary" : ".title a"));
+		if (hasLabels) await GlobalRegistrator.unregister();
+	}
+});
+
+test("めくり終えるか、すべて表示すると、新しく見せた名前に移る", async () => {
+	await open("#label=union-find&label=graph");
+	openRow(document.querySelector("details.problem")!);
+	for (let i = 0; i < 2; i++) {
+		cover().focus();
+		cover().click();
+	}
+	expect(document.activeElement!.textContent).toBe("木 DP");
+
+	const second = document.querySelectorAll<HTMLDetailsElement>("details.problem")[1]!;
+	openRow(second);
+	const all = second.querySelector<HTMLButtonElement>(".open-all")!;
+	const hidden = second.querySelector(".label-trail:has(button)")!;
+	all.focus();
+	all.click();
+	expect(document.activeElement).toBe(hidden.querySelector(".turned"));
+});
+
+test("ラベルを外すと残ったラベルに移り、最後の1つを外すと件数の知らせに移る", async () => {
+	await open("#label=union-find&label=lca");
+	const first = (): HTMLElement => document.querySelector<HTMLElement>(".selection button")!;
+	first().focus();
+	first().click();
+	expect(document.activeElement).toBe(first());
+	first().click();
+	expect(document.activeElement).toBe(document.querySelector(".status-bar .status"));
+});
+
+test("条件ではない # の後ろでは、今の条件を消さない", async () => {
+	await open("#q=Cross");
+	const moved = new Promise(resolve => addEventListener("hashchange", resolve, {once: true}));
+	location.hash = "#main";
+	await moved;
+	expect(titles()).toHaveLength(1);
+});
+
+test("ラベルの検索で、0件になったことと、0件ではなくなったことを1回ずつ知らせる", async () => {
+	await open();
+	const input = document.querySelector<HTMLInputElement>(".picker input[type=search]")!;
+	const notice = document.querySelector(".picker [role=status]")!;
+	const seen = ["グラフ", "zzz", "zzzz", "グラフ", ""].map(text => {
+		input.value = text;
+		input.dispatchEvent(new Event("input"));
+		return [notice.textContent, notice.className];
+	});
+	const none = ["当てはまるラベルがありません。", "nothing"];
+	const some = ["当てはまるラベルがあります。", "for-reader"];
+	expect(seen).toEqual([["", "for-reader"], none, none, some, some]);
 });

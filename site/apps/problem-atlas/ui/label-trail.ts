@@ -17,6 +17,8 @@ export interface LabelTrail {
 	readonly isOpen: boolean;
 	/** 最後まで見せる。 */
 	open(): void;
+	/** 続きを見るボタンか、無ければ、新しく見せた名前に移る。 */
+	focus(): void;
 }
 
 /** ラベルの名前。押すと、検索の条件に加わる。 */
@@ -28,8 +30,8 @@ export function labelName(id: string, {tree, selected, hrefOf}: LabelOptions): H
 	return h("a", {href: hrefOf(tree.add(selected, id)), class: style, title: `${[...tree.pathOf(id), name].join(" › ")} を検索条件に追加`}, name);
 }
 
-/** isOpen なら、はじめから最後まで見せる。onTurn は、続きを見せた後に呼ぶ。 */
-export function createLabelTrail(label: string, isOpen: boolean, options: LabelOptions, onTurn: () => void): LabelTrail {
+/** isOpen なら、はじめから最後まで見せる。title は問題の題名。onTurn は、続きを見せた後に呼ぶ。 */
+export function createLabelTrail(label: string, title: string, isOpen: boolean, options: LabelOptions, onTurn: () => void): LabelTrail {
 	const steps = hintsOf(label, options.selected, options.tree);
 	const last = steps.length - 1;
 	const element = h("span", {class: "label-trail"});
@@ -38,23 +40,28 @@ export function createLabelTrail(label: string, isOpen: boolean, options: LabelO
 		const items = steps.map((id, i) => {
 			if (i > step) {
 				// 伏せた幅はどれも同じにし、長さから名前を推測できないようにする
-				const cover = h("button", {type: "button", "aria-label": "次のラベルを見る"});
+				const cover = h("button", {type: "button"}, h("span", {class: "for-reader"}, `次のラベルを見る（${title}）`));
 				cover.addEventListener("click", () => turn(step + 1));
 				return cover;
 			}
 			const name = labelName(id, options);
-			if (i > previous) name.classList.add("turned");
+			if (i > previous) {
+				name.classList.add("turned");
+				// リンクではない名前にも、めくった後に移れるようにする
+				if (name.tabIndex < 0) name.tabIndex = -1;
+			}
 			return name;
 		});
 		element.replaceChildren(...items.flatMap((item, i) => i === 0 ? [item] : [h("span", {"aria-hidden": "true"}, "›"), item]));
 	};
+	const focus = (): void => (element.querySelector("button") ?? element.querySelector<HTMLElement>(".turned"))?.focus({preventScroll: true});
 	const turn = (next: number): void => {
 		const previous = step;
 		const hadFocus = element.contains(document.activeElement);
 		step = next;
 		draw(previous);
 		// 続けてキーボードでめくれるようにする
-		if (hadFocus) element.querySelector("button")?.focus();
+		if (hadFocus) focus();
 		onTurn();
 	};
 	draw(step);
@@ -66,5 +73,6 @@ export function createLabelTrail(label: string, isOpen: boolean, options: LabelO
 		open: () => {
 			if (step < last) turn(last);
 		},
+		focus,
 	};
 }
