@@ -19,3 +19,8 @@ function render(value: Value | undefined): string {
 export function html(strings: TemplateStringsArray, ...values: readonly Value[]): Html {
 	return new Html(strings.map((part, i) => part + render(values[i])).join(""));
 }
+
+/** リンクの名前に、画面には出さずに添える対象。同じ名前のリンクを、読み上げで区別できるようにする。 */
+export function forReader(target: string): Html {
+	return html`<span class="for-reader">（${target}）</span>`;
+}

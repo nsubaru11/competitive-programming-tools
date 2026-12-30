@@ -2,6 +2,7 @@
 	"files": [],
 	"references": [
 		{"path": "generator"},
+		{"path": "generator/browser"},
 		{"path": "apps/problem-atlas"},
 		{"path": "apps/problem-atlas/scripts"},
 		{"path": "apps/solve-times"},

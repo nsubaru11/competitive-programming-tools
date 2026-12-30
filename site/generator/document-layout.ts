@@ -6,13 +6,19 @@ import type {NavigationGroup, NavigationItem} from "./navigation";
 /** 目次を付ける見出しの数の下限。短いページには付けない。 */
 const MIN_HEADINGS = 3;
 
-/** 狭い画面では畳んでおき、広い画面では横に開いたままにする一覧。開いたままにするのは CSS なので、スクリプトは使わない。 */
+/**
+ * 狭い画面では畳んでおき、広い画面では横に開いたままにする一覧。
+ * 画面の幅で開閉するにはスクリプトが要るので、畳めるものと開いたままのものを両方書き、CSS でどちらか一方だけを出す。
+ */
 function sidebar(name: string, title: string, content: Html): Html {
 	return html`<details class="side ${name}">
 <summary>${title}</summary>
 <nav aria-label="${title}">
 ${content}</nav>
 </details>
+<nav class="side wide ${name}" aria-label="${title}">
+<h2>${title}</h2>
+${content}</nav>
 `;
 }
 

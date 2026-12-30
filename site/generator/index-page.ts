@@ -3,7 +3,7 @@ import type {Index, Item} from "./config";
 import type {Context, OutputPage} from "./context";
 import type {ItemDocs, PageDocument} from "./docs-page";
 import {documentLayout, tocSidebar} from "./document-layout";
-import {html, Html} from "./html";
+import {forReader, html, Html} from "./html";
 import {renderPage} from "./layout";
 import {DEFAULT_LANGUAGE, messagesOf} from "./messages";
 import {plainText, readTables} from "./tables";
@@ -98,7 +98,7 @@ export function indexPage({base, frame}: Context, {id, name, summary}: Item, ind
 <p>${summary}</p>
 ${groups.map(({item, entries}) => html`<h2 id="${item.id}">${item.name}</h2>
 <ul class="entries">
-${entries.map(entry => html`<li><a class="name" href="${entry.guide ?? entry.table}"><code>${entry.name}</code>${entry.note}</a><span>${entry.summary}</span><a class="source" href="${entry.source}">${messages.source}</a></li>
+${entries.map(entry => html`<li><a class="name" href="${entry.guide ?? entry.table}"><code>${entry.name}</code>${entry.note}</a><span>${entry.summary}</span><a class="source" href="${entry.source}">${messages.source}${forReader(entry.name)}</a></li>
 `)}</ul>
 `)}`),
 	})];

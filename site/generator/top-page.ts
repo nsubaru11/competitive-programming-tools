@@ -1,14 +1,14 @@
 import {loadApp} from "./app";
 import type {Item, Section, SiteInfo} from "./config";
 import type {Context, OutputPage} from "./context";
-import {html, type Html} from "./html";
+import {forReader, html, type Html} from "./html";
 import {renderPage} from "./layout";
 import type {MarkdownDocument} from "./markdown";
 import {DEFAULT_LANGUAGE, messagesOf} from "./messages";
 
 function card({repository, assets, links}: Context, {name, kind, summary, image, links: actions}: Item): Html {
 	const added = image && assets.addImage(repository.pathOf(image.src));
-	const buttons = actions.map(({label, href}, i) => html`<a class="button${i === 0 ? " primary" : null}" href="${links.from("").link(href)}">${label}</a>`);
+	const buttons = actions.map(({label, href}, i) => html`<a class="button${i === 0 ? " primary" : null}" href="${links.from("").link(href)}">${label}${forReader(name)}</a>`);
 	return html`<article class="card">
 ${added && html`<img src="${added.url}" alt="${image.alt}"${added.size && html` width="${added.size.width}" height="${added.size.height}"`}>
 `}<div>

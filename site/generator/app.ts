@@ -9,8 +9,11 @@ import type {Repository} from "./repository";
 /** ページに組み込めるようにしたツール。body は page.html の中身。 */
 export type LoadedApp = {readonly body: Html; readonly program: Program};
 
-async function bundle(entry: string): Promise<string> {
-	const {success, outputs, logs} = await Bun.build({entrypoints: [entry], target: "browser", format: "esm", minify: true});
+/** どのツールのスクリプトにも加える処理。 */
+const COMMON = join(import.meta.dir, "browser/in-page-links.ts");
+
+async function bundle(entry: string, format: "esm" | "iife"): Promise<string> {
+	const {success, outputs, logs} = await Bun.build({entrypoints: [entry], target: "browser", format, minify: true});
 	if (!success) throw new AggregateError(logs, `Failed to bundle ${entry}`);
 	return outputs[0]!.text();
 }
@@ -29,10 +32,11 @@ async function readJson(repository: Repository, folder: string): Promise<string 
 export async function loadApp({repository, assets}: Context, {folder, connect}: App): Promise<LoadedApp> {
 	const name = basename(folder);
 	const json = await readJson(repository, folder);
+	const scripts = await Promise.all([bundle(COMMON, "iife"), bundle(repository.pathOf(join(folder, "main.ts")), "esm")]);
 	return {
 		body: new Html(repository.read(`${folder}/page.html`)),
 		program: {
-			script: assets.add(`${name}.js`, await bundle(repository.pathOf(join(folder, "main.ts")))),
+			script: assets.add(`${name}.js`, scripts.join("\n")),
 			style: assets.addStyle(repository.pathOf(`${folder}/style.css`), `${name}.css`),
 			data: json && assets.add(`${name}.json`, json),
 			connect,

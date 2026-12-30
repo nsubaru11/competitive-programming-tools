@@ -35,8 +35,9 @@ test("説明ページの表から、名前の順に並べた索引のページ�
 		...Object.fromEntries(["Bolt", "Nail", "Nut", "Pin", "Screw"].map(name => [`hammer/src/${name}.java`, ""])),
 	});
 	expect(problems).toEqual([]);
-	expect(String(files.get("index.html"))).toContain(`<a class="button primary" href="/tools/parts/">開く</a>`);
+	expect(String(files.get("index.html"))).toContain(`<a class="button primary" href="/tools/parts/">開く<span class="for-reader">（部品の一覧）</span></a>`);
 	const page = String(files.get("parts/index.html"));
+	expect(page).toContain(`ソース<span class="for-reader">（Bolt）</span></a>`);
 	const source = "https://github.com/someone/tools/blob/main/hammer/src";
 	expect([...page.matchAll(/<li><a class="name" href="([^"]*)">(.*?)<\/a><span>(.*?)<\/span><a class="source" href="([^"]*)"[^>]*>/g)].map(([, ...entry]) => entry)).toEqual([
 		["/tools/hammer/#部品", "<code>Bolt</code>", "組で使います。", `${source}/Bolt.java`],

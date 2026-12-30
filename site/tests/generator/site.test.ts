@@ -9,7 +9,7 @@ test("設定と Markdown から、すべてのページを作る", async () => {
 
 	const top = String(files.get("index.html"));
 	expect(top).not.toContain("<script");
-	expect(top).toContain(`<a class="button primary" href="/tools/hammer/#使い方">使い方</a>`);
+	expect(top).toContain(`<a class="button primary" href="/tools/hammer/#使い方">使い方<span class="for-reader">（Hammer）</span></a>`);
 	expect(top).toContain(`<a href="/tools/clock/">Clock</a>`);
 	expect(top).toContain(`<a href="/tools/#補足">補足</a>`);
 
@@ -52,6 +52,14 @@ test("フォルダの文書を、入れ子の一覧と、途中の階層を含�
 	expect(long).toContain(`<li><a href="/tools/hammer/docs/">釘</a>\n<ul>\n<li><a href="/tools/hammer/docs/long/" aria-current="page">長い釘</a></li>\n<li><a href="/tools/hammer/docs/nail/">短い釘</a></li>\n</ul>\n</li>`);
 	// 下の階層は、見ているページの道のりにあるものだけを開く
 	expect(String(files.get("hammer/index.html"))).not.toContain("長い釘");
+});
+
+test("画面の幅に合わせて一方だけを出せるように、一覧を、畳めるものと開いたままのものの両方で書く", async () => {
+	const {files} = await build();
+	const nail = String(files.get("hammer/nail/index.html"));
+	const folded = /<details class="side pages">\n<summary>(.*?)<\/summary>\n<nav aria-label="\1">\n([\s\S]*?)<\/nav>\n<\/details>/.exec(nail)!;
+	const wide = /<nav class="side wide pages" aria-label="(.*?)">\n<h2>\1<\/h2>\n([\s\S]*?)<\/nav>/.exec(nail)!;
+	expect(wide.slice(1)).toEqual(folded.slice(1));
 });
 
 test("画像を省いた項目は、文字だけのカードにする", async () => {

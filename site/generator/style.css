@@ -11,6 +11,8 @@
 	--surface: #fff;
 	--soft: #eef0f4;
 	--rule: #dde1e7;
+	/* 入力欄の枠など、操作できる場所を示す線。隣の色と、明るさの比を3以上にする */
+	--control: #7f8894;
 	--ink: #1b1f24;
 	--sub: #5a6472;
 	--link: #1f4fe0;
@@ -23,6 +25,7 @@
 		--surface: #1a1d22;
 		--soft: #262a31;
 		--rule: #30353d;
+		--control: #6b7480;
 		--ink: #eceff3;
 		--sub: #9ba5b1;
 		--link: #8aabff;
@@ -47,6 +50,12 @@ body {
 a { color: var(--link); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 2px; }
+/* 「本文へ移動」の後に、本文の全体を枠で囲まない */
+main:focus { outline: none; }
+/* 新しいタブで開くリンクの印。Windows の本文のフォントでは矢じりが見えないので、記号のフォントを使う。\2060 は印だけが次の行に送られるのを、\FE0E は絵文字になるのを防ぐ */
+a[target="_blank"]::after { content: "\2060↗\FE0E"; content: "\2060↗\FE0E" / "（新しいタブで開く）"; margin-left: .15em; font: 400 .8em "Segoe UI Symbol", sans-serif; }
+/* 画面には出さず、読み上げだけに使う文字 */
+.for-reader { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 img { max-width: 100%; height: auto; }
 .skip { position: absolute; left: 8px; top: -60px; z-index: 1; padding: 8px 14px; background: var(--ink); color: var(--page); }
 .skip:focus { top: 8px; }
@@ -112,29 +121,29 @@ img { max-width: 100%; height: auto; }
 .side a:hover { background: var(--soft); }
 .side [aria-current] { background: var(--soft); font-weight: 600; }
 .side .level-3 { padding-left: 16px; color: var(--sub); }
+.side h2 { margin: 0; padding: 8px 8px 6px; font-size: inherit; font-weight: 600; line-height: inherit; }
+.side.wide { display: none; }
 
 @media (min-width: 720px) {
 	.docs { gap: 14px; padding: 28px 24px 64px; }
 	.docs main { margin: 0; padding: 40px 44px 48px; border-width: 1px; border-radius: 14px; }
 }
 
-/* 広い画面では、一覧を左右に並べ、開いたままにする。::details-content に対応していないブラウザでは、押して開く */
+/* 広い画面では、一覧を左右に並べ、開いたままにする */
 @media (min-width: 1200px) {
 	.docs.with-pages { grid-template: "pages main" / 224px minmax(0, 1fr); column-gap: 28px; max-width: 1180px; }
 	.docs.with-toc { grid-template: "main toc" / minmax(0, 1fr) 224px; column-gap: 28px; max-width: 1120px; }
 	.docs.with-pages.with-toc { grid-template: "pages main toc" / 224px minmax(0, 1fr) 210px; max-width: 1400px; }
 	.docs main { grid-area: main; }
-	.side { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; background: none; border: 0; border-radius: 0; font-size: 14px; }
-	.side summary { padding: 8px 8px 6px; }
-	.side nav { max-height: none; padding: 0; }
+	.side:not(.wide) { display: none; }
+	.side.wide { display: block; position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--control) transparent; background: none; border: 0; border-radius: 0; font-size: 14px; }
 	.pages { grid-area: pages; }
 	.toc { grid-area: toc; }
-	@supports selector(::details-content) {
-		.side::details-content { content-visibility: visible; }
-		.side summary { list-style: none; pointer-events: none; }
-		.side summary::-webkit-details-marker { display: none; }
-	}
 }
+
+/* ツールの画面ができるまでの案内。JavaScript が無効なら、代わりに <noscript> の案内が出る */
+.starting { margin: 0; color: var(--sub); font-size: 14px; }
+@media (scripting: none) { .starting { display: none; } }
 
 /* 索引：狭い画面では、名前とソースの下に説明を置く */
 .document .entries { margin: 0; padding: 0; list-style: none; }
