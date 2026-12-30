@@ -25,7 +25,7 @@ We compared 26 separate public userscripts with CP Toolkit with its public featu
 
 ### 2.1 Settings screen
 
-Open it from “Open settings” in Tampermonkey or “CP Toolkit” in the AtCoder header. Some settings, including the linked server URL, apply to all sites. The screen is available in Japanese and English.
+Open it from “Open settings” in Tampermonkey (「設定を開く」, depending on the page or browser language) or “CP Toolkit” in the AtCoder header. Some settings, including the [linked server](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/local-runner/README.en.md) URL, apply to all sites. The screen is available in Japanese and English.
 
 <p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/settings-panel/settings.png" alt="CP Toolkit settings" width="640"><br><sub>The settings opened on an AtCoder task page.</sub></p>
 
@@ -37,7 +37,7 @@ A feature’s options can override its position. You can also middle-click a not
 
 Sounds for on-page success and error notifications can be enabled separately. Both are off by default. Depending on your browser’s autoplay settings, sounds may not play until you interact with the page.
 
-### 2.3 Backup and updates
+### 2.3 Backup
 
 - “Back up settings to a file” saves feature switches and options. “Restore settings from a file” loads them.
 - “Reset to defaults” resets the settings of all sites, not only the current one.
@@ -299,7 +299,7 @@ The full list is in [COMPATIBILITY.md](https://github.com/nsubaru11/competitive-
 
 This script sends nothing to the author's servers. Besides the site you are viewing, it connects to other services only in these cases:
 
-- **The linked server** (the server at the URL you set, such as [Local Runner](../../local-runner/README.md)) receives code for transformation or execution. With precompilation enabled, Easy Test+ also sends code as you edit while the linked server is the selected runner.
+- **The linked server** (the server at the URL you set, such as [Local Runner](https://github.com/nsubaru11/competitive-programming-tools/blob/main/local-runner/README.md)) receives code for transformation or execution. With precompilation enabled, Easy Test+ also sends code as you edit while the linked server is the selected runner.
 - **Compiler Explorer, Judge0, PaizaIO and Wandbox** receive code and input when Easy Test+ runs on them. All four are in the default priority, and retries after internal errors may send to them too. “Remove” takes a service off the automatic list; choosing it manually still sends to it. The Wandbox compiler list is fetched when you load it manually, when automatic selection or a retry needs it, or when restoring a previous selection. It is cached for 24 hours.
 - **Servers you added** receive code and input when they are chosen to run that language.
 - **jsDelivr**: KaTeX and Prettify for editorial math and code, Pyodide, TypeScript and ruby.wasm for running code in the browser, and AtCoder Library for C++ on Compiler Explorer and Wandbox are fetched only when needed
@@ -341,7 +341,7 @@ AtCoder Custom Default Submissions, AtCoder Easy Test for Java, AtCoder Highligh
 <p>Imported settings are shared across sites. Settings you already chose in CP Toolkit are preserved.</p>
 <p>These settings are carried over:</p>
 <ul>
-<li><strong>AtCoder Easy Test for Java</strong>: Settings such as precompiling the code being edited, and the Local Runner (linked server) URL</li>
+<li><strong>AtCoder Easy Test for Java</strong>: Settings such as precompiling the code being edited, and the Local Runner (linked server) URL. If you had turned its keyboard shortcuts off, the Easy Test+ keys are left empty.</li>
 <li><strong>AtCoder Highlighter</strong>: Highlight colors</li>
 <li><strong>AtCoder Widen Container</strong>: Page width</li>
 <li><strong>Paiza Language Selector</strong>: The language to select automatically</li>
@@ -352,7 +352,7 @@ AtCoder Custom Default Submissions, AtCoder Easy Test for Java, AtCoder Highligh
 <summary><b>Differences from the old scripts</b></summary>
 <ul>
 <li>The default filter on the submissions tab has been dropped. Open AC submissions from the AC submission buttons on the task page</li>
-<li>Easy Test+ is off by default. It is turned on when you migrate from AtCoder Easy Test for Java</li>
+<li>Easy Test+ is off by default. Migrating from AtCoder Easy Test for Java turns it on for AtCoder, Codeforces and yukicoder, except on sites where you already chose on or off in CP Toolkit</li>
 <li>Desktop notifications are shown not only while you view another tab but also while you are away from the browser</li>
 <li>Java Code Submitter settings and code saved by the old script are not carried over</li>
 <li>Color settings accept only the <code>#rrggbb</code> format</li>

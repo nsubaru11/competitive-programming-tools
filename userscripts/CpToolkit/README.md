@@ -25,7 +25,7 @@
 
 ### 2.1 設定画面
 
-Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolkit」から開きます。連携サーバーの URL など、一部の設定は全サイトで共通です。画面は日本語と英語に対応しています。
+Tampermonkey の「設定を開く」（ページやブラウザの言語によっては「Open settings」）か、AtCoder のヘッダーの「CP Toolkit」から開きます。[連携サーバー](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/docs/local-runner/README.md)の URL など、一部の設定は全サイトで共通です。画面は日本語と英語に対応しています。
 
 <p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/CpToolkit/docs/settings-panel/settings.png" alt="CP Toolkit の設定画面" width="640"><br><sub>AtCoder の問題ページで開いた設定画面。</sub></p>
 
@@ -37,7 +37,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 
 画面内の成功通知とエラー通知には、別々に音を付けられます。既定ではどちらもオフです。ブラウザの自動再生設定によっては、ページを操作するまで音が鳴りません。
 
-### 2.3 バックアップと更新
+### 2.3 バックアップ
 
 - 「設定をファイルにバックアップ」で、機能の ON/OFF と詳細設定を保存します。「ファイルから設定を復元」で読み込めます。
 - 「初期設定に戻す」は、表示中のサイトだけでなく、全サイトの設定を初期化します。
@@ -299,7 +299,7 @@ Tampermonkey の「設定を開く」か、AtCoder のヘッダーの「CP Toolk
 
 このスクリプトは、作者のサーバーへ情報を送りません。AtCoder などの表示中のサイトのほかに、次の場合だけ外部と通信します。
 
-- **連携サーバー**（[Local Runner](../../local-runner/README.md) など、設定した URL のサーバー）は、コードの変換・実行に使います。Easy Test+ で事前コンパイルが有効で、連携サーバーが実行先に選ばれている場合は、編集中のコードも送ります。
+- **連携サーバー**（[Local Runner](https://github.com/nsubaru11/competitive-programming-tools/blob/main/local-runner/README.md) など、設定した URL のサーバー）は、コードの変換・実行に使います。Easy Test+ で事前コンパイルが有効で、連携サーバーが実行先に選ばれている場合は、編集中のコードも送ります。
 - **Compiler Explorer・Judge0・PaizaIO・Wandbox** には、Easy Test+ で実行先に選ばれたときにコードと入力を送ります。4つとも既定の優先順に含まれ、内部エラー後の再試行で送ることもあります。「外す」で自動の送信先から除けます。外した実行先も、手動で指定した場合は送ります。Wandbox のコンパイラ一覧は、手動で読み込むとき、自動選択や再試行で必要になったとき、前回の指定を復元するときに取得し、24時間保存します。
 - **自分で追加したサーバー** には、その言語の実行先に選ばれたときにコードと入力を送ります。
 - **jsDelivr** から、解説の数式とコードの表示に使う KaTeX と Prettify、ブラウザでの実行に使う Pyodide、TypeScript、ruby.wasm、Compiler Explorer と Wandbox の C++ で使う AtCoder Library を、必要なときだけ取得します。
@@ -341,7 +341,7 @@ AtCoder Custom Default Submissions、AtCoder Easy Test for Java、AtCoder Highli
 <p>移行後は設定をサイト間で共有します。CP Toolkit で設定済みの項目は引き継ぎ時に上書きしません。</p>
 <p>引き継ぐ設定は次のとおりです。</p>
 <ul>
-<li><strong>AtCoder Easy Test for Java</strong>：編集中のコードの事前コンパイルなどの設定、Local Runner（連携サーバー）の URL</li>
+<li><strong>AtCoder Easy Test for Java</strong>：編集中のコードの事前コンパイルなどの設定、Local Runner（連携サーバー）の URL。キーを無効にしていた場合は、Easy Test+ のキーを空にします。</li>
 <li><strong>AtCoder Highlighter</strong>：強調の色</li>
 <li><strong>AtCoder Widen Container</strong>：ページ幅</li>
 <li><strong>Paiza Language Selector</strong>：自動で選ぶ言語</li>
@@ -352,7 +352,7 @@ AtCoder Custom Default Submissions、AtCoder Easy Test for Java、AtCoder Highli
 <summary><b>旧スクリプトとの違い</b></summary>
 <ul>
 <li>提出タブの既定の絞り込みは廃止しました。AC 提出は問題ページの「AC 提出」のボタンから開きます。</li>
-<li>Easy Test+ は既定で OFF です。AtCoder Easy Test for Java から移行すると ON になります。</li>
+<li>Easy Test+ は既定で OFF です。AtCoder Easy Test for Java から移行すると、AtCoder、Codeforces、yukicoder で ON になります。CP Toolkit で ON/OFF を選んであるサイトでは、その選択を保ちます。</li>
 <li>デスクトップ通知は、別のタブを見ているときだけでなく、ブラウザから離れているときにも出します。</li>
 <li>Java Code Submitter の設定と、旧スクリプトで保存したコードは引き継ぎません。</li>
 <li>色の設定は <code>#rrggbb</code> の形式だけを受け付けます。</li>

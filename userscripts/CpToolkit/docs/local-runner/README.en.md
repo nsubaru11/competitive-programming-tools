@@ -6,7 +6,7 @@
 
 ## How it works
 
-These features share the connection.
+All sites share one connection, which these features use.
 
 - Running code with [Easy Test+](../easy-test/README.en.md)
 - Transforming submissions with the [submission helper](../submission-helper/README.en.md)

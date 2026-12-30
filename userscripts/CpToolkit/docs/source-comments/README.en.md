@@ -81,7 +81,7 @@ Choose under "Comment" for each entry.
 If a header is set in the [linked server](../local-runner/README.en.md) (such as Local Runner), the header for the selected language is added above the header saved here. The same header is never added twice.
 
 - In the detailed settings, you can put it below or leave it out.
-- If you enter a header name in the detailed settings, the header with that name is used instead of the language default. A notification tells you if no header has that name.
+- If you enter a header name in the detailed settings, the header with that name is used instead of the language default. The name is shared across all sites. A notification tells you if no header has that name.
 
 ## Variables
 

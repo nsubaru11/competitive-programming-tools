@@ -6,7 +6,7 @@
 
 ## 使い方
 
-接続先は、次の機能で共通です。
+接続先は全サイト共通で、次の機能が使います。
 
 - [Easy Test+](../easy-test/README.md) の実行
 - [提出補助](../submission-helper/README.md) の提出用の変換
