@@ -3,7 +3,7 @@ import {hasSolves, type UserRecords} from "../domain/record";
 import {selectRecords, seriesOf} from "../domain/series";
 import {h, setChildren} from "./dom";
 import {createFilters, type Conditions} from "./filters";
-import {NO_MATCH} from "./messages";
+import {HAS_MATCH, NO_MATCH} from "./messages";
 import {createPanel, type Panel} from "./panel";
 
 /** 絞り込みの欄と、問題ごとのグラフ。 */
@@ -36,7 +36,15 @@ export function createResults(): Results {
 		render();
 	});
 	const grid = h("div", {class: "panels"});
-	const empty = h("p", {class: "empty"}, NO_MATCH);
+	const empty = h("p", {role: "status"});
+	/** 0件になったことと、0件ではなくなったことを知らせる。0件ではなくなったことは、画面ではグラフで分かるので、読み上げだけにする。読み終えるまでは、0件とは言わない。 */
+	const showEmpty = (count: number, isComplete: boolean): void => {
+		const isEmpty = count === 0 && isComplete;
+		empty.className = isEmpty ? "empty" : "for-reader";
+		const text = isEmpty ? NO_MATCH : count === 0 || empty.textContent === "" ? "" : HAS_MATCH;
+		// 同じ文を書き直すと、条件を変えるたびに読み上げられる
+		if (empty.textContent !== text) empty.textContent = text;
+	};
 	const element = h("div", {hidden: true}, filters.element, empty, grid);
 
 	const render = (): void => {
@@ -53,7 +61,7 @@ export function createResults(): Results {
 		const series = [...seriesOf(contests)].filter(([letter]) => !isSingle || letter === conditions.letter);
 		const contents = series.map(([letter, points]) => ({panel: panelOf(kind, letter), points}));
 		visible = contents.map(({panel}) => panel);
-		empty.hidden = visible.length > 0 || !isComplete;
+		showEmpty(visible.length, isComplete);
 		grid.classList.toggle("single", isSingle);
 		setChildren(grid, visible.map(panel => panel.element));
 		for (const {panel, points} of contents) panel.update({points, measure, contests, isSingle});

@@ -21,14 +21,15 @@ export function contestLink(contest: Contest): HTMLAnchorElement {
 	return h("a", {href: contestUrl(contest), target: "_blank", rel: "noopener"}, contestName(contest));
 }
 
-export function createRecords(): Records {
+/** target は、読み上げに添える対象。 */
+export function createRecords(target: string): Records {
 	let points: readonly Point[] = [];
 	let measure: Measure = "lap";
 	const fastest = h("option", {value: "fastest" satisfies SortOrder});
-	const sort = h("select", {"aria-label": "並び順"}, h("option", {value: "newest" satisfies SortOrder}, "新しい順"), fastest);
+	const sort = h("select", {"aria-label": `並び順（${target}）`}, h("option", {value: "newest" satisfies SortOrder}, "新しい順"), fastest);
 	const body = h("tbody");
 	const element = h("details", {class: "records"},
-		h("summary", {}, "記録の一覧"),
+		h("summary", {}, "記録の一覧", h("span", {class: "for-reader"}, `（${target}）`)),
 		sort,
 		h("div", {class: "rows"}, h("table", {},
 			h("thead", {}, h("tr", {}, ...COLUMNS.map(name => h("th", {scope: "col"}, name)))),

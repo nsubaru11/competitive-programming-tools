@@ -28,8 +28,8 @@ export function createSearchForm({onSearch, onInvalid}: SearchHandlers): SearchF
 			onInvalid();
 			return;
 		}
-		// スマートフォンの画面のキーボードを閉じ、グラフが見えるようにする
-		input.blur();
+		// スマートフォンの画面のキーボードを閉じ、グラフが見えるようにする。PC では、続けて打ち直せるように残す
+		if (matchMedia("(pointer: coarse)").matches) input.blur();
 		onSearch(user);
 	});
 	return {

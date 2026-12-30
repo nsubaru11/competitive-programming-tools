@@ -10,6 +10,7 @@ const REFLECTION = 24 * 60 * 60;
 
 export const INVALID_USER = "AtCoder の ID ではありません。";
 export const NO_MATCH = "条件に合う記録がありません。";
+export const HAS_MATCH = "条件に合う記録があります。";
 
 function summaryOf({user, records}: UserRecords): string {
 	if (records.length === 0) return `${user} さんの記録は見つかりませんでした。`;

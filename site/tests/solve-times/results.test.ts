@@ -1,0 +1,26 @@
+import {afterEach, beforeEach, expect, test} from "bun:test";
+import {GlobalRegistrator} from "@happy-dom/global-registrator";
+import type {ContestRecord} from "../../apps/solve-times/domain/record";
+import {createResults} from "../../apps/solve-times/ui/results";
+
+beforeEach(() => GlobalRegistrator.register());
+afterEach(() => GlobalRegistrator.unregister());
+
+const record = (id: string, rated: boolean): ContestRecord => ({id, start: 0, end: 6000, rated, solves: [{letter: "A", elapsed: 60, wrong: 0}]});
+
+test("0件になったことと、0件ではなくなったことを知らせ、読み終えるまでは何も知らせない", () => {
+	const results = createResults();
+	const notice = results.element.querySelector("[role=status]")!;
+	const shown = (records: readonly ContestRecord[], isComplete: boolean): readonly string[] => {
+		results.show({user: "someone", fetchedAt: 0, records}, isComplete);
+		return [notice.textContent, notice.className];
+	};
+	// 初めの種類は ABC なので、ARC だけの記録は0件になる
+	const abc = [record("abc300", true)];
+	const arc = [record("arc160", true)];
+	expect(shown(abc, true)).toEqual(["", "for-reader"]);
+	expect(shown(arc, true)).toEqual(["条件に合う記録がありません。", "empty"]);
+	expect(shown(abc, true)).toEqual(["条件に合う記録があります。", "for-reader"]);
+	shown(arc, true);
+	expect(shown(arc, false)).toEqual(["", "for-reader"]);
+});

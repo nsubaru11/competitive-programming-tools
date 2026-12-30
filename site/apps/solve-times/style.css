@@ -51,7 +51,7 @@
 #app { min-height: 90px; }
 .search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .search label { font-weight: 600; }
-.search input { width: 200px; min-width: 0; height: 42px; padding: 0 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; font-size: 16px; }
+.search input { width: 200px; min-width: 0; height: 42px; padding: 0 12px; background: var(--surface); border: 1px solid var(--control); border-radius: 8px; font-size: 16px; }
 .search .button { height: 42px; padding: 0 20px; color: var(--page); cursor: pointer; }
 .status { margin: 10px 0 14px; }
 .status p { min-height: 1.6em; margin: 0; color: var(--sub); font-size: 14px; }
@@ -66,17 +66,26 @@ progress::-moz-progress-bar { background: var(--link); border-radius: 99px; }
 /* 全体の量が分かるまでは、点滅で動いていることを示す */
 progress:indeterminate { animation: waiting 1.2s ease-in-out infinite alternate; }
 @keyframes waiting { to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+	progress:indeterminate { animation: none; }
+	progress::-webkit-progress-value { transition: none; }
+}
 
 /* 絞り込み */
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-bottom: 16px; }
 .choices { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .choices legend { float: left; padding: 0; color: var(--sub); font-size: 13px; }
 /* 区切りの線は、折り返しても崩れないように、すき間に見える下地の色で描く */
-.row { display: flex; flex-wrap: wrap; gap: 1px; min-width: 0; background: var(--rule); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.row { display: flex; flex-wrap: wrap; gap: 1px; min-width: 0; background: var(--control); border: 1px solid var(--control); border-radius: 8px; overflow: hidden; }
 .row label { position: relative; display: flex; align-items: center; justify-content: center; min-height: 38px; padding: 0 12px; background: var(--surface); font-size: 14px; white-space: nowrap; cursor: pointer; }
 .row input[type=radio] { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .row label:has(:checked), .row .active { background: var(--ink); color: var(--page); font-weight: 600; }
 .row label:has(:focus-visible) { outline: 2px solid var(--link); outline-offset: -3px; }
+.row label:has(:checked:focus-visible), .row .active:has(:focus-visible) { outline-color: currentColor; }
+/* 色を利用者が決める表示では背景の色が消えるので、標準の丸い印を出す */
+@media (forced-colors: active) {
+	.row input[type=radio] { position: static; flex: none; margin-right: 4px; opacity: 1; }
+}
 .row [data-level] span { border-bottom: 3px solid var(--level); line-height: 1.3; }
 /* 文字が読めるように、背景を本文の色に寄せる */
 .row [data-level]:has(:checked) { background: color-mix(in srgb, var(--level) 75%, var(--ink)); color: var(--surface); }
@@ -132,7 +141,7 @@ progress:indeterminate { animation: waiting 1.2s ease-in-out infinite alternate;
 .records summary::before { content: "▸ "; }
 .records[open] summary::before { content: "▾ "; }
 /* 開いたときだけ、見出しと同じ行の右端に出る */
-.records select { position: absolute; top: 5px; right: 0; height: 30px; padding: 0 6px; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; font-size: 13px; }
+.records select { position: absolute; top: 5px; right: 0; height: 30px; padding: 0 6px; background: var(--surface); border: 1px solid var(--control); border-radius: 6px; font-size: 13px; }
 .rows { max-height: 300px; overflow: auto; }
 .single .rows { max-height: 520px; }
 .rows table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }

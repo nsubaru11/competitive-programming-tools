@@ -63,7 +63,7 @@ function openLinkedUser(): void {
 	void search(user);
 }
 
-document.querySelector("#app")!.append(form.element, status.element, results.element);
+document.querySelector("#app")!.replaceChildren(form.element, status.element, results.element);
 form.suggest(histories.users());
 addEventListener("hashchange", openLinkedUser);
 openLinkedUser();

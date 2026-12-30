@@ -56,7 +56,7 @@ export function createPanel(kind: Kind, letter: string, onSelect: (order: number
 	const readout = h("p", {class: "readout"});
 	// 矢印キーで回を選べるように、グラフ全体をスライダーとして扱う。読み上げでは、選んだ回の値が読まれる
 	const plot = h("div", {class: "plot", role: "slider", tabindex: 0});
-	const records = createRecords();
+	const records = createRecords(`${name} 問題`);
 	const element = h("section", {class: "panel", "data-level": taskLevelOf(kind, letter), "aria-label": `${name} 問題`},
 		h("header", {}, h("h2", {}, name), stats),
 		readout,
@@ -97,13 +97,15 @@ export function createPanel(kind: Kind, letter: string, onSelect: (order: number
 		chart.select(selected);
 		plot.replaceChildren(chart.element);
 	};
-	/** 矢印キーで、AC した回を1つずつ移る。 */
+	/** 矢印キーで、AC した回を1つずつ移る。何も選んでいなければ、表示している最新の回から移る。 */
 	const move = (step: number): void => {
 		if (!content) return;
 		const {points} = content;
-		const current = points.findIndex(({order}) => order === selected);
-		const next = current < 0 ? points.length - 1 : Math.min(points.length - 1, Math.max(0, current + step));
-		onSelect(points[next]!.order);
+		const latest = points.at(-1)!;
+		const current = selected ?? latest.order;
+		// ほかのグラフで選んだ回に AC が無くても、押した向きでいちばん近い回に移る
+		const next = step < 0 ? points.findLast(({order}) => order < current) ?? points[0]! : points.find(({order}) => order > current) ?? latest;
+		onSelect(next.order);
 	};
 
 	const selectAt = ({clientX}: PointerEvent): void => {
