@@ -178,7 +178,8 @@ async function postSubmitWithRetry(task: Task, url: string, headers: Record<stri
 			});
 		});
 		logger.debug(`POST ${url} -> ${res.status}`);
-		if (res.status !== 429) {
+		// 転送された後の 429 は提出一覧などのもので、提出は受け付けられているかもしれない
+		if (res.status !== 429 || res.redirected) {
 			return res;
 		}
 		if (attempt + 1 >= CLI_CONFIG.submitPostRetryMax) {
@@ -245,12 +246,18 @@ export async function submitToAtCoder(
 			Cookie: cookieHeader,
 		};
 		const res = await postSubmitWithRetry(task, submitForm.actionUrl, submitHeaders, params.toString());
-		if (!res.ok && res.status < 500) {
+		if (!res.ok && res.status < 500 && !res.redirected) {
 			lastRejectReason = `the request failed (status ${res.status}).`;
 			continue;
 		}
-		const html = res.ok ? await res.text() : "";
-		if (res.ok) ensureNotLoginPage(html, res.url);
+		// 読めなかった本文は null にし、提出の一覧で確かめる
+		const html = res.ok
+			? await res.text().catch((error: unknown) => {
+				logger.debug("Could not read the response to the submission", error);
+				return null;
+			})
+			: null;
+		if (html !== null) ensureNotLoginPage(html, res.url);
 		const redirectMatch = pathOf(res.url).match(/\/submissions\/(\d+)$/);
 		if (redirectMatch) {
 			return {
@@ -258,11 +265,11 @@ export async function submitToAtCoder(
 				submissionUrl: res.url,
 			};
 		}
-		if (res.ok && pathOf(res.url).endsWith("/submit")) {
+		if (html !== null && pathOf(res.url).endsWith("/submit")) {
 			lastRejectReason = parser.extractSubmitFailureReason(html) || "AtCoder showed the submit page again without a reason.";
 			continue;
 		}
-		return await trackNewSubmission(task, cookieHeader, html, previousSubmissionId);
+		return await trackNewSubmission(task, cookieHeader, html ?? "", previousSubmissionId);
 	}
 
 	throw new shared.AppError("external", `AtCoder did not accept the submission: ${lastRejectReason}`, {hint: `You can submit in the browser: ${task.submitUrl}`});

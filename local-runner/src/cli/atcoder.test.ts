@@ -28,19 +28,30 @@ const row = (taskScreenName: string, id: number) =>
 	`<tr><td><a href="/contests/abc1/tasks/${taskScreenName}">x</a></td><td><a href="/contests/abc1/submissions/${id}">Detail</a></td></tr>`;
 const list = (...rows: string[]) => `<table><tbody>${rows.join("")}</tbody></table>`;
 
-type Reply = {status?: number; url?: string; body: string};
+type Reply = {
+	status?: number;
+	url?: string;
+	body: string;
+	redirected?: boolean;
+	/** 応答の先頭だけが届き、本文の途中で通信が切れる。 */
+	broken?: boolean;
+};
 let posts: number;
 let listBodies: string[];
 let postReply: () => Reply;
 let listStatus: number;
 
-function respond({status = 200, url, body}: Reply, requested: string): Response {
+function respond({status = 200, url, body, redirected = false, broken = false}: Reply, requested: string): Response {
 	return {
 		ok: status >= 200 && status < 300,
 		status,
 		url: url ?? requested,
+		redirected,
 		headers: new Headers(),
-		text: async () => body,
+		text: async () => {
+			if (broken) throw new TypeError("The socket connection was closed unexpectedly.");
+			return body;
+		},
 	} as Response;
 }
 
@@ -119,6 +130,34 @@ describe("submitToAtCoder", () => {
 });
 
 describe("送信のあとの失敗", () => {
+	test.each([429, 403])("転送先の一覧が %d を返したら、送り直さず、一覧の URL を返す", async status => {
+		listBodies = [list(row("abc1_a", 100))];
+		postReply = () => ({status, url: "https://atcoder.jp/contests/abc1/submissions/me", redirected: true, body: ""});
+		const result = await atcoder.submitToAtCoder(task, "class Main {}", COOKIE, JAVA);
+		expect(posts).toBe(1);
+		expect(result.trackingUnavailable).toBe(true);
+		expect(result.submissionUrl).toContain("/contests/abc1/submissions/me");
+	});
+
+	test("提出先そのものが 429 を返したら、待って送り直す", async () => {
+		CLI_CONFIG.submitPostRetryBaseMs = 1;
+		listBodies = [list(row("abc1_a", 100))];
+		postReply = () => posts === 1
+			? {status: 429, body: ""}
+			: {url: "https://atcoder.jp/contests/abc1/submissions/me", redirected: true, body: list(row("abc1_a", 101))};
+		expect((await atcoder.submitToAtCoder(task, "class Main {}", COOKIE, JAVA)).submissionId).toBe("101");
+		expect(posts).toBe(2);
+	});
+
+	test("応答の本文を読めなければ、送り直さず、一覧で今回の提出を探す", async () => {
+		postReply = () => ({url: "https://atcoder.jp/contests/abc1/submissions/me", redirected: true, body: "", broken: true});
+		listBodies = [list(row("abc1_a", 100)), list(row("abc1_a", 101))];
+		expect((await atcoder.submitToAtCoder(task, "class Main {}", COOKIE, JAVA)).submissionId).toBe("101");
+		listBodies = [list(row("abc1_a", 100))];
+		expect((await atcoder.submitToAtCoder(task, "class Main {}", COOKIE, JAVA)).trackingUnavailable).toBe(true);
+		expect(posts).toBe(2);
+	});
+
 	test("送信中に通信が切れたら、送り直さず、提出の一覧の確認を促す", async () => {
 		listBodies = [list(row("abc1_a", 100))];
 		postReply = () => { throw new TypeError("The socket connection was closed unexpectedly."); };
