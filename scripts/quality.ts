@@ -2,6 +2,7 @@
 // bun run quality          計測して基準値と比べる
 // bun run quality --check  悪化があれば終了コード 1
 // bun run quality --update 今の値を基準値にする
+// 測れなかった指標があれば、どれでも終了コード 1
 import {readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {parseArgs} from "node:util";
@@ -52,9 +53,11 @@ function coverage(cwd: string, tests: string) {
 function flakyTests(): string[] {
 	const failed = new Set<string>();
 	for (let i = 0; i < RANDOM_RUNS; i++) {
-		const {output} = run("userscripts", "bun", "test", "CpToolkit/tests", "--randomize");
+		const {code, output} = run("userscripts", "bun", "test", "CpToolkit/tests", "--randomize");
 		required(/^\s*(\d+) pass$/m.exec(output), "random order run", output);
-		for (const [, name = ""] of output.matchAll(/^\(fail\) (.+?)(?: \[[\d.]+ms\])?$/gm)) failed.add(name);
+		const names = [...output.matchAll(/^\(fail\) (.+?)(?: \[[\d.]+ms\])?$/gm)].map(([, name = ""]) => name);
+		if (code !== 0 && names.length === 0) throw new Error(`The random order run failed without naming a test:\n${output.slice(-3000)}`);
+		for (const name of names) failed.add(name);
 	}
 	return [...failed].sort();
 }
@@ -151,4 +154,4 @@ for (const [label, current, before, worse] of rows) console.log(`| ${label} | ${
 console.log(`\n配布物の内訳(KB): ${Object.entries(now.distByArea).sort((a, b) => b[1] - a[1]).map(([name, size]) => `${name} ${(size / 1024).toFixed(0)}`).join("、")}`);
 console.log(`Local Runner で実行されなかったテスト: ${now.runnerSkipped}件(${now.platform})`);
 // 測れなかった項目があれば、悪化が無いとは言えない
-if (values.check && (now.vulnerabilities === null || rows.some(([, , , worse]) => worse))) process.exit(1);
+if (now.vulnerabilities === null || (values.check && rows.some(([, , , worse]) => worse))) process.exit(1);
