@@ -32,6 +32,8 @@ paiza には対応していません。
 
 <p><img src="../notification-design/result-notifier-toast-band.png" alt="帯のデザイン"><br><sub>帯：上の色の帯に判定を出します。</sub></p>
 
+<p><img src="result-notifier-desktop.png" alt="Windows の明るい表示と暗い表示での、AC のデスクトップ通知"><br><sub>デスクトップ通知（Windows の例）：サイトのアイコンに判定を重ねて出します。</sub></p>
+
 ## 詳細設定
 
 | 項目                                                   | 既定値           |

@@ -32,6 +32,8 @@ The same AC and WA notifications in the three designs (the images show replaced 
 
 <p><img src="../notification-design/result-notifier-toast-band.png" alt="Band design"><br><sub>Band: the verdict on a coloured bar at the top.</sub></p>
 
+<p><img src="result-notifier-desktop.png" alt="Desktop notifications for AC in the light and dark modes of Windows"><br><sub>Desktop notification (on Windows): the verdict over the site's icon.</sub></p>
+
 ## Detailed settings
 
 | Setting                                                    | Default                |
