@@ -42,6 +42,19 @@ test("題名、回、記号の言葉をすべて含む問題を探す", () => {
 	expect(find({text: '"more holidays" c'})).toEqual([[], []]);
 });
 
+test("英字1文字を含む題名を、そのまま入れても見つかる", () => {
+	const titled = entriesOf([
+		problemOf("042 D", {title: "Iroha and a Grid"}),
+		problemOf("300 A", {title: "Another"}),
+		problemOf("490 F", {title: "Last"}),
+	], ABC_ONLY, tree);
+	const namesIn = (text: string): readonly string[] => namesOf(search(titled, {...NO_CONDITIONS, text}).together);
+	expect(namesIn("Iroha and a Grid")).toEqual(["042 D"]);
+	expect(namesIn("abc490 f")).toEqual(["490 F"]);
+	// 1文字だけなら、記号とみなす
+	expect(namesIn("a")).toEqual(["300 A"]);
+});
+
 test("ほかのコンテストを加えても、種類で絞り込め、開催の順に並ぶ", () => {
 	const mixed = entriesOf([
 		problemOf("042 C", {id: "arc058_a", also: [{contest: "arc058", letter: "C"}]}),

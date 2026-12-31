@@ -15,6 +15,8 @@ export type Entry = {
 	readonly places: readonly {readonly contest: Contest; readonly letter: string}[];
 	/** 回と問題の名前、題名。文字は normalize でそろえてある。 */
 	readonly text: string;
+	/** 題名だけ。文字は normalize でそろえてある。 */
+	readonly title: string;
 	/** 解法ごとの、ラベルとその先祖。 */
 	readonly solutions: readonly ReadonlySet<string>[];
 	/** どれかの解法にあるラベルと、その先祖。 */
@@ -39,6 +41,7 @@ export function entriesOf(problems: readonly Problem[], series: readonly Series[
 			order: orders.get(problem.contest)!,
 			places,
 			text: [...places.map(({contest, letter}) => contest.name + letter), problem.title].map(normalize).join("\n"),
+			title: normalize(problem.title),
 			solutions,
 			labels: new Set(solutions.flatMap(labels => [...labels])),
 		};
@@ -50,6 +53,16 @@ function hasWord({places, text}: Entry, {text: word, isPhrase}: Word): boolean {
 	return !isPhrase && /^[a-z]$/.test(word) ? places.some(({letter}) => letterGroup(letter).toLowerCase() === word) : text.includes(word);
 }
 
+/**
+ * 言葉をすべて含むか、入力の全体が題名に含まれる問題を探す。全体でも比べるのは、英字1文字を含む題名（Iroha and a Grid）を、
+ * そのまま入れても見つかるようにするため。1文字だけの入力は、記号のままにする。
+ */
+function textMatcher(input: string): (entry: Entry) => boolean {
+	const words = wordsOf(input);
+	const whole = normalize(input);
+	return entry => words.every(word => hasWord(entry, word)) || (whole.length > 1 && entry.title.includes(whole));
+}
+
 /** コンテストの種類、記号、回の範囲は、1つの場所がすべてに当てはまるかを見る。 */
 function isPlaceMatched({contest: {series, round}, letter}: Entry["places"][number], {contests, letters, first, last}: Conditions): boolean {
 	return (contests.length === 0 || contests.includes(series.id))
@@ -58,13 +71,13 @@ function isPlaceMatched({contest: {series, round}, letter}: Entry["places"][numb
 		&& (last === null || (round !== null && round <= last));
 }
 
-function isMatched(entry: Entry, conditions: Conditions, words: readonly Word[]): boolean {
+function isMatched(entry: Entry, conditions: Conditions, hasText: (entry: Entry) => boolean): boolean {
 	const {problem: {difficulty}, places} = entry;
 	const {labels, colors} = conditions;
 	return labels.every(id => entry.labels.has(id))
 		&& (colors.length === 0 || (difficulty !== null && colors.includes(colorOf(difficulty).id)))
 		&& places.some(place => isPlaceMatched(place, conditions))
-		&& words.every(word => hasWord(entry, word));
+		&& hasText(entry);
 }
 
 /** 難易度が分からない問題を、最後に並べる値。 */
@@ -109,10 +122,10 @@ function sortBy(order: OrderId, entries: readonly Entry[], similar: Similar | nu
 /** 条件に合う問題を探す。entries は、entriesOf が返した順のままにする。AC したかどうかは、filterByState で絞り込む。 */
 export function search(entries: readonly Entry[], conditions: Conditions): Found {
 	const {labels, order} = conditions;
-	const words = wordsOf(conditions.text);
+	const hasText = textMatcher(conditions.text);
 	const similar = similarOf(entries, conditions.similar);
 	const candidates = similar === null ? entries : [...similar.nearness.keys()];
-	const found = sortBy(order, candidates.filter(entry => isMatched(entry, conditions, words)), similar);
+	const found = sortBy(order, candidates.filter(entry => isMatched(entry, conditions, hasText)), similar);
 	const {together = [], apart = []} = Object.groupBy(found, ({solutions}) => labels.length === 0 || solutions.some(own => labels.every(id => own.has(id))) ? "together" : "apart");
 	return {together, apart};
 }
