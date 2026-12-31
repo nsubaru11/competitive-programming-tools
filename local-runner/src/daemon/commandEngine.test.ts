@@ -238,6 +238,16 @@ print(Path('scratch.txt').read_text(), start, time.monotonic_ns())`;
 		expect(engine.size).toBe(1);
 	});
 
+	test("setup だけを変えても、コンパイルし直す", async () => {
+		const engine = createEngine();
+		const ids = await Promise.all((["none", "builtin:gcc-header-unit"] as const).map(async setup => {
+			const prepared = await engine.prepare({...pythonLanguage, setup}, "print(1)\n", true);
+			if (prepared.status !== "success") throw new Error(prepared.diagnostics);
+			return prepared.programId;
+		}));
+		expect(ids[0]).not.toBe(ids[1]);
+	});
+
 	test("変換(DEBUG の書き換え)のあとに仕上げたソースをコンパイルして実行する", async () => {
 		const engine = createEngine();
 		const finished: string[] = [];

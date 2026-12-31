@@ -219,7 +219,7 @@ export class CommandEngine {
 
 	private programId(language: CommandLanguage, compileTemplate: readonly string[] | null, sourceCode: string): string {
 		const digest = md5(
-			JSON.stringify([language.name, language.command, language.sourceFile, compileTemplate, language.run]),
+			JSON.stringify([language.name, language.command, language.sourceFile, compileTemplate, language.run, language.setup]),
 			setupCacheKey(language),
 			language.compileSearchPath === undefined ? "" : JSON.stringify(["PATH", language.compileSearchPath]),
 			sourceCode,
