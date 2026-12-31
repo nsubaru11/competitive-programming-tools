@@ -46,7 +46,7 @@ test("保存してあれば、続きだけを読み、読み直した期間は�
 	expect(history.until - history.readUntil).toBe(3 * 24 * 60 * 60);
 });
 
-test("同じ時刻の提出が1回の上限を超えても、止まらずに先へ進む", async () => {
+test("同じ時刻の提出が1回の上限に達しても、止まらずに次の時刻へ進む", async () => {
 	const reader = readerOf([submission(1, 10, "a"), submission(2, 10, "b"), submission(3, 11, "c")], 2);
 	expect(textOf(await readHistory("someone", {reader, cache: createHistoryCache(new MemoryStorage()), signal, onProgress: () => {}}))).toEqual(["10 a AC", "10 b AC", "11 c AC"]);
 });
