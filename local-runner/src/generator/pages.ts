@@ -87,6 +87,10 @@ export function atcoderPage(html: string): ProblemText {
 const inlineClauses = (prose: string) => [...prose.matchAll(/\$([^$]+)\$/g)].map(match => match[1]!)
 	.filter(math => /<|>|\\[lg]e|\\lt|\\gt|≤|≥|≦|≧/.test(math)).map(math => `$${math}$`);
 
+/** 入力例と出力例を順に組にする。個数が違えば、どの入力例の答えか決められないので、出力例を使わない。 */
+const pairSamples = (inputs: readonly string[], outputs: readonly string[]): Sample[] =>
+	inputs.map((input, i) => inputs.length === outputs.length ? {input, output: outputs[i]} : {input});
+
 export function yukicoderPage(html: string): ProblemText {
 	const block = sectionsNamed(html, /^入力$/)[0] ?? "";
 	const prose = dollars(textOf(block.replace(/<pre\b[\s\S]*?<\/pre>/gi, "")));
@@ -99,7 +103,7 @@ export function yukicoderPage(html: string): ProblemText {
 		// 制約の欄が無い問題は、入力の説明の中の数式を読む
 		...(listed.length > 0 ? {clauses: listed} : {clauses: inlineClauses(prose), inline: true}),
 		prose,
-		samples: inputs.map((input, i) => ({input, output: outputs[i]})),
+		samples: pairSamples(inputs, outputs),
 	};
 }
 
@@ -137,7 +141,7 @@ export function aojPage(html: string): ProblemText {
 		// 古い問題は制約の欄が無く、入力の説明の中に "(1 ≤ N ≤ 100)" と書く
 		...(listed.length > 0 ? {clauses: listed} : {clauses: inlineClauses(dollars(prose)), inline: true}),
 		prose,
-		samples: inputs.map((text, i) => ({input: text, output: outputs[i]})),
+		samples: pairSamples(inputs, outputs),
 	};
 }
 
@@ -149,8 +153,7 @@ export function codeforcesPage(html: string): ProblemText {
 		.map(match => textOf(match[2]!).replace(/\$\$\$/g, "$").replace(/\s+/g, " ").trim()).filter(Boolean);
 	const blocks = (name: string) => [...html.matchAll(new RegExp(`<div class="${name}">[\\s\\S]*?<pre\\b[^>]*>([\\s\\S]*?)</pre>`, "g"))]
 		.map(match => textOf(match[1]!.replace(/^\r?\n/, "")).replace(/\n*$/, "\n"));
-	const outputs = blocks("output");
-	return {format: [], clauses: [], paragraphs, samples: blocks("input").map((input, i) => ({input, output: outputs[i]}))};
+	return {format: [], clauses: [], paragraphs, samples: pairSamples(blocks("input"), blocks("output"))};
 }
 
 /**

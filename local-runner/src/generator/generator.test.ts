@@ -2,7 +2,7 @@ import {describe, expect, test} from "bun:test";
 import {analyze} from "./analyze";
 import {generateInput} from "./generate";
 import {parseInput} from "./input";
-import {aojPage, libraryCheckerPage, type ProblemText, yukicoderPage} from "./pages";
+import {aojPage, codeforcesPage, libraryCheckerPage, type ProblemText, yukicoderPage} from "./pages";
 import {shrinkInput} from "./shrink";
 import {formatSpec, parseSpec, type Spec} from "./spec";
 import {targetOf} from "./target";
@@ -290,6 +290,19 @@ test("番号付きの見出しの下や、表の中に書かれた AOJ のサン
 	const headed = aojPage("<h3>Input</h3><pre>\n$N$\n</pre><h3>Examples</h3><h3>Input 1</h3><pre>\n4\n</pre><h3>Output 1</h3><pre>\n10\n</pre>");
 	const table = aojPage("<h3>Input</h3><pre>\n$N$\n</pre><h3>Examples</h3><table class=\"ioexample\"><tr><th>Input</th><th>Output</th></tr><tr><td><pre>4\n</pre></td><td><pre>10\n</pre></td></tr></table>");
 	for (const problem of [headed, table]) expect(problem.samples.map(sample => sample.input.trim())).toEqual(["4"]);
+});
+
+test("入力例と出力例の個数が違えば、出力例を使わない", () => {
+	const headed = (name: string, body: string) => `<h3>${name}</h3><pre>\n${body}\n</pre>`;
+	const block = (name: string, body: string) => `<div class="${name}"><div class="title">x</div><pre>${body}</pre></div>`;
+	const pages = (outputs: string[]) => [
+		aojPage(["1", "2"].map(n => headed(`Sample Input ${n}`, n)).join("") + outputs.map(n => headed(`Sample Output ${n}`, n)).join("")),
+		yukicoderPage(headed("入力", "N") + headed("出力", "M") + ["1", "2"].map(n => headed("入力", n)).join("") + outputs.map(n => headed("出力", n)).join("")),
+		codeforcesPage(["1", "2"].map(n => block("input", n)).join("") + outputs.map(n => block("output", n)).join("")),
+	];
+	const trimmed = (outputs: string[]) => pages(outputs).map(({samples}) => samples.map(({input, output}) => [input.trim(), output?.trim()]));
+	for (const samples of trimmed(["2"])) expect(samples).toEqual([["1", undefined], ["2", undefined]]);
+	for (const samples of trimmed(["1", "2"])) expect(samples).toEqual([["1", "1"], ["2", "2"]]);
 });
 
 test("サンプルで確かめていない入力形式を信用しない", () => {
