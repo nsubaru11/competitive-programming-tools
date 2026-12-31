@@ -39,7 +39,8 @@ export function createRecords(target: string): Records {
 	/** 行が多いので、開いているときだけ作る。 */
 	const render = (): void => {
 		if (!element.open) return;
-		const sorted = sort.value === "newest" ? points.toReversed() : points.toSorted((a, b) => a[measure] - b[measure]);
+		// 同じ時間なら、最速の回と同じように、新しいほうを先にする
+		const sorted = sort.value === "newest" ? points.toReversed() : points.toSorted((a, b) => a[measure] - b[measure] || b.order - a.order);
 		body.replaceChildren(...sorted.map(({contest, lap, elapsed, wrong}) => h("tr", {},
 			h("th", {scope: "row"}, contestLink(contest)),
 			h("td", {}, dateOf(contest.start)),
