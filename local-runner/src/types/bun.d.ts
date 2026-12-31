@@ -22,6 +22,7 @@ declare const Bun: {
 		/** folder に展開し、書き出した項目の数を返す。 */
 		extract(folder: string): Promise<number>;
 	};
+	readonly YAML: {parse(text: string): unknown};
 	spawn(options: {
 		cmd: string[];
 		cwd?: string;
