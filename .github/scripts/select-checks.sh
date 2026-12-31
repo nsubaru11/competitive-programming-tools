@@ -33,7 +33,7 @@ git diff --name-only --no-renames -z "$base" HEAD -- | (
 				userscripts=true
 				;;
 			local-runner/*) runner=true ;;
-			userscripts/*|scripts/*) userscripts=true ;;
+			userscripts/*|scripts/*|LICENSES/Apache-2.0.txt) userscripts=true ;;
 		esac
 	done
 	printf 'runner=%s\nuserscripts=%s\n' "$runner" "$userscripts"
