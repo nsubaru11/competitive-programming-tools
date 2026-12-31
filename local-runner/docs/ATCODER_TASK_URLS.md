@@ -36,10 +36,10 @@ JSON には、公式コンテスト名の大文字・小文字、コンテスト
 
 ## 更新方法
 
-[contest-problem.json](https://kenkoooo.com/atcoder/resources/contest-problem.json)と [problems.json](https://kenkoooo.com/atcoder/resources/problems.json)を保存し、`local-runner` で次を実行します。取得時は API の注意事項に従い、1秒以上間隔を空けます。
+[contest-problem.json](https://kenkoooo.com/atcoder/resources/contest-problem.json)と [problems.json](https://kenkoooo.com/atcoder/resources/problems.json)を保存し、`local-runner` で次を実行します。最後の引数は、照合した日に置き換えます。取得時は API の注意事項に従い、1秒を超える間隔を空けます。
 
 ```bash
-bun scripts/generate-atcoder-task-exceptions.ts /path/to/contest-problem.json /path/to/problems.json 2026-11-16
+bun scripts/generate-atcoder-task-exceptions.ts /path/to/contest-problem.json /path/to/problems.json YYYY-MM-DD
 bun test src/cli/task.test.ts src/cli/language.test.ts
 bun run typecheck
 ```
