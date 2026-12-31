@@ -12,7 +12,7 @@ export type Scale = {
 	readonly ticks: readonly {readonly value: number; readonly label: string}[];
 };
 
-/** 縦軸に収める長さ。10回に9回が収まる長さの2倍までを普段の範囲とみなし、それを大きく超える値は範囲の外に出す。 */
+/** 縦軸に収める長さ。ほとんどの回が収まる長さの2倍までを普段の範囲とみなし、それを大きく超える値は範囲の外に出す。 */
 function limitOf(values: readonly number[]): number {
 	const sorted = values.toSorted((a, b) => a - b);
 	const longest = sorted.at(-1) ?? 0;
