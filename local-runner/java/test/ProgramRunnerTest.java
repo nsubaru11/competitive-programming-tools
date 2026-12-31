@@ -11,6 +11,7 @@ public final class ProgramRunnerTest {
 		final Path root = Files.createTempDirectory("program-runner-test-");
 		try {
 			testVerifiedCompile(root);
+			testSameNamesAsRunner(root);
 			final ExecutionResult unjoined = run(root, "unjoined", /* language=JAVA */ """
 					public class Main {
 						public static void main(String[] args) {
@@ -188,6 +189,23 @@ public final class ProgramRunnerTest {
 			final var executed = new ProgramRunner().run(classes, "Main", new byte[0]);
 			check(text(executed.stdout()).equals(changed ? "2" : "1"), "compiled a different source");
 		}
+	}
+
+	/** 解答の型が Local Runner の型と同じ名前でも、解答の型を使う。 */
+	private static void testSameNamesAsRunner(final Path root) throws IOException {
+		final ExecutionResult result = run(root, "same-names", /* language=JAVA */ """
+				public class Main {
+					public static void main(String[] args) {
+						System.out.println(new Result(7) + " " + new Request(8) + " " + Transform.twice(9));
+					}
+				}
+				record Result(int n) {}
+				record Request(int n) {}
+				class Transform {
+					static int twice(int n) { return 2 * n; }
+				}
+				""");
+		check(text(result.stdout()).trim().equals("Result[n=7] Request[n=8] 18"), "a type of the runner was used: " + text(result.stdout()) + text(result.stderr()));
 	}
 
 	private static ExecutionResult run(final Path root, final String name, final String source) throws IOException {

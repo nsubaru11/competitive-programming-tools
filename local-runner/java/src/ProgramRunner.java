@@ -208,7 +208,8 @@ final class ProgramRunner {
 
 		final long startTime = System.nanoTime();
 		long endTime = -1L;
-		try (StandardStreamsGuard guard = new StandardStreamsGuard(standardInput, redirectedOut, redirectedErr, uncaughtError); URLClassLoader classLoader = new URLClassLoader(new URL[]{classDirectory.toUri().toURL()}, ClassLoader.getSystemClassLoader())) {
+		// 親をシステムクラスローダーにすると、解答の型より、同じ名前の Local Runner の型（Result など）が先に使われる
+		try (StandardStreamsGuard guard = new StandardStreamsGuard(standardInput, redirectedOut, redirectedErr, uncaughtError); URLClassLoader classLoader = new URLClassLoader(new URL[]{classDirectory.toUri().toURL()}, ClassLoader.getPlatformClassLoader())) {
 			guard.setContextClassLoader(classLoader);
 			final Runnable body = () -> {
 				allocSnapshot[0] = totalAllocatedBytes();
