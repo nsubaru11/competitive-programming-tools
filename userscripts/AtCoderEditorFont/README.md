@@ -17,10 +17,10 @@
 
 <p><img src="https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/userscripts/AtCoderEditorFont/docs/settings.png" alt="設定画面の Font Family の欄" width="381"></p>
 
-- 上のフォントから順に使い、そのフォントに無い文字を、次のフォントで表示します。1つ目を JetBrains Mono、2つ目を Yu Gothic にすると、英数字は JetBrains Mono、日本語は Yu Gothic になります。
+- 上のフォントから順に使い、そのフォントに無い文字を、次のフォントで表示します。1つ目を JetBrains Mono、2つ目を Yu Gothic にすると、英数字は JetBrains Mono、日本語は Yu Gothic になります。使えるフォントが1つも無ければ、元のフォントで表示します。
 - 英数字には、等幅のフォント（Monospace）を選んでください。そのほかのフォント（Proportional）では、カーソルの位置がずれます。
 - 一覧から選ぶには、Chrome や Edge のように、PC のフォントの一覧を読めるブラウザが必要です。初めて一覧を開くときに、ブラウザが、PC のフォントを使う許可を求めます。
-- 許可しなかったときと、Firefox や Safari のように一覧を読めないブラウザでは、`JetBrains Mono, BIZ UDGothic` のように、フォントの名前を「,」で区切って入力します。名前を間違えると、元のフォントのまま表示します。
+- 許可しなかったときと、Firefox や Safari のように一覧を読めないブラウザでは、`JetBrains Mono, BIZ UDGothic` のように、フォントの名前を「,」で区切って入力します。
 - リガチャ（`!=` や `->` を1つの記号にまとめる表示）は、対応するフォントでも使いません。
 - 補完の候補と、提出の詳細のコードにも適用します。
 - 「Reset」を押すと、フォントのほかの設定も元に戻ります。フォントだけを戻すには、フォントをすべて外すか、入力欄を空にして、「Save」を押します。
