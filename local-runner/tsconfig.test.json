@@ -6,7 +6,8 @@
 		],
 		"types": [
 			"node",
-			"bun-types"
+			// Local Runner の依存には足さず、userscripts に入れたものを読む
+			"../userscripts/node_modules/bun-types"
 		]
 	},
 	"include": [

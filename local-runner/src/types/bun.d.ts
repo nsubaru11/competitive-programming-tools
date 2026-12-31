@@ -23,6 +23,7 @@ declare const Bun: {
 		extract(folder: string): Promise<number>;
 	};
 	readonly YAML: {parse(text: string): unknown};
+	sleep(ms: number): Promise<void>;
 	spawn(options: {
 		cmd: string[];
 		cwd?: string;

@@ -1,11 +1,12 @@
 import {describe, expect, test} from "bun:test";
+import type {LocalRunnerPrepareResponse} from "@cp-tools/shared";
 
 // 利用者の設定を読まないよう、テスト用の設定ファイルを使う。
 await import("../../testSettings");
 const {describeLineOffset, describeTransform, preparedProgram, transformWarnings} = await import("./source");
 
 describe("describeTransform", () => {
-	const base = {status: "success", diagnostics: "", diagnosticItems: []} as const;
+	const base: Pick<LocalRunnerPrepareResponse, "status" | "diagnostics" | "diagnosticItems"> = {status: "success", diagnostics: "", diagnosticItems: []};
 
 	test("変えたこと、ヘッダー、足した import、展開したクラス、行数と大きさを示す", () => {
 		const lines = describeTransform({
@@ -44,8 +45,8 @@ describe("describeTransform", () => {
 });
 
 describe("preparedProgram", () => {
-	const response = (sourceCode: string, programId: string) =>
-		({status: "success", sourceCode, programId, diagnostics: "", inlinedClasses: [], diagnosticItems: []}) as const;
+	const response = (sourceCode: string, programId: string): LocalRunnerPrepareResponse =>
+		({status: "success", sourceCode, programId, diagnostics: "", inlinedClasses: [], diagnosticItems: []});
 
 	test("同じソースで作り直したら、新しい programId を使う", async () => {
 		const program = preparedProgram(response("// h\n\nA", "1"), async () => response("// h\n\nA", "2"));

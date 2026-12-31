@@ -12,7 +12,7 @@
 		"typecheck:userscripts": "bun run --cwd userscripts typecheck",
 		"test:userscripts": "bun run --cwd userscripts test",
 		"build:userscripts": "bun run --cwd userscripts build",
-		"typecheck:runner": "bun run --cwd local-runner typecheck",
+		"typecheck:runner": "bun run --cwd local-runner typecheck && bun check -p local-runner/tsconfig.test.json",
 		"typecheck:shared": "bun run --cwd shared typecheck",
 		"typecheck:bench": "bun run --cwd userscripts/CpToolkit/bench typecheck",
 		"test:runner": "bun run --cwd local-runner test:unit && bun run --cwd local-runner test:java",

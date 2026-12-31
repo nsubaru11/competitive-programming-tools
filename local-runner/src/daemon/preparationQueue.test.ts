@@ -3,7 +3,7 @@ import type {LocalRunnerPrepareResponse} from "@cp-tools/shared";
 import {CanceledError} from "../utils/interruption";
 import {type PrepareFunction, type PrepareOptions, PreparationQueue} from "./preparationQueue";
 
-const OPTIONS: PrepareOptions = {debug: true, validate: false};
+const OPTIONS: PrepareOptions = {debug: true, validate: false, header: null};
 
 function success(sourceCode: string): LocalRunnerPrepareResponse {
 	return {
