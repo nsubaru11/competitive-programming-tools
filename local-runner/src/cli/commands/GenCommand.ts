@@ -34,9 +34,9 @@ function targetFor(problem: string | undefined, sourceFile: string): Target {
 	return targetOf(parseTask(problem).taskUrl)!;
 }
 
-/** 入力例をフォルダに書く。.in が1つでもあれば、書き換えない。 */
+/** 入出力例をフォルダに書く。利用者のファイルを書き換えないよう、.in か .out が1つでもあれば書かない。 */
 function writeSamples(folder: string, samples: readonly Sample[]): number {
-	if (samples.length === 0 || fs.readdirSync(folder).some(name => name.endsWith(".in"))) return 0;
+	if (samples.length === 0 || fs.readdirSync(folder).some(name => /\.(in|out)$/i.test(name))) return 0;
 	samples.forEach(({input, output}, i) => {
 		fs.writeFileSync(path.join(folder, `${i + 1}.in`), input, "utf8");
 		if (output !== undefined) fs.writeFileSync(path.join(folder, `${i + 1}.out`), output, "utf8");
