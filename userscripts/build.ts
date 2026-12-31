@@ -8,33 +8,31 @@ import {formatOutput} from "./scripts/format-output";
 import {replaceFile} from "./scripts/replace-file";
 
 // region UserScript メタデータの型定義
-/** @match / @exclude / @grant など複数値を取れるキー */
-type MetaMultiKey = | "match" | "exclude" | "include" | "grant" | "require" | "resource" | "connect";
+/** 使えるキー。バナーにはこの順で書く（name 系 → namespace → version → ... → grant → run-at → URL 系）。 */
+const META_KEYS = [
+	"name", "name:en", "name:ja",
+	"namespace",
+	"version",
+	"description", "description:en", "description:ja",
+	"author",
+	"license",
+	"homepageURL", "supportURL",
+	"include",
+	"match", "exclude",
+	"grant",
+	"require", "resource", "connect",
+	"run-at",
+	"icon", "icon64",
+	"noframes", "unwrap",
+	"antifeature",
+	"updateURL", "downloadURL",
+] as const;
+type MetaKey = typeof META_KEYS[number];
 
-/** 単一値しか持てないキー */
-type MetaSingleKey =
-	| "name"
-	| "name:en"
-	| "name:ja"
-	| "namespace"
-	| "version"
-	| "description"
-	| "description:en"
-	| "description:ja"
-	| "author"
-	| "license"
-	| "homepageURL"
-	| "supportURL"
-	| "updateURL"
-	| "downloadURL"
-	| "run-at"
-	| "icon"
-	| "icon64"
-	| "noframes"
-	| "unwrap"
-	| "antifeature";
-
-type MetaKey = MetaSingleKey | MetaMultiKey;
+/** 複数の値を取れるキー。ほかのキーは値を1つだけ持つ。 */
+const MULTI_KEYS = ["match", "exclude", "include", "grant", "require", "resource", "connect"] as const satisfies readonly MetaKey[];
+type MetaMultiKey = typeof MULTI_KEYS[number];
+type MetaSingleKey = Exclude<MetaKey, MetaMultiKey>;
 
 /**
  * 各スクリプト固有の meta.json フォーマット。
@@ -69,28 +67,6 @@ function buildCommonMeta(scriptName: string): Partial<ScriptMeta> {
 // endregion
 
 // region バリデーション
-const VALID_KEYS = new Set<string>([
-	// single
-	"name", "name:en", "name:ja",
-	"namespace",
-	"version",
-	"description", "description:en", "description:ja",
-	"author",
-	"license",
-	"homepageURL", "supportURL", "updateURL", "downloadURL",
-	"run-at",
-	"icon", "icon64",
-	"noframes", "unwrap",
-	"antifeature",
-	// multi
-	"match", "exclude", "include",
-	"grant", "require", "resource", "connect",
-]);
-
-const MULTI_KEYS = new Set<string>([
-	"match", "exclude", "include", "grant", "require", "resource", "connect",
-]);
-
 const REQUIRED_KEYS: (keyof ScriptMeta)[] = ["name", "version", "description", "author"];
 
 function validateMeta(raw: unknown, scriptName: string): ScriptMeta {
@@ -98,12 +74,14 @@ function validateMeta(raw: unknown, scriptName: string): ScriptMeta {
 		throw new Error(`meta.json for ${scriptName}: must be a JSON object`);
 	}
 	const obj = raw as Record<string, unknown>;
+	const validKeys: readonly string[] = META_KEYS;
+	const multiKeys: readonly string[] = MULTI_KEYS;
 
 	// 不明なキーを検出
 	for (const key of Object.keys(obj)) {
-		if (!VALID_KEYS.has(key)) {
+		if (!validKeys.includes(key)) {
 			throw new Error(
-				`meta.json for ${scriptName}: unknown key "${key}". Valid keys: ${[...VALID_KEYS].join(", ")}`,
+				`meta.json for ${scriptName}: unknown key "${key}". Valid keys: ${validKeys.join(", ")}`,
 			);
 		}
 	}
@@ -117,7 +95,7 @@ function validateMeta(raw: unknown, scriptName: string): ScriptMeta {
 
 	// 型チェック：複数値キーは string[], 単一値キーは string
 	for (const [key, value] of Object.entries(obj)) {
-		if (MULTI_KEYS.has(key)) {
+		if (multiKeys.includes(key)) {
 			if (!Array.isArray(value) || !value.every(v => typeof v === "string")) {
 				throw new Error(
 					`meta.json for ${scriptName}: "${key}" must be a string array (e.g. ["https://..."])`,
@@ -144,37 +122,17 @@ function buildBanner(meta: ScriptMeta, scriptName: string): string {
 	const common = buildCommonMeta(scriptName);
 	const merged: ScriptMeta = {...common, ...meta};
 
-	// キーの表示順を制御（name 系 → namespace → version → ... → grant → match → run-at → URL 系）
-	const ORDER: MetaKey[] = [
-		"name", "name:en", "name:ja",
-		"namespace",
-		"version",
-		"description", "description:en", "description:ja",
-		"author",
-		"license",
-		"homepageURL", "supportURL",
-		"include",
-		"match", "exclude",
-		"grant",
-		"require", "resource", "connect",
-		"run-at",
-		"icon", "icon64",
-		"noframes", "unwrap",
-		"antifeature",
-		"updateURL", "downloadURL",
-	];
-
 	const lines: string[] = ["// ==UserScript=="];
 	const keyWidth = Math.max(
-		...ORDER.filter(k => k in merged).map(k => k.length),
+		...META_KEYS.filter(k => k in merged).map(k => k.length),
 	);
 
 	const appendLine = (key: string, value: string) => {
 		lines.push(`// @${key.padEnd(keyWidth)} ${value}`.trimEnd());
 	};
 
-	for (const key of ORDER) {
-		const value = merged[key as keyof ScriptMeta];
+	for (const key of META_KEYS) {
+		const value = merged[key];
 		if (value === undefined) continue;
 		if (Array.isArray(value)) {
 			for (const v of value) appendLine(key, v);
