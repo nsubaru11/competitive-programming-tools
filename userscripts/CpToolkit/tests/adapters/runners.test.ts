@@ -1,4 +1,5 @@
 import {afterEach, beforeEach, describe, expect, test} from "bun:test";
+import type {LocalRunnerLineOffset, LocalRunnerRunResponse} from "@cp-tools/shared";
 import {LocalRunnerClient} from "@application/execution/local-runner";
 import type {JudgeSite} from "@application/ports/judge-site";
 import {type HttpClient, RequestStoppedError} from "@application/ports/services";
@@ -286,7 +287,9 @@ describe("実行環境", () => {
 			if (body?.includes('"list"')) {
 				return {status: 200, text: JSON.stringify([{language: "C++", compilerName: "cpp", label: "C++", family: "cpp"}])};
 			}
-			const response = {status: "success", exitCode: 0, stdout: "", stderr: "", time: 1, memory: 0, peakMemory: 3616};
+			const response: LocalRunnerRunResponse = {
+				status: "success", exitCode: 0, stdout: "", stderr: "", time: 1, stdoutTruncated: false, stderrTruncated: false, memory: 0, peakMemory: 3616,
+			};
 			return {status: 200, text: JSON.stringify(response)};
 		}), () => "http://localhost:8080");
 		const [runner] = await new LocalRunnerProvider(client).runnersFor({id: "1", label: "C++23 (GCC 15.2.0)", family: "cpp"});
@@ -304,7 +307,10 @@ describe("実行環境", () => {
 						text: JSON.stringify([{language: "Java", compilerName: "java24", label: "Java 24"}]),
 					};
 				}
-				return {status: 200, text: JSON.stringify({status: "success", exitCode: 0, stdout: "", stderr: "", time: 1, memory})};
+				const response: LocalRunnerRunResponse = {
+					status: "success", exitCode: 0, stdout: "", stderr: "", time: 1, stdoutTruncated: false, stderrTruncated: false, memory,
+				};
+				return {status: 200, text: JSON.stringify(response)};
 			}), () => "http://localhost:8080");
 			const [runner] = await new LocalRunnerProvider(client).runnersFor(java);
 			return runner!.run("code", "", {});
@@ -321,7 +327,9 @@ describe("実行環境", () => {
 			if (body?.includes('"list"')) {
 				return {status: 200, text: JSON.stringify([{language: "C++", compilerName: "cpp", label: "C++", family: "cpp"}])};
 			}
-			const failed = {status: "compileError", exitCode: 1, stdout: "", stderr: "Main.cpp:4: error", time: 0, memory: 0};
+			const failed: LocalRunnerRunResponse = {
+				status: "compileError", exitCode: 1, stdout: "", stderr: "Main.cpp:4: error", time: 0, stdoutTruncated: false, stderrTruncated: false, memory: 0,
+			};
 			return {status: 200, text: JSON.stringify(failed)};
 		}), () => "http://localhost:8080");
 		const [runner] = await new LocalRunnerProvider(client).runnersFor({id: "1", label: "C++23 (GCC 15.2.0)", family: "cpp"});
@@ -334,7 +342,7 @@ describe("実行環境", () => {
 				if (body?.includes('"list"')) {
 					return {status: 200, text: JSON.stringify([{language: "C++", compilerName: "cpp", label: "C++", family: "cpp"}])};
 				}
-				const response = {status: "success", exitCode: 0, stdout: "good", stderr: "", time: 1, memory: 0, stdoutTruncated, stderrTruncated};
+				const response: LocalRunnerRunResponse = {status: "success", exitCode: 0, stdout: "good", stderr: "", time: 1, memory: 0, stdoutTruncated, stderrTruncated};
 				return {status: 200, text: JSON.stringify(response)};
 			}), () => "http://localhost:8080");
 			const [runner] = await new LocalRunnerProvider(client).runnersFor({id: "1", label: "C++23 (GCC 15.2.0)", family: "cpp"});
@@ -345,12 +353,16 @@ describe("実行環境", () => {
 	});
 
 	test("Local Runner の変換で増えた行数を返し、0 や分からないときは返さない", async () => {
-		const runWith = async (lineOffset: unknown) => {
+		const runWith = async (lineOffset: LocalRunnerLineOffset | undefined) => {
 			const client = new LocalRunnerClient(new FakeHttpClient(({body}) => {
 				if (body?.includes('"list"')) {
 					return {status: 200, text: JSON.stringify([{language: "Java", compilerName: "java24", label: "Java 24"}])};
 				}
-				return {status: 200, text: JSON.stringify({status: "runtimeError", exitCode: 1, stdout: "", stderr: "at Main.main(Main.java:12)", time: 1, memory: 0, lineOffset})};
+				const response: LocalRunnerRunResponse = {
+					status: "runtimeError", exitCode: 1, stdout: "", stderr: "at Main.main(Main.java:12)", time: 1, stdoutTruncated: false, stderrTruncated: false, memory: 0,
+					...(lineOffset && {lineOffset}),
+				};
+				return {status: 200, text: JSON.stringify(response)};
 			}), () => "http://localhost:8080");
 			const [runner] = await new LocalRunnerProvider(client).runnersFor(java);
 			return runner!.run("code", "", {});
@@ -366,7 +378,10 @@ describe("実行環境", () => {
 			if (body?.includes('"list"')) {
 				return {status: 200, text: JSON.stringify([{language: "Java", compilerName: "java24", label: "Java 24"}])};
 			}
-			const failed = {status: "compileError", exitCode: 1, stdout: "", stderr: "ERROR 2:13 code too large", time: 0, memory: 0, lineOffset: {header: 0, transform: -1}};
+			const failed: LocalRunnerRunResponse = {
+				status: "compileError", exitCode: 1, stdout: "", stderr: "ERROR 2:13 code too large", time: 0, stdoutTruncated: false, stderrTruncated: false, memory: 0,
+				lineOffset: {header: 0, transform: -1},
+			};
 			return {status: 200, text: JSON.stringify(failed)};
 		}), () => "http://localhost:8080");
 		const [runner] = await new LocalRunnerProvider(client).runnersFor(java);
@@ -648,10 +663,13 @@ describe("URL で追加した実行先", () => {
 	});
 
 	test("追加した接続先は、候補を作るときに一覧だけを取得する", async () => {
+		const response: LocalRunnerRunResponse = {
+			status: "success", exitCode: 0, stdout: "ok", stderr: "", time: 1, stdoutTruncated: false, stderrTruncated: false, memory: 0,
+		};
 		const http = new FakeHttpClient(({body}) => ({
 			status: 200, text: JSON.stringify(body?.includes('"list"')
 				? [{language: "Java", compilerName: "jdk", label: "Java", family: "java"}]
-				: {status: "success", exitCode: 0, stdout: "ok", stderr: "", time: 1, memory: 0})
+				: response)
 		}));
 		const runner = (await createEndpointRunner(http, {api: "local", url, compiler: "jdk"}, java))!;
 		expect(http.requests.map(request => JSON.parse(request.body!).mode)).toEqual(["list"]);

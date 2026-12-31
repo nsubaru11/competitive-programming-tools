@@ -1,5 +1,5 @@
 import {describe, expect, mock, test} from "bun:test";
-import {errorText, Logger} from "@cp-tools/shared";
+import {errorText, type LocalRunnerRunResponse, Logger} from "@cp-tools/shared";
 import type {JudgeLanguage, RunResult} from "@domain/execution/result";
 import {runnerPolicy} from "@domain/execution/runner-order";
 import {LocalRunnerClient} from "@application/execution/local-runner";
@@ -36,7 +36,9 @@ function setup(runners: readonly CodeRunner[]) {
 }
 
 describe("LocalRunnerClient", () => {
-	const output = {status: "success", exitCode: 0, stdout: "ok", stderr: "", time: 1, memory: 1};
+	const output: LocalRunnerRunResponse = {
+		status: "success", exitCode: 0, stdout: "ok", stderr: "", time: 1, stdoutTruncated: false, stderrTruncated: false, memory: 1,
+	};
 
 	test("URL が未設定なら利用できない", () => {
 		const client = new LocalRunnerClient(new FakeHttpClient(() => JSON_OK([])), () => null);
@@ -55,7 +57,7 @@ describe("LocalRunnerClient", () => {
 	test("実行は1回のリクエストで、ソースと入力を送る", async () => {
 		const http = new FakeHttpClient(() => JSON_OK(output));
 		const client = new LocalRunnerClient(http, () => "http://localhost:8080");
-		expect(await client.run("code", "in", "python3")).toEqual(output as never);
+		expect(await client.run("code", "in", "python3")).toEqual(output);
 		expect(http.requests.map(({body}) => JSON.parse(body ?? "{}"))).toEqual([
 			{mode: "run", sourceCode: "code", compilerName: "python3", stdin: "in", debug: true},
 		]);
@@ -107,7 +109,7 @@ describe("LocalRunnerClient", () => {
 	test("ヘッダーを先に返すサーバーの、先頭に改行の付いた応答を読める", async () => {
 		const http = new FakeHttpClient(() => ({status: 200, text: `\n${JSON.stringify(output)}`}));
 		const client = new LocalRunnerClient(http, () => "http://localhost:8080");
-		expect(await client.run("code", "")).toEqual(output as never);
+		expect(await client.run("code", "")).toEqual(output);
 	});
 	test("壊れた一覧のあとは次のリクエストで取り直す", async () => {
 		let calls = 0;
