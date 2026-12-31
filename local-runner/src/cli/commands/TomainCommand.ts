@@ -28,12 +28,7 @@ export class TomainCommand implements Command {
 			? path.resolve(outFilePath)
 			: path.join(path.dirname(resolvedSourcePath), language.runtimeFileName);
 
-		const exists = fs.existsSync(outPath);
-		// 大文字と小文字だけが違う名前やシンボリックリンクでも、同じファイルなら元の解答を失う
-		if (exists && fs.realpathSync.native(outPath) === fs.realpathSync.native(resolvedSourcePath)) {
-			throw new AppError("input", `Output is the source file itself: ${outPath}`, {hint: "Write another file name: lr tomain <sourceFile> <outFile>"});
-		}
-		if (exists && !force) {
+		if (fs.existsSync(outPath) && !force) {
 			throw new AppError("input", `Output already exists: ${outPath}`, {hint: "Use -f/--force to overwrite it."});
 		}
 
