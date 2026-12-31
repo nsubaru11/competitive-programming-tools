@@ -1,6 +1,6 @@
 # Local Runner
 
-競技プログラミングの解答を手元で実行、判定、提出するツールです。Java の解答は、JDK があればそのまま動きます。C++、C、Python、Go、Rust、Kotlin、C# は定義を用意してあり、処理系を自分で入れると使えます。[CP Toolkit](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/README.md) の Easy Test+ から、問題ページの解答を手元で実行することもできます。
+競技プログラミングの解答を手元で実行、判定、提出するツールです。Java の解答は、JDK があればそのまま動きます。C++、C、Python、Kotlin は、処理系を自分で入れると使えます。Go、Rust、C# も定義を用意してありますが、サーバーでの動作は[未検証](https://github.com/nsubaru11/competitive-programming-tools/blob/main/local-runner/README.md#言語)です。[CP Toolkit](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/README.md) の Easy Test+ から、問題ページの解答を手元で実行することもできます。
 
 Windows（WSL）で動作を確認しています。
 

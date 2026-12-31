@@ -1,6 +1,6 @@
 # Local Runner
 
-競技プログラミングの解答を手元で実行、判定、提出するためのツールです。Java の解答は、JDK があればそのまま動きます。C++、C、Python、Go、Rust、Kotlin、C# は定義を用意してあり、処理系を自分で入れると使えます。設定を足せば、ほかの言語も動かせます。次の2つからなります。
+競技プログラミングの解答を手元で実行、判定、提出するためのツールです。Java の解答は、JDK があればそのまま動きます。C++、C、Python、Kotlin は、処理系を自分で入れると使えます。Go、Rust、C# も定義を用意してありますが、サーバーでの動作は[未検証](#言語)です。設定を足せば、ほかの言語も動かせます。次の2つからなります。
 
 - **CLI**：AtCoder のサンプルでのテスト、提出、提出用コードの作成を行います。
 - **サーバー**：解答をコンパイルして実行します。Java を速く動かすために常駐します。[CP Toolkit](../userscripts/CpToolkit/README.md) からも接続できます。
@@ -144,37 +144,35 @@ lr update
 
 コマンドは `lr <コマンド>` の形で実行します。`lr --help` で一覧を、`lr <コマンド> --help` でそのコマンドのオプションを表示します。`lr --version`（`-v`）はバージョンを表示し、`--no-color` は色を付けずに出力します。`--verbose` は、エラーの詳しい内容など、原因を調べるための情報を標準エラー出力に加えます。`--offline` は、Local Runner 自身の外部との通信を止めます（[オフラインで使う](#オフラインで使う)）。値を取るオプションは、`--lang=pypy` と `--lang pypy` のどちらでも指定できます。
 
-| コマンド                                                          | 説明                                                                                                     |
-|-------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------|
-| `lr test <taskScreenName> <sourceFile>`                           | AtCoder のサンプルで実行し、AC か WA かを判定します。                                                    |
-| `lr test <sourceFile>`                                            | フォルダとファイル名から問題を推定します（例：`lr test C_deque.java`）。                                 |
-| `lr submit [-f] <taskScreenName> <sourceFile>`                    | サンプルがすべて AC なら提出します。`-f` で強制的に提出します。                                          |
-| `lr submit [-f] <sourceFile>`                                     | フォルダとファイル名から問題を推定します（例：`lr submit A_2.java`）。                                   |
-| `lr localtest <sourceFile> [testDir]`                             | `.in` と `.out` を自動で探し、オフラインで実行して判定します。                                           |
-| `lr run <sourceFile> [inputFile]`                                 | 1回だけ実行して出力を表示します。`inputFile` を省くと標準入力は空になります。                            |
-| `lr crosscheck <actualSourceFile> <expectedSourceFile> [testDir]` | `.in` を入力に2つのコードを実行し、標準出力を比べます。`.out` は不要です。                               |
-| `lr crosscheck --random <actualSourceFile> <expectedSourceFile>`  | [ランダムテスト](#ランダムテスト)で、出力が食い違う入力を探します。                                      |
-| `lr gen [<url\|taskScreenName>] <sourceFile>`                     | 問題の制約を読み取り、ランダムテスト用の入力の作り方を `gen.json` に書きます。                           |
-| `lr tomain <sourceFile> [outFile]`                                | 提出用のソースを `Main.java` など言語ごとの名前で書き出します。`-f` で上書きします。                     |
-| `lr toclip <sourceFile>`                                          | 提出用のソースをクリップボードへコピーします。拡張子は省略できます。                                     |
-| `lr serve`                                                        | サーバーを起動し、準備が終わるまで待ちます。                                                             |
-| `lr stop`                                                         | サーバーを停止します。                                                                                   |
-| `lr status`                                                       | サーバーの状態を表示します。起動中・稼働中は終了コード 0、停止中は 1 を返します。                        |
-| `lr setlib <path>`                                                | Java のライブラリのフォルダを設定します。引数なしで現在の設定を表示し、`--clear` で解除します。          |
-| `lr setheader <language\|name> <file>`                            | 言語の既定のヘッダーか、名前付きのヘッダーを設定します。引数なしで一覧を表示し、`--clear` で解除します。 |
-| `lr setsession`                                                   | `lr submit` に使う AtCoder のログイン情報を保存します。                                                  |
-| `lr settings`                                                     | すべての設定項目と現在値を表示します。既定値と違う項目には `*` が付きます。                              |
-| `lr update`、`lr update --check`                                  | 最新のバージョンへ更新します。`--check` は、新しいバージョンがあるかだけを表示します。                   |
-| `lr cacheclear --all`、`lr cacheclear --task <taskScreenName>`    | サンプルのキャッシュをすべて、または指定した問題の分だけ削除します。                                     |
-| `lr completion <powershell\|bash>`                                | [タブ補完](#タブ補完)のスクリプトを出力します。                                                          |
+| コマンド                                                          | 説明                                                                                                                                   |
+|-------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
+| `lr test <taskScreenName> <sourceFile>`                           | AtCoder のサンプルで実行し、AC か WA かを判定します。                                                                                  |
+| `lr test <sourceFile>`                                            | フォルダとファイル名から問題を推定します（例：`lr test C_deque.java`）。                                                               |
+| `lr submit [-f] <taskScreenName> <sourceFile>`                    | サンプルがすべて AC なら提出します。`-f` で強制的に提出します。                                                                        |
+| `lr submit [-f] <sourceFile>`                                     | フォルダとファイル名から問題を推定します（例：`lr submit A_2.java`）。                                                                 |
+| `lr localtest <sourceFile> [testDir]`                             | `.in` と `.out` を自動で探し、オフラインで実行して判定します。                                                                         |
+| `lr run <sourceFile> [inputFile]`                                 | 1回だけ実行して出力を表示します。`inputFile` を省くと標準入力は空になります。                                                          |
+| `lr crosscheck <actualSourceFile> <expectedSourceFile> [testDir]` | `.in` を入力に2つのコードを実行し、標準出力を比べます。`.out` は不要です。                                                             |
+| `lr crosscheck --random <actualSourceFile> <expectedSourceFile>`  | [ランダムテスト](#ランダムテスト)で、出力が食い違うか、解答の実行に失敗する入力を探します。                                            |
+| `lr gen [<url\|taskScreenName>] <sourceFile>`                     | 問題の制約を読み取り、ランダムテスト用の入力の作り方を `gen.json` に書きます。                                                         |
+| `lr tomain <sourceFile> [outFile]`                                | 提出用のソースを書き出します。`outFile` を省くと、解答と同じフォルダの `Main.java` など、言語ごとの名前にします。`-f` で上書きします。 |
+| `lr toclip <sourceFile>`                                          | 提出用のソースをクリップボードへコピーします。拡張子は省略できます。                                                                   |
+| `lr serve`                                                        | サーバーを起動し、準備が終わるまで待ちます。                                                                                           |
+| `lr stop`                                                         | サーバーを停止します。                                                                                                                 |
+| `lr status`                                                       | サーバーの状態を表示します。起動中・稼働中は終了コード 0、停止中は 1 を返します。                                                      |
+| `lr setlib <path>`                                                | Java のライブラリのフォルダを設定します。引数なしで現在の設定を表示し、`--clear` で解除します。                                        |
+| `lr setheader <language\|name> <file>`                            | 言語の既定のヘッダーか、名前付きのヘッダーを設定します。引数なしで一覧を表示し、`--clear` で解除します。                               |
+| `lr setsession`                                                   | `lr submit` に使う AtCoder のログイン情報を保存します。                                                                                |
+| `lr settings`                                                     | すべての設定項目と現在値を表示します。既定値と違う項目には `*` が付きます。                                                            |
+| `lr update`、`lr update --check`                                  | 最新のバージョンへ更新します。`--check` は、新しいバージョンがあるかだけを表示します。                                                 |
+| `lr cacheclear --all`、`lr cacheclear --task <taskScreenName>`    | サンプルのキャッシュをすべて、または指定した問題の分だけ削除します。                                                                   |
+| `lr completion <powershell\|bash>`                                | [タブ補完](#タブ補完)のスクリプトを出力します。                                                                                        |
 
 **同じ実行環境では1台のサーバーを共用してください。** 実行・変換コマンドと `lr serve` は、同じポートで起動中のサーバーの準備完了を待ちます。
 
 `taskScreenName` は URL の `/tasks/` より後ろの部分です（例：`abc448_d`）。`sourceFile` の拡張子は省けます（`D` で `D.java` や `D.cpp` を探す）。
 
 完全指定では正式な `taskScreenName` とソースファイル名を渡します。たとえば典型90問の 001 は `lr test typical90_a Q001.java`、鉄則本の A01 は `lr test tessoku_book_a A01.java` です。コンテスト名とタスク ID が異なる場合は [JSON の対応表](./data/atcoder-task-exceptions.json)から URL を復元します。照合範囲と更新方法は [AtCoder の URL 復元](./docs/ATCODER_TASK_URLS.md)を参照してください。
-
-ライブラリを編集したら、`lr stop` のあと `lr serve` で読み込み直してください。
 
 ### ファイル名からの問題推定
 
@@ -201,17 +199,17 @@ lr update
 
 オプションは引数の前後どちらに置いても構いません。
 
-| オプション                    | 対象                                                    | 説明                                                                                             |
-|-------------------------------|---------------------------------------------------------|--------------------------------------------------------------------------------------------------|
-| `-f`, `--force`               | `lr submit`、`lr tomain`、`lr gen`                      | `lr submit`：サンプルが AC でなくても提出します。`lr tomain` と `lr gen`：上書きします。         |
-| `-d`, `--debug[=true\|false]` | `lr test`、`lr localtest`、`lr run`                     | デバッグの有効と無効を切り替えます（既定は有効）。                                               |
-| `--lang=<name>`               | ソースを受け取るコマンド                                | 言語を設定での名前で選びます（既定は拡張子から）。`lr crosscheck` の比較相手は `--expected-lang` |
-| `--no-header`                 | ソースを受け取るコマンド                                | 先頭にヘッダーを付けません。                                                                     |
-| `--header=<name>`             | ソースを受け取るコマンド                                | `lr setheader` で `<name>` に設定したファイルをヘッダーに使います（既定は言語のヘッダー）。      |
-| `--full`                      | `lr test`、`lr localtest`、`lr submit`、`lr crosscheck` | WA の差分を折りたたまず、全行を表示します（`--max-lines` より優先）。                            |
-| `--wa-only`                   | `lr test`、`lr localtest`、`lr submit`、`lr crosscheck` | WA の差分のうち、一致しない行だけを表示します。                                                  |
-| `--max-lines=N`               | `lr test`、`lr localtest`、`lr submit`、`lr crosscheck` | WA の差分を折りたたむ行数を変えます（既定は 20）。                                               |
-| `--time-limit=N`              | `lr localtest`、`lr run`、`lr crosscheck`               | 実行時間の警告に使う制限（ms）です。既定は 2000 です。表示だけで、実行は打ち切りません。         |
+| オプション                    | 対象                                                    | 説明                                                                                                              |
+|-------------------------------|---------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
+| `-f`, `--force`               | `lr submit`、`lr tomain`、`lr gen`                      | `lr submit`：サンプルが AC でなくても提出します。`lr tomain`：上書きします。`lr gen`：`gen.json` を作り直します。 |
+| `-d`, `--debug[=true\|false]` | `lr test`、`lr localtest`、`lr run`                     | デバッグの有効と無効を切り替えます（既定は有効）。                                                                |
+| `--lang=<name>`               | [ソースを受け取るコマンド](#提出用ヘッダー)             | 言語を設定での名前で選びます（既定は拡張子から）。`lr crosscheck` の比較相手は `--expected-lang`                  |
+| `--no-header`                 | [ソースを受け取るコマンド](#提出用ヘッダー)             | 先頭にヘッダーを付けません。                                                                                      |
+| `--header=<name>`             | [ソースを受け取るコマンド](#提出用ヘッダー)             | `lr setheader` で `<name>` に設定したファイルをヘッダーに使います（既定は言語のヘッダー）。                       |
+| `--full`                      | `lr test`、`lr localtest`、`lr submit`、`lr crosscheck` | WA の差分を折りたたまず、全行を表示します（`--max-lines` より優先）。                                             |
+| `--wa-only`                   | `lr test`、`lr localtest`、`lr submit`、`lr crosscheck` | WA の差分のうち、一致しない行だけを表示します。                                                                   |
+| `--max-lines=N`               | `lr test`、`lr localtest`、`lr submit`、`lr crosscheck` | WA の差分を折りたたむ行数を変えます（既定は 20）。                                                                |
+| `--time-limit=N`              | `lr localtest`、`lr run`、`lr crosscheck`               | 実行時間の警告に使う制限（ms）です。既定は 2000 です。表示だけで、実行は打ち切りません。                          |
 
 ### 終了コード
 
@@ -219,7 +217,7 @@ lr update
 |--------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
 | 0      | 成功しました。`lr submit` では、提出の結果が AC でした。                                                                                                  |
 | 1      | 失敗したか、コマンドの使い方が違います。`lr run` では解答の実行の失敗、`lr status` ではサーバーの停止中も表します。                                       |
-| 5      | AC でないケースがありました。`lr crosscheck` では、出力の食い違いを表します。`lr submit` は提出していません。                                             |
+| 5      | AC でないケースがありました。`lr crosscheck` では、出力の食い違いか、どちらかの解答の実行の失敗を表します。`lr submit` は提出していません。               |
 | 8      | 提出の結果が AC ではないか、`atcoder.resultWaitMs` の間に判定が終わりませんでした。                                                                       |
 | 9      | コードを送りましたが（送信中に通信が切れた場合も含みます）、提出か結果を確かめられませんでした。二重に提出しないよう、表示された URL で確かめてください。 |
 
@@ -257,13 +255,13 @@ lr test --lang=pypy abc448_d D.py
 
 愚直解と出力を比べて、解答が間違える入力を探します。使う順番は次のとおりです。
 
-1. `lr gen <sourceFile>` で、問題の入力形式と制約を読み取ります。AtCoder はフォルダとファイル名から問題を推定し、ほかのサイトは `lr gen <url> <sourceFile>` のように問題の URL を渡します。
-2. 問題のフォルダ（`src` があればその親）にできる `gen.json` を確認します。`Ready` と表示されたら、問題文の制約と照らし合わせてから使います。
+1. `lr gen <sourceFile>` で、問題の入力形式と制約を読み取り、`gen.json` を作ります。`gen.json` と同じフォルダに `.in` も `.out` も無ければ、入出力例も保存します。AtCoder はフォルダとファイル名から問題を推定し、ほかのサイトは `lr gen <url> <sourceFile>` のように問題の URL を渡します。
+2. 問題のフォルダにできる `gen.json` を確認します。`ABC321/src/java/A_2.java` なら `ABC321/A_2`、`ABC321/A.java` なら `ABC321` の隣の `A` が、問題のフォルダです。`Ready` と表示されたら、問題文の制約と照らし合わせてから使います。
 3. `lr crosscheck --random <actualSourceFile> <expectedSourceFile>` で、作った入力を順に比べます。
 
 新しく読み取ったときの `Ready` は、取得した入力例がすべて `gen.json` に合い、シード 1 から 20 までの入力を作れたことを示します。問題文にしか書かれていない条件などを見落とすことがあります。
 
-出力が食い違うと、まず入力を `fail.in`、愚直解の出力を `fail.out` に保存します。次に、同じ判定になる範囲で入力を小さくし、縮小できたら保存した組を置き換えます。`lr localtest` はこの組もテストします。愚直解の実行に失敗した場合は `fail.in` だけを残し、前の `fail.out` は削除します。
+出力が食い違うか、解答の実行に失敗すると、まず問題のフォルダに、入力を `fail.in`、愚直解の出力を `fail.out` として保存します。次に、同じ判定になる範囲で入力を小さくし、縮小できたら保存した組を置き換えます。`lr localtest` はこの組もテストします。愚直解の実行に失敗した場合は `fail.in` だけを残し、前の `fail.out` は削除します。
 
 対応するサイトは AtCoder、yukicoder、AOJ、Library Checker です。Codeforces は自動の取得を断るため、今は問題文を読み取れません。
 
@@ -381,6 +379,12 @@ lr setsession
 項目の一覧とパスの書き方は [docs/SETTINGS.md](./docs/SETTINGS.md) を参照してください。今の値は `lr settings` で確かめられます。
 
 環境変数 `NO_COLOR` を `1` にすると、色付きの表示を止めます。
+
+## 注意
+
+- `lr localtest` は、期待する出力のファイルが無いケースでは答えを比べません。正常に終了すれば `OK` と表示し、成功として扱います。
+- `lr localtest` と `lr crosscheck` は、`.in` のほかに `.txt` と `.input` も入力として実行します。期待する出力には、`.out`、`.output`、`.ans`、`.expected` を使います。
+- 問題の推定では、解答のあるフォルダからコンテストが決まらなければ、今いるフォルダのコンテストを使います。コンテストのフォルダの外にある解答は、`lr submit abc350_c C.java` のように問題も指定してください。
 
 ## 開発
 
