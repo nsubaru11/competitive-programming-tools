@@ -31,7 +31,7 @@ import {
 import {applySubmissionHeader, prepareWithSubmissionHeader, resolveSubmissionHeader} from "./header";
 import * as javaTools from "./javaTools";
 import {isAllowedOrigin} from "./origin";
-import {failureResponse, missingProgramResponse} from "./runResponse";
+import {failedRunResponse, failureResponse, missingProgramResponse} from "./runResponse";
 
 // HTTP の受け口。リクエストを確かめて mode ごとに振り分け、処理は execution.ts に任せる。
 
@@ -87,10 +87,14 @@ function statusResponse(): RunnerStatusInfo {
 	};
 }
 
-/** 失敗を返す。実行のリクエストでは、先に 200 のヘッダーを送っているので、本文だけで伝わるようにする。 */
+/** 失敗を返す。先に 200 のヘッダーを送った実行のリクエストには、実行の応答の形で返し、本文だけで伝わるようにする。 */
 function sendFailure(res: http.ServerResponse, error: unknown): void {
+	if (res.headersSent) {
+		res.end(JSON.stringify(failedRunResponse(error)));
+		return;
+	}
 	const failure = failureResponse(error);
-	if (!res.headersSent) res.writeHead(failure.status === "badRequest" ? 400 : 500, {"Content-Type": "application/json"});
+	res.writeHead(failure.status === "badRequest" ? 400 : 500, {"Content-Type": "application/json"});
 	res.end(JSON.stringify(failure));
 }
 

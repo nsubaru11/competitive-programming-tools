@@ -79,7 +79,20 @@ test("失敗の応答は、種類と code で見分けられる", async () => {
 		expect(isStaleProgramResponse(stale)).toBe(true);
 		setCommandEngine({run: () => Promise.reject(new TypeError("broken engine"))} as unknown as CommandEngine);
 		try {
-			expect(await (await post({mode: "run", programId})).json()).toMatchObject({status: "internalError", error: {kind: "internal", message: "broken engine"}});
+			const failed = await post({mode: "run", programId});
+			expect(failed.status).toBe(200);
+			// 受け付けた後の失敗でも、実行の応答の項目をすべて返す
+			expect(await failed.json()).toEqual({
+				status: "internalError",
+				exitCode: -1,
+				stdout: "",
+				stderr: "broken engine",
+				time: 0,
+				stdoutTruncated: false,
+				stderrTruncated: false,
+				memory: 0,
+				error: {kind: "internal", message: "broken engine", retryable: false},
+			});
 		} finally {
 			setCommandEngine(null);
 		}
