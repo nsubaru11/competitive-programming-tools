@@ -13,7 +13,7 @@ export class SetHeaderCommand implements Command {
 		["setheader <language> <file>", "set the default header of a language, e.g. lr setheader java header.txt"],
 		["setheader <name> <file>", "set a named header, used with --header <name>"],
 		["setheader [language|name]", "show the current header files"],
-		["setheader <language|name> --clear", "remove a header file"],
+		["setheader <language|name> --clear", "stop using the header (the file is not deleted)"],
 	] as const;
 
 	async execute(args: string[]): Promise<number> {

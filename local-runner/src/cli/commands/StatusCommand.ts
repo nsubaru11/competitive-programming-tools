@@ -25,13 +25,13 @@ function countSampleCacheEntries(): number {
 
 /**
  * Local Runner サーバーの稼働状況を表示する。auto-start はせず、
- * 停止中ならその旨だけを表示する（終了コード：稼働中=0 / 停止中=1）。
+ * 停止中ならその旨だけを表示する（終了コード：起動中・稼働中=0 / 停止中=1）。
  */
 export class StatusCommand implements Command {
 	readonly name = "status";
 	readonly summary = "show the Local Runner server status";
 	readonly usage = [
-		["status", "exit code 0 if running, 1 if stopped"],
+		["status", "exit code 0 if running or starting, 1 if stopped"],
 	] as const;
 
 	async execute(args: readonly string[]): Promise<number> {
