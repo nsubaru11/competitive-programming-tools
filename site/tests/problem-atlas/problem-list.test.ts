@@ -41,6 +41,20 @@ test("対応範囲を狭めると、外れた問題を除き、共通の問題�
 	expect(merged).toEqual([problemOf("arc058 C", {id: "arc058_a", title: "Shared", solutions: shared.solutions})]);
 });
 
+test("共通の問題が、片方のコンテストの一覧から消えていれば止める", () => {
+	const shared = problemOf("042 C", {id: "arc058_a", also: [{contest: "arc058", letter: "C"}]});
+	const merge = (...pairs: readonly ReturnType<typeof pair>[]) => mergeProblems([shared], SERIES, {
+		contests: [{id: "abc042", start_epoch_second: 2}, {id: "arc058", start_epoch_second: 2}],
+		pairs,
+		names: [{id: "arc058_a", name: "Title"}],
+		models: {},
+	});
+	const [abc, arc] = [pair("abc042", "arc058_a", "C"), pair("arc058", "arc058_a", "C")];
+	expect(merge(abc, arc)).toEqual([shared]);
+	expect(() => merge(abc)).toThrow("arc058_a is not in the problem list as arc058 C");
+	expect(() => merge(arc)).toThrow("arc058_a is not in the problem list as abc042 C");
+});
+
 test("一覧に無い問題があれば、付けたラベルを消さずに止める", () => {
 	expect(() => mergeProblems([problemOf("300 F")], ABC_ONLY, {contests: [], pairs: [], names: [], models: {}})).toThrow("abc300_f is not in the problem list");
 });

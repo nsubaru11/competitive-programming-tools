@@ -44,7 +44,11 @@ export function mergeProblems(problems: readonly Problem[], series: readonly Ser
 		if (first) merged.set(id, {...first, also: [...first.also ?? [], {contest, letter}]});
 		else merged.set(id, {contest, id, letter, title, difficulty: difficultyOf(list.models[id]), solutions: known.get(id)?.solutions ?? []});
 	}
-	const lost = problems.find(problem => !merged.has(problem.id) && placesOf(problem).some(({contest}) => contestOf(contest, series)));
-	if (lost) throw new Error(`${lost.id} is not in the problem list`);
+	for (const problem of problems) {
+		const found = merged.get(problem.id);
+		const places = found ? placesOf(found) : [];
+		const lost = placesOf(problem).find(({contest, letter}) => contestOf(contest, series) && !places.some(place => place.contest === contest && place.letter === letter));
+		if (lost) throw new Error(`${problem.id} is not in the problem list as ${lost.contest} ${lost.letter}`);
+	}
 	return [...merged.values()];
 }
