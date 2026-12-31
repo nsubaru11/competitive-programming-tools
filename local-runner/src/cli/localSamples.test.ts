@@ -27,3 +27,19 @@ test("入力の無い出力ファイルが2つ以上あれば、その名前を�
 		fs.rmSync(dir, {recursive: true, force: true});
 	}
 });
+
+test.each([
+	{files: ["1.in", "1.txt", "1.out"], duplicated: "1.in, 1.txt", crosscheck: false},
+	{files: ["1.in", "1.ans", "1.out"], duplicated: "1.ans, 1.out", crosscheck: true},
+])("同じ名前の $duplicated があれば、その名前を示して止める", ({files, duplicated, crosscheck}) => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "duplicated-samples-"));
+	try {
+		for (const name of files) fs.writeFileSync(path.join(dir, name), "1\n");
+		expect(() => loadLocalSamples("Main.cpp", dir)).toThrow(duplicated);
+		// 期待する出力を使わない lr crosscheck は、入力の重なりだけで止める
+		if (crosscheck) expect(loadLocalSamples("Main.cpp", dir, false)).toHaveLength(1);
+		else expect(() => loadLocalSamples("Main.cpp", dir, false)).toThrow(duplicated);
+	} finally {
+		fs.rmSync(dir, {recursive: true, force: true});
+	}
+});

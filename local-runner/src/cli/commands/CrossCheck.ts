@@ -77,7 +77,7 @@ export class CrossCheck implements Command {
 		const expected = await source.compileSource(expectedSourceFile, false, {lang: expectedLang, header});
 		// テストケース（.in）はテスト対象である actual 側のソースの近傍/指定 testDir から探す。
 		// .out は無視する（あっても比較対象は「もう一方の実行結果」であって .out ではない）。
-		const samples = localSamples.loadLocalSamples(actual.resolvedSourcePath, testDir);
+		const samples = localSamples.loadLocalSamples(actual.resolvedSourcePath, testDir, false);
 
 		console.log(`[crosscheck] actual=${actual.originalFileName}  expected=${expected.originalFileName}  cases=${samples.length}`);
 

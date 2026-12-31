@@ -9,8 +9,8 @@ const TEST_DIR_NAMES = ["tests", "test", "testcases", "sample", "samples", "judg
 
 export type LocalSample = {read: (withExpected?: boolean) => SamplePair};
 
-/** 入出力ファイルの組だけを列挙し、本文は実行するときに読む。 */
-export function loadLocalSamples(sourceFilePath: string, testDir?: string): LocalSample[] {
+/** 入出力ファイルの組だけを列挙し、本文は実行するときに読む。期待する出力を使わないなら、withExpected を false にする。 */
+export function loadLocalSamples(sourceFilePath: string, testDir?: string, withExpected = true): LocalSample[] {
 	const resolved = path.resolve(sourceFilePath);
 	const stem = path.basename(resolved, path.extname(resolved));
 
@@ -22,7 +22,7 @@ export function loadLocalSamples(sourceFilePath: string, testDir?: string): Loca
 	for (const dir of candidateDirs) {
 		tried.push(dir);
 		if (!fs.statSync(dir, {throwIfNoEntry: false})?.isDirectory()) continue;
-		const pairs = collectPairs(dir);
+		const pairs = collectPairs(dir, withExpected);
 		if (pairs.length > 0) return pairs;
 	}
 	throw new shared.AppError("input", `No sample files (.in and .out) were found. Looked in:\n  ${tried.join("\n  ")}`);
@@ -50,15 +50,24 @@ function buildAutoDirs(sourceDir: string, stem: string): string[] {
 	return [...new Set(dirs)];
 }
 
-function collectPairs(dir: string): LocalSample[] {
+function collectPairs(dir: string, checkOutputs: boolean): LocalSample[] {
 	const inputs = new Map<string, string>();
 	const outputs = new Map<string, string>();
+	const duplicated: string[] = [];
+	const add = (files: Map<string, string>, key: string, name: string, check: boolean): void => {
+		const other = files.get(key);
+		if (check && other !== undefined) duplicated.push(`${other}, ${name}`);
+		files.set(key, name);
+	};
 
-	for (const name of fs.readdirSync(dir)) {
+	for (const name of fs.readdirSync(dir).sort()) {
 		const ext = path.extname(name).toLowerCase();
 		const key = name.slice(0, name.length - ext.length);
-		if (INPUT_EXTS.includes(ext)) inputs.set(key, name);
-		else if (OUTPUT_EXTS.includes(ext)) outputs.set(key, name);
+		if (INPUT_EXTS.includes(ext)) add(inputs, key, name, true);
+		else if (OUTPUT_EXTS.includes(ext)) add(outputs, key, name, checkOutputs);
+	}
+	if (duplicated.length > 0) {
+		throw new shared.AppError("input", `These files are for the same sample:\n  ${duplicated.join("\n  ")}\n  Folder: ${dir}`);
 	}
 
 	// 入力・出力どちらか一方しか無いケースも含める
