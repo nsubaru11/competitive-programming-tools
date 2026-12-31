@@ -16,7 +16,7 @@ const contests = createContestCache(storage);
 const histories = createHistoryCache(storage);
 const status = createStatus();
 const results = createResults();
-const form = createSearchForm(createRecentUsers(storage, histories), {onSearch: user => void search(user), onInvalid: () => status.show(INVALID_USER, true)});
+const form = createSearchForm(createRecentUsers(storage, histories), {onSearch: user => void search(user), onInvalid: rejectInput});
 
 let running = new AbortController();
 let shown: UserRecords | null = null;
@@ -69,6 +69,13 @@ async function search(user: string): Promise<void> {
 		show(shown, true);
 		status.show(failureText(error), true);
 	}
+}
+
+/** ID に使えない文字が入っていることを伝える。前の検索の結果で消えないように、読んでいる途中ならやめる。 */
+function rejectInput(): void {
+	running.abort();
+	show(shown, true);
+	status.show(INVALID_USER, true);
 }
 
 /** URL に ID があれば、その人を表示する。 */
