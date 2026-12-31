@@ -47,6 +47,7 @@ const RELOCATED_DOCUMENTS = new Map<string, string>([["local-runner/release/READ
 /** tools の GitHub 上の URL。相対リンクが使えない文書（配布物の README など）が使うので、ローカルのファイルとして確かめる。 */
 const SELF_URL_PREFIXES = [
 	"https://github.com/nsubaru11/competitive-programming-tools/blob/main/",
+	"https://github.com/nsubaru11/competitive-programming-tools/tree/main/",
 	"https://raw.githubusercontent.com/nsubaru11/competitive-programming-tools/main/",
 ];
 
