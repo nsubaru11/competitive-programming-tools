@@ -20,6 +20,9 @@ const contests = (await read<ListedContest>("contests.json")).filter(({id}) => c
 await sleep(1100);
 const problems = (await read<ListedProblem>("contest-problem.json")).filter(({contest_id: id}) => contestKind(id) !== null);
 
+// 比べるものが無いと、違いが0件になる
+if (contests.length === 0 || !problems.some(({contest_id: id}) => contestKind(id) === "AWC")) throw new Error("No AWC contests or problems were found");
+
 const listed = new Map(contests.map(({id, start_epoch_second: start, duration_second: duration}) => [id, {start, end: start + duration}]));
 const until = Math.max(...[...listed.values()].map(({end}) => end));
 const computed = new Map(weekdayContests(until).map(({id, start, end}) => [id, {start, end}]));
