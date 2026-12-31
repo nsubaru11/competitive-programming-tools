@@ -1,12 +1,19 @@
 /** 解法が書いてある解説。数は AtCoder の解説のページの番号、pdf は回ごとの PDF、commentary は ICPC の審判団の講評。 */
 export type Source = number | "pdf" | "commentary";
 
+/** 解説に無い解法の出どころ。AI が考えたものと、サイトの作者の解答から取ったもの。 */
+export type SolutionAuthor = "ai" | "author";
+
 /** 問題の解法の1つ。 */
 export type Solution = {
 	/** 解法が書いてある解説。解説に無い解法なら空。 */
 	readonly from: readonly Source[];
 	/** 使う技法とデータ構造の id。先祖は書かない。 */
 	readonly labels: readonly string[];
+	/** 解説に無い解法だけに書く。 */
+	readonly by?: SolutionAuthor;
+	/** 考え方と計算量の説明。解説に無い解法だけに書く。 */
+	readonly note?: string;
 };
 
 /** 問題が出た場所。 */

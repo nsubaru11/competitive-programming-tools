@@ -190,9 +190,21 @@ test("ICPC の問題では、AOJ と審判団の講評へのリンクを出す",
 	expect(textsOf(".problem .name span")).toEqual(["ICPC2025 A", "ICPC2013 A"]);
 	expect([...document.querySelectorAll<HTMLInputElement>(".range input")].map(({placeholder}) => placeholder)).toEqual(["2013", "2025"]);
 	document.querySelectorAll<HTMLDetailsElement>("details.problem").forEach(openRow);
-	expect(textsOf(".source")).toEqual(["講評（New）", "講評に無い解法"]);
+	expect(textsOf(".source")).toEqual(["講評（New）"]);
+	expect(textsOf(".note summary")).toEqual(["AI による解法（Old）"]);
 	expect(textsOf(".links")).toEqual(["問題（New）審判団の講評（New）似た問題（New）", "問題（Old）似た問題（Old）"]);
 	expect(document.querySelector<HTMLAnchorElement>(".problem .title a")!.href).toBe("https://onlinejudge.u-aizu.ac.jp/problems/1681");
+});
+
+test("解説に無い解法の説明は閉じておき、ラベルをすべて表示しても開かない", async () => {
+	const own = {...solution(["lca"]), by: "author", note: "親をたどる。O(N)"} as const;
+	await open("", Response.json({...DATA, problems: [problemOf("300 C", {title: "Cross", solutions: [own, solution(["tree-dp"])]})]}));
+	openRow(document.querySelector("details.problem")!);
+	const notes = [...document.querySelectorAll<HTMLDetailsElement>(".note")];
+	expect(textsOf(".note summary")).toEqual(["サイト作者の解法（Cross）", "AI による解法（Cross）"]);
+	expect(textsOf(".note p")).toEqual(["親をたどる。O(N)", "説明"]);
+	document.querySelector<HTMLElement>(".open-all")!.click();
+	expect(notes.map(({open}) => open)).toEqual([false, false]);
 });
 
 test("似た問題を探し、並べ方を変え、やめる", async () => {

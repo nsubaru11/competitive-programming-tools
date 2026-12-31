@@ -1,4 +1,4 @@
-import type {Problem, Solution} from "../domain/problem";
+import type {Problem, Solution, SolutionAuthor} from "../domain/problem";
 import type {Entry} from "../domain/search";
 import {siteOf, type Site} from "../domain/site";
 import {difficultyLabel} from "./difficulty-mark";
@@ -21,10 +21,13 @@ export interface ProblemRow {
 	reveal(isRevealed: boolean): void;
 }
 
-/** 解法が書いてある解説へのリンク。 */
-function sourceOf(problem: Problem, {from}: Solution, {sourceName, sourceUrl}: Site): HTMLElement {
+const AUTHORS: Readonly<Record<SolutionAuthor, string>> = {ai: "AI による解法", author: "サイト作者の解法"};
+
+/** 解法が書いてある解説へのリンク。解説に無い解法では、押すと開く説明。 */
+function sourceOf(problem: Problem, {from, by, note}: Solution, {sourceName, sourceUrl}: Site): HTMLElement {
+	if (by !== undefined && note !== undefined) return h("details", {class: "note"}, h("summary", {}, AUTHORS[by], forReader(problem.title)), h("p", {}, note));
 	const links = from.map((source, i) => siteLink(sourceUrl(problem, source)!, from.length === 1 ? sourceName : `${sourceName} ${i + 1}`, problem.title));
-	return h("p", {class: "source"}, ...links.length === 0 ? [`${sourceName}に無い解法`] : links);
+	return h("p", {class: "source"}, ...links);
 }
 
 function solutionsOf(problem: Problem, site: Site, options: RowOptions): HTMLElement {

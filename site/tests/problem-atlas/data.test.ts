@@ -50,6 +50,14 @@ test("問題に付けたラベルの誤りを見つける", () => {
 
 test("対応範囲に無いコンテストと、並びの誤りを見つける", () => {
 	expect(read(problemOf("dp A"), problemOf("300 F"), problemOf("300 Ex"), problemOf("arc160 F"), problemOf("arc160 F2"), problemOf("301 A"))).toHaveLength(6);
+test("解説に無い解法だけに、出どころと説明を書く", () => {
+	const own = solution(["lca"]);
+	expect(read(problemOf("300 F", {solutions: [own, {...own, by: "author"}]}))).toHaveLength(1);
+	const {by: _by, ...withoutBy} = own;
+	for (const wrong of [withoutBy, {...own, note: ""}, {...own, by: "someone" as "ai"}]) expect(() => read(problemOf("300 F", {solutions: [wrong]}))).toThrow("abc300_f needs by and note");
+	expect(() => read(problemOf("300 F", {solutions: [{...solution(["lca"], 1), note: "説明"}]}))).toThrow("abc300_f has by or note");
+});
+
 	expect(() => read(problemOf("agc001 A"))).toThrow("agc001_a is in a contest out of scope: agc001");
 	expect(() => read(problemOf("042 C", {also: [{contest: "agc001", letter: "C"}]}))).toThrow("abc042_c is in a contest out of scope: agc001");
 	expect(() => read(problemOf("300 F"), problemOf("300 C"))).toThrow("abc300_c is out of order or listed twice");

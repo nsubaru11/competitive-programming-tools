@@ -89,11 +89,13 @@ function checkOrder(problems: readonly Problem[], series: readonly Series[]): vo
 export function readProblems(text: string, series: readonly Series[], {labels, headings}: ReturnType<typeof readLabels>): readonly Problem[] {
 	const byId = new Map(labels.map(label => [label.id, label]));
 	const ancestorsOf = (id: string): readonly string[] => byId.get(id)!.parents.flatMap(parent => [parent, ...ancestorsOf(parent)]);
-	const checkSolution = (problem: Problem, {from, labels: ids}: Solution): void => {
+	const checkSolution = (problem: Problem, {from, labels: ids, by, note}: Solution): void => {
 		const place = problem.id;
 		const site = siteOf(contestOf(problem.contest, series)!.series);
 		check(ids.length > 0, `${place} has a solution without labels`);
 		check(from.every(source => site.sourceUrl(problem, source) !== undefined), `${place} has an invalid editorial: ${from.join(", ")}`);
+		if (from.length > 0) check(by === undefined && note === undefined, `${place} has by or note in a solution with an editorial`);
+		else check((by === "ai" || by === "author") && typeof note === "string" && note !== "", `${place} needs by and note in a solution without editorials`);
 		for (const id of ids) {
 			check(byId.has(id), `${place} has an unknown label: ${id}`);
 			check(!headings.has(id), `${place} has a label that is only a heading: ${id}`);

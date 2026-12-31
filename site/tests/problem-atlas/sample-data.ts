@@ -18,7 +18,8 @@ export const LABELS: readonly Label[] = [
 	label("union-find", "Union-Find", [], "DSU"),
 ];
 
-export const solution = (labels: readonly string[], ...from: Solution["from"]): Solution => ({from, labels});
+/** from を書かなければ、AI による解法にする。 */
+export const solution = (labels: readonly string[], ...from: Solution["from"]): Solution => from.length > 0 ? {from, labels} : {from, labels, by: "ai", note: "説明"};
 
 /** name は「abc300 F」のように、コンテストと記号を書く。ABC なら「300 F」でもよい。 */
 export function problemOf(name: string, fields: Partial<Omit<Problem, "contest" | "letter">> = {}): Problem {
