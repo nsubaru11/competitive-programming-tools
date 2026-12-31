@@ -415,17 +415,19 @@ function createQueuedBuild(names: string[], dev: boolean): () => Promise<void> {
 
 async function watchAndBuild(buildQueued: () => Promise<void>): Promise<void> {
 	console.log("Watching for changes...");
-	const watcher = fsWatch(scriptDir, {recursive: true});
 	let timer: ReturnType<typeof setTimeout> | undefined;
-	for await (const event of watcher) {
-		const fileName = event.filename ? String(event.filename) : "";
-		if (!watchedSourcePattern.test(fileName) || fileName.endsWith(".d.yaml.ts")) continue;
-		if (/(^|[\\/])dist(-dev)?[\\/]/.test(fileName)) continue;
-		if (timer) clearTimeout(timer);
-		timer = setTimeout(() => {
-			buildQueued().catch((e: unknown) => console.error(errorMessage(e)));
-		}, watchDebounceMs);
-	}
+	const watchFolder = async (folder: string): Promise<void> => {
+		for await (const event of fsWatch(folder, {recursive: true})) {
+			const fileName = event.filename ? String(event.filename) : "";
+			if (!watchedSourcePattern.test(fileName) || fileName.endsWith(".d.yaml.ts")) continue;
+			if (/(^|[\\/])dist(-dev)?[\\/]/.test(fileName)) continue;
+			if (timer) clearTimeout(timer);
+			timer = setTimeout(() => {
+				buildQueued().catch((e: unknown) => console.error(errorMessage(e)));
+			}, watchDebounceMs);
+		}
+	};
+	await Promise.all([scriptDir, join(scriptDir, "..", "shared", "src")].map(watchFolder));
 }
 
 // endregion
