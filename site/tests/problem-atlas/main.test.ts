@@ -280,6 +280,7 @@ test("一度読んだ人は、すぐに表示する。別の人を最後まで�
 	expect([loading.hidden, loading.textContent]).toEqual([false, "0%"]);
 	await Bun.sleep(1200);
 	expect(loading.hidden).toBeTrue();
+	expect(solved()).toEqual(["More Holidays"]);
 	expect(document.querySelector(".account p")!.textContent).toStartWith("AtCoder Problems が混み合っている");
 
 	// 大文字と小文字が違っても同じ人とみなし、欄を正しい表記にする
@@ -293,6 +294,17 @@ test("一度読んだ人は、すぐに表示する。別の人を最後まで�
 	document.querySelector<HTMLElement>(".account .clear")!.click();
 	// 履歴と表示を消した後も、読んだ提出は残す
 	expect(Object.keys(localStorage).filter(key => key.startsWith("atcoder-submissions:"))).toHaveLength(2);
+});
+
+test("途中で ID を消すと、そこまでに読めた記録を表示しない", async () => {
+	await open();
+	const page = Array.from({length: 500}, (_, id) => ({id, epoch_second: id + 1, problem_id: "abc300_f", contest_id: "abc300", result: "AC", user_id: "someone"}));
+	enterUser("someone", Response.json(page), new Response("", {status: 503}));
+	await Bun.sleep(1200);
+	document.querySelector<HTMLElement>(".account .clear")!.click();
+	await Bun.sleep(1200);
+	expect(textsOf(".problem .solved")).toEqual([]);
+	expect(document.querySelector(".account p")!.textContent).toBe("");
 });
 
 test("Enter を押さなくても、欄を離れると読み始める。履歴の候補へ移っただけなら、まだ読まない", async () => {

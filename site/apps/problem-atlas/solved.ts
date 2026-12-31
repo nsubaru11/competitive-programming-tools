@@ -81,6 +81,8 @@ export function createSolved({reader, histories, recent, store, readable, onChan
 			account.show(summary());
 		} catch (error) {
 			if (signal.aborted) return;
+			// 途中まで読めた提出は保存してあるので、一覧にも反映する
+			change(histories.get(user));
 			const {cause, next} = explainProblemsFailure(error);
 			account.show(`${cause}${next}（${errorMessage(error)}）`, true);
 			console.error(error);
