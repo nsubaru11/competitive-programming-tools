@@ -1179,18 +1179,8 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	}
 
 	function parseStoredObject(raw) {
-		if (raw == null) return {};
-		if (typeof raw === "string") {
-			const parsed = safeJsonParse(raw, null);
-			if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-				return parsed;
-			}
-			return {};
-		}
-		if (typeof raw === "object" && !Array.isArray(raw)) {
-			return raw;
-		}
-		return {};
+		const value = typeof raw === "string" ? safeJsonParse(raw, null) : raw;
+		return isPlainObject(value) ? value : {};
 	}
 
 	// ../shared/src/laps.ts
@@ -2986,7 +2976,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 	}
 
 	function parseSettings(raw) {
-		if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return createDefaultSettings();
+		if (!isPlainObject(raw)) return createDefaultSettings();
 		const {version, features} = parseStoredObject(raw);
 		const entries = Object.entries(parseStoredObject(features));
 		let settings = {
@@ -3281,8 +3271,7 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 			const raw = typeof stored === "string" ? safeJsonParse(stored, null) : stored;
 			const fresh = raw === null || raw === undefined;
 			this.settings = fresh ? createDefaultSettings() : parseSettings(raw);
-			const storedVersion =
-				raw && typeof raw === "object" && !Array.isArray(raw) && "version" in raw ? raw.version : undefined;
+			const storedVersion = isPlainObject(raw) ? raw.version : undefined;
 			if (storedVersion !== this.settings.version) store.set(STORAGE_KEY2, this.settings);
 			store.subscribeRemote(STORAGE_KEY2, (value) => this.replace(parseSettings(value)));
 		}
@@ -4777,7 +4766,7 @@ ${css}`,
 		if (typeof value !== "string") return;
 		try {
 			const parsed = JSON.parse(value);
-			if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return;
+			if (!isPlainObject(parsed)) return;
 			return Object.fromEntries(
 				Object.entries(parsed).flatMap(([id, order]) => (id === "" ? [] : [[id, readOrder(order)]])),
 			);
@@ -8469,17 +8458,13 @@ ${page_button_places_default}`;
 	var VERSION_CACHE_MS = 1e4;
 	var TRANSFORM_TIMEOUT_MS = 30000;
 
-	function object(value) {
-		return typeof value === "object" && value !== null && !Array.isArray(value);
-	}
-
 	function strings(value) {
 		return Array.isArray(value) && value.every((item) => typeof item === "string");
 	}
 
 	function compiler(value) {
 		return (
-			object(value) &&
+			isPlainObject(value) &&
 			typeof value.language === "string" &&
 			typeof value.compilerName === "string" &&
 			typeof value.label === "string" &&
@@ -8490,7 +8475,7 @@ ${page_button_places_default}`;
 
 	function diagnostic(value) {
 		return (
-			object(value) &&
+			isPlainObject(value) &&
 			typeof value.kind === "string" &&
 			typeof value.line === "number" &&
 			typeof value.column === "number" &&
@@ -8570,7 +8555,7 @@ ${page_button_places_default}`;
 			};
 			const response = await this.post(request, TRANSFORM_TIMEOUT_MS);
 			if (
-				!object(response) ||
+				!isPlainObject(response) ||
 				(response.status !== "success" && response.status !== "compileError") ||
 				typeof response.sourceCode !== "string" ||
 				typeof response.diagnostics !== "string" ||
@@ -8597,7 +8582,7 @@ ${page_button_places_default}`;
 				METADATA_TIMEOUT_MS,
 			);
 			if (
-				!object(response) ||
+				!isPlainObject(response) ||
 				response.status !== "success" ||
 				(response.header !== null && typeof response.header !== "string")
 			) {
@@ -8640,7 +8625,7 @@ ${page_button_places_default}`;
 			if (this.version?.url !== url || Date.now() >= this.version.expires) {
 				const value = this.post({mode: "status"}, METADATA_TIMEOUT_MS).then((info) => {
 					if (
-						!object(info) ||
+						!isPlainObject(info) ||
 						info.status !== "running" ||
 						typeof info.version !== "string" ||
 						!/^\d+\.\d+\.\d+$/.test(info.version)
@@ -12372,8 +12357,7 @@ ${page_button_places_default}`;
 		if (response.status < 200 || response.status >= 300)
 			throw httpFailure(`${server} HTTP ${response.status}`, response.status);
 		const result = safeJsonParse(response.text, null);
-		if (!result || typeof result !== "object" || Array.isArray(result))
-			throw new AppError("external", `${server} returned an invalid response.`);
+		if (!isPlainObject(result)) throw new AppError("external", `${server} returned an invalid response.`);
 		return result;
 	}
 

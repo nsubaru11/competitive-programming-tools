@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import {AppError, errorMessage} from "@cp-tools/shared";
+import {AppError, errorMessage, isPlainObject} from "@cp-tools/shared";
 
 /**
  * 入力の形式と制約。`gen.json` にこの形で保存し、利用者が手で直せる。
@@ -100,13 +100,12 @@ const RULE_KINDS = ["sorted", "permutation", "distinct", "relation", "graph", "s
 /** 手で直した gen.json の書き間違いを、使う前に知らせる。 */
 export function parseSpec(text: string): Spec {
 	const value = JSON.parse(text) as Partial<Spec> | null;
-	const object = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
-	if (!object(value) || !Array.isArray(value.input) || !object(value.variables)) {
+	if (!isPlainObject(value) || !Array.isArray(value.input) || !isPlainObject(value.variables)) {
 		throw new AppError("input", '"input" (array) and "variables" (object) are required.');
 	}
 	const items = (list: unknown[]): void => {
 		for (const item of list) {
-			if (!object(item) || !ITEM_KEYS.some(key => key in item)) throw new AppError("input", `Unknown input item: ${JSON.stringify(item)}`);
+			if (!isPlainObject(item) || !ITEM_KEYS.some(key => key in item)) throw new AppError("input", `Unknown input item: ${JSON.stringify(item)}`);
 			if ("cases" in item) {
 				if (!Array.isArray(item.body)) throw new AppError("input", `"cases" needs "body": ${JSON.stringify(item)}`);
 				items(item.body);

@@ -1,4 +1,4 @@
-import {AppError, safeJsonParse, sleep} from "@cp-tools/shared";
+import {AppError, isPlainObject, safeJsonParse, sleep} from "@cp-tools/shared";
 import {type PublicServer, runnerCatalog} from "@catalog/tables";
 import {usesAcl, usesBoost} from "@domain/execution/cpp-libraries";
 import type {JudgeLanguage, RunOptions, RunResult} from "@domain/execution/result";
@@ -29,8 +29,8 @@ async function request(http: HttpClient, server: string, url: string, data?: obj
 	});
 	if (response.status < 200 || response.status >= 300) throw httpFailure(`${server} HTTP ${response.status}`, response.status);
 	const result = safeJsonParse<unknown>(response.text, null);
-	if (!result || typeof result !== "object" || Array.isArray(result)) throw new AppError("external", `${server} returned an invalid response.`);
-	return result as Record<string, unknown>;
+	if (!isPlainObject(result)) throw new AppError("external", `${server} returned an invalid response.`);
+	return result;
 }
 
 /**

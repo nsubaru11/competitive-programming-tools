@@ -3,6 +3,7 @@ import {
 	AppError,
 	errorLevel,
 	errorMessage,
+	isPlainObject,
 	type LocalRunnerCompilerInfo,
 	type LocalRunnerHeaderOption,
 	type LocalRunnerHeaderResponse,
@@ -157,7 +158,7 @@ export function createRunnerServer(requestShutdown: () => void, isReady = () => 
 			return;
 		}
 
-		if (!request || typeof request !== "object" || Array.isArray(request)) {
+		if (!isPlainObject(request)) {
 			sendFailure(res, new AppError("usage", "Request body must be a JSON object."));
 			return;
 		}

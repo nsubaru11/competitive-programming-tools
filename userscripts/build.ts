@@ -4,6 +4,7 @@
 import {access, readdir, readFile, stat, watch as fsWatch} from "node:fs/promises";
 import {basename, dirname, isAbsolute, join, resolve} from "node:path";
 import {pathToFileURL} from "node:url";
+import {isPlainObject} from "@cp-tools/shared";
 import {formatOutput} from "./scripts/format-output";
 import {replaceFile} from "./scripts/replace-file";
 
@@ -70,15 +71,14 @@ function buildCommonMeta(scriptName: string): Partial<ScriptMeta> {
 const REQUIRED_KEYS: (keyof ScriptMeta)[] = ["name", "version", "description", "author"];
 
 function validateMeta(raw: unknown, scriptName: string): ScriptMeta {
-	if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+	if (!isPlainObject(raw)) {
 		throw new Error(`meta.json for ${scriptName}: must be a JSON object`);
 	}
-	const obj = raw as Record<string, unknown>;
 	const validKeys: readonly string[] = META_KEYS;
 	const multiKeys: readonly string[] = MULTI_KEYS;
 
 	// 不明なキーを検出
-	for (const key of Object.keys(obj)) {
+	for (const key of Object.keys(raw)) {
 		if (!validKeys.includes(key)) {
 			throw new Error(
 				`meta.json for ${scriptName}: unknown key "${key}". Valid keys: ${validKeys.join(", ")}`,
@@ -88,13 +88,13 @@ function validateMeta(raw: unknown, scriptName: string): ScriptMeta {
 
 	// 必須キーチェック
 	for (const key of REQUIRED_KEYS) {
-		if (!(key in obj)) {
+		if (!(key in raw)) {
 			throw new Error(`meta.json for ${scriptName}: required key "${key}" is missing`);
 		}
 	}
 
 	// 型チェック：複数値キーは string[], 単一値キーは string
-	for (const [key, value] of Object.entries(obj)) {
+	for (const [key, value] of Object.entries(raw)) {
 		if (multiKeys.includes(key)) {
 			if (!Array.isArray(value) || !value.every(v => typeof v === "string")) {
 				throw new Error(
@@ -110,7 +110,7 @@ function validateMeta(raw: unknown, scriptName: string): ScriptMeta {
 		}
 	}
 
-	return obj as ScriptMeta;
+	return raw as ScriptMeta;
 }
 
 // endregion

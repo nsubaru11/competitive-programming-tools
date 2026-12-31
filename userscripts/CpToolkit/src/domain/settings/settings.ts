@@ -67,7 +67,7 @@ export function isSettingsBackup(raw: unknown): boolean {
 
 /** 保存値を読み取り、現在の版へ移行する。壊れた値は既定値として扱う。 */
 export function parseSettings(raw: unknown): Settings {
-	if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return createDefaultSettings();
+	if (!isPlainObject(raw)) return createDefaultSettings();
 	const {version, features} = parseStoredObject<Record<string, unknown>>(raw);
 	const entries = Object.entries(parseStoredObject<Record<string, unknown>>(features));
 	let settings: Settings = {

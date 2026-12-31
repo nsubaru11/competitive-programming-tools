@@ -1,4 +1,4 @@
-import {safeJsonParse} from "@cp-tools/shared";
+import {isPlainObject, safeJsonParse} from "@cp-tools/shared";
 import {
 	createDefaultSettings,
 	type DefaultEnabled,
@@ -48,7 +48,7 @@ export class SettingsService implements FeatureSettingsStore {
 		const raw = typeof stored === "string" ? safeJsonParse<unknown>(stored, null) : stored;
 		const fresh = raw === null || raw === undefined;
 		this.settings = fresh ? createDefaultSettings() : parseSettings(raw);
-		const storedVersion = raw && typeof raw === "object" && !Array.isArray(raw) && "version" in raw ? raw.version : undefined;
+		const storedVersion = isPlainObject(raw) ? raw.version : undefined;
 		// 新しい利用者の設定も保存しておき、次に既定値を変えるときに、その時点の利用者として移行できるようにする
 		if (storedVersion !== this.settings.version) store.set(STORAGE_KEY, this.settings);
 		store.subscribeRemote(STORAGE_KEY, value => this.replace(parseSettings(value)));

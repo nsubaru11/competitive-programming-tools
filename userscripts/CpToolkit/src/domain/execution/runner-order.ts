@@ -1,3 +1,4 @@
+import {isPlainObject} from "@cp-tools/shared";
 import {isRecordOf, isString} from "@domain/validation/guards";
 
 export const builtins = ["local", "judge", "browser", "godbolt", "judge0", "paiza", "wandbox"] as const;
@@ -66,7 +67,7 @@ export function readRunnerOrders(value: unknown): RunnerOrders | undefined {
 	if (typeof value !== "string") return undefined;
 	try {
 		const parsed: unknown = JSON.parse(value);
-		if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return undefined;
+		if (!isPlainObject(parsed)) return undefined;
 		// 3.6.0 開発版の全言語設定は使わず、言語ごとの指定だけを引き継ぐ。
 		return Object.fromEntries(Object.entries(parsed).flatMap(([id, order]) => id === "" ? [] : [[id, readOrder(order)]]));
 	} catch {

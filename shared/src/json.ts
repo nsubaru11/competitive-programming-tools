@@ -1,3 +1,5 @@
+import {isPlainObject} from "./utils";
+
 export function safeJsonParse<T>(text: unknown, fallback: T): T {
 	if (typeof text !== "string") return fallback;
 	try {
@@ -8,16 +10,6 @@ export function safeJsonParse<T>(text: unknown, fallback: T): T {
 }
 
 export function parseStoredObject<T extends Record<string, unknown>>(raw: unknown): Partial<T> {
-	if (raw == null) return {};
-	if (typeof raw === "string") {
-		const parsed: unknown = safeJsonParse(raw, null);
-		if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-			return parsed;
-		}
-		return {};
-	}
-	if (typeof raw === "object" && !Array.isArray(raw)) {
-		return raw;
-	}
-	return {};
+	const value = typeof raw === "string" ? safeJsonParse<unknown>(raw, null) : raw;
+	return isPlainObject(value) ? value as Partial<T> : {};
 }

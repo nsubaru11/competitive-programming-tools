@@ -2,6 +2,7 @@ import {
 	AppError,
 	errorMessage,
 	fromErrorInfo,
+	isPlainObject,
 	type LocalRunnerCompilerInfo,
 	type CompilerDiagnostic,
 	type LocalRunnerHeaderOption,
@@ -20,21 +21,17 @@ const METADATA_TIMEOUT_MS = 3_000;
 const VERSION_CACHE_MS = 10_000;
 const TRANSFORM_TIMEOUT_MS = 30_000;
 
-function object(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function strings(value: unknown): value is string[] {
 	return Array.isArray(value) && value.every(item => typeof item === "string");
 }
 
 function compiler(value: unknown): value is LocalRunnerCompilerInfo {
-	return object(value) && typeof value.language === "string" && typeof value.compilerName === "string" && typeof value.label === "string"
+	return isPlainObject(value) && typeof value.language === "string" && typeof value.compilerName === "string" && typeof value.label === "string"
 		&& (value.family === undefined || typeof value.family === "string") && (value.match === undefined || strings(value.match));
 }
 
 function diagnostic(value: unknown): value is CompilerDiagnostic {
-	return object(value) && typeof value.kind === "string" && typeof value.line === "number" && typeof value.column === "number"
+	return isPlainObject(value) && typeof value.kind === "string" && typeof value.line === "number" && typeof value.column === "number"
 		&& typeof value.code === "string" && typeof value.message === "string" && (value.importName === undefined || typeof value.importName === "string");
 }
 
@@ -108,7 +105,7 @@ export class LocalRunnerClient {
 			header: false,
 		} as const;
 		const response = await this.post<unknown>(request, TRANSFORM_TIMEOUT_MS);
-		if (!object(response) || (response.status !== "success" && response.status !== "compileError") || typeof response.sourceCode !== "string"
+		if (!isPlainObject(response) || (response.status !== "success" && response.status !== "compileError") || typeof response.sourceCode !== "string"
 			|| typeof response.diagnostics !== "string" || !Array.isArray(response.diagnosticItems) || !response.diagnosticItems.every(diagnostic)
 			|| !strings(response.inlinedClasses)) throw new LocalRunnerError("external", "Invalid transform response from the server.", {code: "INVALID_RESPONSE"});
 		return {status: response.status, sourceCode: response.sourceCode, diagnostics: response.diagnostics, diagnosticItems: response.diagnosticItems, inlinedClasses: response.inlinedClasses};
@@ -118,7 +115,7 @@ export class LocalRunnerClient {
 	async header(compilerName: string | undefined, header: LocalRunnerHeaderOption): Promise<string | null> {
 		await this.requireSubmissionApi();
 		const response = await this.post<unknown>({mode: "header", ...(compilerName !== undefined && {compilerName}), header}, METADATA_TIMEOUT_MS);
-		if (!object(response) || response.status !== "success" || (response.header !== null && typeof response.header !== "string")) {
+		if (!isPlainObject(response) || response.status !== "success" || (response.header !== null && typeof response.header !== "string")) {
 			throw new LocalRunnerError("external", "Invalid header response from the server.", {code: "INVALID_RESPONSE"});
 		}
 		return response.header;
@@ -157,7 +154,7 @@ export class LocalRunnerClient {
 		const url = this.requireUrl();
 		if (this.version?.url !== url || Date.now() >= this.version.expires) {
 			const value = this.post<unknown>({mode: "status"}, METADATA_TIMEOUT_MS).then(info => {
-				if (!object(info) || info.status !== "running" || typeof info.version !== "string" || !/^\d+\.\d+\.\d+$/.test(info.version)) {
+				if (!isPlainObject(info) || info.status !== "running" || typeof info.version !== "string" || !/^\d+\.\d+\.\d+$/.test(info.version)) {
 					throw new LocalRunnerError("external", "Invalid version response from the server.", {code: "INVALID_RESPONSE"});
 				}
 				return info.version;
