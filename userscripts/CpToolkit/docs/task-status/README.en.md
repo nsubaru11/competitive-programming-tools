@@ -4,7 +4,7 @@
 
 > Color tasks in the task list and the Tasks dropdown according to your submission results.
 
-<p><img src="task-status.png" alt="Task status colors"><br><sub>Task list colored by your results: green for AC, red for submitted tasks without AC.</sub></p>
+<p><img src="task-status.png" alt="Task status colors"><br><sub>The task list colored by your results.</sub></p>
 
 ## How it works
 
@@ -23,3 +23,7 @@
 ## Pages
 
 - AtCoder contest pages
+
+## Notes
+
+- A page opened within the first five minutes of a contest stays uncolored even after that. Reload it.
