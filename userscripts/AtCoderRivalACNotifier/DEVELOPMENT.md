@@ -22,7 +22,7 @@ CP Toolkit の[公開の手順](../CpToolkit/DEVELOPMENT.md#公開の手順)と�
 
 ## 構成
 
-機能が1つなので、CP Toolkit のような層には分けず、`src/` に役割ごとのファイルを並べます。`shared` からは、問題の色の決め方（`@cp-tools/shared/task-level`）だけを使います。`@cp-tools/shared` をまとめて import すると、使わない処理まで配布物に入るので、必要なファイルだけを指定します。
+機能が1つなので、CP Toolkit のような層には分けず、`src/` に役割ごとのファイルを並べます。`shared` からは、問題の色の決め方（`@cp-tools/shared/task-level`）、デスクトップ通知の画像（`@cp-tools/shared/notification-image`）、タブの調整（`@cp-tools/shared/tab-lock`）を使います。`@cp-tools/shared` をまとめて import すると、使わない処理まで配布物に入るので、必要なファイルだけを指定します。
 
 | ファイル       | 役割                                                                           |
 |----------------|--------------------------------------------------------------------------------|

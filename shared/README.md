@@ -29,6 +29,7 @@
 | `laps.ts`               | 経過時間の表記とラップタイム（`formatElapsed`、`lapTimes`）                               |
 | `task-level.ts`         | 問題の記号から決める、難しさの目安の色（`taskLevelOf`）                                   |
 | `notification-image.ts` | デスクトップ通知の画像（`createNotificationImage`）                                       |
+| `tab-lock.ts`           | 同じサイトを開いたタブどうしの調整（`withTabLock`、`SharedDeadline`）                     |
 | `utils.ts`              | `normalizeNewlines`、`isIdentifier`、`isPlainObject`                                      |
 | `version.ts`            | バージョンの解析と比較（`parseVersion`、`compareVersionNumbers`）                         |
 | `async.ts`              | `sleep`                                                                                   |
@@ -72,6 +73,6 @@ import {
 ## 設計方針
 
 - **ここに置くもの**：2つ以上のワークスペースが必要とするロジック（URL、ジャッジ、Local Runner プロトコル、Java 変換、設定 JSON、ラップタイム、記録の振り分け）と、`site` の2つ以上のツールが使う処理（AtCoder Problems の読み取りなど）
-- **ここに置かないもの**：DOM 操作、Tampermonkey UI、記録の出力先（ファイル、標準エラー出力、console）、JVM 常駐プロセスなど環境依存の処理。`site` のツールが共用する、ブラウザの保存領域の処理と、ID の欄の候補だけは例外です。
+- **ここに置かないもの**：DOM 操作、Tampermonkey UI、記録の出力先（ファイル、標準エラー出力、console）、JVM 常駐プロセスなど環境依存の処理。例外は、`site` のツールが共用するブラウザの保存領域の処理と ID の欄の候補、複数のツールが使うタブの調整とデスクトップ通知の画像だけです。
 
 `userscripts`、`local-runner`、`site` は、どれも workspace 依存の `@cp-tools/shared` として import します。`site` は `@cp-tools/shared/site` も使います。`userscripts` のビルドは、使っているコードを配布物に含めます。`userscripts/CpToolkit` と `site` はプロジェクト参照で利用するので、`tsconfig.json` の `composite` は外さないでください。
