@@ -91,7 +91,8 @@ export async function runRandomCheck(options: RandomCheckOptions): Promise<numbe
 		let outcome = found;
 		const status = failureOf(found)!.status;
 		const referenceFailed = found.actual === undefined;
-		console.log(`Seed ${seed}: ${referenceFailed ? "the expected solution failed" : "the outputs differ"} (${status})`);
+		const reason = referenceFailed ? "the expected solution failed" : status === "WA" ? "the outputs differ" : "the actual solution failed";
+		console.log(`Seed ${seed}: ${reason} (${status})`);
 		// 縮小が中断されても、最初に見つけた反例を残す。
 		fs.mkdirSync(folder, {recursive: true});
 		const save = (result: Outcome) => {

@@ -22,7 +22,7 @@ export class CrossCheck implements Command {
 	readonly summary = "compare two solutions on the same inputs";
 	readonly usage = [
 		["crosscheck [options] <actualSourceFile> <expectedSourceFile> [testDir]", "cases where expected fails are reported without comparing"],
-		["crosscheck --random [options] <actualSourceFile> <expectedSourceFile>", "generate inputs until the outputs differ"],
+		["crosscheck --random [options] <actualSourceFile> <expectedSourceFile>", "generate inputs until the outputs differ or a solution fails"],
 	] as const;
 
 	/** ローカルの .in を入力として与え、2つのコードの実行結果を突き合わせる。 */
