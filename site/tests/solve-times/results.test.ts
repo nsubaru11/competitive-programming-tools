@@ -6,7 +6,7 @@ import {createResults} from "../../apps/solve-times/ui/results";
 beforeEach(() => GlobalRegistrator.register());
 afterEach(() => GlobalRegistrator.unregister());
 
-const record = (id: string, rated: boolean): ContestRecord => ({id, start: 0, end: 6000, rated, solves: [{letter: "A", elapsed: 60, wrong: 0}]});
+const record = (id: string, rated: boolean, letters = "A"): ContestRecord => ({id, start: 0, end: 6000, rated, solves: [...letters].map(letter => ({letter, elapsed: 60, wrong: 0}))});
 
 test("0件になったことと、0件ではなくなったことを知らせ、読み終えるまでは何も知らせない", () => {
 	const results = createResults();
@@ -23,6 +23,33 @@ test("0件になったことと、0件ではなくなったことを知らせ、
 	expect(shown(abc, true)).toEqual(["条件に合う記録があります。", "for-reader"]);
 	shown(arc, true);
 	expect(shown(arc, false)).toEqual(["", "for-reader"]);
+});
+
+test("別の人に替えても、選んだ問題は読み終えるまで外さず、読み終えても無ければすべてに戻す", () => {
+	const results = createResults();
+	document.body.replaceChildren(results.element);
+	const show = (isComplete: boolean, ...records: readonly ContestRecord[]): void => results.show({user: "someone", fetchedAt: 0, records}, isComplete);
+	const choices = (): readonly HTMLInputElement[] => [...results.element.querySelectorAll<HTMLInputElement>("[name=choice-問題]")];
+	const shown = (): readonly unknown[] => [
+		choices().find(({checked}) => checked)?.parentElement!.textContent,
+		[...results.element.querySelectorAll(".panel h2")].map(({textContent}) => textContent),
+	];
+	show(true, record("abc300", true, "AB"));
+	choices().find(({parentElement}) => parentElement!.textContent === "B")!.click();
+	expect(shown()).toEqual(["B", ["B"]]);
+
+	results.show(null, false);
+	show(false, record("abc310", true, "AC"));
+	expect(shown()).toEqual(["B", []]);
+	expect(choices().map(({parentElement}) => parentElement!.textContent)).toEqual(["すべて", "A", "B", "C"]);
+	show(true, record("abc310", true, "AC"), record("abc311", true, "AB"));
+	expect(shown()).toEqual(["B", ["B"]]);
+
+	results.show(null, false);
+	show(false, record("abc320", true, "A"));
+	expect(shown()).toEqual(["B", []]);
+	show(true, record("abc320", true, "A"));
+	expect(shown()).toEqual(["すべて", ["A"]]);
 });
 
 test("グラフを描いた幅のままなら描き直さず、幅が変わったときと、もう一度表示したときに描く", () => {

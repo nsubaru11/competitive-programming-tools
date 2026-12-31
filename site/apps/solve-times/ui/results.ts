@@ -55,8 +55,12 @@ export function createResults(): Results {
 		const {data: {records}, isComplete} = shown;
 		const {kind, measure} = conditions;
 		const letters = [...seriesOf(selectRecords(records, {kind, ratedOnly: false, recent: null})).keys()];
-		if (conditions.letter !== null && !letters.includes(conditions.letter)) conditions = {...conditions, letter: null};
-		filters.update(conditions, letters);
+		if (conditions.letter !== null && !letters.includes(conditions.letter)) {
+			// 読んでいる途中なら、後から届くことがあるので、選んだままにする
+			if (isComplete) conditions = {...conditions, letter: null};
+			else letters.push(conditions.letter);
+		}
+		filters.update(conditions, letters.toSorted());
 
 		const contests = selectRecords(records, conditions);
 		const isSingle = conditions.letter !== null;
