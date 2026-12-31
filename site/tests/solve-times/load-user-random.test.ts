@@ -76,7 +76,7 @@ function expectedRecords({attended, submissions}: Person): readonly ContestRecor
 	return [...attended, ...weekdayContests(LAST)].map(contest => recordOf(contest, all)).filter(({solves}) => solves.length > 0).toSorted((a, b) => a.start - b.start);
 }
 
-/** now に取得し、解いた記録を返す。途中で止まれば null。進み具合が戻ったり、読む間に記録が減ったりしないことも確かめる。 */
+/** now に取得し、解いた記録を返す。途中で止まれば null。進み具合が戻ったり、読む間に記録が減ったり、保存した分に解いた記録が無いまま渡したりしないことも確かめる。 */
 async function load(person: Person, storage: Storage, now: number, requests = Infinity): Promise<readonly ContestRecord[] | null> {
 	setSystemTime(now * 1000);
 	let ratio = 0;
@@ -90,7 +90,10 @@ async function load(person: Person, storage: Storage, now: number, requests = In
 			onProgress: ({data, reading}) => {
 				expect(data.records.length).toBeGreaterThanOrEqual(count);
 				count = data.records.length;
-				if (!reading) return;
+				if (!reading) {
+					expect(data.records.some(({solves}) => solves.length > 0)).toBeTrue();
+					return;
+				}
 				expect(reading.ratio).toBeWithin(ratio, 1 + Number.EPSILON);
 				({ratio} = reading);
 			},

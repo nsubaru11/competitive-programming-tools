@@ -1,7 +1,7 @@
 import {readHistory, type CachedUser, type HistoryReading, type ProblemsReader, type SubmissionHistory, type UserCache} from "@cp-tools/shared/site";
 import {weekdayContests} from "./domain/awc";
 import {contestKind, type Contest} from "./domain/contest";
-import {recordOf, type Submission, type UserRecords} from "./domain/record";
+import {hasSolves, recordOf, type Submission, type UserRecords} from "./domain/record";
 
 /** 成績と提出の取得元。もう一度試すと直ることがある失敗は、retryable の AppError にする。 */
 export interface ProblemsApi extends Pick<ProblemsReader, "submissions"> {
@@ -46,13 +46,20 @@ function recordsOf(attended: readonly Contest[], {user, until, submissions}: Sub
 
 /** 保存してあるデータで先に記録を求め、新しい提出だけを読み足す。途中の記録も onProgress に渡す。 */
 export async function loadUser(user: string, {api, contests, histories, signal, onProgress}: LoadOptions): Promise<UserRecords> {
-	const [savedContests, savedHistory] = [contests.get(user), histories.get(user)];
-	if (savedContests && savedHistory) onProgress({data: recordsOf(savedContests.contests, savedHistory), reading: null});
+	const savedHistory = histories.get(user);
+	/** 保存してある提出から求めた記録を渡す。まだ読み終えていないので、解いた記録が無いことは伝えない。 */
+	const showSaved = (attended: readonly Contest[]): void => {
+		if (!savedHistory) return;
+		const data = recordsOf(attended, savedHistory);
+		if (hasSolves(data)) onProgress({data, reading: null});
+	};
+	// 成績を保存していなくても、AWC の記録は提出だけで求められる
+	showSaved(contests.get(user)?.contests ?? []);
 	const now = Math.floor(Date.now() / 1000);
 	const attended = (await api.attended(user, signal)).filter(({id, end}) => contestKind(id) !== null && end <= now);
 	if (attended.length > 0) contests.set({user, until: now, contests: attended});
-	// 提出だけを、ほかのツールで先に読んでいることがある
-	if (!savedContests && savedHistory) onProgress({data: recordsOf(attended, savedHistory), reading: null});
+	// この後で提出を読めなくても、新しい成績を表示に反映する
+	showSaved(attended);
 	const history = await readHistory(user, {reader: api, cache: histories, signal, onProgress: (partial, reading) => onProgress({data: recordsOf(attended, partial), reading})});
 	return recordsOf(attended, history);
 }

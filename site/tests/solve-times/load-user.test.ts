@@ -12,10 +12,9 @@ const at = (text: string): number => Date.parse(`${text}+09:00`) / 1000;
 
 const contest = (id: string, start: number, rated = true): Contest => ({id, start, end: start + 2 * HOUR, rated});
 
-/** now に取得したときの結果と、途中の知らせ。 */
-async function load(api: ProblemsApi, storage: Storage, now: number): Promise<{data: UserRecords; progress: readonly Progress[]}> {
+/** now に取得したときの結果と、途中の知らせ。途中で失敗しても知らせを見られるように、progress を渡せる。 */
+async function load(api: ProblemsApi, storage: Storage, now: number, progress: Progress[] = []): Promise<{data: UserRecords; progress: readonly Progress[]}> {
 	setSystemTime(now * 1000);
-	const progress: Progress[] = [];
 	const data = await loadUser("someone", {api, contests: createContestCache(storage), histories: createHistoryCache(storage), signal: new AbortController().signal, onProgress: step => progress.push(step)});
 	return {data, progress};
 }
@@ -128,6 +127,32 @@ test("提出をほかのツールで先に読んでいれば、成績を読ん�
 	const {progress} = await load(api, storage, 51 * DAY);
 	expect(progress.map(({data: {records}, reading}) => [records.length, reading])).toEqual([[1, null]]);
 	expect(api.requests).toEqual([47 * DAY]);
+});
+
+test("成績を保存していなくても、保存した提出から AWC の記録を先に渡す", async () => {
+	const data: FakeData = {attended: [], submissions: [submission(1, at("2026-02-10T20:00") + 45, "awc0002", "a", "AC")]};
+	const storage = new MemoryStorage();
+	await load(createFakeApi(data), storage, at("2026-02-12T12:00"));
+
+	const progress: Progress[] = [];
+	const stopped: ProblemsApi = {...createFakeApi(data), attended: () => Promise.reject(new Error("stopped"))};
+	await expect(load(stopped, storage, at("2026-02-13T12:00"), progress)).rejects.toThrow("stopped");
+	expect(progress.map(step => solvesOf(step.data))).toEqual([[["awc0002", "A 45 0"]]]);
+});
+
+test("成績を読んだ後に提出を読めなくても、新しい成績で求め直した記録を渡す", async () => {
+	const data: FakeData = {
+		attended: [contest("abc300", 10 * DAY)],
+		submissions: [submission(1, 10 * DAY + 60, "abc300", "a", "AC"), submission(2, 20 * DAY + 70, "abc301", "a", "AC")],
+	};
+	const storage = new MemoryStorage();
+	await load(createFakeApi(data), storage, 50 * DAY);
+
+	data.attended = [...data.attended, contest("abc301", 20 * DAY)];
+	const progress: Progress[] = [];
+	const stopped: ProblemsApi = {...createFakeApi(data), submissions: () => Promise.reject(new Error("stopped"))};
+	await expect(load(stopped, storage, 51 * DAY, progress)).rejects.toThrow("stopped");
+	expect(progress.map(step => solvesOf(step.data))).toEqual([[["abc300", "A 60 0"]], [["abc300", "A 60 0"], ["abc301", "A 70 0"]]]);
 });
 
 test("途中で失敗したら、次はそこまでの記録を先に渡し、続きから読む", async () => {
