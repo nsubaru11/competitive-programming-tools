@@ -17,7 +17,7 @@ import {headerUnitArguments, headerUnitKey, pruneHeaderUnits} from "./headerUnit
 import * as javaTools from "./javaTools";
 import {resolveLanguages} from "./languages";
 import {ALLOWED_ORIGIN_HOSTS} from "./origin";
-import {ensureLauncher} from "./processRunner";
+import {ensureLauncher, stopRunningProcesses} from "./processRunner";
 import {createRunnerServer} from "./server";
 import {warmUpDispatcher} from "./warmUp";
 
@@ -143,7 +143,10 @@ function stopByError(error: unknown): never {
 export async function startServer(autoStart: boolean): Promise<void> {
 	process.on("SIGINT", () => shutdown("SIGINT"));
 	process.on("SIGTERM", () => shutdown("SIGTERM"));
-	process.on("exit", () => dispatcher.stopDispatchers());
+	process.on("exit", () => {
+		dispatcher.stopDispatchers();
+		stopRunningProcesses();
+	});
 	process.on("uncaughtException", stopByError);
 	process.on("unhandledRejection", stopByError);
 	try {

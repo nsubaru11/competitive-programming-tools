@@ -7,7 +7,7 @@ import {canRewriteDebugFlag, DEBUG_FLAG_FAMILIES, locateDebugFlag, Logger, rewri
 import {stripAnsi} from "../utils/color";
 import {CanceledError, PreparationTimeoutError} from "../utils/interruption";
 import {CommandEngine, type CommandLanguage, expandArguments} from "./commandEngine";
-import {ensureLauncher, findOnPath, runMeasured} from "./processRunner";
+import {ensureLauncher, findOnPath, runCommand, runMeasured, stopRunningProcesses} from "./processRunner";
 
 describe("expandArguments", () => {
 	const values = {command: "/usr/bin/g++", source: "Main.cpp", output: "/work/program", dir: "/work"};
@@ -473,6 +473,23 @@ print(Path('scratch.txt').read_text(), start, time.monotonic_ns())`;
 		await Bun.sleep(1000);
 		expect(fs.existsSync(marker)).toBe(false);
 		expect(fs.readdirSync(path.join(dir, "programs")).filter(name => name.startsWith("run-"))).toEqual([]);
+	});
+
+	test("サーバーが終わるときは、動いているプロセスを、起動した子プロセスごと止める", async () => {
+		const marker = path.join(dir, "survived-exit");
+		const command = ["/bin/sh", "-c", `(sleep 1; touch '${marker}') & wait`];
+		const options = {timeoutMs: 10_000, outputLimitBytes: 1000};
+		const running = [
+			runCommand(command, options),
+			runMeasured(command, {...options, stackBytes: 0, launcher, reportFile: path.join(dir, "exit.report")}).catch((error: unknown) => error),
+		];
+		await Bun.sleep(300);
+		const stopped = Date.now();
+		stopRunningProcesses();
+		await Promise.all(running);
+		expect(Date.now() - stopped).toBeLessThan(500);
+		await Bun.sleep(1000);
+		expect(fs.existsSync(marker)).toBe(false);
 	});
 
 	test("実行の順番待ちの間に中断されたら、解答を起動しない", async () => {

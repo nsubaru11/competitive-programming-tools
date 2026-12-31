@@ -71,11 +71,19 @@ type SpawnResult = Omit<ProcessOutcome, "timedOut"> & {killed: boolean; canceled
 /** Linux では別のプロセスグループで起動し、g++ が起動した cc1plus なども一緒に止める。 */
 const USE_PROCESS_GROUP = process.platform !== "win32";
 
+/** 動いているプロセスを止める関数。 */
+const runningProcesses = new Set<() => void>();
+
+/** 動いているプロセスをすべて止める。止めないと、サーバーが終わったあとも、制限時間を数える相手の無い解答が動き続ける。 */
+export function stopRunningProcesses(): void {
+	for (const stop of runningProcesses) stop();
+}
+
 async function spawnAndCollect(
 	cmd: string[],
 	options: ProcessOptions,
 	killAfterMs: number,
-	/** 中断されたときに送るシグナル。 */
+	/** 中断されたときと、サーバーが終わるときに送るシグナル。 */
 	cancelSignal: "SIGKILL" | "SIGTERM" = "SIGKILL",
 ): Promise<SpawnResult> {
 	const started = performance.now();
@@ -96,6 +104,8 @@ async function spawnAndCollect(
 			// もう終わっている
 		}
 	};
+	const stopOnExit = (): void => stop(cancelSignal);
+	runningProcesses.add(stopOnExit);
 	let killed = false;
 	let canceled = false;
 	const timer = setTimeout(() => {
@@ -127,6 +137,7 @@ async function spawnAndCollect(
 			peakMemoryKb: Math.round((proc.resourceUsage()?.maxRSS ?? 0) / 1024),
 		};
 	} finally {
+		runningProcesses.delete(stopOnExit);
 		clearTimeout(timer);
 		options.signal?.removeEventListener("abort", cancel);
 	}
