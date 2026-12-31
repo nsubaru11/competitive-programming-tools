@@ -26,4 +26,4 @@
 
 ## Notes
 
-- A page opened within the first five minutes of a contest stays uncolored even after that. Reload it.
+- On a page opened within the first five minutes of a contest, tasks stay uncolored even after that. Reload the page to color them.

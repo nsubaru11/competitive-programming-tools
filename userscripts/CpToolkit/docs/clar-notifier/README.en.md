@@ -23,4 +23,4 @@
 
 ## Notes
 
-- No notifications are sent for contests longer than 30 days or on pages without a clarification count.
+- You are not notified of clarifications in contests longer than 30 days or on pages without a clarification count.
