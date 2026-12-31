@@ -3,6 +3,7 @@ import {readData} from "../../apps/problem-atlas/data";
 import {editorialsUrl, editorialUrl, problemUrl} from "../../apps/problem-atlas/domain/atcoder";
 import {contestOf} from "../../apps/problem-atlas/domain/contest";
 import {readLabels, readProblems, readSeries} from "../../apps/problem-atlas/domain/data-reader";
+import {placesOf} from "../../apps/problem-atlas/domain/problem";
 import {problemOf, SERIES, solution} from "./sample-data";
 
 const NODES = {
@@ -12,9 +13,10 @@ const NODES = {
 const read = (...problems: readonly ReturnType<typeof problemOf>[]) => readProblems(problems.map(problem => `${JSON.stringify(problem)}\n`).join(""), SERIES, readLabels(NODES));
 
 test("サイトに入れるデータに誤りが無い", async () => {
-	const {labels, problems} = await readData();
+	const {series, labels, problems} = await readData();
 	expect(labels.length).toBeGreaterThan(200);
-	expect(problems.length).toBeGreaterThan(3000);
+	const listed = new Set(problems.flatMap(placesOf).map(({contest}) => contestOf(contest, series)!.series.id));
+	expect([...listed].toSorted()).toEqual(series.map(({id}) => id).toSorted());
 });
 
 test("コンテストの ID を、種類と回の番号に分ける", () => {
@@ -48,8 +50,6 @@ test("問題に付けたラベルの誤りを見つける", () => {
 	expect(() => read(problemOf("300 F", {solutions: [solution([])]}))).toThrow("a solution without labels");
 });
 
-test("対応範囲に無いコンテストと、並びの誤りを見つける", () => {
-	expect(read(problemOf("dp A"), problemOf("300 F"), problemOf("300 Ex"), problemOf("arc160 F"), problemOf("arc160 F2"), problemOf("301 A"))).toHaveLength(6);
 test("解説に無い解法だけに、出どころと説明を書く", () => {
 	const own = solution(["lca"]);
 	expect(read(problemOf("300 F", {solutions: [own, {...own, by: "author"}]}))).toHaveLength(1);
@@ -58,6 +58,8 @@ test("解説に無い解法だけに、出どころと説明を書く", () => {
 	expect(() => read(problemOf("300 F", {solutions: [{...solution(["lca"], 1), note: "説明"}]}))).toThrow("abc300_f has by or note");
 });
 
+test("対応範囲に無いコンテストと、並びの誤りを見つける", () => {
+	expect(read(problemOf("dp A"), problemOf("300 F"), problemOf("300 Ex"), problemOf("arc160 F"), problemOf("arc160 F2"), problemOf("301 A"))).toHaveLength(6);
 	expect(() => read(problemOf("agc001 A"))).toThrow("agc001_a is in a contest out of scope: agc001");
 	expect(() => read(problemOf("042 C", {also: [{contest: "agc001", letter: "C"}]}))).toThrow("abc042_c is in a contest out of scope: agc001");
 	expect(() => read(problemOf("300 F"), problemOf("300 C"))).toThrow("abc300_c is out of order or listed twice");
