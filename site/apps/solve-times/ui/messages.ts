@@ -46,8 +46,8 @@ export function resultText(data: UserRecords): string {
 	return summaryOf(data) + (waiting.length > 0 ? ` ${waiting.map(contestName).join("、")} の提出は、まだ反映されていない可能性があります。` : "");
 }
 
-/** 読めなかったとき。hasRecords は、前に保存した記録を表示しているか。 */
-export function failureText(error: unknown, hasRecords: boolean): string {
+/** 読めなかったとき。 */
+export function failureText(error: unknown): string {
 	const {cause, next} = explainProblemsFailure(error);
-	return `${cause}${hasRecords ? "保存してある記録を表示しています。" : ""}${next}（${errorMessage(error)}）`;
+	return `${cause}${next}（${errorMessage(error)}）`;
 }

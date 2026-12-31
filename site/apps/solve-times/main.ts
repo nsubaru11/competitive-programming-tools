@@ -67,7 +67,7 @@ async function search(user: string): Promise<void> {
 		// 画面には文だけを出すので、原因を調べられるように、スタックを console に残す
 		console.error(error);
 		show(shown, true);
-		status.show(failureText(error, shown !== null), true);
+		status.show(failureText(error), true);
 	}
 }
 

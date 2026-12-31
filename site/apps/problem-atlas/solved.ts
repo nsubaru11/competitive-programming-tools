@@ -82,7 +82,7 @@ export function createSolved({reader, histories, recent, store, readable, onChan
 		} catch (error) {
 			if (signal.aborted) return;
 			const {cause, next} = explainProblemsFailure(error);
-			account.show(`${cause}${history === null ? "" : "前に読んだ記録を使っています。"}${next}（${errorMessage(error)}）`, true);
+			account.show(`${cause}${next}（${errorMessage(error)}）`, true);
 			console.error(error);
 		} finally {
 			if (!signal.aborted) loading = null;
