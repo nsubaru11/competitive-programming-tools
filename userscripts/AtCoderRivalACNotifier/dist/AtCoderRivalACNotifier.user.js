@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        AtCoder Rival AC Notifier
 // @namespace   https://github.com/nsubaru11
-// @version     1.2.2
+// @version     1.3.0
 // @description AtCoder のお気に入りの人が問題を AC すると通知します。コンテスト中とバーチャル参加に対応し、自分とレートの近い人のうち何人が AC したかも分かります。
 // @author      nsubaru
 // @license     0BSD
