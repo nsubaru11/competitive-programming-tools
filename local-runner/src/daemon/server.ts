@@ -213,7 +213,8 @@ export function createRunnerServer(requestShutdown: () => void, isReady = () => 
 				res.writeHead(200, {"Content-Type": "application/json", "Connection": "close"});
 				res.end(JSON.stringify({status: "accepted"}));
 				logger.info("Shutdown requested via API.");
-				setTimeout(requestShutdown, 50);
+				// すぐに待ち受けをやめ、続けて起動する lr serve が、止まる途中のサーバーにつながらないようにする。送信中の返事は最後まで届く
+				requestShutdown();
 				return;
 			} else {
 				sendFailure(res, new AppError("usage", `Unknown mode: ${String(request.mode)}`));

@@ -1,5 +1,6 @@
 import {afterEach, describe, expect, test} from "bun:test";
 import {once} from "node:events";
+import type {Server} from "node:http";
 import type {AddressInfo} from "node:net";
 import {AppError, isStaleProgramResponse, type LocalRunnerRunResponse, type LogRecord, STALE_PROGRAM} from "@cp-tools/shared";
 import {CanceledError} from "../utils/interruption";
@@ -14,18 +15,20 @@ const {logger} = await import("../utils/logging");
 type Post = (body: Record<string, unknown>, signal?: AbortSignal) => Promise<Response>;
 
 /** 空いているポートでサーバーを動かし、終わったら閉じる。 */
-async function withServer(use: (post: Post) => Promise<void>, isReady?: () => boolean): Promise<void> {
-	const server = createRunnerServer(() => {}, isReady);
+async function withServer(use: (post: Post, server: Server) => Promise<void>, isReady?: () => boolean, requestShutdown = () => {}): Promise<void> {
+	const server = createRunnerServer(requestShutdown, isReady);
 	const listening = once(server, "listening");
 	server.listen(0, "127.0.0.1");
 	await listening;
 	try {
 		const {port} = server.address() as AddressInfo;
-		await use((body, signal) => fetch(`http://127.0.0.1:${port}`, {method: "POST", body: JSON.stringify(body), ...(signal && {signal})}));
+		await use((body, signal) => fetch(`http://127.0.0.1:${port}`, {method: "POST", body: JSON.stringify(body), ...(signal && {signal})}), server);
 	} finally {
-		const closed = once(server, "close");
-		server.close();
-		await closed;
+		if (server.listening) {
+			const closed = once(server, "close");
+			server.close();
+			await closed;
+		}
 	}
 }
 
@@ -42,6 +45,20 @@ test("準備完了までは実行を受け付けず、同じポートで起動�
 		expect(status.status).toBe(200);
 		expect(await status.json()).toMatchObject({status: "running", pid: process.pid});
 	}, () => ready);
+});
+
+test("停止のリクエストには返事を最後まで送り、返事が届いたときには待ち受けをやめている", async () => {
+	let close = () => {};
+	await withServer(async (post, server) => {
+		const closed = once(server, "close");
+		close = () => void server.close();
+		const response = await post({mode: "shutdown"});
+		expect(server.listening).toBe(false);
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual({status: "accepted"});
+		await closed;
+		expect(await post({mode: "status"}).then(() => "connected", () => "refused")).toBe("refused");
+	}, () => true, () => close());
 });
 
 test("想定外の例外は例外ごと error で、誤ったリクエストは info で記録する", async () => {
