@@ -8,7 +8,7 @@ import {getRunnerStatus} from "../runnerClient";
 import type {RunnerStatusInfo} from "../types";
 
 const READY_TIMEOUT_MS = SETTINGS.server.startTimeoutMs;
-const POLL_INTERVAL_MS = 500;
+const POLL_INTERVAL_MS = 100;
 const BIN_DIR = path.join(PROJECT_ROOT, "local-runner", "bin");
 
 /** bash 用シングルクオートエスケープ。 */
