@@ -7493,6 +7493,9 @@ ${page_button_places_default}`;
 		"submissionTimer.cancel": "Cancel",
 		"submissionTimer.canceled": "The timer was canceled.",
 		"submissionTimer.scheduled": "Your code will be submitted around {time}.",
+		"submissionTimer.remaining": "Submitting in",
+		"submissionTimer.caution": "The schedule is lost if you close this tab or the computer goes to sleep.",
+		"submissionTimer.missed": "The scheduled time had passed, so your code was not submitted.",
 		"languageButtons.title": "Language switch buttons",
 		"languageButtons.description":
 			"Pin frequently used submission languages and switch between them with one click.",
@@ -7966,6 +7969,9 @@ ${page_button_places_default}`;
 		"submissionTimer.cancel": "取り消す",
 		"submissionTimer.canceled": "タイマーを取り消しました。",
 		"submissionTimer.scheduled": "{time} ごろに提出します。",
+		"submissionTimer.remaining": "提出まで",
+		"submissionTimer.caution": "タブを閉じたり、PC がスリープしたりすると、予約は消えます。",
+		"submissionTimer.missed": "予定の時刻を過ぎたため、提出しませんでした。",
 		"languageButtons.title": "言語の切り替えボタン",
 		"languageButtons.description": "よく使う提出言語を登録し、ボタンひとつで切り替えられます。",
 		"languageButtons.configure": "ボタンにする言語を選ぶ",
@@ -21406,6 +21412,20 @@ ${statement_highlight_default}`);
 		},
 	});
 
+	// CpToolkit/src/domain/contest/virtual.ts
+	function virtualClock(now, startMs, durationMs) {
+		if (now < startMs) return {phase: "before", remainingMs: startMs - now};
+		const remainingMs = startMs + durationMs - now;
+		return remainingMs > 0 ? {phase: "running", remainingMs} : {phase: "finished"};
+	}
+
+	function formatClock(remainingMs) {
+		const seconds = Math.ceil(remainingMs / 1000);
+		return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+			.map((value) => String(value).padStart(2, "0"))
+			.join(":");
+	}
+
 	// CpToolkit/src/features/submission-timer/submission-timer.css
 	var submission_timer_default = `/* サイトの時計（幅 160px、高さ 80px）のすぐ上に、同じ見た目で並べる */
 .cp-submission-reservation {
@@ -21435,6 +21455,8 @@ ${statement_highlight_default}`);
 	// CpToolkit/src/features/submission-timer/index.ts
 	var MINUTE_MS3 = 60000;
 	var MAX_TIMEOUT_MS = 24 * 60 * MINUTE_MS3;
+	var DISPLAY_INTERVAL_MS = 200;
+	var LATE_LIMIT_MS = MINUTE_MS3;
 	var submissionTimer = defineFeature({
 		id: "submission-timer",
 		title: "submissionTimer.title",
@@ -21448,6 +21470,7 @@ ${statement_highlight_default}`);
 			const submitButton = document.querySelector("#submit");
 			if (!submitButton) return;
 			let timer;
+			let display;
 			const modal = createModal({
 				title: translate("submissionTimer.title"),
 				closeLabel: translate("settings.close"),
@@ -21456,42 +21479,68 @@ ${statement_highlight_default}`);
 			const minutes = h("input", {type: "number", min: "1"});
 			const info = h("p");
 			injectStyle(submission_timer_default);
-			const reservedAt = h("span");
+			const remaining = h("span");
 			const reservation = h(
 				"button",
 				{type: "button", className: "cp-submission-reservation", hidden: true, onclick: () => modal.open()},
-				h("span", {textContent: translate("submissionTimer.title")}),
-				reservedAt,
+				h("span", {textContent: translate("submissionTimer.remaining")}),
+				remaining,
 			);
 			document.body.append(reservation);
-			const cancel = () => {
+			const stop = () => {
 				clearTimeout(timer);
-				timer = undefined;
+				clearInterval(display);
 				reservation.hidden = true;
+			};
+			const cancel = () => {
+				stop();
 				info.textContent = translate("submissionTimer.canceled");
 			};
+			const finishIfDue = (dueAt) => {
+				const late = Date.now() - dueAt;
+				if (late < 0) return false;
+				stop();
+				if (late < LATE_LIMIT_MS) {
+					submitButton.click();
+					return true;
+				}
+				const detail = translate("submissionTimer.missed");
+				info.textContent = detail;
+				const warn = () =>
+					showActionWarning({place: "inherit", title: translate("submissionTimer.title"), detail});
+				if (document.hidden) document.addEventListener("visibilitychange", warn, {once: true});
+				else warn();
+				return true;
+			};
 			const waitUntil = (dueAt) => {
-				const remaining = dueAt - Date.now();
-				timer =
-					remaining > 0 ? setTimeout(() => waitUntil(dueAt), Math.min(remaining, MAX_TIMEOUT_MS)) : undefined;
-				if (remaining > 0) return;
-				reservation.hidden = true;
-				submitButton.click();
+				timer = setTimeout(
+					() => {
+						if (!finishIfDue(dueAt)) waitUntil(dueAt);
+					},
+					Math.min(dueAt - Date.now(), MAX_TIMEOUT_MS),
+				);
+			};
+			const showRemaining = (dueAt) => {
+				const text = formatClock(dueAt - Date.now());
+				if (remaining.textContent !== text) remaining.textContent = text;
 			};
 			const schedule = () => {
 				const value = minutes.valueAsNumber;
-				clearTimeout(timer);
 				const dueAt = Date.now() + value * MINUTE_MS3;
 				const due = new Date(dueAt);
 				if (!(value > 0) || Number.isNaN(due.getTime())) {
 					cancel();
 					return;
 				}
+				stop();
 				waitUntil(dueAt);
+				showRemaining(dueAt);
+				display = setInterval(() => {
+					if (!finishIfDue(dueAt)) showRemaining(dueAt);
+				}, DISPLAY_INTERVAL_MS);
 				const at =
 					due.toDateString() === new Date().toDateString() ? due.toLocaleTimeString() : due.toLocaleString();
 				info.textContent = translate("submissionTimer.scheduled").replace("{time}", at);
-				reservedAt.textContent = at;
 				reservation.hidden = false;
 			};
 			modal.body.append(
@@ -21504,6 +21553,7 @@ ${statement_highlight_default}`);
 					}),
 					minutes,
 				),
+				h("p", {textContent: translate("submissionTimer.caution")}),
 				info,
 			);
 			modal.footer.append(
@@ -22196,20 +22246,6 @@ li.cp-task-rejected > a:is(:hover, :focus) {
 			};
 		},
 	});
-
-	// CpToolkit/src/domain/contest/virtual.ts
-	function virtualClock(now, startMs, durationMs) {
-		if (now < startMs) return {phase: "before", remainingMs: startMs - now};
-		const remainingMs = startMs + durationMs - now;
-		return remainingMs > 0 ? {phase: "running", remainingMs} : {phase: "finished"};
-	}
-
-	function formatClock(remainingMs) {
-		const seconds = Math.ceil(remainingMs / 1000);
-		return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
-			.map((value) => String(value).padStart(2, "0"))
-			.join(":");
-	}
 
 	// CpToolkit/src/application/contest/virtual-participation.ts
 	var STARTS_KEY = "virtual-timer:starts";

@@ -171,6 +171,9 @@ submissionTimer.set: 予約する
 submissionTimer.cancel: 取り消す
 submissionTimer.canceled: タイマーを取り消しました。
 submissionTimer.scheduled: "{time} ごろに提出します。"
+submissionTimer.remaining: 提出まで
+submissionTimer.caution: タブを閉じたり、PC がスリープしたりすると、予約は消えます。
+submissionTimer.missed: 予定の時刻を過ぎたため、提出しませんでした。
 
 languageButtons.title: 言語の切り替えボタン
 languageButtons.description: よく使う提出言語を登録し、ボタンひとつで切り替えられます。

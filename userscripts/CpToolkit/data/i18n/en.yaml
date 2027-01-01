@@ -170,6 +170,9 @@ submissionTimer.set: Schedule
 submissionTimer.cancel: Cancel
 submissionTimer.canceled: The timer was canceled.
 submissionTimer.scheduled: "Your code will be submitted around {time}."
+submissionTimer.remaining: Submitting in
+submissionTimer.caution: The schedule is lost if you close this tab or the computer goes to sleep.
+submissionTimer.missed: The scheduled time had passed, so your code was not submitted.
 
 languageButtons.title: Language switch buttons
 languageButtons.description: Pin frequently used submission languages and switch between them with one click.
