@@ -222,7 +222,7 @@
 			は該当するコマンドがある環境で行います。
 		</li>
 		<li>準備が済むと受付状態が <code>ready</code> になります。<code>list</code> は使用可能な言語、<code>status</code>
-			は見つからなかった言語と理由も返します。
+			は使えない言語と理由も返します。
 		</li>
 	</ol>
 	<h2 id="java">Java で「解析を再利用する」とは</h2>
@@ -277,8 +277,7 @@
 		Base64 にして送ります。JVM の <code>TRANSFORMED</code>・<code>COMPILED</code>・<code>RESULT</code> を Bun
 		が照合し、クライアント向け JSON に変換します。</p>
 	<h2 id="commands">コマンド言語、設定と PATH</h2>
-	<p><code>command</code> は主処理系を選ぶ設定です。たとえば <code>g++</code> なら Bun は起動時に PATH
-		のディレクトリを順に調べて実行ファイルを特定します。絶対パスを指定することもできます。リクエスト時には
+	<p><code>command</code> は主処理系の場所です。PATH からは探さず、書いていない言語は使いません。リクエスト時には
 		<code>compile</code> や <code>run</code> の引数配列の <code>{command}</code>・<code>{source}</code>・<code>{output}</code>
 		などを置き換え、そのコマンドを起動します。</p>
 	<p>「PATH を渡す」とは、子プロセスの環境変数に検索先の一覧を設定することです。主処理系の絶対パスを確定しても、その先で

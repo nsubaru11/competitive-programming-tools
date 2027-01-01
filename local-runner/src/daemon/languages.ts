@@ -4,7 +4,7 @@ import {type CommandLanguageSettings, commandLanguageSettings, type Settings} fr
 import type {CommandLanguage} from "./commandEngine";
 import {nativeGccSearchPath} from "./gccEnvironment";
 import {kotlinCommands} from "./kotlinRuntime";
-import {findOnPath, isExecutableFile} from "./processRunner";
+import {isExecutableFile} from "./processRunner";
 
 const MEBIBYTE = 1024 * 1024;
 const DEFAULT_STACK_MB = 1024;
@@ -24,15 +24,16 @@ export type RunnerLanguage = {
 
 export type ResolvedLanguages = {
 	readonly languages: readonly RunnerLanguage[];
-	/** 処理系が見つからず、使えない言語と理由。 */
+	/** 処理系の場所が設定に無いか見つからず、使えない言語と理由。 */
 	readonly skipped: ReadonlyArray<{readonly name: string; readonly reason: string}>;
 };
 
-/** 設定の command を実体の場所にする。見つからなければ null。 */
-function locateCommand(command: string, resolvePath: (value: string) => string): string | null {
-	if (!isPathLike(command)) return findOnPath(command);
+/** 設定の command を実体の場所にする。使えなければ理由を返す。PATH には Windows のフォルダも入っていて遅いので、名前からは探さない。 */
+function locateCommand(name: string, command: string | undefined, resolvePath: (value: string) => string): {file: string} | {reason: string} {
+	if (command === undefined) return {reason: `languages.${name}.command is not set`};
+	if (!isPathLike(command)) return {reason: `languages.${name}.command must be a path, not a name: ${command}`};
 	const file = resolvePath(command);
-	return isExecutableFile(file) ? file : null;
+	return isExecutableFile(file) ? {file} : {reason: `${command} was not found`};
 }
 
 function toCommandLanguage(name: string, settings: CommandLanguageSettings, command: string): CommandLanguage {
@@ -62,7 +63,7 @@ function toCommandLanguage(name: string, settings: CommandLanguageSettings, comm
 
 /**
  * 設定の languages から、このサーバーで使える言語を決める。
- * 処理系が見つからない言語は、エラーにせず一覧から外す。
+ * 処理系の場所が設定に無い言語と、見つからない言語は、エラーにせず一覧から外す。
  */
 export function resolveLanguages(
 	settings: Settings,
@@ -80,9 +81,9 @@ export function resolveLanguages(
 			skipped.push({name, reason: "needs a server running on Linux or WSL"});
 			continue;
 		}
-		const command = locateCommand(language.command, resolvePath);
-		if (command === null) {
-			skipped.push({name, reason: `${language.command} was not found`});
+		const located = locateCommand(name, language.command, resolvePath);
+		if ("reason" in located) {
+			skipped.push({name, reason: located.reason});
 			continue;
 		}
 		languages.push({
@@ -91,7 +92,7 @@ export function resolveLanguages(
 			displayName: language.name,
 			label: language.name,
 			match: language.match ?? [],
-			command: toCommandLanguage(name, language, command),
+			command: toCommandLanguage(name, language, located.file),
 		});
 	}
 	return {languages, skipped};

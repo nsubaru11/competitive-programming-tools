@@ -188,7 +188,7 @@
 						"minLength": 1
 					},
 					"command": {
-						"description": "処理系の命令。名前だけなら PATH から探す。パスなら、サーバーが動く側(WSL)のパスで書く。",
+						"description": "処理系の場所。サーバーが動く側(WSL)のパスで書く。無ければ、その言語は使えない。",
 						"type": "string",
 						"minLength": 1
 					},

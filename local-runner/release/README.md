@@ -1,6 +1,6 @@
 # Local Runner
 
-競技プログラミングの解答を手元で実行、判定、提出するツールです。Java の解答は、JDK があればそのまま動きます。C++、C、Python、Kotlin は、処理系を自分で入れると使えます。Go、Rust、C# も定義を用意してありますが、サーバーでの動作は[未検証](https://github.com/nsubaru11/competitive-programming-tools/blob/main/local-runner/README.md#言語)です。[CP Toolkit](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/README.md) の Easy Test+ から、問題ページの解答を手元で実行することもできます。
+競技プログラミングの解答を手元で実行、判定、提出するツールです。Java の解答は、JDK があればそのまま動きます。C++、C、Python、Kotlin は、処理系を自分で入れて場所を設定すると使えます。Go、Rust、C# も定義を用意してありますが、サーバーでの動作は[未検証](https://github.com/nsubaru11/competitive-programming-tools/blob/main/local-runner/README.md#言語)です。[CP Toolkit](https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/README.md) の Easy Test+ から、問題ページの解答を手元で実行することもできます。
 
 Windows（WSL）で動作を確認しています。
 
@@ -29,7 +29,7 @@ Windows では、既定の設定でサーバーが WSL 内で動作します。J
 
 ### 使う機能に応じた準備
 
-- **Java 以外の言語**を使う場合は、その言語の[処理系](https://github.com/nsubaru11/competitive-programming-tools/blob/main/local-runner/README.md#言語)をサーバーと同じ環境にインストールします。
+- **Java 以外の言語**を使う場合は、その言語の[処理系](https://github.com/nsubaru11/competitive-programming-tools/blob/main/local-runner/README.md#言語)をサーバーと同じ環境にインストールし、場所を設定に書きます。
 - **自分の Java ライブラリ**を使う場合は、[ソースフォルダを登録します](https://github.com/nsubaru11/competitive-programming-tools/blob/main/local-runner/README.md#java-のライブラリを使う)。
 - **AtCoder に提出**する場合は、`lr setsession` で[ログイン情報を保存します](https://github.com/nsubaru11/competitive-programming-tools/blob/main/local-runner/README.md#提出の準備)。
 

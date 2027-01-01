@@ -27,7 +27,6 @@
 			"family": "cpp",
 			"name": "C++",
 			"submit": "C++23 (GCC",
-			"command": "g++",
 			"compilePath": "auto",
 			"sourceFile": "Main.cpp",
 			"compile": [
@@ -67,7 +66,6 @@
 			"family": "c",
 			"name": "C",
 			"submit": "C23 (GCC",
-			"command": "gcc",
 			"compilePath": "auto",
 			"sourceFile": "Main.c",
 			"compile": [
@@ -100,7 +98,6 @@
 				"CPython"
 			],
 			"submit": "Python (CPython",
-			"command": "python3",
 			"sourceFile": "Main.py",
 			"compile": [
 				"{command}",
@@ -123,7 +120,6 @@
 				"PyPy"
 			],
 			"submit": "Python (PyPy",
-			"command": "pypy3",
 			"sourceFile": "Main.py",
 			"compile": [
 				"{command}",
@@ -146,7 +142,6 @@
 				"Codon"
 			],
 			"submit": "Python (Codon",
-			"command": "codon",
 			"sourceFile": "Main.py",
 			"compile": [
 				"{command}",
@@ -165,7 +160,6 @@
 			"family": "go",
 			"name": "Go",
 			"submit": "Go (go",
-			"command": "go",
 			"sourceFile": "main.go",
 			"compile": [
 				"{command}",
@@ -193,7 +187,6 @@
 			"family": "rust",
 			"name": "Rust",
 			"submit": "Rust (rustc",
-			"command": "rustc",
 			"sourceFile": "main.rs",
 			"compile": [
 				"{command}",
@@ -213,7 +206,6 @@
 			"family": "kotlin",
 			"name": "Kotlin",
 			"submit": "Kotlin (Kotlin/JVM",
-			"command": "kotlinc",
 			"sourceFile": "Main.kt",
 			"compile": [
 				"{command}",
@@ -235,7 +227,6 @@
 			"family": "csharp",
 			"name": "C#",
 			"submit": "C# 13.0 (.NET 9",
-			"command": "dotnet",
 			"sourceFile": "Main.cs",
 			"compile": [
 				"{command}",

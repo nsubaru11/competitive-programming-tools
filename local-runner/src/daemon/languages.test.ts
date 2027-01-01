@@ -43,13 +43,16 @@ describe("resolveLanguages", () => {
 		expect(skipped).toEqual([]);
 	});
 
-	test("処理系が見つからない言語は、理由を付けて外す", () => {
+	test("処理系の場所が無い言語と、名前だけを書いた言語は、理由を付けて外す", () => {
 		const missing = {...custom, command: path.join(dir, "missing")};
-		const unknown = {...custom, command: "no-such-command-for-local-runner"};
-		const {languages, skipped} = resolveLanguages(settingsWith({a: missing, b: unknown}), "Java 24", value => value, true);
+		const unknown = {...custom, command: "sh"};
+		const {command: _command, ...unset} = custom;
+		const {languages, skipped} = resolveLanguages(settingsWith({a: missing, b: unknown, c: unset}), "Java 24", value => value, true);
 		expect(languages.map(({name}) => name)).toEqual(["java"]);
-		expect(skipped.map(({name}) => name)).toEqual(["a", "b"]);
-		expect(skipped[1]?.reason).toBe("no-such-command-for-local-runner was not found");
+		expect(skipped.map(({name}) => name)).toEqual(["a", "b", "c"]);
+		expect(skipped[0]?.reason).toBe(`${missing.command} was not found`);
+		expect(skipped[1]?.reason).toBe("languages.b.command must be a path, not a name: sh");
+		expect(skipped[2]?.reason).toBe("languages.c.command is not set");
 	});
 
 	test("enabled が false の言語は使わない", () => {

@@ -18,7 +18,7 @@ export type CommandLanguage = {
 	readonly family: string;
 	/** 設定での名前。リクエストの compilerName と --lang で使う。 */
 	readonly name: string;
-	/** 処理系の実体。PATH から探した結果か、設定に書かれたパス。 */
+	/** 処理系の実体。設定に書かれたパス。 */
 	readonly command: string;
 	readonly sourceFile: string;
 	/** null ならコンパイルしない。 */

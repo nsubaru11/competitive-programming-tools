@@ -29,7 +29,8 @@ export type CommandLanguageSettings = {
 	match?: string[];
 	/** AtCoder の提出フォームの言語名に含まれる文字列。 */
 	submit?: string;
-	command: string;
+	/** 処理系の場所。無ければ、その言語は使えない。 */
+	command?: string;
 	sourceFile: string;
 	compile?: string[];
 	warmup?: string[];
@@ -176,7 +177,7 @@ export function commandLanguageSettings(settings: Settings): Array<[string, Comm
 		.filter(([, language]) => language.enabled !== false);
 }
 
-const REQUIRED_LANGUAGE_SETTINGS = ["family", "name", "command", "sourceFile", "run"] as const;
+const REQUIRED_LANGUAGE_SETTINGS = ["family", "name", "sourceFile", "run"] as const;
 
 /**
  * 既定値と重ねたあとの言語を検査する。
