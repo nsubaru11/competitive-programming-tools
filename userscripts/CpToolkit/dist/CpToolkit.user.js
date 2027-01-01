@@ -21406,6 +21406,32 @@ ${statement_highlight_default}`);
 		},
 	});
 
+	// CpToolkit/src/features/submission-timer/submission-timer.css
+	var submission_timer_default = `/* サイトの時計（幅 160px、高さ 80px）のすぐ上に、同じ見た目で並べる */
+.cp-submission-reservation {
+	position: fixed;
+	right: 10px;
+	bottom: 80px;
+	z-index: 50;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	width: 160px;
+	padding: 6px 0;
+	border: 7px solid #333338;
+	border-radius: 8px;
+	background: #b9beb8;
+	color: #333;
+	font-size: 15px;
+	line-height: 20px;
+	white-space: nowrap;
+}
+
+.cp-submission-reservation[hidden] {
+	display: none;
+}
+`;
+
 	// CpToolkit/src/features/submission-timer/index.ts
 	var MINUTE_MS3 = 60000;
 	var MAX_TIMEOUT_MS = 24 * 60 * MINUTE_MS3;
@@ -21429,16 +21455,28 @@ ${statement_highlight_default}`);
 			});
 			const minutes = h("input", {type: "number", min: "1"});
 			const info = h("p");
+			injectStyle(submission_timer_default);
+			const reservedAt = h("span");
+			const reservation = h(
+				"button",
+				{type: "button", className: "cp-submission-reservation", hidden: true, onclick: () => modal.open()},
+				h("span", {textContent: translate("submissionTimer.title")}),
+				reservedAt,
+			);
+			document.body.append(reservation);
 			const cancel = () => {
 				clearTimeout(timer);
 				timer = undefined;
+				reservation.hidden = true;
 				info.textContent = translate("submissionTimer.canceled");
 			};
 			const waitUntil = (dueAt) => {
 				const remaining = dueAt - Date.now();
 				timer =
 					remaining > 0 ? setTimeout(() => waitUntil(dueAt), Math.min(remaining, MAX_TIMEOUT_MS)) : undefined;
-				if (remaining <= 0) submitButton.click();
+				if (remaining > 0) return;
+				reservation.hidden = true;
+				submitButton.click();
 			};
 			const schedule = () => {
 				const value = minutes.valueAsNumber;
@@ -21453,6 +21491,8 @@ ${statement_highlight_default}`);
 				const at =
 					due.toDateString() === new Date().toDateString() ? due.toLocaleTimeString() : due.toLocaleString();
 				info.textContent = translate("submissionTimer.scheduled").replace("{time}", at);
+				reservedAt.textContent = at;
+				reservation.hidden = false;
 			};
 			modal.body.append(
 				h(

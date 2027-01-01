@@ -38,7 +38,7 @@ function advance(): void {
 	next.callback();
 }
 
-async function openTimer(): Promise<{submit: ReturnType<typeof mock>; schedule: (minutes: string) => void; info: () => string}> {
+async function openTimer(): Promise<{submit: ReturnType<typeof mock>; schedule: (minutes: string) => void; cancel: () => void; info: () => string}> {
 	document.body.innerHTML = '<button id="submit">Submit</button>';
 	const submit = mock();
 	document.querySelector("#submit")?.addEventListener("click", submit);
@@ -56,9 +56,16 @@ async function openTimer(): Promise<{submit: ReturnType<typeof mock>; schedule: 
 			input.value = minutes;
 			set.click();
 		},
+		cancel: () => root.querySelector<HTMLButtonElement>(".modal-footer button:last-child")?.click(),
 		info: () => root.querySelector(".modal-body p")?.textContent ?? "",
 	};
 }
+
+const dialog = (): HTMLDialogElement => {
+	const found = [...document.body.children].flatMap(element => element.shadowRoot?.querySelector("dialog") ?? [])[0];
+	if (!found) throw new Error("the dialog was not found");
+	return found;
+};
 
 describe("submissionTimer", () => {
 	test("指定した分のあとに提出する", async () => {
@@ -82,6 +89,23 @@ describe("submissionTimer", () => {
 		}
 		expect(Date.now()).toBe(due);
 		expect(submit).toHaveBeenCalledTimes(1);
+	});
+
+	test("予約中だけ予定の時刻を右下に出し、押すと入力画面を開く", async () => {
+		const {schedule, cancel} = await openTimer();
+		const reservation = document.querySelector<HTMLElement>(".cp-submission-reservation")!;
+		expect(reservation.hidden).toBe(true);
+		schedule("2");
+		expect(reservation.hidden).toBe(false);
+		expect(reservation.textContent).toContain(new Date(START + 2 * 60_000).toLocaleTimeString());
+		dialog().close();
+		reservation.click();
+		expect(dialog().open).toBe(true);
+		cancel();
+		expect(reservation.hidden).toBe(true);
+		schedule("2");
+		advance();
+		expect(reservation.hidden).toBe(true);
 	});
 
 	test("今日でない予約は日付も示し、日時として表せない先は予約しない", async () => {

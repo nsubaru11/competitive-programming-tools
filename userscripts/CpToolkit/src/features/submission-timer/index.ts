@@ -1,8 +1,9 @@
 import {defineFeature} from "@application/feature/definition";
 import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
 import {createModal} from "@ui/dialog/modal";
-import {h} from "@ui/element";
+import {h, injectStyle} from "@ui/element";
 import formCss from "@ui/form/form.css" with {type: "text"};
+import css from "./submission-timer.css" with {type: "text"};
 
 const MINUTE_MS = 60_000;
 /** 1回の setTimeout で待つ時間の上限。ブラウザが受け付ける最大値（2^31 - 1 ミリ秒）より短くする。 */
@@ -29,9 +30,16 @@ export const submissionTimer = defineFeature({
 		});
 		const minutes = h("input", {type: "number", min: "1"});
 		const info = h("p");
+		// 入力画面を閉じても予約中と分かるように、右下の時計の上に予定の時刻を出す
+		injectStyle(css);
+		const reservedAt = h("span");
+		const reservation = h("button", {type: "button", className: "cp-submission-reservation", hidden: true, onclick: () => modal.open()},
+			h("span", {textContent: translate("submissionTimer.title")}), reservedAt);
+		document.body.append(reservation);
 		const cancel = (): void => {
 			clearTimeout(timer);
 			timer = undefined;
+			reservation.hidden = true;
 			info.textContent = translate("submissionTimer.canceled");
 		};
 		// setTimeout の待ち時間は 32 ビットの整数（約 24.8 日）までで、超えるとすぐに動く。
@@ -41,7 +49,9 @@ export const submissionTimer = defineFeature({
 			timer = remaining > 0
 				? setTimeout(() => waitUntil(dueAt), Math.min(remaining, MAX_TIMEOUT_MS))
 				: undefined;
-			if (remaining <= 0) submitButton.click();
+			if (remaining > 0) return;
+			reservation.hidden = true;
+			submitButton.click();
 		};
 		const schedule = (): void => {
 			const value = minutes.valueAsNumber;
@@ -57,6 +67,8 @@ export const submissionTimer = defineFeature({
 			// 今日でなければ、日付も示す
 			const at = due.toDateString() === new Date().toDateString() ? due.toLocaleTimeString() : due.toLocaleString();
 			info.textContent = translate("submissionTimer.scheduled").replace("{time}", at);
+			reservedAt.textContent = at;
+			reservation.hidden = false;
 		};
 		modal.body.append(
 			h("label", {className: "field"}, h("span", {

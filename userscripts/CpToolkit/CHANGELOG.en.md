@@ -31,6 +31,7 @@ Unreleased
 - When no environment is found, the “Easy Test+” notification now tells you to start the linked server and choose “Refresh runners”.
 - Fixed a menu opened by “Open dropdowns on hover” closing when you clicked it while hovering.
 - Fixed the submit and test shortcut keys running behind the settings and other dialogs while they are open.
+- “Delayed submission” now shows the scheduled time at the bottom right while a submission is scheduled. Click it to cancel or change the schedule.
 
 ### 3.7.4
 

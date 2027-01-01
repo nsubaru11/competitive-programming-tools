@@ -1,0 +1,23 @@
+/* サイトの時計（幅 160px、高さ 80px）のすぐ上に、同じ見た目で並べる */
+.cp-submission-reservation {
+	position: fixed;
+	right: 10px;
+	bottom: 80px;
+	z-index: 50;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	width: 160px;
+	padding: 6px 0;
+	border: 7px solid #333338;
+	border-radius: 8px;
+	background: #b9beb8;
+	color: #333;
+	font-size: 15px;
+	line-height: 20px;
+	white-space: nowrap;
+}
+
+.cp-submission-reservation[hidden] {
+	display: none;
+}

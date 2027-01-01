@@ -12,6 +12,7 @@
 
 - The code in the editor when the timer expires is submitted, not the code at the time of scheduling.
 - Keep the task page open. Closing or reloading the page clears the timer.
+- Click the scheduled time at the bottom right to cancel or change the schedule.
 
 ## Pages
 
