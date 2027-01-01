@@ -83,7 +83,7 @@ async function bootstrap(autoStart: boolean) {
 	}
 	filesystem.ensureDirectory(config.RUNNER_CONFIG.baseDir);
 	filesystem.ensureDirectory(config.RUNNER_CONFIG.compileRootDir);
-	const libraryRoots = prepareLibrarySourceRoot();
+	const libraryRoots = await prepareLibrarySourceRoot();
 	logger.info(`Settings file: ${config.SETTINGS_FILE}`);
 	logger.debug(`Local Runner base directory: ${config.RUNNER_CONFIG.baseDir}`);
 	if (libraryRoots.source === null) {

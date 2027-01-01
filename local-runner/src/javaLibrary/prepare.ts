@@ -21,8 +21,10 @@ function findLibrarySourceRoot(): string | null {
 	return findLibrarySource(resolveConfiguredPath(configured));
 }
 
+/** 変換に使うライブラリの写し。{@link prepareLibrarySourceRoot} が終わってから呼ぶ。 */
 export function resolveLibrarySourceRoot(): string {
-	return preparedLibrarySourceRoot ?? prepareLibrarySourceRoot().prepared;
+	if (preparedLibrarySourceRoot === null) throw new Error("The Java library is not prepared yet.");
+	return preparedLibrarySourceRoot;
 }
 
 /** サーバーが読み込んだライブラリの場所。ライブラリなしで起動したら null。 */
@@ -35,13 +37,13 @@ export function loadedLibrarySource(): string | null {
  * コンパイルした結果を利用者のフォルダに作らないためで、Linux ではメモリ上に置いて速くする意味もある。
  * ライブラリが無くても空のフォルダを渡し、解答の変換と実行を同じ経路で行う。
  */
-export function prepareLibrarySourceRoot(): {source: string | null; prepared: string} {
+export async function prepareLibrarySourceRoot(): Promise<{source: string | null; prepared: string}> {
 	const source = findLibrarySourceRoot();
 	librarySource = source;
 	const prepared = path.join(RUNNER_CONFIG.baseDir, "library-source");
 	fs.rmSync(prepared, {recursive: true, force: true});
 	fs.mkdirSync(prepared, {recursive: true});
-	if (source !== null) copyLibrarySources(source, prepared);
+	if (source !== null) await copyLibrarySources(source, prepared);
 	preparedLibrarySourceRoot = prepared;
 	return {source, prepared};
 }

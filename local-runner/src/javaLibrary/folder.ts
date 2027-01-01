@@ -45,14 +45,13 @@ export function resolveLibrarySource(input: string): string {
 	return root;
 }
 
-/** ライブラリの .java だけを、フォルダの構成を保って写す。 */
-export function copyLibrarySources(source: string, target: string): void {
-	fs.mkdirSync(target, {recursive: true});
-	for (const entry of fs.readdirSync(source, {withFileTypes: true})) {
-		if (!isLibrarySourceEntry(entry)) continue;
+/** ライブラリの .java だけを、フォルダの構成を保って写す。WSL から Windows のファイルを読むと1件ごとの待ちが長いので、並行に写す。 */
+export async function copyLibrarySources(source: string, target: string): Promise<void> {
+	await fs.promises.mkdir(target, {recursive: true});
+	const entries = await fs.promises.readdir(source, {withFileTypes: true});
+	await Promise.all(entries.filter(isLibrarySourceEntry).map(entry => {
 		const from = path.join(source, entry.name);
 		const to = path.join(target, entry.name);
-		if (entry.isDirectory()) copyLibrarySources(from, to);
-		else fs.copyFileSync(from, to);
-	}
+		return entry.isDirectory() ? copyLibrarySources(from, to) : fs.promises.copyFile(from, to);
+	}));
 }
