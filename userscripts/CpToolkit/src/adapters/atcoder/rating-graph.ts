@@ -122,6 +122,11 @@ export class CreateJsRatingGraph implements RatingGraph {
 		const stageStatus = new cj.Stage(statusCanvas);
 		stageGraph.enableMouseOver();
 		stageStatus.enableMouseOver();
+		// 文字の書体が後から届いたら、代わりの書体で描いた文字を描き直す。テストの DOM には document.fonts がない
+		document.fonts?.addEventListener("loadingdone", () => {
+			stageGraph.update();
+			stageStatus.update();
+		});
 		this.prepared = {cj, history, performances, graphCanvas, statusCanvas, stageGraph, stageStatus};
 		return history.length > 0;
 	}
@@ -274,6 +279,7 @@ export class CreateJsRatingGraph implements RatingGraph {
 					alpha,
 				});
 			});
+			cj.Ticker.addEventListener("tick", onTick);
 		};
 
 		const updateStatus = (index: number, withParticles: boolean): void => {
@@ -363,6 +369,8 @@ export class CreateJsRatingGraph implements RatingGraph {
 				text.rotation += particle.rotationSpeed;
 			}
 			stageStatus.update();
+			// 飛んでいる粒が無くなったら、次に点へ重ねるまで描き直さない
+			if (particles.every(({text}) => !text.visible)) cj.Ticker.removeAllEventListeners("tick");
 		};
 
 		drawBackground();
@@ -385,6 +393,5 @@ export class CreateJsRatingGraph implements RatingGraph {
 
 		cj.Ticker.removeAllEventListeners("tick");
 		cj.Ticker.setFPS(60);
-		cj.Ticker.addEventListener("tick", onTick);
 	}
 }

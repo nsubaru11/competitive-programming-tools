@@ -9341,6 +9341,10 @@ ${page_button_places_default}`;
 			const stageStatus = new cj.Stage(statusCanvas);
 			stageGraph.enableMouseOver();
 			stageStatus.enableMouseOver();
+			document.fonts?.addEventListener("loadingdone", () => {
+				stageGraph.update();
+				stageStatus.update();
+			});
 			this.prepared = {cj, history, performances, graphCanvas, statusCanvas, stageGraph, stageStatus};
 			return history.length > 0;
 		}
@@ -9484,6 +9488,7 @@ ${page_button_places_default}`;
 						alpha,
 					});
 				});
+				cj.Ticker.addEventListener("tick", onTick);
 			};
 			const updateStatus = (index, withParticles) => {
 				const entry = history[index];
@@ -9566,6 +9571,7 @@ ${page_button_places_default}`;
 					text.rotation += particle.rotationSpeed;
 				}
 				stageStatus.update();
+				if (particles.every(({text}) => !text.visible)) cj.Ticker.removeAllEventListeners("tick");
 			};
 			drawBackground();
 			drawSeries(
@@ -9589,7 +9595,6 @@ ${page_button_places_default}`;
 			stageStatus.update();
 			cj.Ticker.removeAllEventListeners("tick");
 			cj.Ticker.setFPS(60);
-			cj.Ticker.addEventListener("tick", onTick);
 		}
 	}
 
