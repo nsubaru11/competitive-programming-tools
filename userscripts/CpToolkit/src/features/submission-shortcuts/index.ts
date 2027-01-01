@@ -1,4 +1,5 @@
 import {buildAtCoderSubmissionsQuery, parseAtCoderTaskUrl} from "@cp-tools/shared";
+import {isPermanentContest} from "@domain/contest/permanent";
 import {option} from "@domain/settings/option";
 import {defineFeature} from "@application/feature/definition";
 import {SHORTCUT_ACTIONS} from "@application/shortcuts/shortcut-actions";
@@ -33,9 +34,9 @@ export const submissionShortcuts = defineFeature({
 	start({options, page, translate, shortcuts}) {
 		const task = parseAtCoderTaskUrl(location.href);
 		const title = document.querySelector(".h2");
-		// コンテスト中は他の人の提出を見られないので、終わるまで出さない
+		// コンテスト中は他の人の提出を見られないので、終わるまで出さない。常設のコンテストでは、いつでも見られる
 		const period = page.contestPeriod();
-		if (period && page.serverNow() < period.endMs) return () => undefined;
+		if (period && page.serverNow() < period.endMs && !isPermanentContest(period)) return () => undefined;
 		if (!task) return () => undefined;
 		const urlOf = (orderBy: string): string => {
 			const query = buildAtCoderSubmissionsQuery({

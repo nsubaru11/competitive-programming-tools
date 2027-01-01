@@ -14939,6 +14939,13 @@ ${inner}
 		},
 	});
 
+	// CpToolkit/src/domain/contest/permanent.ts
+	var MAX_CONTEST_MS = 30 * 24 * 60 * 60 * 1000;
+
+	function isPermanentContest({startMs, endMs}) {
+		return endMs - startMs > MAX_CONTEST_MS;
+	}
+
 	// CpToolkit/src/application/contest/clarification-counter.ts
 	var SEEN_KEY = "clar-notifier:seen";
 	var isSeenCounts = isRecordOf(isNumber);
@@ -14991,7 +14998,6 @@ ${inner}
 	var TICK_INTERVAL_MS = 5000;
 	var START_DELAY_MS = 5 * 60 * 1000;
 	var START_SPREAD_MS = 60 * 1000;
-	var MAX_CONTEST_MS = 30 * 24 * 60 * 60 * 1000;
 	var BAND_COLOR = "#337ab7";
 	var clarNotifier = defineFeature({
 		id: "clar-notifier",
@@ -15011,7 +15017,7 @@ ${inner}
 			const period = page.contestPeriod();
 			const hasBadge = document.querySelector("#clar-badge") !== null;
 			const ended = !period || page.serverNow() >= period.endMs;
-			if (!contestId || ended || !hasBadge || period.endMs - period.startMs > MAX_CONTEST_MS) {
+			if (!contestId || ended || !hasBadge || isPermanentContest(period)) {
 				return () => {
 					return;
 				};
@@ -21288,7 +21294,7 @@ ${statement_highlight_default}`);
 			const task = parseAtCoderTaskUrl(location.href);
 			const title = document.querySelector(".h2");
 			const period = page.contestPeriod();
-			if (period && page.serverNow() < period.endMs)
+			if (period && page.serverNow() < period.endMs && !isPermanentContest(period))
 				return () => {
 					return;
 				};

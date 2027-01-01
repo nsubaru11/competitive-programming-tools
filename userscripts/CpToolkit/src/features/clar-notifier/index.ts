@@ -1,4 +1,5 @@
 import {buildAtCoderClarificationCountUrl, buildAtCoderClarificationsUrl, safeJsonParse} from "@cp-tools/shared";
+import {isPermanentContest} from "@domain/contest/permanent";
 import {contestIdOf} from "@domain/page/route";
 import {option} from "@domain/settings/option";
 import {featureToastPlaceOption} from "@domain/settings/toast-place";
@@ -13,8 +14,6 @@ const TICK_INTERVAL_MS = 5000;
 /** サイトと同じく、混み合う開始直後を避けて確認を始める。 */
 const START_DELAY_MS = 5 * 60 * 1000;
 const START_SPREAD_MS = 60 * 1000;
-/** 常設のコンテストでは確認し続けない。 */
-const MAX_CONTEST_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** デスクトップ通知の帯の色。AtCoder の青いラベルと同じ。 */
 const BAND_COLOR = "#337ab7";
@@ -38,7 +37,8 @@ export const clarNotifier = defineFeature({
 		const hasBadge = document.querySelector("#clar-badge") !== null;
 		// 終了したコンテストでは、過去問のページを開くたびに Worker を作らないよう時計を動かさない
 		const ended = !period || page.serverNow() >= period.endMs;
-		if (!contestId || ended || !hasBadge || period.endMs - period.startMs > MAX_CONTEST_MS) {
+		// 常設のコンテストでは確認し続けない
+		if (!contestId || ended || !hasBadge || isPermanentContest(period)) {
 			return () => undefined;
 		}
 

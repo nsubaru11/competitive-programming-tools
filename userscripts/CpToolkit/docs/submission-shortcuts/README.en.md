@@ -9,7 +9,7 @@
 ## How it works
 
 - Runtime, code size and memory are sorted from lowest to highest. Submission time is sorted from oldest to newest.
-- The buttons appear only after the contest ends.
+- The buttons appear only after the contest ends. In permanent contests such as ACL Practice Contest, they always appear.
 - [Keyboard shortcuts](../keyboard-shortcuts/README.en.md) can also open the same lists in a new tab.
 
 ## Detailed settings

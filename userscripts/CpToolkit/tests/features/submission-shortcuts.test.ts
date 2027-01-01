@@ -56,6 +56,13 @@ describe("submissionShortcuts", () => {
 		expect(document.querySelector(".cp-title-control")).toBeNull();
 	});
 
+	test("終わりがずっと先の常設コンテストでは、開催中でも出す", async () => {
+		renderTitle();
+		const period = {startMs: Date.now() - 60_000, endMs: Date.parse("3020-09-07T00:00:00Z")};
+		await run(submissionShortcuts, undefined, {page: createFakePage({contestPeriod: () => period})});
+		expect(document.querySelectorAll(".cp-title-control .btn-group a")).toHaveLength(4);
+	});
+
 	test("後始末で取り除く", async () => {
 		renderTitle();
 		const dispose = await run(submissionShortcuts, undefined, {page: createFakePage()});
