@@ -30,6 +30,7 @@ Unreleased
 - In the “Custom input” fields of “Easy Test+”, the test-and-submit key (Ctrl+Enter by default) now runs your input without submitting.
 - When no environment is found, the “Easy Test+” notification now tells you to start the linked server and choose “Refresh runners”.
 - Fixed a menu opened by “Open dropdowns on hover” closing when you clicked it while hovering.
+- Fixed the submit and test shortcut keys running behind the settings and other dialogs while they are open.
 
 ### 3.7.4
 

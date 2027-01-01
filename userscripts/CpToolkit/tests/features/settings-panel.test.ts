@@ -674,8 +674,8 @@ describe("ショートカットキーの設定", () => {
 		expect(input.value).toBe("Cmd+I");
 	});
 
-	test("入力している間は、登録済みのショートカットを実行しない", async () => {
-		const {rows, editor, doubleClick} = await open();
+	test("入力している間は、登録済みのショートカットを実行せず、設定画面も閉じると戻す", async () => {
+		const {root, rows, editor, doubleClick} = await open();
 		const run = mock(() => true);
 		registerShortcut("Ctrl+Enter", run, {inTextFields: true});
 		doubleClick(rows[0]);
@@ -683,6 +683,10 @@ describe("ショートカットキーの設定", () => {
 		pressKey("Enter", {ctrlKey: true}, input);
 		expect(run).not.toHaveBeenCalled();
 		click("settings.shortcutCancel");
+		await wait();
+		pressKey("Enter", {ctrlKey: true});
+		expect(run).not.toHaveBeenCalled();
+		root.querySelector("dialog")?.close();
 		await wait();
 		pressKey("Enter", {ctrlKey: true});
 		expect(run).toHaveBeenCalledTimes(1);

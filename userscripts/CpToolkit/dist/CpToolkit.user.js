@@ -3777,6 +3777,77 @@ The Apache License 2.0 below applies to the parts derived from AtCoder Listing T
 		return style;
 	}
 
+	// CpToolkit/src/ui/shortcuts.ts
+	var EDITOR_ELEMENTS = ".ace_editor, .monaco-editor, #editor, #editor-div";
+	var POSITIONAL_SYMBOLS = {Comma: ",", Period: "."};
+	var SHIFTED_SYMBOLS = {"{": "[", "}": "]"};
+	var IS_MAC = /Mac|iPhone|iPad/.test(navigator.userAgent);
+	var shortcuts = new Map();
+	var listening = false;
+	var suspensions = 0;
+
+	function keyOf(event) {
+		if (/^Key[A-Z]$/.test(event.code)) return event.code.slice(3);
+		if (/^Digit[0-9]$/.test(event.code)) return event.code.slice(5);
+		const symbol = POSITIONAL_SYMBOLS[event.code] ?? (event.shiftKey ? SHIFTED_SYMBOLS[event.key] : undefined);
+		if (symbol) return symbol;
+		return event.key.length === 1 ? event.key.toUpperCase() : event.key;
+	}
+
+	function modifiersOf(event) {
+		return [
+			event.ctrlKey && "Ctrl",
+			event.shiftKey && "Shift",
+			event.altKey && "Alt",
+			event.metaKey && "Cmd",
+		].filter((name) => name !== false);
+	}
+
+	function comboOf(event) {
+		return [...modifiersOf(event), keyOf(event)].join("+");
+	}
+
+	function isAltGraphInput(event) {
+		return !IS_MAC && event.ctrlKey && event.altKey && event.getModifierState("AltGraph");
+	}
+
+	function isTextField(target) {
+		if (!(target instanceof HTMLElement)) return false;
+		const isEditable = target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
+		return isEditable && target.closest(EDITOR_ELEMENTS) === null;
+	}
+
+	function onKeyDown(event) {
+		if (suspensions > 0 || isAltGraphInput(event)) return;
+		const shortcut = shortcuts.get(comboOf(event));
+		if (!shortcut || (!shortcut.inTextFields && isTextField(event.target))) return;
+		if (!shortcut.handler()) return;
+		event.preventDefault();
+		event.stopPropagation();
+	}
+
+	function registerShortcut(combo, handler, {inTextFields = false} = {}) {
+		if (!listening) {
+			document.addEventListener("keydown", onKeyDown, true);
+			listening = true;
+		}
+		const shortcut = {handler, inTextFields};
+		shortcuts.set(combo, shortcut);
+		return () => {
+			if (shortcuts.get(combo) === shortcut) shortcuts.delete(combo);
+		};
+	}
+
+	function suspendShortcuts() {
+		suspensions++;
+		let resumed = false;
+		return () => {
+			if (resumed) return;
+			resumed = true;
+			suspensions = Math.max(0, suspensions - 1);
+		};
+	}
+
 	// CpToolkit/src/ui/theme.css
 	var theme_default = `:host {
 	/* チェックボックスやスクロールバーなど、ブラウザが描く部品も明暗に合わせる */
@@ -4539,9 +4610,13 @@ dialog::backdrop {
 			});
 		}
 		let resumeToasts = null;
+		let resumeShortcuts = null;
 		dialog.addEventListener("close", () => {
 			resumeToasts?.();
 			resumeToasts = null;
+			if (dialog.open) return;
+			resumeShortcuts?.();
+			resumeShortcuts = null;
 		});
 		const host = h("div");
 		host.attachShadow({mode: "open"}).append(
@@ -4560,6 +4635,7 @@ ${css}`,
 				if (!host.isConnected) document.body.append(host);
 				if (dialog.open) return;
 				resumeToasts = holdToastsWhile(() => dialog.open && dialog.isConnected);
+				resumeShortcuts ??= suspendShortcuts();
 				dialog.showModal();
 			},
 			close: () => dialog.close(),
@@ -6101,77 +6177,6 @@ dialog {
 		modal.open();
 	}
 
-	// CpToolkit/src/ui/shortcuts.ts
-	var EDITOR_ELEMENTS = ".ace_editor, .monaco-editor, #editor, #editor-div";
-	var POSITIONAL_SYMBOLS = {Comma: ",", Period: "."};
-	var SHIFTED_SYMBOLS = {"{": "[", "}": "]"};
-	var IS_MAC = /Mac|iPhone|iPad/.test(navigator.userAgent);
-	var shortcuts = new Map();
-	var listening = false;
-	var suspensions = 0;
-
-	function keyOf(event) {
-		if (/^Key[A-Z]$/.test(event.code)) return event.code.slice(3);
-		if (/^Digit[0-9]$/.test(event.code)) return event.code.slice(5);
-		const symbol = POSITIONAL_SYMBOLS[event.code] ?? (event.shiftKey ? SHIFTED_SYMBOLS[event.key] : undefined);
-		if (symbol) return symbol;
-		return event.key.length === 1 ? event.key.toUpperCase() : event.key;
-	}
-
-	function modifiersOf(event) {
-		return [
-			event.ctrlKey && "Ctrl",
-			event.shiftKey && "Shift",
-			event.altKey && "Alt",
-			event.metaKey && "Cmd",
-		].filter((name) => name !== false);
-	}
-
-	function comboOf(event) {
-		return [...modifiersOf(event), keyOf(event)].join("+");
-	}
-
-	function isAltGraphInput(event) {
-		return !IS_MAC && event.ctrlKey && event.altKey && event.getModifierState("AltGraph");
-	}
-
-	function isTextField(target) {
-		if (!(target instanceof HTMLElement)) return false;
-		const isEditable = target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
-		return isEditable && target.closest(EDITOR_ELEMENTS) === null;
-	}
-
-	function onKeyDown(event) {
-		if (suspensions > 0 || isAltGraphInput(event)) return;
-		const shortcut = shortcuts.get(comboOf(event));
-		if (!shortcut || (!shortcut.inTextFields && isTextField(event.target))) return;
-		if (!shortcut.handler()) return;
-		event.preventDefault();
-		event.stopPropagation();
-	}
-
-	function registerShortcut(combo, handler, {inTextFields = false} = {}) {
-		if (!listening) {
-			document.addEventListener("keydown", onKeyDown, true);
-			listening = true;
-		}
-		const shortcut = {handler, inTextFields};
-		shortcuts.set(combo, shortcut);
-		return () => {
-			if (shortcuts.get(combo) === shortcut) shortcuts.delete(combo);
-		};
-	}
-
-	function suspendShortcuts() {
-		suspensions++;
-		let resumed = false;
-		return () => {
-			if (resumed) return;
-			resumed = true;
-			suspensions = Math.max(0, suspensions - 1);
-		};
-	}
-
 	// CpToolkit/src/features/settings-panel/shortcut-dialog.css
 	var shortcut_dialog_default = `dialog {
 	width: min(360px, calc(100vw - 32px));
@@ -6217,7 +6222,6 @@ dialog {
 	function createShortcutDialog(translate) {
 		let modal = null;
 		let session = null;
-		let resume = null;
 		const action = h("p", {className: "shortcut-action"});
 		const field = h("input", {type: "text", readOnly: true, className: "shortcut-input"});
 		const prompt = h("p", {className: "shortcut-prompt"});
@@ -6240,12 +6244,6 @@ dialog {
 			const created = createModal({title: translate("settings.shortcutTitle"), css: shortcut_dialog_default});
 			field.setAttribute("aria-label", translate("settings.shortcutTitle"));
 			created.body.append(action, field, prompt);
-			const dialog = created.body.closest("dialog");
-			dialog?.addEventListener("close", () => {
-				if (dialog.open) return;
-				resume?.();
-				resume = null;
-			});
 			return created;
 		};
 		const open = (next) => {
@@ -6267,8 +6265,6 @@ dialog {
 					}),
 				),
 			);
-			resume?.();
-			resume = suspendShortcuts();
 			modal.open();
 			field.focus();
 		};
@@ -19996,21 +19992,17 @@ ${source_comments_default}`,
 			} else return;
 			event.preventDefault();
 		});
-		let resumeShortcuts = null;
 		modal.element.addEventListener("close", () => {
 			if (modal.element.open) return;
 			commit(false);
 			list.clear();
 			editor.clear();
 			session.endEdit();
-			resumeShortcuts?.();
-			resumeShortcuts = null;
 		});
 		return () => {
 			if (modal.element.open) return;
 			setStatus(null);
 			show(session.reload());
-			resumeShortcuts ??= suspendShortcuts();
 			modal.open();
 		};
 	}

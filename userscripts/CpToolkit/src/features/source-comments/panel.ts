@@ -4,7 +4,7 @@ import type {SnippetStore} from "@application/source/snippet-store";
 import {PAGE_BUTTON_CLASS} from "@ui/button/page-button";
 import {createModal} from "@ui/dialog/modal";
 import {h} from "@ui/element";
-import {comboOf, suspendShortcuts} from "@ui/shortcuts";
+import {comboOf} from "@ui/shortcuts";
 import {createSiteTabs} from "@ui/tabs/site-tabs";
 import siteTabsCss from "@ui/tabs/site-tabs.css" with {type: "text"};
 import {showToast, type Toast} from "@ui/toast/toast";
@@ -265,22 +265,17 @@ function createDialog(options: PanelOptions, warning: HTMLElement, updateButton:
 		event.preventDefault();
 	});
 
-	let resumeShortcuts: (() => void) | null = null;
 	modal.element.addEventListener("close", () => {
 		if (modal.element.open) return;
 		commit(false);
 		list.clear();
 		editor.clear();
 		session.endEdit();
-		resumeShortcuts?.();
-		resumeShortcuts = null;
 	});
 	return () => {
 		if (modal.element.open) return;
 		setStatus(null);
 		show(session.reload());
-		// サイトと同じ組み合わせ（Ctrl+Enter など）が、画面の裏で実行されないようにする
-		resumeShortcuts ??= suspendShortcuts();
 		modal.open();
 	};
 }

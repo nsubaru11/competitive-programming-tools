@@ -1,7 +1,9 @@
-import {afterEach, beforeEach, describe, expect, test} from "bun:test";
+import {afterEach, beforeEach, describe, expect, mock, test} from "bun:test";
 import {readToastSettings} from "@domain/settings/toast-place";
 import {createModal, type Modal} from "@ui/dialog/modal";
+import {clearShortcuts, registerShortcut} from "@ui/shortcuts";
 import {configureToasts, showToast, type Toast} from "@ui/toast/toast";
+import {pressKey} from "../support/dom";
 
 function toasts(): HTMLElement[] {
 	return [...document.body.children].flatMap(host => [...host.shadowRoot?.querySelectorAll<HTMLElement>(".toast") ?? []]);
@@ -71,6 +73,20 @@ describe("ダイアログ", () => {
 		press(dialog);
 		click(dialog);
 		expect(dialog.open).toBe(false);
+	});
+
+	test("開いている間は登録したキー操作を実行せず、閉じると戻す", () => {
+		const handler = mock(() => true);
+		registerShortcut("Ctrl+Enter", handler, {inTextFields: true});
+		try {
+			pressKey("Enter", {ctrlKey: true, composed: true}, dialogOf().querySelector(".modal-body")!);
+			expect(handler).not.toHaveBeenCalled();
+			modal.close();
+			pressKey("Enter", {ctrlKey: true});
+			expect(handler).toHaveBeenCalledTimes(1);
+		} finally {
+			clearShortcuts();
+		}
 	});
 
 	test("開いている間の通知は、閉じてから表示する", () => {

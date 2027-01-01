@@ -1,4 +1,5 @@
 import {h} from "@ui/element";
+import {suspendShortcuts} from "@ui/shortcuts";
 import themeCss from "@ui/theme.css" with {type: "text"};
 import {holdToastsWhile} from "@ui/toast/toast";
 import modalCss from "./modal.css" with {type: "text"};
@@ -53,9 +54,15 @@ export function createModal({title, closeLabel, css}: ModalOptions): Modal {
 	}
 	// 開いている間は、外側の通知を操作も読み上げもできないので、閉じてから表示させる
 	let resumeToasts: (() => void) | null = null;
+	// 開いている間は、画面の裏で提出などのキー操作を実行しない
+	let resumeShortcuts: (() => void) | null = null;
 	dialog.addEventListener("close", () => {
 		resumeToasts?.();
 		resumeToasts = null;
+		// 開き直した後に前の close が届いても、一時停止を続ける
+		if (dialog.open) return;
+		resumeShortcuts?.();
+		resumeShortcuts = null;
 	});
 
 	const host = h("div");
@@ -69,6 +76,7 @@ export function createModal({title, closeLabel, css}: ModalOptions): Modal {
 			if (!host.isConnected) document.body.append(host);
 			if (dialog.open) return;
 			resumeToasts = holdToastsWhile(() => dialog.open && dialog.isConnected);
+			resumeShortcuts ??= suspendShortcuts();
 			dialog.showModal();
 		},
 		close: () => dialog.close(),

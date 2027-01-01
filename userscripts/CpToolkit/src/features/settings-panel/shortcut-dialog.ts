@@ -2,7 +2,7 @@ import type {MessageKey, Translate} from "@catalog/messages";
 import {readModifierSetting, readShortcutSetting} from "@domain/settings/shortcut";
 import {createModal, type Modal} from "@ui/dialog/modal";
 import {h} from "@ui/element";
-import {comboOf, isAltGraphInput, modifiersOf, suspendShortcuts} from "@ui/shortcuts";
+import {comboOf, isAltGraphInput, modifiersOf} from "@ui/shortcuts";
 import dialogCss from "./shortcut-dialog.css" with {type: "text"};
 
 /** 押されたキー。入力欄に出す形（value）と、照合に使う形（combo）。 */
@@ -43,7 +43,6 @@ function readCombo(event: KeyboardEvent): PressedShortcut | null {
 export function createShortcutDialog(translate: Translate): ShortcutDialog {
 	let modal: Modal | null = null;
 	let session: Session | null = null;
-	let resume: (() => void) | null = null;
 	const action = h("p", {className: "shortcut-action"});
 	const field = h("input", {type: "text", readOnly: true, className: "shortcut-input"});
 	const prompt = h("p", {className: "shortcut-prompt"});
@@ -70,13 +69,6 @@ export function createShortcutDialog(translate: Translate): ShortcutDialog {
 		const created = createModal({title: translate("settings.shortcutTitle"), css: dialogCss});
 		field.setAttribute("aria-label", translate("settings.shortcutTitle"));
 		created.body.append(action, field, prompt);
-		// 開き直した後に前の close が届いても、一時停止を続ける
-		const dialog = created.body.closest("dialog");
-		dialog?.addEventListener("close", () => {
-			if (dialog.open) return;
-			resume?.();
-			resume = null;
-		});
 		return created;
 	};
 
@@ -95,8 +87,6 @@ export function createShortcutDialog(translate: Translate): ShortcutDialog {
 				modal?.close();
 			},
 		})));
-		resume?.();
-		resume = suspendShortcuts();
 		modal.open();
 		field.focus();
 	};
