@@ -73,7 +73,7 @@ bun run --cwd userscripts dev
 
 CP Toolkit は `@cp-tools/shared` の Local Runner API、ジャッジ、提出一覧のクエリ、Java の変換を使います。Local Runner の CLI と共通なのは、Local Runner API の型と、AtCoder の URL の生成などの補助関数です。
 
-AtCoder Rival AC Notifier は、問題の色の決め方（`@cp-tools/shared/task-level`）だけを使います。AtCoder Editor Font は、shared を使いません。
+AtCoder Rival AC Notifier は、問題の色の決め方（`@cp-tools/shared/task-level`）、デスクトップ通知の画像（`notification-image`）、タブの間の調整（`tab-lock`）を使います。AtCoder Editor Font は、shared を使いません。
 
 ## 更新を終了したスクリプト
 
