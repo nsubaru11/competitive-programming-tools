@@ -111,7 +111,7 @@ export async function ensureLocalRunnerReady(explicit = false): Promise<RunnerSt
 		}
 	}
 	throw new AppError("environment", `Local Runner did not become ready within ${READY_TIMEOUT_MS / 1000}s.`, {
-		hint: `See ${startupLog()}. ${serverNeedsBun() ? "Bun and a JDK are" : "A JDK is"} required.\n` +
+		hint: `See ${startupLog()}. ${serverNeedsBun() ? "Bun and JDK 24 or later are" : "JDK 24 or later is"} required.\n` +
 			`  Related settings in ${SETTINGS_FILE}: server.backend, server.startTimeoutMs, languages.java.command`,
 	});
 }

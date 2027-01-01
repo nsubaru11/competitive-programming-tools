@@ -64,6 +64,12 @@ function getJavaVersion() {
 export const JAVA_VERSION = getJavaVersion();
 /** JDK が提出先より新しいときに javac の --release へ渡す値。それ以外は空文字列。 */
 export const JAVAC_RELEASE = Number(JAVA_VERSION) > Number(config.TARGET_JAVA_VERSION) ? config.TARGET_JAVA_VERSION : "";
+/** 常駐 JVM のクラスを作るバージョン（scripts/build-executable.ts の JAVA_RELEASE）。これより古い JDK では動かない。 */
+const MINIMUM_JAVA_VERSION = 24;
+/** JDK が古いときに、警告と失敗の案内に出す文。足りていれば null。 */
+export const OLD_JAVA_MESSAGE = Number(JAVA_VERSION) < MINIMUM_JAVA_VERSION
+	? `Java ${JAVA_VERSION} was found. Use JDK ${MINIMUM_JAVA_VERSION} or later.`
+	: null;
 export const RUNNER_LABEL = process.platform === "linux"
 	? `Java ${JAVA_VERSION} (WSL Daemon Local)`
 	: `Java ${JAVA_VERSION} (Daemon Local)`;
@@ -97,10 +103,10 @@ async function compileDispatcher() {
 		[JAVAC_PATH, "-encoding", "UTF-8", "-g", "-d", config.RUNNER_CONFIG.dispatcherBuildDir, ...sources],
 		{env: JAVA_ENV, timeoutMs: config.RUNNER_CONFIG.compileTimeoutMs, outputLimitBytes: config.RUNNER_CONFIG.outputLimitBytes},
 	).catch((error: unknown) => {
-		throw new AppError("environment", `Could not run ${JAVAC_PATH}: ${errorMessage(error)}`, {hint: "Local Runner needs a JDK, not only a JRE.", cause: error});
+		throw new AppError("environment", `Could not run ${JAVAC_PATH}: ${errorMessage(error)}`, {hint: "Local Runner needs JDK 24 or later, not only a JRE.", cause: error});
 	});
 	if (result.exitCode !== 0 || result.timedOut || !fs.existsSync(config.DISPATCHER_CLASS_FILE)) {
 		const reason = result.timedOut ? `Timed out after ${config.RUNNER_CONFIG.compileTimeoutMs}ms.` : result.stderr;
-		throw new AppError("environment", `Could not compile the Java part of Local Runner with Java ${JAVA_VERSION}.\n${reason}`.trimEnd());
+		throw new AppError("environment", `Could not compile the Java part of Local Runner with Java ${JAVA_VERSION}.\n${reason}`.trimEnd(), OLD_JAVA_MESSAGE === null ? {} : {hint: OLD_JAVA_MESSAGE});
 	}
 }

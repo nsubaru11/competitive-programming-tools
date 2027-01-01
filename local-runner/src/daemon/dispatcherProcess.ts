@@ -43,6 +43,8 @@ type DispatcherProcessOptions = {
 	readonly launch: () => Promise<{command: string; args: readonly string[]; cwd: string; env: NodeJS.ProcessEnv}>;
 	/** 起動してから READY が届くまでの上限。 */
 	readonly startupTimeoutMs: number;
+	/** 起動に失敗したときの案内の先頭に足す文。 */
+	readonly startupHint?: string | null;
 };
 
 type RequestOptions<K extends DispatcherKind> = {
@@ -123,10 +125,6 @@ function stopped(message: string): AppError {
 	return new AppError("environment", message, {hint: "Run it again.", retryable: true});
 }
 
-function startupFailed(message: string): AppError {
-	return new AppError("environment", message, {hint: STARTUP_HINT});
-}
-
 /** 常駐 JVM 1つ。最初のリクエストで起動し、リクエストを1件ずつ処理する。 */
 export class DispatcherProcess {
 	private readonly options: DispatcherProcessOptions;
@@ -138,6 +136,11 @@ export class DispatcherProcess {
 
 	constructor(options: DispatcherProcessOptions) {
 		this.options = options;
+	}
+
+	private startupFailed(message: string): AppError {
+		const {startupHint} = this.options;
+		return new AppError("environment", message, {hint: startupHint ? `${startupHint} ${STARTUP_HINT}` : STARTUP_HINT});
 	}
 
 	get isRunning(): boolean {
@@ -228,7 +231,7 @@ export class DispatcherProcess {
 			if (started && this.proc === proc) logger.error(`[Java] The Java process exited unexpectedly (code=${code}, signal=${signal}).`);
 			fail(started
 				? stopped(`The Java process exited during execution (code=${code}, signal=${signal}).`)
-				: startupFailed(`The Java process exited during startup (code=${code}, signal=${signal}).`));
+				: this.startupFailed(`The Java process exited during startup (code=${code}, signal=${signal}).`));
 		});
 		// 書き込みの失敗は、send が write のコールバックで受け取る
 		proc.stdin.on("error", () => undefined);
@@ -245,7 +248,7 @@ export class DispatcherProcess {
 				fail(new Error(`Unexpected dispatcher startup response: ${line}`));
 			}
 		});
-		const timer = setTimeout(() => fail(startupFailed(`The Java process did not start within ${this.options.startupTimeoutMs / 1000}s.`)), this.options.startupTimeoutMs);
+		const timer = setTimeout(() => fail(this.startupFailed(`The Java process did not start within ${this.options.startupTimeoutMs / 1000}s.`)), this.options.startupTimeoutMs);
 		try {
 			await ready.promise;
 		} finally {

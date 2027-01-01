@@ -37,6 +37,7 @@ function create(env: () => Record<string, string> = () => ({})) {
 		// Windows では、止めた直後のプロセスが作業フォルダを使っている間、フォルダを消せない。最後に消す dir は使わない
 		launch: async () => ({command: process.execPath, args: [script], cwd: import.meta.dir, env: {...process.env, ...env()}}),
 		startupTimeoutMs: 10_000,
+		startupHint: "Java 21 was found.",
 	});
 }
 
@@ -158,7 +159,7 @@ describe("DispatcherProcess", () => {
 	test("起動の途中で終わったら、確かめる設定と記録の場所を示す", async () => {
 		const error = await failure(run(create(() => ({FAKE_STARTUP: "exit"}))));
 		expect(error).toHaveProperty("message", expect.stringContaining("exited during startup (code=1"));
-		expect(error).toHaveProperty("hint", expect.stringContaining("languages.java.command"));
+		expect(error).toHaveProperty("hint", expect.stringMatching(/^Java 21 was found\. .*languages\.java\.command/));
 	});
 
 	test("コマンドが見つからなくても、リクエストの失敗として返す", async () => {

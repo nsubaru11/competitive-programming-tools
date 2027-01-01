@@ -32,6 +32,7 @@ const OPTIONS = {
 		},
 	}),
 	startupTimeoutMs: RUNNER_CONFIG.dispatcherStartupTimeoutMs,
+	startupHint: javaTools.OLD_JAVA_MESSAGE,
 };
 
 /** 変換とコンパイル。ライブラリの索引を持つ。 */

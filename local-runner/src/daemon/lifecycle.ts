@@ -78,7 +78,7 @@ async function bootstrap(autoStart: boolean) {
 	migrateFromEarlierVersions(logger);
 	if (javaTools.JAVA_VERSION === "Unknown") {
 		throw new AppError("environment", `Java was not found: ${javaTools.JAVA_PATH}`, {
-			hint: `Install a JDK, or write its java command in "languages.java.command" of ${config.SETTINGS_FILE}.`,
+			hint: `Install JDK 24 or later, or write its java command in "languages.java.command" of ${config.SETTINGS_FILE}.`,
 		});
 	}
 	filesystem.ensureDirectory(config.RUNNER_CONFIG.baseDir);
@@ -97,7 +97,9 @@ async function bootstrap(autoStart: boolean) {
 	}
 	logger.info(`Log file: ${config.LOG_FILE_PATH}`);
 	logger.debug(`Log rotation size: ${config.RUNNER_CONFIG.maxLogFileSize} bytes`);
-	if (javaTools.JAVA_VERSION !== config.TARGET_JAVA_VERSION) {
+	if (javaTools.OLD_JAVA_MESSAGE !== null) {
+		logger.warn(javaTools.OLD_JAVA_MESSAGE);
+	} else if (javaTools.JAVA_VERSION !== config.TARGET_JAVA_VERSION) {
 		logger.warn(`Java ${javaTools.JAVA_VERSION} differs from the submission target Java ${config.TARGET_JAVA_VERSION}.`);
 	}
 	logger.debug(`Output limit: ${config.RUNNER_CONFIG.outputLimitBytes} bytes`);
