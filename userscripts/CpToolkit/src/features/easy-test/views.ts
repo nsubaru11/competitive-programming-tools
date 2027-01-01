@@ -171,6 +171,10 @@ export type TestPanel = {
 	allowableError(): number | undefined | null;
 	setAllowableErrorLocked(locked: boolean): void;
 	setRunnable(runnable: boolean): void;
+	/** 標準入力など、パネルの欄にフォーカスがあるか。 */
+	fieldFocused(): boolean;
+	/** 「この入力で実行」を押す。ボタンが無効の間は何もしない。 */
+	run(): void;
 };
 
 /** 欄の名前と欄の1行。label で囲み、読み上げとクリックで名前と欄を結び付ける。 */
@@ -244,6 +248,14 @@ export function createTestPanel(translate: Translate, allowableError: string, {o
 		},
 		setRunnable(runnable) {
 			runButton.disabled = !runnable;
+		},
+		fieldFocused() {
+			const root = element.getRootNode();
+			const focused = root instanceof ShadowRoot ? root.activeElement : null;
+			return element.contains(focused) && !!focused?.matches("textarea, input, select");
+		},
+		run() {
+			runButton.click();
 		},
 	};
 }

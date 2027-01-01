@@ -27,6 +27,7 @@ Unreleased
 - The image in desktop notifications now shows the verdict on a colored band. Clarification notifications show “Clar”. The image has a white background, so the AtCoder icon is also visible in dark mode.
 - Fixed “AC submission buttons” and their keyboard shortcuts not working in permanent contests such as ACL Practice Contest.
 - “Easy Test+” now counts the number of tasks to keep code for separately on each site. Running code on one site could delete code saved on another.
+- In the “Custom input” fields of “Easy Test+”, the test-and-submit key (Ctrl+Enter by default) now runs your input without submitting.
 
 ### 3.7.4
 

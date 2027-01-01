@@ -58,6 +58,8 @@ class EasyTest {
 	/** 準備中または判定中の操作数。重ねて実行したときは最後の操作が終わってから許容誤差の欄を戻す。 */
 	private activeRuns = 0;
 	private currentRunner = "";
+	/** パネルの欄で押したキーを、まだ離していないか。 */
+	private panelKeyHeld = false;
 	private readonly site: JudgeSite;
 	private readonly context: Context;
 
@@ -184,9 +186,24 @@ class EasyTest {
 			action();
 			return true;
 		};
-		shortcuts.register(SHORTCUT_ACTIONS.testAndSubmit, handled(() => void this.testAndSubmit()));
+		shortcuts.register(SHORTCUT_ACTIONS.testAndSubmit, handled(() => this.submitKey()));
 		shortcuts.register(SHORTCUT_ACTIONS.testAll, handled(() => void this.testAll()));
 		shortcuts.register(SHORTCUT_ACTIONS.toggleEasyTest, handled(() => this.dock.toggle()));
+	}
+
+	/** パネルの欄では、書いた入力だけを実行する。 */
+	private submitKey(): void {
+		// 実行すると結果のタブへ移って欄のフォーカスが外れるので、押し続けたキーで提出しないようにする
+		if (this.panelKeyHeld) return;
+		if (!this.panel.fieldFocused()) {
+			void this.testAndSubmit();
+			return;
+		}
+		this.panelKeyHeld = true;
+		window.addEventListener("keyup", () => {
+			this.panelKeyHeld = false;
+		}, {once: true, capture: true});
+		this.panel.run();
 	}
 
 	private refreshEnvironment(): Promise<void> {

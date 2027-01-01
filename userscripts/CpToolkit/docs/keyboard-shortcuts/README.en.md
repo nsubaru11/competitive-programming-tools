@@ -31,6 +31,7 @@ Every key works even when you are in the submission field or the editor.
 - If you press the submit key while the [submission helper](../submission-helper/README.en.md) is transforming pasted code, the code is submitted after the transform finishes.
 - Folding folds the innermost block around the cursor (such as `{}` or a comment) that is not folded yet. The unfold key opens the fold on the cursor line. Any language works. This does not work in the yukicoder editor.
 - The test keys work on pages where [Easy Test+](../easy-test/README.en.md) is enabled.
+- While the cursor is in a field of the “Custom input” tab in the bottom panel, the “Test with Easy Test+, then submit” key runs that input without submitting.
 
 ### Copying samples and the statement
 

@@ -183,6 +183,69 @@ describe("easyTest", () => {
 			expect(site.submit).toHaveBeenCalledTimes(1);
 		});
 
+		describe("入力して実行の欄", () => {
+			const focusInput = () => {
+				const input = dock()?.querySelector<HTMLTextAreaElement>(".test-form textarea");
+				if (!input) throw new Error("標準入力の欄がない");
+				input.value = "9";
+				input.focus();
+				return input;
+			};
+
+			test("欄の中では、書いた入力だけを実行して提出しない", async () => {
+				const site = createSite();
+				const run = mock(echo);
+				await startWithKeys(site, run);
+				pressKey("Enter", {ctrlKey: true, composed: true}, focusInput());
+				await wait(30);
+				expect(run.mock.calls.map(([, input]) => input)).toEqual(["9"]);
+				expect(tabLabels()).toEqual(["入力して実行", "#1 Run"]);
+				expect(site.submit).not.toHaveBeenCalled();
+			});
+
+			test("押し続けても提出せず、離した後に欄の外で押すと提出する", async () => {
+				const site = createSite();
+				await startWithKeys(site, echo);
+				const input = focusInput();
+				pressKey("Enter", {ctrlKey: true, composed: true}, input);
+				input.blur();
+				pressKey("Enter", {ctrlKey: true, repeat: true});
+				await wait(30);
+				expect(site.submit).not.toHaveBeenCalled();
+				document.body.dispatchEvent(new KeyboardEvent("keyup", {key: "Enter", bubbles: true}));
+				pressKey("Enter", {ctrlKey: true});
+				await wait(30);
+				expect(site.submit).toHaveBeenCalledTimes(1);
+			});
+
+			test("実行中は、欄の中で押しても何も始めない", async () => {
+				const site = createSite();
+				await startWithKeys(site, () => new Promise(() => undefined));
+				button("Test All Samples")?.click();
+				await wait();
+				pressKey("Enter", {ctrlKey: true, composed: true}, focusInput());
+				await wait();
+				expect(tabLabels()).toEqual(["入力して実行", "#1 Sample 1", "#2 Sample 2"]);
+				expect(site.submit).not.toHaveBeenCalled();
+			});
+
+			test("提出待ちの間に欄の中で押しても、提出は1回だけ行う", async () => {
+				const site = createSite();
+				const {promise, resolve} = Promise.withResolvers<void>();
+				await startWithKeys(site, async (_code, input) => {
+					await promise;
+					return {status: "OK", input, output: input};
+				});
+				pressKey("Enter", {ctrlKey: true});
+				await wait();
+				pressKey("Enter", {ctrlKey: true, composed: true}, focusInput());
+				resolve();
+				await wait(30);
+				expect(tabLabels()).toEqual(["入力して実行", "#1 Sample 1", "#2 Sample 2"]);
+				expect(site.submit).toHaveBeenCalledTimes(1);
+			});
+		});
+
 		test("カーソルを乗せるとすぐに表示し、離すと消す", async () => {
 			await startWithKeys(createSite(), echo);
 			hover(button("Test & Submit"));

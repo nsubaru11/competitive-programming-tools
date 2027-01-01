@@ -16704,6 +16704,14 @@ ${tooltip_default}`,
 			setRunnable(runnable) {
 				runButton.disabled = !runnable;
 			},
+			fieldFocused() {
+				const root = element.getRootNode();
+				const focused = root instanceof ShadowRoot ? root.activeElement : null;
+				return element.contains(focused) && !!focused?.matches("textarea, input, select");
+			},
+			run() {
+				runButton.click();
+			},
 		};
 	}
 
@@ -16737,6 +16745,7 @@ ${tooltip_default}`,
 		sampleCount;
 		activeRuns = 0;
 		currentRunner = "";
+		panelKeyHeld = false;
 		site;
 		context;
 
@@ -16862,7 +16871,7 @@ ${tooltip_default}`,
 			};
 			shortcuts.register(
 				SHORTCUT_ACTIONS.testAndSubmit,
-				handled(() => void this.testAndSubmit()),
+				handled(() => this.submitKey()),
 			);
 			shortcuts.register(
 				SHORTCUT_ACTIONS.testAll,
@@ -16872,6 +16881,23 @@ ${tooltip_default}`,
 				SHORTCUT_ACTIONS.toggleEasyTest,
 				handled(() => this.dock.toggle()),
 			);
+		}
+
+		submitKey() {
+			if (this.panelKeyHeld) return;
+			if (!this.panel.fieldFocused()) {
+				this.testAndSubmit();
+				return;
+			}
+			this.panelKeyHeld = true;
+			window.addEventListener(
+				"keyup",
+				() => {
+					this.panelKeyHeld = false;
+				},
+				{once: true, capture: true},
+			);
+			this.panel.run();
 		}
 
 		refreshEnvironment() {
