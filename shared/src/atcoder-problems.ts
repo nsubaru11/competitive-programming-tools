@@ -111,6 +111,9 @@ export function createProblemsReader(interval = INTERVAL): ProblemsReader {
 	};
 }
 
+/** 読んでいる間の文。 */
+export const READING = "読み込み中…";
+
 /** 読めなかった原因と、利用者が次にすること。 */
 export function explainProblemsFailure(error: unknown): {readonly cause: string; readonly next: string} {
 	if (!(error instanceof AppError && error.retryable)) return {cause: "記録を読めませんでした。", next: "ページを再読み込みしても続くときは、GitHub の Issue で知らせてください。"};

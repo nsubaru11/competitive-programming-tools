@@ -1,5 +1,5 @@
 import {errorMessage} from "@cp-tools/shared";
-import {explainProblemsFailure, NO_SUBMISSIONS} from "@cp-tools/shared/site";
+import {explainProblemsFailure, NO_SUBMISSIONS, READING} from "@cp-tools/shared/site";
 import {KINDS} from "../domain/contest";
 import type {UserRecords} from "../domain/record";
 import {selectRecords} from "../domain/series";
@@ -12,26 +12,21 @@ export const NO_MATCH = "条件に合う記録がありません。";
 export const HAS_MATCH = "条件に合う記録があります。";
 
 function summaryOf({user, records}: UserRecords): string {
-	if (records.length === 0) return `${user} さんの記録は見つかりませんでした。`;
+	if (records.length === 0) return `${user} の記録は見つかりませんでした。`;
 	const solved = records.filter(({solves}) => solves.length > 0);
 	const [first, last] = [solved[0], solved.at(-1)];
-	if (!first || !last) return `${user} さんが解いた記録は見つかりませんでした。ID を変えた直後は、AtCoder Problems に反映されるまで時間がかかります。`;
+	if (!first || !last) return `${user} が解いた記録は見つかりませんでした。ID を変えた直後は、AtCoder Problems に反映されるまで時間がかかります。`;
 	const counts = KINDS
 		.map(kind => ({kind, count: selectRecords(solved, {kind, ratedOnly: false, recent: null}).length}))
 		.filter(({count}) => count > 0)
 		.map(({kind, count}) => `${kind} ${count}回`);
 	// 狭い画面で日付の途中で折り返さないように、期間は前のほうに書く
-	return `${user} さん（${dateOf(first.start)}〜${dateOf(last.start)}）：${counts.join("、")}`;
-}
-
-/** 記録がまだ無いユーザーを読み始めたとき。 */
-export function startText(user: string): string {
-	return `${user} さんの記録を読んでいます…`;
+	return `${user}（${dateOf(first.start)}〜${dateOf(last.start)}）：${counts.join("、")}`;
 }
 
 /** 保存してある記録を表示して、新しい回を読み始めたとき。 */
 export function checkText(data: UserRecords): string {
-	return `${summaryOf(data)} 新しい回を確かめています…`;
+	return `${summaryOf(data)} ${READING}`;
 }
 
 /** どの時刻の提出まで読んだか。 */

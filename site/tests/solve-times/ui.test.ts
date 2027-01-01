@@ -43,8 +43,8 @@ const user = (...records: readonly ContestRecord[]): UserRecords => ({user: "som
 
 test("読み終えたら、種類ごとの回数と期間を伝える", () => {
 	const data = user(record("abc300", at("2023-04-29T21:00"), true), record("arc160", at("2023-05-14T21:00"), true), record("abc301", at("2023-05-13T21:00"), false), record("abc302", at("2023-05-20T21:00"), true));
-	expect(resultText(data)).toBe("someone さん（2023-04-29〜2023-05-20）：ABC 2回、ARC 1回");
-	expect(checkText(data)).toBe("someone さん（2023-04-29〜2023-05-20）：ABC 2回、ARC 1回 新しい回を確かめています…");
+	expect(resultText(data)).toBe("someone（2023-04-29〜2023-05-20）：ABC 2回、ARC 1回");
+	expect(checkText(data)).toBe("someone（2023-04-29〜2023-05-20）：ABC 2回、ARC 1回 読み込み中…");
 	expect(readingText(at("2023-05-20T21:00"))).toBe("2023年5月の提出まで読みました…");
 });
 

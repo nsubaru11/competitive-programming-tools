@@ -59,14 +59,14 @@ test("提出が見つかるまでは前の人のグラフと URL を残し、見
 	expect([message(), ...shown(), requests.length]).toEqual(["AtCoder の ID ではありません。", 1, "#user=first", 2]);
 
 	enterUser("nobody");
-	expect([message(), ...shown()]).toEqual(["nobody さんの記録を読んでいます…", 1, "#user=first"]);
+	expect([message(), ...shown()]).toEqual(["読み込み中…", 1, "#user=first"]);
 	await finish();
 	expect([message(), ...shown()]).toEqual(["提出が見つかりませんでした。ID を確かめてください。", 1, "#user=first"]);
 
 	enterUser("second");
 	expect(shown()).toEqual([1, "#user=first"]);
 	await finish();
-	expect([message(), ...shown()]).toEqual([expect.stringMatching(/^Second さん（/), 1, "#user=Second"]);
+	expect([message(), ...shown()]).toEqual([expect.stringMatching(/^Second（/), 1, "#user=Second"]);
 	expect(document.querySelector<HTMLInputElement>("#user")!.value).toBe("Second");
 
 	// 保存してある人には、すぐに切り替える
@@ -93,5 +93,5 @@ test("提出はあるが、対象のコンテストの記録が無い人にも�
 	await open({someone: {attended: [], submissions: [submission(1, START, "ahc020", "a", "AC")]}});
 	enterUser("someone");
 	await finish();
-	expect([message(), ...shown()]).toEqual(["someone さんの記録は見つかりませんでした。", 0, "#user=someone"]);
+	expect([message(), ...shown()]).toEqual(["someone の記録は見つかりませんでした。", 0, "#user=someone"]);
 });

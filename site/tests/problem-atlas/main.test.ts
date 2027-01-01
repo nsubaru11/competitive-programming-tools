@@ -277,7 +277,7 @@ test("一度読んだ人は、すぐに表示する。別の人を最後まで�
 	enterUser("second", page("second", 500, "abc300_f"), new Response("", {status: 503}));
 	// 提出が見つかるまでは、前の人の印を残す
 	expect(solved()).toEqual(["Cross"]);
-	expect(document.querySelector(".account p")!.textContent).toBe("second さんの提出を読んでいます…");
+	expect(document.querySelector(".account p")!.textContent).toBe("読み込み中…");
 	expect(localStorage.getItem("problem-atlas:user")).toBe("first");
 	await Bun.sleep(1200);
 	expect(solved()).toEqual(["More Holidays"]);
@@ -355,7 +355,7 @@ test("Enter を押さなくても、欄を離れると読み始める。履歴�
 	leave(document.querySelector(".suggestions"));
 	expect(message.textContent).toBe("提出が見つかりませんでした。ID を確かめてください。");
 	leave(null);
-	expect(message.textContent).toBe("second さんの提出を読んでいます…");
+	expect(message.textContent).toBe("読み込み中…");
 });
 
 /** 同じ形の問題を count 問並べた応答。 */

@@ -1,9 +1,9 @@
-import {createHistoryCache, createRecentUsers, INVALID_USER, isUserId, openStorage} from "@cp-tools/shared/site";
+import {createHistoryCache, createRecentUsers, INVALID_USER, isUserId, openStorage, READING} from "@cp-tools/shared/site";
 import {createContestCache} from "./adapters/contest-cache";
 import {createProblemsApi} from "./adapters/problems-api";
 import type {UserRecords} from "./domain/record";
 import {loadUser, type Progress} from "./load-user";
-import {checkText, failureText, notFoundText, readingText, resultText, startText} from "./ui/messages";
+import {checkText, failureText, notFoundText, readingText, resultText} from "./ui/messages";
 import {createResults} from "./ui/results";
 import {createSearchForm} from "./ui/search-form";
 import {createStatus} from "./ui/status";
@@ -52,7 +52,7 @@ async function search(user: string): Promise<void> {
 		linkUser(user);
 		if (shown?.user.toLowerCase() !== user.toLowerCase()) show(null, false);
 	}
-	status.progress(startText(user), null);
+	status.progress(READING, null);
 	// 記録が届いたときに下の説明が動かないように、画面1つ分の場所を空ける。記録が無くても、縮めると説明が動くので、そのままにする
 	app.classList.add("searched");
 	try {

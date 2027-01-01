@@ -1,5 +1,5 @@
 import {errorMessage} from "@cp-tools/shared";
-import {explainProblemsFailure, INVALID_USER, isUserId, NO_SUBMISSIONS, readHistory, type ProblemsReader, type RecentUsers, type SubmissionHistory, type UserCache} from "@cp-tools/shared/site";
+import {explainProblemsFailure, INVALID_USER, isUserId, NO_SUBMISSIONS, readHistory, READING, type ProblemsReader, type RecentUsers, type SubmissionHistory, type UserCache} from "@cp-tools/shared/site";
 import type {SolvedStore} from "./adapters/solved-store";
 import {createAccount} from "./ui/account";
 
@@ -74,7 +74,7 @@ export function createSolved({reader, histories, recent, store, readable, onChan
 		const saved = histories.get(user);
 		let isFound = saved !== null;
 		if (saved !== null) switchTo(saved);
-		account.show(`${saved?.user ?? user} さんの提出を読んでいます…`);
+		account.show(READING);
 		try {
 			const result = await readHistory(user, {reader, cache: histories, signal, onProgress: (partial, {ratio}) => {
 				// 見つかった後は、読み終えるまで印を変えない。読むたびに一覧を作り直すと、開いた行が閉じる
