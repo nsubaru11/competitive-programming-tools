@@ -15,7 +15,7 @@ Local Runner の設定は、`competitive-programming-tools` フォルダの `loc
 
 ## 書き方
 
-Java のライブラリとヘッダーを設定し、ポートを変える例です。
+Java のライブラリ、C++ の処理系の場所、ヘッダーを設定し、ポートを変える例です。
 
 ```json
 {
@@ -26,6 +26,9 @@ Java のライブラリとヘッダーを設定し、ポートを変える例で
 	"languages": {
 		"java": {
 			"library": "C:/Users/me/cp/my-library/src"
+		},
+		"cpp": {
+			"command": "/usr/bin/g++"
 		}
 	},
 	"headers": {

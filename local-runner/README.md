@@ -46,7 +46,7 @@ curl -s https://api.github.com/repos/nsubaru11/competitive-programming-tools/rel
 unzip local-runner-*.zip
 ```
 
-JDK があれば、Java の解答の実行、判定、提出用コードの作成ができます。提出には[ログイン情報の保存](#提出の準備)が要ります。Java のライブラリを使うときは、[Java のライブラリを使う](#java-のライブラリを使う)を参照してください。ほかの言語は処理系の導入が要ります。[言語](#言語)を参照してください。
+JDK があれば、Java の解答の実行、判定、提出用コードの作成ができます。提出には[ログイン情報の保存](#提出の準備)が要ります。Java のライブラリを使うときは、[Java のライブラリを使う](#java-のライブラリを使う)を参照してください。ほかの言語は、処理系の導入と[場所の設定](#言語)が要ります。
 
 Windows では、次のコマンドで `bin` を PATH に登録すると、どのフォルダからでも `lr test` や `lr submit` を実行できます。`lr` がほかのコマンドと重なる環境では、同じ内容の `local-runner` を使ってください。
 
@@ -252,10 +252,10 @@ lr localtest --full D.java
 # 提出する
 lr submit abc448_d D.java
 
-# C++ の解答をテストする（GCC の導入が要る）
+# C++ の解答をテストする（GCC の導入と場所の設定が要る）
 lr test abc448_d D.cpp
 
-# Python の解答を PyPy でテストする（PyPy の導入が要る）
+# Python の解答を PyPy でテストする（PyPy の導入と場所の設定が要る）
 lr test --lang=pypy abc448_d D.py
 ```
 
