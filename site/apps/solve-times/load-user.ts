@@ -18,6 +18,9 @@ export type Progress = {
 	readonly reading: HistoryReading | null;
 };
 
+/** isFound は、提出が1件でもあるか。 */
+export type LoadedUser = UserRecords & {readonly isFound: boolean};
+
 export type LoadOptions = {
 	readonly api: ProblemsApi;
 	readonly contests: UserCache<AttendedContests>;
@@ -44,8 +47,8 @@ function recordsOf(attended: readonly Contest[], {user, until, submissions}: Sub
 	return {user, fetchedAt: until, records};
 }
 
-/** 保存してあるデータで先に記録を求め、新しい提出だけを読み足す。途中の記録も onProgress に渡す。 */
-export async function loadUser(user: string, {api, contests, histories, signal, onProgress}: LoadOptions): Promise<UserRecords> {
+/** 保存してあるデータで先に記録を求め、新しい提出だけを読み足す。途中の記録も onProgress に渡す。渡すのは、提出がある人の記録だけ。 */
+export async function loadUser(user: string, {api, contests, histories, signal, onProgress}: LoadOptions): Promise<LoadedUser> {
 	const savedHistory = histories.get(user);
 	/** 保存してある提出から求めた記録を渡す。まだ読み終えていないので、解いた記録が無いことは伝えない。 */
 	const showSaved = (attended: readonly Contest[]): void => {
@@ -61,5 +64,5 @@ export async function loadUser(user: string, {api, contests, histories, signal, 
 	// この後で提出を読めなくても、新しい成績を表示に反映する
 	showSaved(attended);
 	const history = await readHistory(user, {reader: api, cache: histories, signal, onProgress: (partial, reading) => onProgress({data: recordsOf(attended, partial), reading})});
-	return recordsOf(attended, history);
+	return {...recordsOf(attended, history), isFound: history.submissions.length > 0};
 }

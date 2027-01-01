@@ -3,9 +3,8 @@ import {AppError} from "@cp-tools/shared";
 import {PROBLEMS_DISCONNECTED} from "@cp-tools/shared/site";
 import {KINDS} from "../../apps/solve-times/domain/contest";
 import type {ContestRecord, UserRecords} from "../../apps/solve-times/domain/record";
-import {isUserId} from "../../apps/solve-times/domain/user-id";
 import {dateOf, letterName, monthLabel, monthOf} from "../../apps/solve-times/ui/format";
-import {checkText, failureText, readingText, resultText} from "../../apps/solve-times/ui/messages";
+import {checkText, failureText, notFoundText, readingText, resultText} from "../../apps/solve-times/ui/messages";
 import {timeScale} from "../../apps/solve-times/ui/scale";
 
 const at = (text: string): number => Date.parse(`${text}+09:00`) / 1000;
@@ -57,7 +56,11 @@ test("終わったばかりで AC が無い回は、反映を待っている可�
 
 test("記録が無いときは、理由に合わせて案内する", () => {
 	expect(resultText(user())).toContain("記録は見つかりませんでした");
-	expect(resultText(user(record("abc300", at("2023-04-29T21:00"), false)))).toContain("ID を変えた直後は");
+	const unsolved = user(record("abc300", at("2023-04-29T21:00"), false));
+	expect(resultText(unsolved)).toContain("ID を変えた直後は");
+	// 提出が1件も無いとき。成績があれば、ID は合っている
+	expect(notFoundText(user())).toBe("提出が見つかりませんでした。ID を確かめてください。");
+	expect(notFoundText(unsolved)).toBe(resultText(unsolved));
 });
 
 test("読めなかったときは、原因ごとに次にすることを伝える", () => {
@@ -68,9 +71,4 @@ test("読めなかったときは、原因ごとに次にすることを伝え�
 	for (const error of [new AppError("external", "HTTP 404"), new TypeError("HTTP 404")]) {
 		expect(failureText(error)).toBe("記録を読めませんでした。ページを再読み込みしても続くときは、GitHub の Issue で知らせてください。（HTTP 404）");
 	}
-});
-
-test("AtCoder の ID に使えない文字を見分ける", () => {
-	expect(["someone", "a_1", "A9"].map(isUserId)).toEqual([true, true, true]);
-	expect(["", "a-b", "a b", "利用者", "../x"].map(isUserId)).toEqual([false, false, false, false, false]);
 });

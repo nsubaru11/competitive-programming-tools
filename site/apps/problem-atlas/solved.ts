@@ -1,5 +1,5 @@
 import {errorMessage} from "@cp-tools/shared";
-import {explainProblemsFailure, readHistory, type ProblemsReader, type RecentUsers, type SubmissionHistory, type UserCache} from "@cp-tools/shared/site";
+import {explainProblemsFailure, INVALID_USER, isUserId, NO_SUBMISSIONS, readHistory, type ProblemsReader, type RecentUsers, type SubmissionHistory, type UserCache} from "@cp-tools/shared/site";
 import type {SolvedStore} from "./adapters/solved-store";
 import {createAccount} from "./ui/account";
 
@@ -53,36 +53,47 @@ export function createSolved({reader, histories, recent, store, readable, onChan
 	};
 	const summary = (): string => history === null ? "" : `AtCoder の${readable.size.toLocaleString()}問のうち${[...accepted].filter(id => readable.has(id)).length.toLocaleString()}問を AC`;
 
+	/** 印、欄、次に開いたときに表示する人を、提出が見つかった人に切り替える。ID は正しい表記にする。 */
+	const switchTo = (next: SubmissionHistory): void => {
+		change(next);
+		store.setUser(next.user);
+		account.correct(next.user);
+	};
+	const stop = (): void => {
+		running.abort();
+		loading = null;
+	};
+
 	const load = async (user: string): Promise<void> => {
 		// 読んでいる間にもう一度 Enter を押しても、読み直さない
 		if (loading?.toLowerCase() === user.toLowerCase()) return;
-		running.abort();
+		stop();
 		running = new AbortController();
 		const {signal} = running;
 		loading = user;
-		/** 欄と、次に開いたときに表示する人を、正しい表記の ID にする。 */
-		const adopt = (id: string): void => {
-			store.setUser(id);
-			account.correct(id);
-		};
-		change(histories.get(user));
-		if (history !== null) account.correct(history.user);
-		account.show("提出を読んでいます…");
+		const saved = histories.get(user);
+		let isFound = saved !== null;
+		if (saved !== null) switchTo(saved);
+		account.show(`${saved?.user ?? user} さんの提出を読んでいます…`);
 		try {
-			change(await readHistory(user, {reader, cache: histories, signal, onProgress: ({user: id}, {ratio}) => {
-				adopt(id);
+			const result = await readHistory(user, {reader, cache: histories, signal, onProgress: (partial, {ratio}) => {
+				// 見つかった後は、読み終えるまで印を変えない。読むたびに一覧を作り直すと、開いた行が閉じる
+				if (!isFound) switchTo(partial);
+				isFound = true;
 				account.progress(ratio);
-			}}));
-			if (history!.submissions.length === 0) {
-				account.show("提出が見つかりませんでした。", true);
+			}});
+			// 見つからなければ、前の人の表示を残す
+			if (result.submissions.length === 0) {
+				account.show(NO_SUBMISSIONS, true);
 				return;
 			}
-			adopt(history!.user);
+			switchTo(result);
 			account.show(summary());
 		} catch (error) {
 			if (signal.aborted) return;
 			// 途中まで読めた提出は保存してあるので、一覧にも反映する
-			change(histories.get(user));
+			const partial = histories.get(user);
+			if (partial !== null) change(partial);
 			const {cause, next} = explainProblemsFailure(error);
 			account.show(`${cause}${next}（${errorMessage(error)}）`, true);
 			console.error(error);
@@ -91,14 +102,19 @@ export function createSolved({reader, histories, recent, store, readable, onChan
 		}
 	};
 	const clear = (): void => {
-		running.abort();
-		loading = null;
+		stop();
 		store.setUser(null);
 		change(null);
 		account.show("");
 	};
 	const account = createAccount(first ?? "", recent, user => {
 		if (user === "") return clear();
+		if (!isUserId(user)) {
+			// 前に入力した人の結果で、この知らせが消えないようにする
+			stop();
+			account.show(INVALID_USER, true);
+			return;
+		}
 		recent.add(user);
 		void load(user);
 	});

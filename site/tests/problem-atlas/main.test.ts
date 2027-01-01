@@ -275,8 +275,13 @@ test("一度読んだ人は、すぐに表示する。別の人を最後まで�
 	expect(solved()).toEqual(["Cross"]);
 
 	enterUser("second", page("second", 500, "abc300_f"), new Response("", {status: 503}));
-	expect(solved()).toEqual([]);
+	// 提出が見つかるまでは、前の人の印を残す
+	expect(solved()).toEqual(["Cross"]);
+	expect(document.querySelector(".account p")!.textContent).toBe("second さんの提出を読んでいます…");
+	expect(localStorage.getItem("problem-atlas:user")).toBe("first");
 	await Bun.sleep(1200);
+	expect(solved()).toEqual(["More Holidays"]);
+	expect(localStorage.getItem("problem-atlas:user")).toBe("second");
 	expect([loading.hidden, loading.textContent]).toEqual([false, "0%"]);
 	await Bun.sleep(1200);
 	expect(loading.hidden).toBeTrue();
@@ -294,6 +299,36 @@ test("一度読んだ人は、すぐに表示する。別の人を最後まで�
 	document.querySelector<HTMLElement>(".account .clear")!.click();
 	// 履歴と表示を消した後も、読んだ提出は残す
 	expect(Object.keys(localStorage).filter(key => key.startsWith("atcoder-submissions:"))).toHaveLength(2);
+});
+
+test("使えない文字が入っているか、提出が見つからないか、読めなければ、前の人の表示を残す", async () => {
+	await open();
+	enterUser("first", Response.json([{id: 1, epoch_second: 10, problem_id: "abc300_c", contest_id: "abc300", result: "AC", user_id: "first"}]));
+	await Bun.sleep(20);
+	const state = (): readonly unknown[] => [document.querySelector(".account p")!.textContent, textsOf(".problem .solved"), localStorage.getItem("problem-atlas:user")];
+	expect(enterUser("some one")).toEqual([]);
+	expect(state()).toEqual(["AtCoder の ID ではありません。", ["AC"], "first"]);
+
+	enterUser("nobody", Response.json([]));
+	await Bun.sleep(1200);
+	expect(state()).toEqual(["提出が見つかりませんでした。ID を確かめてください。", ["AC"], "first"]);
+
+	enterUser("second", new Response("", {status: 503}));
+	await Bun.sleep(1200);
+	expect(state()).toEqual([expect.stringMatching(/^AtCoder Problems が混み合っている/), ["AC"], "first"]);
+	document.querySelector<HTMLElement>(".account input")!.click();
+	document.querySelector<HTMLInputElement>(".account input")!.value = "";
+	document.querySelector(".account input")!.dispatchEvent(new Event("input", {bubbles: true}));
+	expect(textsOf(".suggestions .user")).toEqual(["first"]);
+});
+
+test("読んでいる途中で使えない文字を入れると、読むのをやめて、知らせを残す", async () => {
+	await open();
+	enterUser("someone", Response.json([{id: 1, epoch_second: 10, problem_id: "abc300_c", contest_id: "abc300", result: "AC", user_id: "someone"}]));
+	enterUser("some one");
+	await Bun.sleep(20);
+	expect(document.querySelector(".account p")!.textContent).toBe("AtCoder の ID ではありません。");
+	expect(textsOf(".problem .solved")).toEqual([]);
 });
 
 test("途中で ID を消すと、そこまでに読めた記録を表示しない", async () => {
@@ -315,12 +350,12 @@ test("Enter を押さなくても、欄を離れると読み始める。履歴�
 	const leave = (relatedTarget: Element | null): boolean => input.dispatchEvent(new FocusEvent("focusout", {bubbles: true, relatedTarget}));
 	const message = document.querySelector(".account p")!;
 	leave(null);
-	expect([requests.length, message.textContent]).toEqual([1, "提出が見つかりませんでした。"]);
+	expect([requests.length, message.textContent]).toEqual([1, "提出が見つかりませんでした。ID を確かめてください。"]);
 	input.value = "second";
 	leave(document.querySelector(".suggestions"));
-	expect(message.textContent).toBe("提出が見つかりませんでした。");
+	expect(message.textContent).toBe("提出が見つかりませんでした。ID を確かめてください。");
 	leave(null);
-	expect(message.textContent).toBe("提出を読んでいます…");
+	expect(message.textContent).toBe("second さんの提出を読んでいます…");
 });
 
 /** 同じ形の問題を count 問並べた応答。 */

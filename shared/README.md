@@ -2,7 +2,7 @@
 
 `local-runner`、`userscripts`、`site` から使う TypeScript 共通ライブラリです。ワークスペース名は `@cp-tools/shared` です。
 
-`site` のツールだけで使うもの（`atcoder-problems.ts`、`browser-storage.ts`、`user-cache.ts`、`submission-history.ts`、`recent-users.ts`、`user-field.ts`）は、`@cp-tools/shared/site` から読み込みます。`index.ts` に入れると、使っていなくても UserScript の配布物が変わるためです。
+`site` のツールだけで使うもの（`atcoder-problems.ts`、`browser-storage.ts`、`user-cache.ts`、`submission-history.ts`、`recent-users.ts`、`user-field.ts`、`user-id.ts`）は、`@cp-tools/shared/site` から読み込みます。`index.ts` に入れると、使っていなくても UserScript の配布物が変わるためです。
 
 ## モジュール一覧
 
@@ -16,6 +16,7 @@
 | `submission-history.ts` | 1人分の提出の読み取りと保存（`readHistory`、`createHistoryCache`）                        |
 | `recent-users.ts`       | 入力した ID の履歴。提出とは別に保存し、消せます（`createRecentUsers`）。                 |
 | `user-field.ts`         | ID の欄に付ける、履歴から選ぶ候補（`createUserField`）                                    |
+| `user-id.ts`            | ID の文字の検査（`isUserId`）と、使えない ID の案内                                       |
 | `local-runner.ts`       | Local Runner HTTP API の型、`isStaleProgramResponse`、`toEasyTestStatus`                  |
 | `easy-test-judge.ts`    | Easy Test 互換の出力比較（trim / split / 誤差許容）                                       |
 | `java-transform.ts`     | Local Runner がないときの Java ソースの字句変換                                           |

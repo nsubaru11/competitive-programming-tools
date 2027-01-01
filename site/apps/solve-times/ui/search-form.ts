@@ -1,5 +1,4 @@
-import {createUserField, type RecentUsers} from "@cp-tools/shared/site";
-import {isUserId} from "../domain/user-id";
+import {createUserField, isUserId, type RecentUsers} from "@cp-tools/shared/site";
 import {h} from "./dom";
 
 export type SearchHandlers = {

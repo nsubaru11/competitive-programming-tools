@@ -5,3 +5,4 @@ export * from "./recent-users";
 export * from "./submission-history";
 export * from "./user-cache";
 export * from "./user-field";
+export * from "./user-id";

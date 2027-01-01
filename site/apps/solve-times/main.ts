@@ -1,10 +1,9 @@
-import {createHistoryCache, createRecentUsers, openStorage} from "@cp-tools/shared/site";
+import {createHistoryCache, createRecentUsers, INVALID_USER, isUserId, openStorage} from "@cp-tools/shared/site";
 import {createContestCache} from "./adapters/contest-cache";
 import {createProblemsApi} from "./adapters/problems-api";
 import type {UserRecords} from "./domain/record";
-import {isUserId} from "./domain/user-id";
 import {loadUser, type Progress} from "./load-user";
-import {checkText, failureText, INVALID_USER, readingText, resultText, startText} from "./ui/messages";
+import {checkText, failureText, notFoundText, readingText, resultText, startText} from "./ui/messages";
 import {createResults} from "./ui/results";
 import {createSearchForm} from "./ui/search-form";
 import {createStatus} from "./ui/status";
@@ -38,19 +37,21 @@ function linkUser(user: string): void {
 	history.replaceState(null, "", `#user=${user}`);
 }
 
-/** 記録を読んで表示する。前の検索がまだ終わっていなければ、やめて切り替える。 */
+/** 記録を読んで表示する。前の検索がまだ終わっていなければ、やめる。提出が見つかるまでは、前の人の表示と URL を残す。 */
 async function search(user: string): Promise<void> {
 	running.abort();
 	running = new AbortController();
 	const {signal} = running;
-	linkUser(user);
-	/** 入力した ID の大文字と小文字が違っていたら、欄と URL を正しい表記にする。 */
+	/** 見つかった人の URL にする。入力した ID の大文字と小文字が違っていたら、欄も正しい表記にする。 */
 	const adopt = ({user: id}: UserRecords): void => {
-		if (id === user) return;
 		form.correct(user, id);
 		linkUser(id);
 	};
-	if (shown?.user.toLowerCase() !== user.toLowerCase()) show(null, false);
+	// 提出を保存してある人は、読む前に見つかったと分かる
+	if (histories.get(user) !== null) {
+		linkUser(user);
+		if (shown?.user.toLowerCase() !== user.toLowerCase()) show(null, false);
+	}
 	status.progress(startText(user), null);
 	// 記録が届いたときに下の説明が動かないように、画面1つ分の場所を空ける。記録が無くても、縮めると説明が動くので、そのままにする
 	app.classList.add("searched");
@@ -59,6 +60,11 @@ async function search(user: string): Promise<void> {
 			adopt(progress.data);
 			showProgress(progress);
 		}});
+		if (!data.isFound) {
+			show(shown, true);
+			status.show(notFoundText(data), true);
+			return;
+		}
 		adopt(data);
 		show(data, true);
 		status.show(resultText(data));

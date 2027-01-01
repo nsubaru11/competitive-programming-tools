@@ -1,5 +1,5 @@
 import {errorMessage} from "@cp-tools/shared";
-import {explainProblemsFailure} from "@cp-tools/shared/site";
+import {explainProblemsFailure, NO_SUBMISSIONS} from "@cp-tools/shared/site";
 import {KINDS} from "../domain/contest";
 import type {UserRecords} from "../domain/record";
 import {selectRecords} from "../domain/series";
@@ -8,7 +8,6 @@ import {contestName, dateOf, monthOf} from "./format";
 /** 終わってからこの時間（秒）が過ぎるまでは、提出が AtCoder Problems にまだ反映されていないことがある。 */
 const REFLECTION = 24 * 60 * 60;
 
-export const INVALID_USER = "AtCoder の ID ではありません。";
 export const NO_MATCH = "条件に合う記録がありません。";
 export const HAS_MATCH = "条件に合う記録があります。";
 
@@ -44,6 +43,11 @@ export function readingText(until: number): string {
 export function resultText(data: UserRecords): string {
 	const waiting = data.records.filter(({solves, end}) => solves.length === 0 && end > data.fetchedAt - REFLECTION);
 	return summaryOf(data) + (waiting.length > 0 ? ` ${waiting.map(contestName).join("、")} の提出は、まだ反映されていない可能性があります。` : "");
+}
+
+/** 提出が1件も無かったとき。成績があれば、ID は合っている。 */
+export function notFoundText(data: UserRecords): string {
+	return data.records.length > 0 ? summaryOf(data) : NO_SUBMISSIONS;
 }
 
 /** 読めなかったとき。 */
