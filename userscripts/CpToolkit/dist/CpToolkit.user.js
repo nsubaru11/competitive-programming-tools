@@ -17618,6 +17618,20 @@ ${efficient_layout_default}`);
 	// CpToolkit/src/features/hover-menu/index.ts
 	var OPEN_CLASS = "open";
 	var ACTIVE_CLASS = "active";
+
+	function keepOpenOnPress(menu, toggle, isOpen, signal) {
+		menu.addEventListener(
+			"click",
+			(event) => {
+				if (!(event instanceof MouseEvent) || event.detail === 0 || !isOpen()) return;
+				if (!(event.target instanceof Element) || !event.target.closest(toggle)) return;
+				event.preventDefault();
+				event.stopPropagation();
+			},
+			{capture: true, signal},
+		);
+	}
+
 	var hoverMenu = defineFeature({
 		id: "hover-menu",
 		title: "hoverMenu.title",
@@ -17634,6 +17648,7 @@ ${efficient_layout_default}`);
 			for (const item of document.querySelectorAll(".nav > li:not(.pull-right)")) {
 				item.addEventListener("mouseenter", () => item.classList.add(OPEN_CLASS), {signal});
 				item.addEventListener("mouseleave", () => item.classList.remove(OPEN_CLASS), {signal});
+				keepOpenOnPress(item, '[data-toggle="dropdown"]', () => item.classList.contains(OPEN_CLASS), signal);
 			}
 			for (const wrapper of document.querySelectorAll(".j-dropdown_mypage")) {
 				const button = wrapper.querySelector(".header-mypage_btn");
@@ -17652,6 +17667,7 @@ ${efficient_layout_default}`);
 					},
 					{signal},
 				);
+				keepOpenOnPress(wrapper, ".header-mypage_btn", () => button.classList.contains(ACTIVE_CLASS), signal);
 			}
 			return () => controller.abort();
 		},

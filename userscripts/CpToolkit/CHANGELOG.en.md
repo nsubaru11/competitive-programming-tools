@@ -29,6 +29,7 @@ Unreleased
 - “Easy Test+” now counts the number of tasks to keep code for separately on each site. Running code on one site could delete code saved on another.
 - In the “Custom input” fields of “Easy Test+”, the test-and-submit key (Ctrl+Enter by default) now runs your input without submitting.
 - When no environment is found, the “Easy Test+” notification now tells you to start the linked server and choose “Refresh runners”.
+- Fixed a menu opened by “Open dropdowns on hover” closing when you clicked it while hovering.
 
 ### 3.7.4
 
