@@ -548,6 +548,25 @@ describe("easyTest", () => {
 		expect(dock()?.querySelector("select option")?.textContent).toBe("実行環境がありません");
 	});
 
+	test("手動で選んだ実行先が見つからなければ、起動と再取得を案内して実行しない", async () => {
+		const site = createSite();
+		const run = mock(echo);
+		const runners = createRunners(run);
+		await start(site, run, {runners});
+		const environment = dock()?.querySelector("select");
+		if (!environment) throw new Error("実行環境の選択欄がない");
+		environment.append(Object.assign(document.createElement("option"), {value: "local:missing"}));
+		environment.value = "local:missing";
+		environment.dispatchEvent(new Event("change"));
+		button("Test & Submit")?.click();
+		await wait(30);
+		const message = shadowRoots().map(root => root.textContent).join("");
+		expect(message).toContain("起動してから「実行環境を再取得」を選んでください");
+		expect([...environment.options].map(({textContent}) => textContent)).toContain("local:missing — 実行環境がありません");
+		expect(run).not.toHaveBeenCalled();
+		expect(site.submit).not.toHaveBeenCalled();
+	});
+
 	describe("サイトの言語の切り替え", () => {
 		const cpython: JudgeLanguage = {id: "6082", label: "Python (CPython 3.13.7)", family: "python3"};
 		const pypy: JudgeLanguage = {id: "6083", label: "Python (PyPy 3.11-v7.3.20)", family: "python3"};

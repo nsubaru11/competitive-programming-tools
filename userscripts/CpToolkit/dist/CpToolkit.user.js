@@ -7778,6 +7778,8 @@ ${page_button_places_default}`;
 		"easyTest.autoRunner": "Automatic",
 		"easyTest.environment": "Environment",
 		"easyTest.noEnvironment": "No environment available",
+		"easyTest.environmentNotFound":
+			"No usable environment was found. To use a linked server such as Local Runner, start it and then choose “Refresh runners”.",
 		"easyTest.standardInput": "Standard input",
 		"easyTest.standardOutput": "Standard output",
 		"easyTest.standardError": "Standard error",
@@ -8244,6 +8246,8 @@ ${page_button_places_default}`;
 		"easyTest.autoRunner": "自動",
 		"easyTest.environment": "実行環境",
 		"easyTest.noEnvironment": "実行環境がありません",
+		"easyTest.environmentNotFound":
+			"使える実行環境が見つかりません。Local Runner などの連携サーバーを使うときは、起動してから「実行環境を再取得」を選んでください。",
 		"easyTest.standardInput": "標準入力",
 		"easyTest.standardOutput": "標準出力",
 		"easyTest.standardError": "標準エラー出力",
@@ -17028,7 +17032,7 @@ ${tooltip_default}`,
 					return false;
 				}
 				if (!this.selection.candidates.some(({id}) => id === this.currentRunner)) {
-					this.warn("easyTest.noEnvironment");
+					this.warn("easyTest.environmentNotFound");
 					return false;
 				}
 				return await run(this.snapshot(allowableError), startedAt);

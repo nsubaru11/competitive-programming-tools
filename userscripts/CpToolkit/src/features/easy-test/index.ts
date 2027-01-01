@@ -288,7 +288,7 @@ class EasyTest {
 				return false;
 			}
 			if (!this.selection.candidates.some(({id}) => id === this.currentRunner)) {
-				this.warn("easyTest.noEnvironment");
+				this.warn("easyTest.environmentNotFound");
 				return false;
 			}
 			return await run(this.snapshot(allowableError), startedAt);

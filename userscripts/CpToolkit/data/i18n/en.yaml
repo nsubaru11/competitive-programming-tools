@@ -439,6 +439,7 @@ easyTest.restore: Restore Last Code
 easyTest.autoRunner: Automatic
 easyTest.environment: Environment
 easyTest.noEnvironment: No environment available
+easyTest.environmentNotFound: No usable environment was found. To use a linked server such as Local Runner, start it and then choose “Refresh runners”.
 easyTest.standardInput: Standard input
 easyTest.standardOutput: Standard output
 easyTest.standardError: Standard error
