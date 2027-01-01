@@ -71,6 +71,18 @@ fs.writeFileSync(path.join(PACKAGE_DIR, "licenses", "BUILD.txt"), [
 	`glibc: ${firstLine("ldd", ["--version"])}`,
 	"",
 ].join("\n"));
+
+// アンインストーラーは名指ししたファイルだけを消すので、配布物に足したファイルの書き漏れを見つける。
+const uninstaller = fs.readFileSync(path.join(BIN_DIR, "uninstall.ps1"), "utf8");
+const unlisted = fs.readdirSync(PACKAGE_DIR, {recursive: true, withFileTypes: true})
+	.filter(entry => entry.isFile())
+	.map(entry => path.relative(PACKAGE_DIR, path.join(entry.parentPath, entry.name)).replaceAll("/", "\\"))
+	.filter(file => !uninstaller.includes(`"${file}"`));
+if (unlisted.length > 0) {
+	console.error(`Add these files to bin/uninstall.ps1: ${unlisted.join(", ")}`);
+	process.exit(1);
+}
+
 // 残しておくと、次に置き忘れても古い実行ファイルで続いてしまう。
 fs.rmSync(WINDOWS_EXECUTABLE);
 console.log(`Packaged Local Runner ${version}: ${PACKAGE_DIR}`);

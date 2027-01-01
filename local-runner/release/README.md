@@ -12,6 +12,7 @@ Windows（WSL）で動作を確認しています。
 | `local-runner/bin/local-runner`          | WSL の中で動くサーバーです。Linux では CLI としても使います。                     |
 | `local-runner/bin/lr.cmd`、`lr`          | `lr` コマンドです。`lr.cmd` は Windows、`lr` は Linux、WSL、Git Bash で使います。 |
 | `local-runner/bin/install-path.cmd`      | `bin` を PATH に登録するスクリプト                                                |
+| `local-runner/bin/uninstall.cmd`         | Local Runner を消すスクリプト                                                     |
 | `local-runner/bin/start-local-runner.sh` | サーバーを起動するスクリプトです。CLI が自動で使います。                          |
 | `local-runner/settings.schema.json`      | 設定ファイルの項目の定義です。エディターが補完に使います。                        |
 
@@ -48,6 +49,10 @@ Tab キーの補完を使うには、PowerShell のプロファイル（`$PROFIL
 `lr update` を実行すると、最新のバージョンへ入れ替えます。設定ファイルには触れません。新しいバージョンがあるかだけを調べるには、`lr update --check` を実行します。`lr serve` で起動したときは、起動のログと `lr status` にも表示します。
 
 手動で更新するときは、`lr stop` でサーバーを止めてから、新しいバージョンの zip を同じ場所へ上書きで展開します。設定ファイルは zip に含まれないので、そのまま残ります。
+
+## アンインストール
+
+Windows では、このフォルダで `.\local-runner\bin\uninstall.cmd` を実行します。消すものの一覧を確かめて `y` と答えると、サーバーを止め、配布物のファイル、ログと作業データ、PATH の登録を消します。設定ファイル、ヘッダー、ホームの `.atcoder`、自分で置いたファイルは残します。
 
 ## 詳しい使い方
 

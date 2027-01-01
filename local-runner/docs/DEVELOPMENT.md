@@ -312,6 +312,7 @@ Release の zip は、`scripts/package.ts` が作る配布用のフォルダを�
 - 実行ファイルは、解答のフォルダにある `.env` と `bunfig.toml` を読みません。
 - 常駐 JVM の jar（`javac --release 24`）、静的リンクした起動プログラム、`WarmUp.java` を実行ファイルに埋め込みます。サーバーは起動時にこれらを作業フォルダへ書き出して使い、埋め込みが無ければ（ソースから動かすとき）ソースからコンパイルします（`daemon/embedded.ts`）。
 - 配布物には、実行ファイル、`bin` のスクリプト、`settings.schema.json`、`release/README.md`、ライセンス、[同梱物の表示](#同梱物の表示)を入れます。配布物とリポジトリは、どちらも `local-runner/settings.schema.json` を持つことで見分けます（`config.ts` の `resolveProjectRoot`）。
+- アンインストーラー（`bin/uninstall.ps1`）は、名前を書いたファイルだけを消します。配布物にファイルを足したら、その一覧にも足します。漏れがあると `package` が失敗します。
 - `server.backend` が `native` のときは、Windows の実行ファイルが自分を `daemon` で起動します。
 
 ### 同梱物の表示
