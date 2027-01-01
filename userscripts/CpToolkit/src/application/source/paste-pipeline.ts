@@ -1,4 +1,5 @@
 import {errorLevel, Logger, normalizeNewlines} from "@cp-tools/shared";
+import type {Translate} from "@catalog/messages";
 import type {SubmissionTarget} from "@domain/page/route";
 import type {CodeEditor, CodeEditorLocator, EditorLookup} from "@application/ports/code-editor";
 
@@ -19,6 +20,11 @@ export type PasteStep = {
 	transform(code: string, context: PasteContext): string | Promise<string>;
 	applied?(editor: CodeEditor): void;
 };
+
+/** 加工が終わらず、待たせていた提出を取り消したことを知らせる通知の題名と説明。 */
+export function submitCanceled(translate: Translate): {readonly title: string; readonly detail: string} {
+	return {title: translate("submissionHelper.submitChanged"), detail: translate("submissionHelper.submitAgain")};
+}
 
 /** 貼り付け直後の加工と、その結果を使う提出が同じ処理の完了を待てるようにする。 */
 export class PastePipeline {

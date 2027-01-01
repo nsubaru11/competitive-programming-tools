@@ -1,8 +1,11 @@
 import {describe, expect, test} from "bun:test";
 import {AppError} from "@cp-tools/shared";
+import {createTranslator} from "@catalog/messages";
 import {LocalRunnerClient} from "@application/execution/local-runner";
+import {LocalRunnerError} from "@application/execution/local-runner-error";
 import type {CodeEditor} from "@application/ports/code-editor";
 import {PastePipeline} from "@application/source/paste-pipeline";
+import {runnerHeaderFailure} from "@application/source/runner-header";
 import {transformSubmission} from "@application/source/submission-transform";
 import {FakeHttpClient, RecordingLogger} from "../support/fakes";
 
@@ -150,5 +153,19 @@ describe("transformSubmission の Local Runner がないときの変換", () => 
 		expect(result.sourceCode).toContain("class Solution");
 		expect(result.sourceCode).toContain("DEBUG = false");
 		expect((await transformSubmission(code, java, offline, {...options, renameMain: false, debugFlag: ""})).sourceCode).toBe(code);
+	});
+});
+
+describe("runnerHeaderFailure", () => {
+	const translate = createTranslator(() => "ja");
+
+	test("連携サーバーの失敗なら、題名と理由を返す", () => {
+		expect(runnerHeaderFailure(new LocalRunnerError("external", "no such header"), translate))
+			.toEqual({title: "連携サーバーのヘッダーを読めませんでした", detail: "no such header"});
+	});
+
+	test("すでに知らせた失敗と、連携サーバー以外の失敗は知らせない", () => {
+		expect(runnerHeaderFailure(new LocalRunnerError("external", "known", {notify: false}), translate)).toBeNull();
+		expect(runnerHeaderFailure(new Error("bug"), translate)).toBeNull();
 	});
 });

@@ -9,7 +9,8 @@ import {isWholeCode} from "@domain/source/comment";
 import {LocalRunnerError, localRunnerErrorText} from "@application/execution/local-runner-error";
 import {defineFeature} from "@application/feature/definition";
 import {type CodeEditor, EDITOR_SETUP_DELAY_MS} from "@application/ports/code-editor";
-import {loadRunnerHeader, withRunnerHeader} from "@application/source/runner-header";
+import {submitCanceled} from "@application/source/paste-pipeline";
+import {loadRunnerHeader, runnerHeaderFailure, withRunnerHeader} from "@application/source/runner-header";
 import {
 	type FallbackOptions,
 	languageSupport,
@@ -84,7 +85,7 @@ export const submissionHelper = defineFeature({
 		if (!judge || !target) return;
 
 		const form = await submissionForm(target);
-		form.holdSubmitWhile(paste, () => showActionWarning({place: options.notification, title: translate("submissionHelper.submitChanged"), detail: translate("submissionHelper.submitAgain")}));
+		form.holdSubmitWhile(paste, () => showActionWarning({place: options.notification, ...submitCanceled(translate)}));
 		const languageOf = (editor: CodeEditor): SubmissionLanguage | null => {
 			const language = form.language(editor);
 			return language?.family ? {...language, family: language.family} : null;
@@ -111,9 +112,8 @@ export const submissionHelper = defineFeature({
 				try {
 					header = await loadRunnerHeader(localRunner, language);
 				} catch (error) {
-					if (error instanceof LocalRunnerError && error.notify && isCurrent()) showActionWarning({
-						place: options.notification, title: translate("sourceComments.runnerHeaderFailed"), detail: localRunnerErrorText(error, translate),
-					});
+					const failure = runnerHeaderFailure(error, translate);
+					if (failure && isCurrent()) showActionWarning({place: options.notification, ...failure});
 					throw error;
 				}
 				return isCurrent() ? withRunnerHeader(result.sourceCode, header, commentSyntaxOf(languageCatalog, language.family) ?? {}) : code;

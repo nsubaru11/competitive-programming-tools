@@ -6,11 +6,10 @@ import {option, sharedAcrossSites} from "@domain/settings/option";
 import {featureToastPlaceOption} from "@domain/settings/toast-place";
 import {type CommentStyle, fillVariables, isWholeCode, toComment} from "@domain/source/comment";
 import {type AffixKind, effectiveAffix, isAutoInsert, selectedSnippet, type Snippets} from "@domain/source/snippets";
-import {LocalRunnerError, localRunnerErrorText} from "@application/execution/local-runner-error";
 import {defineFeature} from "@application/feature/definition";
 import {EDITOR_SETUP_DELAY_MS} from "@application/ports/code-editor";
-import type {PasteContext, PasteStep} from "@application/source/paste-pipeline";
-import {loadRunnerHeader} from "@application/source/runner-header";
+import {type PasteContext, type PasteStep, submitCanceled} from "@application/source/paste-pipeline";
+import {loadRunnerHeader, runnerHeaderFailure} from "@application/source/runner-header";
 import {SnippetStore} from "@application/source/snippet-store";
 import {codeToolAnchor, placeCodeTool} from "@ui/button/code-tools";
 import {showActionWarning} from "@ui/toast/toast";
@@ -50,7 +49,7 @@ export const sourceComments = defineFeature({
 		if (!editor || editor.isReadOnly()) return;
 		const submitButton = () => form.submitButton() as Element | null;
 		if (!target.replacesEditor && !codeToolAnchor(target.codeTools) && !submitButton()) return;
-		form.holdSubmitWhile(paste, () => showActionWarning({place: options.notification, title: translate("submissionHelper.submitChanged"), detail: translate("submissionHelper.submitAgain")}));
+		form.holdSubmitWhile(paste, () => showActionWarning({place: options.notification, ...submitCanceled(translate)}));
 		const store = new SnippetStore(state);
 		let contentRevision = 0;
 		/** 自動で挿入した直後のコード。変えていなければ、言語や問題に合わせて入れ直せる。 */
@@ -105,9 +104,8 @@ export const sourceComments = defineFeature({
 					runner = await loadRunnerHeader(localRunner, form.language(editor), options.runnerHeaderName);
 				}
 			} catch (error) {
-				if (error instanceof LocalRunnerError && error.notify && context.isCurrent()) showActionWarning({
-					place: options.notification, title: translate("sourceComments.runnerHeaderFailed"), detail: localRunnerErrorText(error, translate),
-				});
+				const failure = runnerHeaderFailure(error, translate);
+				if (failure && context.isCurrent()) showActionWarning({place: options.notification, ...failure});
 				throw error;
 			}
 			if (!context.isCurrent()) return code;

@@ -9120,6 +9120,10 @@ ${page_button_places_default}`;
 	};
 
 	// CpToolkit/src/application/source/paste-pipeline.ts
+	function submitCanceled(translate) {
+		return {title: translate("submissionHelper.submitChanged"), detail: translate("submissionHelper.submitAgain")};
+	}
+
 	class PastePipeline {
 		steps = [];
 		watching = false;
@@ -18876,6 +18880,11 @@ ${efficient_layout_default}`);
 		}
 	}
 
+	function runnerHeaderFailure(error, translate) {
+		if (!(error instanceof LocalRunnerError) || !error.notify) return null;
+		return {title: translate("sourceComments.runnerHeaderFailed"), detail: localRunnerErrorText(error, translate)};
+	}
+
 	function withRunnerHeader(code, block, syntax) {
 		const body = normalizeNewlines(code);
 		if (includesSubmissionHeader(body, block.trimEnd(), headerOffset(body, syntax))) return code;
@@ -19982,11 +19991,7 @@ ${source_comments_default}`,
 			const submitButton = () => form.submitButton();
 			if (!target.replacesEditor && !codeToolAnchor(target.codeTools) && !submitButton()) return;
 			form.holdSubmitWhile(paste, () =>
-				showActionWarning({
-					place: options.notification,
-					title: translate("submissionHelper.submitChanged"),
-					detail: translate("submissionHelper.submitAgain"),
-				}),
+				showActionWarning({place: options.notification, ...submitCanceled(translate)}),
 			);
 			const store = new SnippetStore(state);
 			let contentRevision = 0;
@@ -20045,12 +20050,8 @@ ${source_comments_default}`,
 						runner = await loadRunnerHeader(localRunner, form.language(editor), options.runnerHeaderName);
 					}
 				} catch (error) {
-					if (error instanceof LocalRunnerError && error.notify && context.isCurrent())
-						showActionWarning({
-							place: options.notification,
-							title: translate("sourceComments.runnerHeaderFailed"),
-							detail: localRunnerErrorText(error, translate),
-						});
+					const failure = runnerHeaderFailure(error, translate);
+					if (failure && context.isCurrent()) showActionWarning({place: options.notification, ...failure});
 					throw error;
 				}
 				if (!context.isCurrent()) return code;
@@ -21157,11 +21158,7 @@ ${statement_highlight_default}`);
 			if (!judge || !target) return;
 			const form = await submissionForm(target);
 			form.holdSubmitWhile(paste, () =>
-				showActionWarning({
-					place: options.notification,
-					title: translate("submissionHelper.submitChanged"),
-					detail: translate("submissionHelper.submitAgain"),
-				}),
+				showActionWarning({place: options.notification, ...submitCanceled(translate)}),
 			);
 			const languageOf = (editor) => {
 				const language = form.language(editor);
@@ -21187,12 +21184,8 @@ ${statement_highlight_default}`);
 					try {
 						header = await loadRunnerHeader(localRunner, language);
 					} catch (error) {
-						if (error instanceof LocalRunnerError && error.notify && isCurrent())
-							showActionWarning({
-								place: options.notification,
-								title: translate("sourceComments.runnerHeaderFailed"),
-								detail: localRunnerErrorText(error, translate),
-							});
+						const failure = runnerHeaderFailure(error, translate);
+						if (failure && isCurrent()) showActionWarning({place: options.notification, ...failure});
 						throw error;
 					}
 					return isCurrent()
