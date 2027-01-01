@@ -161,7 +161,7 @@ When precompilation is on and the linked server is the selected runner, the code
 
 ## Saved code
 
-The last code you ran is kept for each task, for the latest 10 tasks by default. "Restore Last Code" restores it for the current task.
+The last code you ran is kept for each task, for the latest 10 tasks on each site by default. "Restore Last Code" restores it for the current task.
 
 ## AOJ and Library Checker
 

@@ -16183,6 +16183,7 @@ input[aria-invalid="true"] {
 
 	// CpToolkit/src/features/easy-test/saved-code.ts
 	var SAVED_CODE_KEY = "easy-test:saved-code";
+	var originOf = (path) => new URL(path, location.href).origin;
 	var isSavedCodes = isArrayOf(isObjectOf({path: isString, code: isString}));
 
 	class SavedCodes {
@@ -16195,8 +16196,14 @@ input[aria-invalid="true"] {
 		}
 
 		save(path, code) {
-			const others = this.list().filter((saved) => saved.path !== path);
-			this.state.set(SAVED_CODE_KEY, this.limit > 0 ? [...others, {path, code}].slice(-this.limit) : []);
+			const codes = [...this.list().filter((saved) => saved.path !== path), {path, code}];
+			const site = originOf(path);
+			const own = codes.filter((saved) => originOf(saved.path) === site);
+			const dropped = new Set(own.slice(0, Math.max(0, own.length - this.limit)));
+			this.state.set(
+				SAVED_CODE_KEY,
+				codes.filter((saved) => !dropped.has(saved)),
+			);
 		}
 
 		find(path) {
