@@ -10,12 +10,13 @@ import {
 	type LocalRunnerRunResponse,
 	type LocalRunnerTransformResponse,
 } from "@cp-tools/shared";
+import {SETTINGS_FILE} from "../config";
 import * as formatter from "../utils/formatter";
 import {CanceledError, PreparationTimeoutError} from "../utils/interruption";
 import {logger} from "../utils/logging";
 import type {CommandEngine, CommandLanguage} from "./commandEngine";
 import {hasJavaProgram, prepareJavaCode, runJavaProgram, transformJavaCode} from "./javaEngine";
-import type {RunnerLanguage} from "./languages";
+import type {RunnerLanguage, SkippedLanguage} from "./languages";
 import {type PrepareFunction, type PrepareOptions, PreparationQueue} from "./preparationQueue";
 import {compileErrorResponse, missingProgramResponse, toRunResponse} from "./runResponse";
 
@@ -30,13 +31,13 @@ const RUN_PREPARE_OPTIONS = {validate: false, header: null} as const;
 
 // 使える言語は、起動時に設定から決める（lifecycle.ts）。
 let runnerLanguages: readonly RunnerLanguage[] = [];
-let skippedLanguages: ReadonlyArray<{readonly name: string; readonly reason: string}> = [];
+let skippedLanguages: readonly SkippedLanguage[] = [];
 let commandEngine: CommandEngine | null = null;
 
 /** 起動時に決めた、使える言語と使えない言語を受け取る。 */
 export function setLanguages(
 	languages: readonly RunnerLanguage[],
-	skipped: ReadonlyArray<{readonly name: string; readonly reason: string}>,
+	skipped: readonly SkippedLanguage[],
 ): void {
 	runnerLanguages = languages;
 	skippedLanguages = skipped;
@@ -65,10 +66,13 @@ export function requireLanguage(compilerName: unknown): RunnerLanguage {
 	const name = typeof compilerName === "string" && compilerName !== "" ? compilerName : "java";
 	const language = findLanguage(name);
 	if (language) return language;
-	const reason = skippedLanguages.find(candidate => candidate.name === name)?.reason;
-	throw new AppError("usage", reason
-		? `The language "${name}" is not available: ${reason}.`
-		: `Unknown language: "${name}". Available languages: ${runnerLanguages.map(candidate => candidate.name).join(", ")}.`);
+	const skipped = skippedLanguages.find(candidate => candidate.name === name);
+	if (skipped) {
+		throw new AppError("usage", `The language "${name}" is not available: ${skipped.reason}.`, skipped.needsPath ? {
+			hint: `Write the path (such as "/usr/bin/g++" for C++) in "languages.${name}.command" of ${SETTINGS_FILE}, then run lr stop and lr serve.`,
+		} : {});
+	}
+	throw new AppError("usage", `Unknown language: "${name}". Available languages: ${runnerLanguages.map(candidate => candidate.name).join(", ")}.`);
 }
 
 /** 言語の既定のヘッダーを探す名前。言語の名前、種類の順に探す。 */

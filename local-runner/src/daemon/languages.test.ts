@@ -53,6 +53,7 @@ describe("resolveLanguages", () => {
 		expect(skipped[0]?.reason).toBe(`${missing.command} was not found`);
 		expect(skipped[1]?.reason).toBe("languages.b.command must be a path, not a name: sh");
 		expect(skipped[2]?.reason).toBe("languages.c.command is not set");
+		expect(skipped.map(({needsPath}) => needsPath)).toEqual([undefined, true, true]);
 	});
 
 	test("enabled が false の言語は使わない", () => {

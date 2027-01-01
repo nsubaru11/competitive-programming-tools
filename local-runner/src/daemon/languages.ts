@@ -24,14 +24,21 @@ export type RunnerLanguage = {
 
 export type ResolvedLanguages = {
 	readonly languages: readonly RunnerLanguage[];
-	/** 処理系の場所が設定に無いか見つからず、使えない言語と理由。 */
-	readonly skipped: ReadonlyArray<{readonly name: string; readonly reason: string}>;
+	readonly skipped: readonly SkippedLanguage[];
+};
+
+/** 処理系の場所が設定に無いか見つからず、使えない言語と理由。 */
+export type SkippedLanguage = {
+	readonly name: string;
+	readonly reason: string;
+	/** 設定に場所を書けば使えるか。 */
+	readonly needsPath?: boolean;
 };
 
 /** 設定の command を実体の場所にする。使えなければ理由を返す。PATH には Windows のフォルダも入っていて遅いので、名前からは探さない。 */
-function locateCommand(name: string, command: string | undefined, resolvePath: (value: string) => string): {file: string} | {reason: string} {
-	if (command === undefined) return {reason: `languages.${name}.command is not set`};
-	if (!isPathLike(command)) return {reason: `languages.${name}.command must be a path, not a name: ${command}`};
+function locateCommand(name: string, command: string | undefined, resolvePath: (value: string) => string): {file: string} | Omit<SkippedLanguage, "name"> {
+	if (command === undefined) return {reason: `languages.${name}.command is not set`, needsPath: true};
+	if (!isPathLike(command)) return {reason: `languages.${name}.command must be a path, not a name: ${command}`, needsPath: true};
 	const file = resolvePath(command);
 	return isExecutableFile(file) ? {file} : {reason: `${command} was not found`};
 }
@@ -75,7 +82,7 @@ export function resolveLanguages(
 	const languages: RunnerLanguage[] = [
 		{name: "java", family: java.family, displayName: java.name, label: javaLabel, match: java.match ?? [], command: null},
 	];
-	const skipped: Array<{name: string; reason: string}> = [];
+	const skipped: SkippedLanguage[] = [];
 	for (const [name, language] of commandLanguageSettings(settings)) {
 		if (!commandLanguagesSupported) {
 			skipped.push({name, reason: "needs a server running on Linux or WSL"});
@@ -83,7 +90,7 @@ export function resolveLanguages(
 		}
 		const located = locateCommand(name, language.command, resolvePath);
 		if ("reason" in located) {
-			skipped.push({name, reason: located.reason});
+			skipped.push({name, ...located});
 			continue;
 		}
 		languages.push({

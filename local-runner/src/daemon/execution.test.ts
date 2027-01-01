@@ -6,7 +6,7 @@ import type {RunnerLanguage} from "./languages";
 
 // 利用者の設定を読まないよう、テスト用の設定ファイルを使う。
 await import("../testSettings");
-const {prepareSource, runSource, setCommandEngine, setLanguages, transformSource, withLineOffset} = await import("./execution");
+const {describeSkippedLanguages, prepareSource, requireLanguage, runSource, setCommandEngine, setLanguages, transformSource, withLineOffset} = await import("./execution");
 
 const java: RunnerLanguage = {name: "java", family: "java", displayName: "Java", label: "Java", match: [], command: null};
 const command = (bundle: string[] | null): RunnerLanguage => ({...java, name: "cpp", family: "cpp", command: {bundle} as unknown as CommandLanguage});
@@ -78,4 +78,18 @@ describe("コンパイルのタイムアウト", () => {
 		expect(await transformSource(language, source, true, true)).toMatchObject({...timedOut, sourceCode: source});
 		expect(await prepareSource(language, source, {debug: true, validate: false, header: null})).toMatchObject({status: "success"});
 	});
+});
+
+test("場所の設定が要る言語のエラーにだけ、直し方を添える", () => {
+	setLanguages([], [{name: "cpp", reason: "languages.cpp.command is not set", needsPath: true}, {name: "c", reason: "/usr/bin/gcc was not found"}]);
+	try {
+		expect(() => requireLanguage("cpp")).toThrow(expect.objectContaining({
+			message: 'The language "cpp" is not available: languages.cpp.command is not set.',
+			hint: expect.stringMatching(/"\/usr\/bin\/g\+\+".*"languages\.cpp\.command" of .*local-runner\.settings\.json.*lr stop and lr serve/),
+		}));
+		expect(() => requireLanguage("c")).toThrow(expect.objectContaining({hint: undefined}));
+		expect(describeSkippedLanguages()).toEqual(["cpp (languages.cpp.command is not set)", "c (/usr/bin/gcc was not found)"]);
+	} finally {
+		setLanguages([], []);
+	}
 });
