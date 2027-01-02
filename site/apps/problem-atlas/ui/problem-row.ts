@@ -17,6 +17,7 @@ export type RowOptions = LabelOptions & {
 /** 問題の一覧の1行。 */
 export interface ProblemRow {
 	readonly element: HTMLElement;
+
 	/** 行を開かなくても、ラベルを見せるかを切り替える。見せないほうに変えると、めくったラベルも伏せ直す。 */
 	reveal(isRevealed: boolean): void;
 }

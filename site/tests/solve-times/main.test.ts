@@ -39,10 +39,12 @@ function enterUser(user: string): void {
 	input.value = user;
 	input.form!.requestSubmit();
 }
+
 /** 成績と提出を、1.1秒の間隔を空けて読み終えるまで待つ。 */
 async function finish(): Promise<void> {
 	while (!document.querySelector<HTMLElement>(".loading")!.hidden || message().endsWith("…")) await Bun.sleep(10);
 }
+
 const message = (): string => document.querySelector(".status [role=status]")!.textContent;
 /** グラフの数と URL の # の後ろ。 */
 const shown = (): readonly unknown[] => [document.querySelector(".panels")!.closest("[hidden]") === null ? document.querySelectorAll(".panels > *").length : 0, location.hash];

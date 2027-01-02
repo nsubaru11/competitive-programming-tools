@@ -34,6 +34,7 @@ const openRow = (row: HTMLDetailsElement): void => {
 	row.open = true;
 	row.dispatchEvent(new Event("toggle"));
 };
+
 /** ID を入れて Enter を押す。responses は、AtCoder Problems が順に返す応答。送った URL を記録する。 */
 function enterUser(user: string, ...responses: readonly Response[]): readonly string[] {
 	const requests: string[] = [];
@@ -47,6 +48,7 @@ function enterUser(user: string, ...responses: readonly Response[]): readonly st
 	input.form!.requestSubmit();
 	return requests;
 }
+
 const boxOf = (name: string): HTMLInputElement => labelRow(name).querySelector("input")!;
 
 test("ラベルを選ぶと、そのラベルの問題だけを並べる", async () => {

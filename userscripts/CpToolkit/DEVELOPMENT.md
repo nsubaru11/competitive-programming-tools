@@ -117,10 +117,10 @@ app ──► features ──► application ──► catalog ──► domain 
 
 | 規則                   | 検査                                                                                                                |
 |------------------------|---------------------------------------------------------------------------------------------------------------------|
-| 層の依存方向           | 型検査で確かめます。各層の `tsconfig.json` の `references` にない層は import できません。                          |
-| 使える環境 API         | 型検査で確かめます。層ごとの `lib` と `types` にない API は型エラーになります。                                    |
-| YAML の形              | 型検査で確かめます。`catalog` で型に代入できなければ型エラーになります。                                           |
-| 型を消せば JS になる   | 型検査で確かめます。`erasableSyntaxOnly` により、引数プロパティ、`enum`、`namespace` は型エラーになります。        |
+| 層の依存方向           | 型検査で確かめます。各層の `tsconfig.json` の `references` にない層は import できません。                           |
+| 使える環境 API         | 型検査で確かめます。層ごとの `lib` と `types` にない API は型エラーになります。                                     |
+| YAML の形              | 型検査で確かめます。`catalog` で型に代入できなければ型エラーになります。                                            |
+| 型を消せば JS になる   | 型検査で確かめます。`erasableSyntaxOnly` により、引数プロパティ、`enum`、`namespace` は型エラーになります。         |
 | 機能どうしの独立性     | `tests/architecture.test.ts`                                                                                        |
 | 文字列を HTML にしない | `tests/architecture.test.ts` が、`innerHTML`、`insertAdjacentHTML`、`eval`、文字列の `setTimeout` などを禁じます。  |
 | YAML の内容            | `tests/data.test.ts` が、正規表現の妥当性、ID の重複、外部ファイルのバージョンの固定と integrity などを確かめます。 |

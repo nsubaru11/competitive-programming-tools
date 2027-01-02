@@ -4,6 +4,7 @@ import {h} from "./dom";
 /** ラベルを、階層か名前から選ぶ欄。 */
 export interface LabelPicker {
 	readonly element: HTMLElement;
+
 	/** 選んだラベルに印を付け、今の条件に合う問題の数をラベルごとに書く。solved は、そのうち AC した数。AC の記録が無ければ null。 */
 	update(selected: readonly string[], counts: ReadonlyMap<string, number>, solved: ReadonlyMap<string, number> | null): void;
 }

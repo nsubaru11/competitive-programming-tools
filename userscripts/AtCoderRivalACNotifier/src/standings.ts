@@ -34,7 +34,7 @@ export type PeerRange = {
 
 /** 仮想の相手のもとにする参加者の選び方。 */
 export type PeerSelection =
-	/** 終わったコンテストで1回以上提出した人を、そのコンテストの前のレートで選ぶ。 */
+/** 終わったコンテストで1回以上提出した人を、そのコンテストの前のレートで選ぶ。 */
 	| {readonly by: "formerRating"; readonly range: PeerRange}
 	/** 開催中のコンテストの登録者を、いまのレートで選ぶ。提出していない人が参加しているかは、まだ分からない。 */
 	| {readonly by: "currentRating"; readonly range: PeerRange}

@@ -138,11 +138,6 @@ export class DispatcherProcess {
 		this.options = options;
 	}
 
-	private startupFailed(message: string): AppError {
-		const {startupHint} = this.options;
-		return new AppError("environment", message, {hint: startupHint ? `${startupHint} ${STARTUP_HINT}` : STARTUP_HINT});
-	}
-
 	get isRunning(): boolean {
 		return this.proc !== null;
 	}
@@ -177,6 +172,11 @@ export class DispatcherProcess {
 		});
 		this.queue = result.catch(() => undefined);
 		return result;
+	}
+
+	private startupFailed(message: string): AppError {
+		const {startupHint} = this.options;
+		return new AppError("environment", message, {hint: startupHint ? `${startupHint} ${STARTUP_HINT}` : STARTUP_HINT});
 	}
 
 	private async send<K extends DispatcherKind>(kind: K, {fields, timeoutMs, timedOut, onSend, signal}: RequestOptions<K>): Promise<DispatcherResultOf<K>> {

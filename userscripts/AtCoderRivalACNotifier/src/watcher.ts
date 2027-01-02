@@ -211,6 +211,18 @@ export class RivalWatcher {
 		});
 	}
 
+	/** レートの近い人の、いまの AC の人数。相手を作らない設定か、作れなかったか、開始前なら null。担当でないタブでも使える。 */
+	progress(taskId: string, now: number): PeerProgress | null {
+		const {session, settings} = this.options;
+		const state = this.state();
+		const range = this.peerRange(settings(), state);
+		if (!range || now < session.startMs) return null;
+		const {timeline} = state;
+		if (!timeline || !isSameRange(timeline.peerRange, range)) return {...range, counted: null};
+		const {peers} = timeline;
+		return peers && {...range, counted: {size: peers.size, solved: countSolved(peers, taskId, this.elapsedMs(now))}};
+	}
+
 	private check(now: number, attention: Attention): boolean {
 		const {session, tab, onUnreadable} = this.options;
 		if (now < session.startMs) return true;
@@ -230,18 +242,6 @@ export class RivalWatcher {
 		if (finished || (session.kind === "virtual" && now >= session.endMs)) return false;
 		if (!this.reading && now >= Math.max(this.firstReadAt, nextReadAt)) void this.update(now, settings);
 		return true;
-	}
-
-	/** レートの近い人の、いまの AC の人数。相手を作らない設定か、作れなかったか、開始前なら null。担当でないタブでも使える。 */
-	progress(taskId: string, now: number): PeerProgress | null {
-		const {session, settings} = this.options;
-		const state = this.state();
-		const range = this.peerRange(settings(), state);
-		if (!range || now < session.startMs) return null;
-		const {timeline} = state;
-		if (!timeline || !isSameRange(timeline.peerRange, range)) return {...range, counted: null};
-		const {peers} = timeline;
-		return peers && {...range, counted: {size: peers.size, solved: countSolved(peers, taskId, this.elapsedMs(now))}};
 	}
 
 	/** 知らせてよい AC の時刻の上限。コンテスト中は、読んだ結果をすべて知らせる。 */

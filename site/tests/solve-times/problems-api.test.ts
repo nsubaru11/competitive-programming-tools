@@ -92,10 +92,12 @@ function shareTabs(): () => void {
 		return result;
 	};
 	Object.defineProperty(navigator, "locks", {value: {request}, configurable: true});
-	Object.defineProperty(globalThis, "localStorage", {value: {
-		getItem: (key: string) => values.get(key) ?? null,
-		setItem: (key: string, value: string) => values.set(key, value),
-	}, configurable: true});
+	Object.defineProperty(globalThis, "localStorage", {
+		value: {
+			getItem: (key: string) => values.get(key) ?? null,
+			setItem: (key: string, value: string) => values.set(key, value),
+		}, configurable: true
+	});
 	return () => {
 		if (locks) Object.defineProperty(navigator, "locks", locks);
 		else Reflect.deleteProperty(navigator, "locks");

@@ -16,6 +16,7 @@ async function read<T>(url: string): Promise<T> {
 	if (!response.ok) throw new Error(`Failed to read ${url}: ${response.status}`);
 	return await response.json() as T;
 }
+
 const readAtCoder = <T>(name: string): Promise<T> => read(`https://kenkoooo.com/atcoder/resources/${name}`);
 
 // 範囲を狭めた後は、範囲の外の問題も残っているので、サイトを作るときの検査は通さずに読む

@@ -22,6 +22,7 @@ describe("createNotificationImage", () => {
 			}
 		} as unknown as typeof Image;
 	}
+
 	const load = (image: HTMLImageElement) => void image.onload?.(new Event("load"));
 
 	beforeEach(() => {

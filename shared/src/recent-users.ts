@@ -11,6 +11,7 @@ export interface RecentUsers {
 
 	/** 利用者が入力したときだけ呼ぶ。URL から開いたときや読み足したときにも呼ぶと、消した ID が戻ってしまう。 */
 	add(user: string): void;
+
 	remove(user: string): void;
 }
 

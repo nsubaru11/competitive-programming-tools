@@ -50,7 +50,7 @@ export function createUserCache<T extends CachedUser, P>(storage: Storage, {name
 		set: data => {
 			const key = keyOf(data.user);
 			const text = JSON.stringify([data.user, data.until, pack(data)] satisfies Packed);
-			for (;;) {
+			for (; ;) {
 				try {
 					storage.setItem(key, text);
 					return;

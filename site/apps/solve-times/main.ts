@@ -56,10 +56,12 @@ async function search(user: string): Promise<void> {
 	// 記録が届いたときに下の説明が動かないように、画面1つ分の場所を空ける。記録が無くても、縮めると説明が動くので、そのままにする
 	app.classList.add("searched");
 	try {
-		const data = await loadUser(user, {api, contests, histories, signal, onProgress: progress => {
-			adopt(progress.data);
-			showProgress(progress);
-		}});
+		const data = await loadUser(user, {
+			api, contests, histories, signal, onProgress: progress => {
+				adopt(progress.data);
+				showProgress(progress);
+			}
+		});
 		if (!data.isFound) {
 			show(shown, true);
 			status.show(notFoundText(data), true);

@@ -28,25 +28,40 @@ $uninstallerFiles = @(
 # Reads and writes the raw value, so that entries such as %USERPROFILE%\bin stay as they are.
 function Get-UserPath {
 	$key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Environment")
-	try { [string]$key.GetValue("Path", "", "DoNotExpandEnvironmentNames") } finally { $key.Close() }
+	try {
+		[string]$key.GetValue("Path", "", "DoNotExpandEnvironmentNames")
+	} finally {
+		$key.Close()
+	}
 }
 
 function Set-UserPath([string]$value) {
 	$key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Environment", $true)
-	try { $key.SetValue("Path", $value, $key.GetValueKind("Path")) } finally { $key.Close() }
+	try {
+		$key.SetValue("Path", $value,$key.GetValueKind("Path"))
+	} finally {
+		$key.Close()
+	}
 	# Deleting a variable that does not exist only notifies Windows that the environment has changed.
 	[Environment]::SetEnvironmentVariable("LOCAL_RUNNER_UNINSTALL", $null, "User")
 }
 
 # The same request as lr stop. It does not need local-runner.exe, which security software may refuse to start.
 function Stop-Server([int]$port) {
-	try { Invoke-RestMethod "http://localhost:$port" -Method Post -Body '{"mode":"shutdown"}' -TimeoutSec 3 | Out-Null } catch { }
+	try {
+		Invoke-RestMethod "http://localhost:$port" -Method Post -Body '{"mode":"shutdown"}' -TimeoutSec 3 | Out-Null
+	} catch {
+	}
 }
 
 # Without a distribution, wsl.exe offers to install WSL.
-function Test-Wsl { Test-Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss" }
+function Test-Wsl {
+	Test-Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss"
+}
 
-function Remove-WslData { wsl.exe -e sh -c "rm -rf ~/.cache/competitive-programming/local-runner /dev/shm/local-runner" }
+function Remove-WslData {
+	wsl.exe -e sh -c "rm -rf ~/.cache/competitive-programming/local-runner /dev/shm/local-runner"
+}
 #endregion
 
 $root = Split-Path (Split-Path $PSScriptRoot)
@@ -63,8 +78,11 @@ $settingsFile = "$root\local-runner.settings.json"
 $port = 8080
 try {
 	$configuredPort = (Get-Content -LiteralPath $settingsFile -Raw -Encoding UTF8 | ConvertFrom-Json).server.port
-	if ($configuredPort) { $port = $configuredPort }
-} catch { }
+	if ($configuredPort) {
+		$port = $configuredPort
+	}
+} catch {
+}
 
 $targets = @(Find-Files $packageFiles)
 $targets += @("$root\.local-runner-update", (Join-Path $env:TEMP "local-runner")) | Where-Object { Test-Path -LiteralPath $_ -PathType Container }
@@ -76,9 +94,13 @@ $hasWsl = Test-Wsl
 
 Write-Host "The server will be stopped, and these will be deleted:" -ForegroundColor Cyan
 Write-Host "  In ${root}:"
-$uninstaller + $targets | ForEach-Object { Write-Host "  $($_.Replace("$root\", "  "))" }
-if ($hasWsl) { Write-Host "  In WSL: ~/.cache/competitive-programming/local-runner, /dev/shm/local-runner" }
-if ($isInPath) { Write-Host "  In the user PATH: $PSScriptRoot" }
+$uninstaller + $targets | ForEach-Object { Write-Host "  $($_.Replace("$root\", "  ") )" }
+if ($hasWsl) {
+	Write-Host "  In WSL: ~/.cache/competitive-programming/local-runner, /dev/shm/local-runner"
+}
+if ($isInPath) {
+	Write-Host "  In the user PATH: $PSScriptRoot"
+}
 Write-Host "These will be kept:" -ForegroundColor Cyan
 Write-Host "  Settings: $settingsFile"
 Write-Host "  Header files and Java libraries written in the settings"
@@ -90,10 +112,14 @@ if ((Read-Host "Delete them? [y/N]") -notin "y", "yes") {
 }
 
 Stop-Server $port
-if ($isInPath) { Set-UserPath ($otherPathItems -join ";") }
+if ($isInPath) {
+	Set-UserPath ($otherPathItems -join ";")
+}
 if ($hasWsl) {
 	Remove-WslData
-	if ($LASTEXITCODE -ne 0) { Write-Host "Could not delete the files in WSL." -ForegroundColor Yellow }
+	if ($LASTEXITCODE -ne 0) {
+		Write-Host "Could not delete the files in WSL." -ForegroundColor Yellow
+	}
 }
 
 # The server takes a moment to exit after it accepts the request to stop.
@@ -103,7 +129,9 @@ function Remove-Target([string]$target) {
 		try {
 			Remove-Item -LiteralPath $target -Recurse -Force
 		} catch {
-			if ((Get-Date) -ge $deadline) { return $target }
+			if ((Get-Date) -ge $deadline) {
+				return $target
+			}
 			Start-Sleep -Milliseconds 200
 		}
 	}
@@ -119,9 +147,14 @@ $uninstaller | ForEach-Object { Remove-Target $_ } | ForEach-Object { Write-Host
 
 # Deletes only empty folders. A folder that is open in a terminal also stays.
 foreach ($folder in "$root\licenses", $PSScriptRoot, "$root\local-runner", $root) {
-	try { [System.IO.Directory]::Delete($folder) } catch { }
+	try {
+		[System.IO.Directory]::Delete($folder)
+	} catch {
+	}
 }
 
 Write-Host "Local Runner was uninstalled." -ForegroundColor Green
-if (Test-Path -LiteralPath $root) { Write-Host "This folder was kept because it has other files or is in use: $root" }
+if (Test-Path -LiteralPath $root) {
+	Write-Host "This folder was kept because it has other files or is in use: $root"
+}
 Write-Host "If you added 'lr completion' to your PowerShell profile or ~/.bashrc, delete that line by hand." -ForegroundColor Magenta

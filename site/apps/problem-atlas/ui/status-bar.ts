@@ -8,6 +8,7 @@ export interface StatusBar {
 	readonly status: HTMLElement;
 	/** 行を開かなくても、ラベルを見せるか。 */
 	readonly isRevealed: boolean;
+
 	/** count は、見つかった問題の数。 */
 	update(conditions: Conditions, count: number): void;
 }

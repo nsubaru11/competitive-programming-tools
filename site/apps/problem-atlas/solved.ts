@@ -14,8 +14,10 @@ export interface Solved {
 	readonly ids: ReadonlySet<string>;
 	/** 1問でも記録があるか。 */
 	readonly hasAny: boolean;
+
 	/** 利用者が付けた印を変える。onChange は呼ばない。 */
 	report(id: string, isSolved: boolean): void;
+
 	/** 保存してある提出が古ければ、読み足す。 */
 	start(): void;
 }
@@ -76,12 +78,14 @@ export function createSolved({reader, histories, recent, store, readable, onChan
 		if (saved !== null) switchTo(saved);
 		account.show(READING);
 		try {
-			const result = await readHistory(user, {reader, cache: histories, signal, onProgress: (partial, {ratio}) => {
-				// 見つかった後は、読み終えるまで印を変えない。読むたびに一覧を作り直すと、開いた行が閉じる
-				if (!isFound) switchTo(partial);
-				isFound = true;
-				account.progress(ratio);
-			}});
+			const result = await readHistory(user, {
+				reader, cache: histories, signal, onProgress: (partial, {ratio}) => {
+					// 見つかった後は、読み終えるまで印を変えない。読むたびに一覧を作り直すと、開いた行が閉じる
+					if (!isFound) switchTo(partial);
+					isFound = true;
+					account.progress(ratio);
+				}
+			});
 			// 見つからなければ、前の人の表示を残す
 			if (result.submissions.length === 0) {
 				account.show(NO_SUBMISSIONS, true);

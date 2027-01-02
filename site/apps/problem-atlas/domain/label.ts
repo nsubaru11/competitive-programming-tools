@@ -13,15 +13,21 @@ export type Label = {
 export interface LabelTree {
 	/** いちばん上のラベル。 */
 	readonly roots: readonly Label[];
+
 	find(id: string): Label | undefined;
+
 	/** すぐ下のラベル。親が2つあるラベルは、どちらの親からも返す。 */
 	childrenOf(id: string): readonly Label[];
+
 	/** 自分と、すべての先祖の id。 */
 	lineageOf(id: string): ReadonlySet<string>;
+
 	/** いちばん上から主な親までの名前。 */
 	pathOf(id: string): readonly string[];
+
 	/** 選んだラベルに1つ足す。親子を両方選んでも条件は変わらないので、足すラベルの先祖と子孫は外す。 */
 	add(selected: readonly string[], id: string): readonly string[];
+
 	/** 名前か別名に text を含むラベル。名前が text で始まるもの、名前に含むもの、別名に含むものの順に並べる。 */
 	search(text: string): readonly Label[];
 }

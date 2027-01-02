@@ -15,8 +15,10 @@ export interface LabelTrail {
 	readonly element: HTMLElement;
 	/** 最後まで見せたか。 */
 	readonly isOpen: boolean;
+
 	/** 最後まで見せる。 */
 	open(): void;
+
 	/** 続きを見るボタンか、無ければ、新しく見せた名前に移る。 */
 	focus(): void;
 }

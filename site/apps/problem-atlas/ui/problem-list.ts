@@ -8,8 +8,10 @@ const PAGE = 50;
 /** 見つかった問題の一覧。 */
 export interface ProblemList {
 	readonly element: HTMLElement;
+
 	/** 並べる問題を入れ替える。 */
 	show(found: Found, options: RowOptions): void;
+
 	/** 行を開かなくても、ラベルを見せるかを切り替える。並べた行と、開いた行はそのままにする。 */
 	reveal(isRevealed: boolean): void;
 }

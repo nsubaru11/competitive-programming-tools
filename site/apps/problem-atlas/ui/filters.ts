@@ -8,6 +8,7 @@ import {h} from "./dom";
 /** 問題を絞り込む条件のうち、ラベルのほかの欄。 */
 export interface Filters {
 	readonly element: HTMLElement;
+
 	/** hasSolved は、AC の記録があるか。無ければ、AC したかどうかを選ぶ欄を出さない。 */
 	update(conditions: Conditions, hasSolved: boolean): void;
 }

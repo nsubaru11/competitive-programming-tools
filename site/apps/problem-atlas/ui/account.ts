@@ -4,10 +4,13 @@ import {closeScreenKeyboard, h} from "./dom";
 /** AtCoder の ID の欄と、読み取りの様子。 */
 export interface Account {
 	readonly element: HTMLElement;
+
 	/** 文だけを出し、バーを隠す。 */
 	show(message: string, isError?: boolean): void;
+
 	/** 文の横にバーを出す。ratio は 0〜1。 */
 	progress(ratio: number): void;
+
 	/** 確定した ID を、正しい表記に書き換える。別の ID を打ち始めていたら、そのままにする。 */
 	correct(user: string): void;
 }

@@ -10,6 +10,7 @@ export type Choice<T extends string> = {
 /** いくつでも選べる、横並びの選択肢。中身はチェックボックスなので、キーボードでも選べる。 */
 export interface Choices<T extends string> {
 	readonly element: HTMLFieldSetElement;
+
 	update(selected: readonly T[]): void;
 }
 

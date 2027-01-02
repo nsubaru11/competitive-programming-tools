@@ -23,11 +23,13 @@ test("最後まで読み、途中の提出も渡して保存する", async () =>
 	const cache = createHistoryCache(new MemoryStorage());
 	const reader = readerOf([submission(1, 10, "a"), submission(3, 20, "c"), submission(2, 20, "b", "WA"), submission(4, 30, "d", "AC", "past-contest")], 3);
 	const partial: SubmissionHistory[] = [];
-	const history = await readHistory("someone", {reader, cache, signal, onProgress: (value, {ratio}) => {
-		partial.push(value);
-		expect(ratio).toBeWithin(0, 1);
-		expect(cache.get("someone")).toEqual(value);
-	}});
+	const history = await readHistory("someone", {
+		reader, cache, signal, onProgress: (value, {ratio}) => {
+			partial.push(value);
+			expect(ratio).toBeWithin(0, 1);
+			expect(cache.get("someone")).toEqual(value);
+		}
+	});
 	expect(reader.requests).toEqual([0, 20, 30]);
 	expect(partial.map(({until, readUntil}) => [until, readUntil])).toEqual([[20, 20], [30, 30]]);
 	expect(textOf(history)).toEqual(["10 a AC", "20 b WA", "20 c AC", "30 d AC"]);
@@ -57,10 +59,12 @@ test("提出が無ければ保存せず、やめた後に届いた結果は使�
 	expect(cache.users()).toEqual([]);
 
 	const controller = new AbortController();
-	const reader = {submissions: () => {
-		controller.abort();
-		return Promise.resolve({submissions: [submission(1, 10, "a")], isLast: true});
-	}};
+	const reader = {
+		submissions: () => {
+			controller.abort();
+			return Promise.resolve({submissions: [submission(1, 10, "a")], isLast: true});
+		}
+	};
 	await expect(readHistory("someone", {reader, cache, signal: controller.signal, onProgress: () => {}})).rejects.toThrow();
 	expect(cache.users()).toEqual([]);
 });

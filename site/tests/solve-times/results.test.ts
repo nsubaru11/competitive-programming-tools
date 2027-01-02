@@ -60,6 +60,7 @@ test("グラフを描いた幅のままなら描き直さず、幅が変わっ�
 		constructor(callback: () => void) {
 			notify = callback;
 		}
+
 		observe(): void {}
 	} as unknown as typeof ResizeObserver;
 	const results = createResults();

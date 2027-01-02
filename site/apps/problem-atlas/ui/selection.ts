@@ -6,6 +6,7 @@ import {h} from "./dom";
 /** 選んだラベルと、似た問題を探しているときのもとの問題。押すと外れる。 */
 export interface Selection {
 	readonly element: HTMLElement;
+
 	update(conditions: Conditions): void;
 }
 

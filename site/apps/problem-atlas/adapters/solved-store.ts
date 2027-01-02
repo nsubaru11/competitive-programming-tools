@@ -9,9 +9,12 @@ const REPORTED = "problem-atlas:reported:1";
 export interface SolvedStore {
 	/** 最後に表示した人の AtCoder の ID。 */
 	user(): string | null;
+
 	setUser(user: string | null): void;
+
 	/** 利用者が自分で AC の印を付けた問題の ID。 */
 	reported(): readonly string[];
+
 	report(id: string, isSolved: boolean): void;
 }
 

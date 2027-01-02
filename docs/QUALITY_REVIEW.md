@@ -18,16 +18,16 @@ tools の品質（保守性、信頼性、性能、安全性、使いやすさ�
 
 lint は Bun に内蔵のものを使う。ほかのツールは依存に追加せず、一時フォルダにバージョンを固定して入れる（[DECISIONS.md](DECISIONS.md) の Q-01）。入れる前に名前、バージョン、大きさを示して許可を得る。1回の調査の中では消して入れ直さず、終わりに削除する。
 
-| 指標                              | 方法                                                                                                                   |
-|-----------------------------------|------------------------------------------------------------------------------------------------------------------------|
-| 複雑さ、循環 import               | `bun lint --no-script --rule 'complexity: [warn, 20]' --rule 'import/no-cycle: warn'`                                  |
-| 型を使う検査                      | `bun lint --no-script --type-aware`。`no-unsafe-*` は、型の無い外部のデータを読む箇所の誤検知が多い                   |
-| 重複                              | jscpd 5.4.3                                                                                                            |
-| 未使用のコードと依存              | knip 6.49.0。入口（`userscripts/CpToolkit/src/main.ts` とテスト）を設定で指定する                                      |
-| アクセシビリティ                  | axe-core 4.14.1。設定画面、ヘッダーの項目、Easy Test+、通知を、明暗の両方で調べる                                      |
-| 安全性                            | `gh api` で Dependabot alerts と code scanning の状態、`@connect`、外部スクリプトの integrity、Local Runner の受付条件 |
-| Local Runner の起動時間とメモリ   | 設定ファイル、`TEMP`、`USERPROFILE`、ポートを一時的なものにして起動し、利用中のサーバーと分ける                        |
-| 開発の仕組み                      | `gh run list` の CI の時間と結果、未対応の Issue と PR                                                                 |
+| 指標                            | 方法                                                                                                                   |
+|---------------------------------|------------------------------------------------------------------------------------------------------------------------|
+| 複雑さ、循環 import             | `bun lint --no-script --rule 'complexity: [warn, 20]' --rule 'import/no-cycle: warn'`                                  |
+| 型を使う検査                    | `bun lint --no-script --type-aware`。`no-unsafe-*` は、型の無い外部のデータを読む箇所の誤検知が多い                    |
+| 重複                            | jscpd 5.4.3                                                                                                            |
+| 未使用のコードと依存            | knip 6.49.0。入口（`userscripts/CpToolkit/src/main.ts` とテスト）を設定で指定する                                      |
+| アクセシビリティ                | axe-core 4.14.1。設定画面、ヘッダーの項目、Easy Test+、通知を、明暗の両方で調べる                                      |
+| 安全性                          | `gh api` で Dependabot alerts と code scanning の状態、`@connect`、外部スクリプトの integrity、Local Runner の受付条件 |
+| Local Runner の起動時間とメモリ | 設定ファイル、`TEMP`、`USERPROFILE`、ポートを一時的なものにして起動し、利用中のサーバーと分ける                        |
+| 開発の仕組み                    | `gh run list` の CI の時間と結果、未対応の Issue と PR                                                                 |
 
 ## 誤りと無駄を防ぐ決まり
 

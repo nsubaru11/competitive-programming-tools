@@ -72,7 +72,7 @@ export async function readHistory(user: string, {reader, cache, signal, onProgre
 	let from = saved?.readUntil ?? 0;
 	/** 割合の始まり。初めて読むときは、最初の提出の時刻にする。 */
 	let origin = saved?.readUntil ?? null;
-	for (;;) {
+	for (; ;) {
 		const page = await reader.submissions(user, from, signal);
 		// やめた後に届いた結果は使わない
 		signal.throwIfAborted();
