@@ -15,7 +15,7 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 ### 3.8.0
 
-Unreleased
+2027-01-02
 
 - When a new version is available, the bottom of the settings screen now reads “Update available” with the version number, next to an “Update” link. An update found while the settings screen is open also appears right away.
 - Removed the “Check for updates” button from the settings screen, because the Greasy Fork rules allow only one update check per day. Updates are still checked automatically.
