@@ -9,6 +9,12 @@ const TEST_DIR_NAMES = ["tests", "test", "testcases", "sample", "samples", "judg
 
 export type LocalSample = {read: (withExpected?: boolean) => SamplePair};
 
+/** 名前の拡張子が、入力か出力のファイルとして読むものなら true を返す。 */
+export function isSampleFile(name: string): boolean {
+	const ext = path.extname(name).toLowerCase();
+	return INPUT_EXTS.includes(ext) || OUTPUT_EXTS.includes(ext);
+}
+
 /** 入出力ファイルの組だけを列挙し、本文は実行するときに読む。期待する出力を使わないなら、withExpected を false にする。 */
 export function loadLocalSamples(sourceFilePath: string, testDir?: string, withExpected = true): LocalSample[] {
 	const resolved = path.resolve(sourceFilePath);

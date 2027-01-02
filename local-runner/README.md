@@ -265,7 +265,7 @@ lr test --lang=pypy abc448_d D.py
 
 愚直解と出力を比べて、解答が間違える入力を探します。使う順番は次のとおりです。
 
-1. `lr gen <sourceFile>` で、問題の入力形式と制約を読み取り、`gen.json` を作ります。`gen.json` と同じフォルダに `.in` も `.out` も無ければ、入出力例も保存します。AtCoder はフォルダとファイル名から問題を推定し、ほかのサイトは `lr gen <url> <sourceFile>` のように問題の URL を渡します。
+1. `lr gen <sourceFile>` で、問題の入力形式と制約を読み取り、`gen.json` を作ります。`gen.json` と同じフォルダに入出力のファイル（`.in`、`.txt`、`.input`、`.out`、`.output`、`.ans`、`.expected`）が1つも無ければ、入出力例も保存します。AtCoder はフォルダとファイル名から問題を推定し、ほかのサイトは `lr gen <url> <sourceFile>` のように問題の URL を渡します。
 2. 問題のフォルダにできる `gen.json` を確認します。問題のフォルダは、解答が `ABC321/src/java/A_2.java` なら `ABC321/A_2`、`ABC321/A.java` なら `ABC321` の隣の `A` です。`Ready` と表示されたら、問題文の制約と照らし合わせてから使います。
 3. `lr crosscheck --random <actualSourceFile> <expectedSourceFile>` で、作った入力を順に比べます。
 

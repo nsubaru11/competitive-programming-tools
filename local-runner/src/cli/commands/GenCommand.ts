@@ -10,7 +10,7 @@ import {formatSpec, readSpec, type Spec} from "../../generator/spec";
 import {type Target, targetOf} from "../../generator/target";
 import {requireOnline} from "../../runnerClient";
 import * as color from "../../utils/color";
-import {problemFolder} from "../localSamples";
+import {isSampleFile, problemFolder} from "../localSamples";
 import {inferTask} from "../localTask";
 import {parseTask} from "../task";
 import {CliUsageError, type Command} from "./Command";
@@ -34,9 +34,9 @@ function targetFor(problem: string | undefined, sourceFile: string): Target {
 	return targetOf(parseTask(problem).taskUrl)!;
 }
 
-/** 入出力例をフォルダに書く。利用者のファイルを書き換えないよう、.in か .out が1つでもあれば書かない。 */
+/** 入出力例をフォルダに書く。利用者のファイルの書き換えと重複を防ぐため、入出力のファイルが1つでもあれば書かない。 */
 function writeSamples(folder: string, samples: readonly Sample[]): number {
-	if (samples.length === 0 || fs.readdirSync(folder).some(name => /\.(in|out)$/i.test(name))) return 0;
+	if (samples.length === 0 || fs.readdirSync(folder).some(isSampleFile)) return 0;
 	samples.forEach(({input, output}, i) => {
 		fs.writeFileSync(path.join(folder, `${i + 1}.in`), input, "utf8");
 		if (output !== undefined) fs.writeFileSync(path.join(folder, `${i + 1}.out`), output, "utf8");

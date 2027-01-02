@@ -10,6 +10,8 @@ import {GenCommand} from "./GenCommand";
 test.each([
 	{existing: "1.out", written: ["1.out", "gen.json"]},
 	{existing: "1.in", written: ["1.in", "gen.json"]},
+	{existing: "1.txt", written: ["1.txt", "gen.json"]},
+	{existing: "1.ans", written: ["1.ans", "gen.json"]},
 	{existing: "memo.md", written: ["1.in", "1.out", "gen.json", "memo.md"]},
 ])("入力例か出力例が1つでもあれば、例を書かない（$existing があるフォルダ）", async ({existing, written}) => {
 	const sourceFile = path.join(path.dirname(TEST_SETTINGS_FILE), `gen-${existing}`, "src", "java", "A.java");
