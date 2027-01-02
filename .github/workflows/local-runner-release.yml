@@ -130,6 +130,4 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag --draft \
             --title "Local Runner $VERSION" \
-            --notes "導入と更新の手順は [README](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/local-runner/README.md#導入) にあります。
-
-          3.3.0 から、Java 以外の言語は、処理系の場所（\`languages.<名前>.command\`）の設定が必須になりました。"
+            --notes "導入と更新の手順は [README](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/local-runner/README.md#導入) にあります。"
