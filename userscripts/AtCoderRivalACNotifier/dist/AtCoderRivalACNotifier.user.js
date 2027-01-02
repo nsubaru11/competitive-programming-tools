@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        AtCoder Rival AC Notifier
 // @namespace   https://github.com/nsubaru11
-// @version     1.3.0
+// @version     1.3.1
 // @description AtCoder のお気に入りの人が問題を AC すると通知します。コンテスト中とバーチャル参加に対応し、自分とレートの近い人のうち何人が AC したかも分かります。
 // @author      nsubaru
 // @license     0BSD
@@ -1268,6 +1268,22 @@ input[aria-invalid="true"] {
 			});
 		}
 
+		progress(taskId, now) {
+			const {session, settings} = this.options;
+			const state = this.state();
+			const range = this.peerRange(settings(), state);
+			if (!range || now < session.startMs) return null;
+			const {timeline} = state;
+			if (!timeline || !isSameRange(timeline.peerRange, range)) return {...range, counted: null};
+			const {peers} = timeline;
+			return (
+				peers && {
+					...range,
+					counted: {size: peers.size, solved: countSolved(peers, taskId, this.elapsedMs(now))},
+				}
+			);
+		}
+
 		check(now, attention) {
 			const {session, tab, onUnreadable} = this.options;
 			if (now < session.startMs) return true;
@@ -1284,22 +1300,6 @@ input[aria-invalid="true"] {
 			if (finished || (session.kind === "virtual" && now >= session.endMs)) return false;
 			if (!this.reading && now >= Math.max(this.firstReadAt, nextReadAt)) this.update(now, settings);
 			return true;
-		}
-
-		progress(taskId, now) {
-			const {session, settings} = this.options;
-			const state = this.state();
-			const range = this.peerRange(settings(), state);
-			if (!range || now < session.startMs) return null;
-			const {timeline} = state;
-			if (!timeline || !isSameRange(timeline.peerRange, range)) return {...range, counted: null};
-			const {peers} = timeline;
-			return (
-				peers && {
-					...range,
-					counted: {size: peers.size, solved: countSolved(peers, taskId, this.elapsedMs(now))},
-				}
-			);
 		}
 
 		elapsedMs(now) {
