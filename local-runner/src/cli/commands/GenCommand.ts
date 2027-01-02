@@ -10,7 +10,7 @@ import {formatSpec, readSpec, type Spec} from "../../generator/spec";
 import {type Target, targetOf} from "../../generator/target";
 import {requireOnline} from "../../runnerClient";
 import * as color from "../../utils/color";
-import {isSampleFile, problemFolder} from "../localSamples";
+import {isInputFile, isSampleFile, problemFolder} from "../localSamples";
 import {inferTask} from "../localTask";
 import {parseTask} from "../task";
 import {CliUsageError, type Command} from "./Command";
@@ -61,7 +61,7 @@ function report(spec: Spec, file: string): void {
 function checkExisting(folder: string, file: string): number {
 	const spec = readSpec(file);
 	console.log(`Using ${file} (use -f to make it again)`);
-	for (const name of fs.readdirSync(folder).filter(entry => entry.endsWith(".in")).sort()) {
+	for (const name of fs.readdirSync(folder).filter(isInputFile).sort()) {
 		const result = parseInput(spec, fs.readFileSync(path.join(folder, name), "utf8"));
 		if ("error" in result) {
 			console.log(color.colorizeWarning(`${name} does not match: ${result.error}`, "cli"));
