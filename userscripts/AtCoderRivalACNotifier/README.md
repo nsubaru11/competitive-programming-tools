@@ -137,7 +137,7 @@ AtCoder にログインし、参加中のコンテストのページを開いて
 
 配布するコードは、TypeScript のソースを1ファイルにまとめたものです。難読化も最小化もしていません。ソースは [GitHub](https://github.com/nsubaru11/competitive-programming-tools/tree/main/userscripts/AtCoderRivalACNotifier) で公開しています。
 
-開発には Claude を使用しています。設計と仕様は作者が決めています。
+開発には Claude を使用しています。設計と仕様は自分で決めています。
 
 ライセンスは [0BSD](https://github.com/nsubaru11/competitive-programming-tools/blob/main/LICENSE) です。次のスクリプトの動作と実装を参考にしました。コードは含んでいません。
 

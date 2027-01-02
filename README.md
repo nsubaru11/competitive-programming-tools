@@ -17,7 +17,7 @@ CP Toolkit は単体で使えます。Java のライブラリを展開したり�
 
 ## 開発
 
-開発には Claude を使用しています。設計と仕様は作者が決めています。
+開発には Claude を使用しています。設計と仕様は自分で決めています。
 
 開発の情報は [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) にまとめています。
 
