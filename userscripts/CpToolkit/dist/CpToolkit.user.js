@@ -7494,7 +7494,7 @@ ${page_button_places_default}`;
 		"submissionTimer.canceled": "The timer was canceled.",
 		"submissionTimer.scheduled": "Your code will be submitted around {time}.",
 		"submissionTimer.remaining": "Submitting in",
-		"submissionTimer.caution": "The schedule is lost if you close this tab or the computer goes to sleep.",
+		"submissionTimer.caution": "Do not close this tab or put the computer to sleep until the scheduled time.",
 		"submissionTimer.missed": "The scheduled time had passed, so your code was not submitted.",
 		"languageButtons.title": "Language switch buttons",
 		"languageButtons.description":
@@ -7970,7 +7970,7 @@ ${page_button_places_default}`;
 		"submissionTimer.canceled": "タイマーを取り消しました。",
 		"submissionTimer.scheduled": "{time} ごろに提出します。",
 		"submissionTimer.remaining": "提出まで",
-		"submissionTimer.caution": "タブを閉じたり、PC がスリープしたりすると、予約は消えます。",
+		"submissionTimer.caution": "予約の時間まで PC をスリープしたり、タブを消したりしないでください。",
 		"submissionTimer.missed": "予定の時刻を過ぎたため、提出しませんでした。",
 		"languageButtons.title": "言語の切り替えボタン",
 		"languageButtons.description": "よく使う提出言語を登録し、ボタンひとつで切り替えられます。",
