@@ -251,7 +251,7 @@ Easy Test+ は最後のエディタの変更から 180ms 後に `precompile` を
 - 利用者が足す言語に必要な項目は、既定値と重ねたあとで `settings.ts` が確かめます。既定の言語の上書きでは一部しか書かないので、スキーマでは必須にできません。
 - `family` に書ける値は、CP Toolkit の `data/languages.yaml` の ID と同じにします。食い違うとテストが失敗します。
 - パスは Windows と WSL のどちらの形でも書けます。使う側が `resolveConfiguredPath` で、自分の OS の形に直します。
-- サーバーが起動時に読む項目は、`serverSettingsDigest` の対象にします。`lr status` は、この値で起動後の変更を見つけます。
+- サーバーが起動時に読む項目は、`serverSettingsDigest` の対象にします。`lr status` は、この値で起動後の変更を見つけます。`offline` は、設定を変えなくても `--offline` で変わるので、対象にしません。
 - `headers` はリクエストのたびに読み直します。それ以外は、プロセスの起動時に一度だけ読みます。
 
 環境変数は設定に使いません。Local Runner の動作を変える変数は次の4つだけです。ほかに、`java` や `cc` などを探すときに `PATH` を、`~` を展開するときに `HOME` と `USERPROFILE` を読みます。以前のバージョンの文書に載せていた変数（`ATCODER_SESSION` など）が残っていると、起動時に警告します。

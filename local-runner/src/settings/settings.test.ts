@@ -239,4 +239,8 @@ describe("serverSettingsDigest", () => {
 		writeRaw({run: {timeoutMs: 5000}});
 		expect(serverSettingsDigest(loadSettings(file))).not.toBe(base);
 	});
+
+	test("--offline で起動したサーバーと、設定ファイルだけを読む CLI で、値が同じになる", () => {
+		expect(serverSettingsDigest({...DEFAULT_SETTINGS, offline: true})).toBe(serverSettingsDigest(DEFAULT_SETTINGS));
+	});
 });

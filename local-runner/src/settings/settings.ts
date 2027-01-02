@@ -229,8 +229,11 @@ export function describeSettings(settings: Settings): Array<{name: string; value
 	return rows;
 }
 
-/** サーバーが起動時に読む項目の要約。起動後に設定が変わったかを、CLI がこの値で調べる。 */
+/**
+ * サーバーが起動時に読む項目の要約。起動後に設定が変わったかを、CLI がこの値で調べる。
+ * offline は、設定を変えなくても --offline で変わるので含めない。
+ */
 export function serverSettingsDigest(settings: Settings): string {
-	const {offline, server: {port, extraOrigins, logLevel}, run, languages} = settings;
-	return md5(JSON.stringify({offline, port, extraOrigins, logLevel, run, languages}));
+	const {server: {port, extraOrigins, logLevel}, run, languages} = settings;
+	return md5(JSON.stringify({port, extraOrigins, logLevel, run, languages}));
 }
