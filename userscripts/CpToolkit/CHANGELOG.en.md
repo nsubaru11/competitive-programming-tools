@@ -13,6 +13,12 @@ Versions up to 3.0.2 carry a source for their history. All dates are in Japan St
 
 ## 3.x
 
+### 3.9.0
+
+Unreleased
+
+- Clicking anywhere on an on-page notification that has a link, such as an update, a submission result, or a clarification, now opens the link. Previously, clicking anywhere except the title closed the notification without opening it. To dismiss it without opening the link, click × or middle-click it.
+
 ### 3.8.0
 
 2027-01-02

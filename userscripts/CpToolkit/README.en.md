@@ -33,7 +33,7 @@ Open it from “Open settings” in Tampermonkey (「設定を開く」, dependi
 
 Under “Notifications” at the bottom of settings, choose the position and size of on-page notifications for each site. They stay for 5 seconds by default. Transform errors, update notices and clarifications stay twice as long as the duration you set.
 
-A feature’s options can override its position. You can also middle-click a notification to dismiss it. Hiding notifications also hides errors that explain why a test or submission did not start.
+A feature’s options can override its position. Clicking a notification that has a link opens the link. To dismiss it without opening the link, click × or middle-click it. Hiding notifications also hides errors that explain why a test or submission did not start.
 
 Sounds for on-page success and error notifications can be enabled separately. Both are off by default. Depending on your browser’s autoplay settings, sounds may not play until you interact with the page.
 

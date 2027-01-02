@@ -2,7 +2,7 @@
 // @name           CP Toolkit
 // @name:en        CP Toolkit
 // @namespace      https://github.com/nsubaru11
-// @version        3.8.0
+// @version        3.9.0
 // @description    入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
 // @description:en 34 individually configurable features for competitive programming, primarily on AtCoder, including side-by-side samples, verdict notifications and a Tasks dropdown.
 // @description:ja 入出力例の横並び、提出結果の通知、問題のドロップダウンなど、AtCoder を中心に使える全34機能をまとめた UserScript です。機能ごとに ON/OFF できます。
@@ -4447,7 +4447,11 @@ ${verdict_default}`,
 		toast.addEventListener("focusin", hold);
 		toast.addEventListener("focusout", release);
 		toast.addEventListener("click", (event) => {
-			if (!(event.target instanceof Element && event.target.closest(".toast-more"))) dismiss();
+			const target = event.target instanceof Element ? event.target : null;
+			if (target?.closest(".toast-more")) return;
+			const link = titleElement.querySelector("a");
+			if (link && !target?.closest("a, .toast-close")) link.click();
+			else dismiss();
 		});
 		toast.addEventListener("mousedown", (event) => {
 			if (event.button === 1) event.preventDefault();
@@ -7353,7 +7357,7 @@ ${page_button_places_default}`;
 		"settings.shortcutOk": "OK",
 		"update.install": "Update",
 		"update.available": "Update available",
-		"update.notice": "A new version is available. Click the link above to open the update page.",
+		"update.notice": "A new version is available. Click this notification to open the update page.",
 		"update.changes": "What's new",
 		"update.changelog": "Open the changelog",
 		"update.changelogUrl":
@@ -7836,7 +7840,7 @@ ${page_button_places_default}`;
 		"settings.shortcutOk": "OK",
 		"update.install": "更新する",
 		"update.available": "更新があります",
-		"update.notice": "新しいバージョンがあります。上のリンクを押すと、更新の画面が開きます。",
+		"update.notice": "新しいバージョンがあります。この通知を押すと、更新の画面が開きます。",
 		"update.changes": "変更内容",
 		"update.changelog": "変更履歴を開く",
 		"update.changelogUrl":

@@ -22,6 +22,16 @@ function placed(): string[] {
 		.map(title => `${(host as HTMLElement).dataset.position} ${title.textContent}`));
 }
 
+/** 題名のリンクが押された回数を数える。テストでは、リンク先を開かせない。 */
+function countOpened(toast: HTMLElement): () => number {
+	let count = 0;
+	toast.querySelector("a")!.addEventListener("click", event => {
+		event.preventDefault();
+		count++;
+	});
+	return () => count;
+}
+
 const base: Toast = {title: "AC: A - Problem", detail: "12 ms", tone: "success", duration: "normal", place: "inherit"};
 let defaultPlace: ToastPlace = "top-left";
 
@@ -171,6 +181,34 @@ describe("通知", () => {
 		expect(link?.href).toBe("https://example.invalid/submissions/1");
 		expect(link?.target).toBe("_blank");
 		expect(link?.rel).toBe("noopener");
+	});
+
+	test.each([".toast-title", ".toast-detail", ".toast-mark", ".toast"])("リンクのある通知は、%s を押してもリンクを1回だけ開いて消える", selector => {
+		showToast({...base, href: "https://example.invalid/submissions/1"});
+		const toast = toasts()[0]!;
+		const opened = countOpened(toast);
+		(toast.matches(selector) ? toast : toast.querySelector<HTMLElement>(selector)!).click();
+		expect(opened()).toBe(1);
+		expect(toasts()).toEqual([]);
+	});
+
+	test("リンクのある通知でも、題名のリンクは1回だけ開き、閉じるボタンと詳しい内容では開かない", () => {
+		const linked = {...base, href: "https://example.invalid/submissions/1", more: {label: "詳細", text: "ERROR"}};
+		showToast(linked);
+		const first = toasts()[0]!;
+		const firstOpened = countOpened(first);
+		first.querySelector("summary")!.click();
+		expect(toasts()).toEqual([first]);
+		first.querySelector<HTMLButtonElement>(".toast-close")!.click();
+		expect(firstOpened()).toBe(0);
+		expect(toasts()).toEqual([]);
+
+		showToast(linked);
+		const second = toasts()[0]!;
+		const secondOpened = countOpened(second);
+		second.querySelector("a")!.click();
+		expect(secondOpened()).toBe(1);
+		expect(toasts()).toEqual([]);
 	});
 
 	test("詳しい内容は閉じた状態で添え、開閉のクリックでは消えない", () => {

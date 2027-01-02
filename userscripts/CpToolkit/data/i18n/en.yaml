@@ -26,7 +26,7 @@ settings.shortcutOk: OK
 
 update.install: Update
 update.available: Update available
-update.notice: A new version is available. Click the link above to open the update page.
+update.notice: A new version is available. Click this notification to open the update page.
 update.changes: What's new
 update.changelog: Open the changelog
 update.changelogUrl: https://github.com/nsubaru11/competitive-programming-tools/blob/main/userscripts/CpToolkit/CHANGELOG.en.md

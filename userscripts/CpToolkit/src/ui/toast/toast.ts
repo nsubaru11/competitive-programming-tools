@@ -229,9 +229,14 @@ function present(placed: PlacedToast): (changes: ToastUpdate) => void {
 	toast.addEventListener("pointerleave", release);
 	toast.addEventListener("focusin", hold);
 	toast.addEventListener("focusout", release);
-	// 詳しい内容を開閉したり選んだりするクリックでは消さない
 	toast.addEventListener("click", event => {
-		if (!(event.target instanceof Element && event.target.closest(".toast-more"))) dismiss();
+		const target = event.target instanceof Element ? event.target : null;
+		// 詳しい内容を開閉したり選んだりするクリックでは消さない
+		if (target?.closest(".toast-more")) return;
+		const link = titleElement.querySelector("a");
+		// 題名のリンクを押したことにする。そのクリックがここへ伝わり、通知が消える
+		if (link && !target?.closest("a, .toast-close")) link.click();
+		else dismiss();
 	});
 	// タブと同じように、中ボタンのクリックで閉じる。自動スクロールを始めさせず、リンクも開かない
 	toast.addEventListener("mousedown", event => {
@@ -288,7 +293,7 @@ export function resolveToastPlace(place: Toast["place"]): ToastPlace {
 	return place === "inherit" ? configuration.settings().place : place;
 }
 
-/** 画面の隅に通知を表示する。クリックするか時間が経つと消える。カーソルやフォーカスがある間は消えない。 */
+/** 画面の隅に通知を表示する。クリックするか時間が経つと消え、リンクがあればクリックで開く。カーソルやフォーカスがある間は消えない。 */
 export function showToast(toast: Toast): ToastHandle {
 	const place = resolveToastPlace(toast.place);
 	if (place === "off") return {update: () => undefined};
